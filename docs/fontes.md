@@ -24,3 +24,11 @@ A [página oficial da edição](https://www.zombicide.com/black-plague/) apresen
 - [BP-tile-8V.webp](https://cdn.svc.asmodee.net/production-zombicide/uploads/image-converter/2015/12/BP-tile-8V.webp)
 - [BP-tile-9R.webp](https://cdn.svc.asmodee.net/production-zombicide/uploads/image-converter/2015/12/BP-tile-9R.webp)
 - [BP-tile-9V.webp](https://cdn.svc.asmodee.net/production-zombicide/uploads/image-converter/2015/12/BP-tile-9V.webp)
+
+## Conferência do acervo · C04
+
+O [índice de Patrick Galbraith](https://patrickgalbraith.github.io/zombicide-card-database/) aponta para a [edição Black Plague](https://patrickgalbraith.github.io/zombicide-card-database/blackplague.html). Escolha Black Plague no filtro de conjuntos. Há 56 registros de equipamentos na página, dos quais 32 incluem o conjunto base. Alguns também aparecem em Wulfsburg.
+
+A contagem é de modelos. O manual em português contabiliza exemplares físicos. O inventário local separa quatro versões iniciais (Arco Curto, Espada Curta, Explosão de Mana e Martelo) e inclui Aaahh!!, ausente no filtro. Não presumir que uma imagem comum represente a versão inicial. Os 32 registros não incluem a sequência de 54 cartas de entrada de zumbis.
+
+A [galeria oficial de zumbis](https://www.zombicide.com/zombie-gallery/) serve para identificar inimigos. Confira a edição antes de associar uma miniatura. Para validar as cartas Z01–Z54 é necessário conferir a frente numerada de cada uma.
