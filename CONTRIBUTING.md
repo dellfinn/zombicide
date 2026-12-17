@@ -10,4 +10,4 @@ Use apenas recursos visuais próprios ou autorizados para publicação. Não inc
 
 ## Automatizar cartões
 
-Confira os títulos com `node scripts/cartoes.mjs`. Após publicar o repositório, o mantenedor pode executar `node scripts/cartoes.mjs --publicar` para criar as issues em dellfinn/vigilia-de-cinzas. O script ignora IDs encontrados nos títulos das mil issues mais recentes, inclusive encerradas. Preserve o prefixo entre colchetes.
+Confira os títulos com `node scripts/cartoes.mjs`. Após publicar o repositório, o mantenedor pode executar `node scripts/cartoes.mjs --publicar` para criar as issues em dellfinn/zombicide. O script ignora IDs encontrados nos títulos das mil issues mais recentes, inclusive encerradas. Preserve o prefixo entre colchetes.

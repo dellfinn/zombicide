@@ -1,7 +1,7 @@
 // Prévia local por padrão. Publicação explícita e repetível pelo identificador.
 import {readFileSync} from 'node:fs'
 import {execFileSync} from 'node:child_process'
-const repo = 'dellfinn/vigilia-de-cinzas'
+const repo = 'dellfinn/zombicide'
 const publish = process.argv.includes('--publicar')
 const gh = (...args) => execFileSync('gh', ['issue',...args,'--repo',repo],{encoding:'utf8'})
 const existing = publish ? JSON.parse(gh('list','--state','all','--limit','1000','--json','title')) : []

@@ -46,7 +46,7 @@ Abra http://localhost:3030/?sala=ponte. O mesmo processo Node serve o frontend c
 
 ## Colaboração
 
-Veja [CONTRIBUTING.md](CONTRIBUTING.md) e [AGENTS.md](AGENTS.md). GitHub Actions monta e testa o container em cada push ou pull request. Para publicar a main local com GitHub CLI autenticado em uma conta com permissão, execute `./scripts/publicar.sh`. O destino público fixo é dellfinn/vigilia-de-cinzas. O script recusa outro origin e nunca força o envio.
+Veja [CONTRIBUTING.md](CONTRIBUTING.md) e [AGENTS.md](AGENTS.md). GitHub Actions monta e testa o container em cada push ou pull request. Para publicar a main local com GitHub CLI autenticado em uma conta com permissão, execute `./scripts/publicar.sh`. O destino público fixo é dellfinn/zombicide. O script recusa outro origin e nunca força o envio.
 
 ![Captura da mesa](docs/mesa.png)
 

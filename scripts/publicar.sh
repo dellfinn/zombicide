@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-repo=dellfinn/vigilia-de-cinzas
+repo=dellfinn/zombicide
 gh auth status
 if ! gh repo view "$repo" >/dev/null 2>&1; then
   gh repo create "$repo" --public --description 'Mesa cooperativa medieval em Three.js'
