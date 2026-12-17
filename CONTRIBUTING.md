@@ -7,3 +7,7 @@
 5. O segundo colaborador revisa o contrato, as condições de erro e o aceite do cartão. Marque como concluído após integrar à main.
 
 Use apenas recursos visuais próprios ou autorizados para publicação. Não inclua credenciais, arquivos .env ou PDFs comerciais no Git.
+
+## Automatizar cartões
+
+Confira os títulos com `node scripts/cartoes.mjs`. Após publicar o repositório, o mantenedor pode executar `node scripts/cartoes.mjs --publicar` para criar as issues em dellfinn/vigilia-de-cinzas. O script ignora IDs encontrados nos títulos das mil issues mais recentes, inclusive encerradas. Preserve o prefixo entre colchetes.

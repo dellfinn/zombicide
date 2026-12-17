@@ -49,3 +49,12 @@ Abra http://localhost:3030/?sala=ponte. O mesmo processo Node serve o frontend c
 Veja [CONTRIBUTING.md](CONTRIBUTING.md) e [AGENTS.md](AGENTS.md). GitHub Actions monta e testa o container em cada push ou pull request. Para publicar a main local com GitHub CLI autenticado em uma conta com permissão, execute `./scripts/publicar.sh`. O destino público fixo é dellfinn/vigilia-de-cinzas. O script recusa outro origin e nunca força o envio.
 
 ![Captura da mesa](docs/mesa.png)
+
+O argumento opcional de `./scripts/publicar.sh USUARIO` envia convite de escrita após o push e lista os convites pendentes. Use apenas com o nome confirmado pelo proprietário.
+
+Em redes com certificado corporativo, o build aceita uma cadeia de confiança via segredo BuildKit. Exemplo para Linux com o arquivo de CAs do sistema já configurado e confiável
+
+```sh
+docker build --secret id=ca,src=/etc/ssl/certs/ca-certificates.crt -t vigilia-mesa .
+docker compose -p vigilia up --no-build --wait
+```
