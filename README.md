@@ -1,6 +1,6 @@
 # Vigília de Cinzas
 
-Protótipo cooperativo medieval para navegador. Explore três cenários, inspecione fichas e experimente uma sala com até quatro conexões. Ainda não há missão completa.
+Protótipo cooperativo medieval para navegador. Explore a montagem parcial das missões 0–4, inspecione fichas e experimente uma sala com até quatro conexões. Ainda não há missão completa.
 
 ## Rodar
 
@@ -17,7 +17,7 @@ Abra http://localhost:5173/?sala=ponte em duas abas. Use o mesmo código para co
 
 | Módulo | Responsabilidade |
 |---|---|
-| [Web](apps/web/README.md) | React, Vite, Three.js, Fiber e Drei. Cena e painel HTML. |
+| [Web](apps/web/README.md) | React, Vite e Canvas 2D para as faces. Protótipo 3D separado em Three.js. |
 | [Servidor](apps/server/README.md) | Node e Socket.IO. Identidade da conexão, isolamento e envio do estado. |
 | [Motor](packages/engine/README.md) | TypeScript. Transições de estado e limites físicos. |
 | [Plano](docs/README.md) | Inventário de referência, lacunas e [14 cartões](docs/casos.md). |
@@ -48,7 +48,7 @@ Abra http://localhost:3030/?sala=ponte. O mesmo processo Node serve o frontend c
 
 Veja [CONTRIBUTING.md](CONTRIBUTING.md) e [AGENTS.md](AGENTS.md). GitHub Actions monta e testa o container em cada push ou pull request. Para publicar a main local com GitHub CLI autenticado em uma conta com permissão, execute `./scripts/publicar.sh`. O destino público fixo é dellfinn/zombicide. O script recusa outro origin e nunca força o envio.
 
-![Captura da mesa](docs/mesa.png)
+![Captura da mesa](docs/missoes.png)
 
 O argumento opcional de `./scripts/publicar.sh USUARIO` envia convite de escrita após o push e lista os convites pendentes. Use apenas com o nome confirmado pelo proprietário.
 

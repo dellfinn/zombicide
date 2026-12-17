@@ -64,3 +64,26 @@ dialog button{float:right}
  .trait p,.room p{font-size:13px}
  .room{margin-top:10px;padding-top:10px}
 }
+nav select{background:#222923;color:var(--gold);border:1px solid #84693c;padding:9px;border-radius:5px;font:16px Georgia;max-width:48vw}
+.mission{height:100%;display:grid;grid-template-rows:auto 1fr auto auto;gap:10px;padding:16px;text-align:center;color:#bebbac;font-size:12px;background:radial-gradient(ellipse,#2c3836,#0b1010)}
+.surface{container-type:size;display:grid;place-items:center}
+.layout{position:relative;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;background:repeating-linear-gradient(135deg,#202727 0 6px,#262e2d 6px 9px);box-shadow:0 0 0 2px #876d45,0 10px 32px #0009}
+.layout canvas{position:absolute;width:100%;height:100%}
+.layout .piece{position:relative;background:transparent;border-radius:0;border:1px solid #241b1844;padding:0;color:#ffe2a7;font:12px system-ui}
+.piece span{position:absolute;left:4px;top:4px;background:#101616e6;padding:3px 6px;border-radius:3px}
+.piece.missing span{position:static}
+.layout .piece:hover{outline:2px solid #efc172;outline-offset:-2px;background:#ffeaaa12}
+.tools button{font-size:14px;padding:7px 12px;margin:0 3px}
+dialog.inspect{width:min(92vw,860px)}
+.inspect img{display:block;max-width:100%;max-height:68vh;margin:auto}
+@media(max-width:760px){.mission{padding:9px;gap:6px}.mission small{font-size:9px}.layout .piece{font-size:10px}}
+.dice{display:flex;flex-wrap:wrap;gap:5px}
+.dice small{width:100%;margin-top:10px}
+.dice svg{width:30px}
+dialog.inventory{width:min(90vw,740px);max-height:85dvh}
+.inventory ul{display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));padding:0;gap:6px}
+.inventory li{list-style:none;font-size:13px;padding:7px;background:#202828}
+.inventory strong{color:var(--gold)}
+.inventory img{width:60px;display:block}
+.inventory input{max-width:100%}
+@media(max-width:520px){.tools button{padding:7px 5px;font-size:12px;margin:0 1px}}
