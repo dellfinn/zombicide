@@ -31,3 +31,5 @@ O [manual consultado](https://tablegames.com.br/wp-content/uploads/2017/10/zombi
 | 4 | 1R, 2R, 3R, 5R, 6R, 8R |
 
 Para o C01, siga o [guia de comparação visual](../../references/map/README.md). A cena procedural atual é provisória e ainda usa uma zona por peça.
+
+O acervo também mostra as referências em references/characters para inspeção. As fichas e a imagem de evento ficam separadas dos 125 registros.

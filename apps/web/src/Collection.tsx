@@ -1,4 +1,23 @@
 import {useState,useRef,useEffect} from 'react'
+const portraits=import.meta.glob('../../../references/characters/*.{jpg,png}',{eager:true,import:'default'}) as Record<string,string>
+const labels:Record<string,string>={
+  '8c2cfc15023f277671d5a226697a3263.jpg':'Baldric',
+  'ann.jpg':'Ann · evento',
+  'ec096ad5f7ca9d74fa8d8af52e624879.jpg':'Clovis',
+  'images.jpg':'Samson',
+  'pic2545454.png':'Nelly'
+}
+function Portraits(){
+  return <details>
+    <summary>Personagens · {Object.keys(portraits).length} referências</summary>
+    <div className="portraits">{Object.entries(portraits).map(([path,url])=>{
+      const file=path.split('/').pop()!
+      return <a href={url} key={path} target="_blank" rel="noreferrer">
+        <img alt={labels[file]??file} src={url}/>{labels[file]??file}
+      </a>
+    })}</div>
+  </details>
+}
 
 // Inventário físico, p. 4. IDs E são locais, não correspondem a nomes de arquivos da editora.
 const items:[string,number][]=[
@@ -63,6 +82,7 @@ export default function Collection(){
     </div>
     <dialog ref={dialog} className="inventory">
       <button onClick={()=>dialog.current?.close()}>Fechar</button>
+      <Portraits/>
       <small>Inventário físico · manual p. 4</small>
       <h2>{Object.keys(files).length} de {cards.length} imagens</h2>
       <p>71 equipamentos e 54 cartas de zumbis. Selecione arquivos JPG, PNG ou WebP com os códigos abaixo, como E01.jpg ou Z01.png. As imagens ficam só nesta aba até recarregar. Clique na miniatura para ampliar.</p>

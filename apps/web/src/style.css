@@ -87,3 +87,7 @@ dialog.inventory{width:min(90vw,740px);max-height:85dvh}
 .inventory img{width:60px;display:block}
 .inventory input{max-width:100%}
 @media(max-width:520px){.tools button{padding:7px 5px;font-size:12px;margin:0 1px}}
+.inventory summary{cursor:pointer;color:var(--gold);margin:7px 0 18px}
+.portraits{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px;margin-bottom:18px}
+.portraits a{color:#e7d6b0;font-size:13px}
+.portraits img{width:100%;height:150px;object-fit:contain}
