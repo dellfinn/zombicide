@@ -24,3 +24,5 @@ O [manual consultado](https://tablegames.com.br/wp-content/uploads/2017/10/zombi
 | 1 | 1V, 2R, 8V, 9V |
 | 2 | 4V, 5R, 7V, 8R |
 | 3 | 1R, 2R, 3V, 4V, 5R, 9V |
+
+Para o C01, siga o [guia de comparação visual](../../references/map/README.md). A cena procedural atual é provisória e ainda usa uma zona por peça.
