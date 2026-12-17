@@ -58,3 +58,5 @@ Em redes com certificado corporativo, o build aceita uma cadeia de confiança vi
 docker build --secret id=ca,src=/etc/ssl/certs/ca-certificates.crt -t vigilia-mesa .
 docker compose -p vigilia up --no-build --wait
 ```
+
+[Montador local de mapas](http://localhost:3030/mapas.html) disponível com Docker. Em desenvolvimento use http://localhost:5173/mapas.html. Consulte o [guia de peças](apps/web/README.md).
