@@ -11,3 +11,12 @@ Use apenas recursos visuais próprios ou autorizados para publicação. Não inc
 ## Automatizar cartões
 
 Confira os títulos com `node scripts/cartoes.mjs`. Após publicar o repositório, o mantenedor pode executar `node scripts/cartoes.mjs --publicar` para criar as issues em dellfinn/zombicide. O script ignora IDs encontrados nos títulos das mil issues mais recentes, inclusive encerradas. Preserve o prefixo entre colchetes.
+
+## Preencher o acervo de Black Plague
+
+Use o [controle compartilhado](docs/cartas.csv) ou baixe o [modelo Excel](docs/cartas.xlsx). O CSV é a versão de trabalho. O Excel é uma cópia inicial com filtros e não sincroniza alterações.
+
+1. Escolha um ID livre, informe seu usuário em Responsável e passe de A fazer para Em andamento. Preserve a ordem e os IDs. E01–E71 são códigos internos de exemplares. Z01–Z54 seguem o número impresso.
+2. Consulte as [fontes](docs/fontes.md). Preencha Fonte ou arquivo com um link ou caminho. Marque Sim em Imagem no Git apenas para arquivos autorizados já versionados. Para cópias idênticas, indique a mesma fonte após comparar as frentes.
+3. Registre dúvidas em Observações. Na Z47, confira o título e o efeito na carta física. Marque Em revisão e envie um pull request só com as linhas alteradas do CSV.
+4. Outra pessoa confere edição, número, frente e legibilidade, preenche Revisor e marca Concluída. Esse status encerra a conferência do acervo. A implementação das regras é acompanhada separadamente.
