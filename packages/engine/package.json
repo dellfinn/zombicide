@@ -1,0 +1,10 @@
+{
+  "name": "@vigilia/engine",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "tsx --test engine.test.ts",
+    "build": "tsc -p tsconfig.json"
+  },
+  "devDependencies": {"tsx":"^4.20.5", "@types/node":"^22.15.0"}
+}

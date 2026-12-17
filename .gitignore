@@ -1,0 +1,13 @@
+node_modules/
+dist/
+.env*
+/shared/
+/scratch/
+/library-files/
+*.log
+*.tsbuildinfo
+test-results/
+playwright-report/
+/*.zip
+/*.bundle
+.cache/
