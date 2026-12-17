@@ -64,3 +64,18 @@ As nove imagens da seção de peças acima têm 500 × 500 px na versão integra
 | 4 | 3R, 5R, 1R | 6R, 2R | 8R |
 
 Para a missão 4, o diagrama fornece cerca de 213 px por lado de peça. Conservar a 1R local de 1200 × 1200. Conferir a orientação e o encaixe das ruas antes de considerar qualquer nova face validada.
+
+## Entrada de zumbis · C10
+
+[Conferência individual das 54 cartas](entradas.csv). A página 4 do [manual em português](https://tablegames.com.br/wp-content/uploads/2017/10/zombicide_black_plague_manual_table_games.pdf#page=4) confirma a numeração. O acervo implementa 54 identificadores, sem digitalizações versionadas das frentes. As imagens importadas pelo navegador não aparecem nessa contagem.
+
+| Faixa | Categoria | Total | Números legíveis nas fontes visuais |
+|---|---|---:|---|
+| Z01–Z36 | Invasão normal | 36 | Z01, manual p. 25 |
+| Z37–Z40 | Ativação extra | 4 | Z38, manual p. 26 |
+| Z41–Z46 | Necromante | 6 | Z42, galeria oficial |
+| Z47–Z54 | Entrada em dobro | 8 | Z48, galeria oficial e Z52, manual p. 26 |
+
+A [página da edição](https://www.zombicide.com/black-plague/) traz as duas frentes em inglês indicadas acima. Os exemplos pequenos da p. 27 não entraram na contagem por falta de números legíveis. Restam 49 frentes sem confirmação visual nesta pesquisa. Uma ilustração no manual não equivale a uma digitalização individual.
+
+Comparei [Black Plague Spawner](https://github.com/danielhgasparin/zombicide-black-plague-spawner/blob/master/src/js/deck-repository.js) e [ZombicideModerator](https://github.com/Serneum/ZombicideModerator/blob/master/priv/repo/seeds/spawn/black_plague.exs). Ambos enumeram 01–54, sem lacunas. Nas 36 invasões normais, os 144 pares de tipo e quantidade coincidem após normalizar ausência de inimigos e quantidade unitária. A Z47 tem título de necromante na segunda fonte, mas seus quatro efeitos indicam entrada em dobro, coerente com a primeira fonte. Confirmar pela frente física. Essas transcrições comunitárias não substituem a verificação visual.
