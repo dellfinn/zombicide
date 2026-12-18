@@ -169,7 +169,6 @@ export function openDoor(
           playerId: command.playerId,
           code,
           reason,
-          revision: state.revision,
         },
       ],
     }
@@ -177,7 +176,6 @@ export function openDoor(
 
   const { door, connections, cost, visibilityOnOpen } = evaluation
   const entity = state.entities[command.entityId]
-  const nextRevision = state.revision + 1
 
   const updatedDoor: Door = {
     ...door,
@@ -195,7 +193,6 @@ export function openDoor(
       playerId: command.playerId,
       zones: [door.zones[0], door.zones[1]],
       cost,
-      revision: nextRevision,
     },
   ]
 
@@ -214,7 +211,6 @@ export function openDoor(
       passage: nextConn.passage,
       visibility: nextConn.visibility,
       doorId: conn.doorId,
-      revision: nextRevision,
     })
   }
 
@@ -237,7 +233,6 @@ export function openDoor(
         actionsRemaining: entity.actionsRemaining - cost,
       },
     },
-    revision: nextRevision,
     processedCommandIds:
       command.commandId !== undefined
         ? [...state.processedCommandIds, command.commandId]

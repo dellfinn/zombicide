@@ -104,7 +104,6 @@ export interface NavigationStateInput {
   readonly graph: NavigationGraph
   readonly entities: readonly MovingEntity[]
   readonly activePlayerId?: PlayerId
-  readonly revision?: number
   readonly processedCommandIds?: readonly CommandId[]
 }
 
@@ -112,7 +111,6 @@ export interface NavigationState {
   readonly graph: NavigationGraph
   readonly entities: Readonly<Record<EntityId, MovingEntity>>
   readonly activePlayerId?: PlayerId
-  readonly revision: number
   readonly processedCommandIds: readonly CommandId[]
 }
 
@@ -121,7 +119,6 @@ export interface MovementCommand {
   readonly entityId: EntityId
   readonly targetZoneId: ZoneId
   readonly playerId: PlayerId
-  readonly expectedRevision: number
 }
 
 export interface OpenDoorCommand {
@@ -129,7 +126,6 @@ export interface OpenDoorCommand {
   readonly entityId: EntityId
   readonly doorId: DoorId
   readonly playerId: PlayerId
-  readonly expectedRevision: number
 }
 
 export interface EntityMovedEvent {
@@ -139,7 +135,6 @@ export interface EntityMovedEvent {
   readonly fromZoneId: ZoneId
   readonly toZoneId: ZoneId
   readonly cost: number
-  readonly revision: number
 }
 
 export interface DoorOpenedEvent {
@@ -149,7 +144,6 @@ export interface DoorOpenedEvent {
   readonly playerId: PlayerId
   readonly zones: readonly [ZoneId, ZoneId]
   readonly cost: number
-  readonly revision: number
 }
 
 export interface ConnectionChangedEvent {
@@ -160,7 +154,6 @@ export interface ConnectionChangedEvent {
   readonly passage: PassageState
   readonly visibility: VisibilityState
   readonly doorId?: DoorId
-  readonly revision: number
 }
 
 export interface MovementRejectedEvent {
@@ -170,7 +163,6 @@ export interface MovementRejectedEvent {
   readonly targetZoneId: ZoneId
   readonly code: NavigationErrorCode
   readonly reason: string
-  readonly revision: number
 }
 
 export interface DoorOpenRejectedEvent {
@@ -180,7 +172,6 @@ export interface DoorOpenRejectedEvent {
   readonly playerId: PlayerId
   readonly code: NavigationErrorCode
   readonly reason: string
-  readonly revision: number
 }
 
 export type NavigationEvent =

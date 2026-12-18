@@ -133,6 +133,7 @@ export function validateGraph(input: GraphInput | NavigationGraph): GraphValidat
 
   const connectionIds = new Set<ConnectionId>()
   const directedEdges = new Set<string>()
+  const referencedDoorIds = new Set<DoorId>()
 
   for (const rawConn of connections) {
     const conn = normalizeConnection(rawConn)
@@ -206,6 +207,7 @@ export function validateGraph(input: GraphInput | NavigationGraph): GraphValidat
     }
 
     if (conn.doorId !== undefined) {
+      referencedDoorIds.add(conn.doorId)
       const door = doorMap.get(conn.doorId)
       if (!door) {
         issues.push({
@@ -234,6 +236,16 @@ export function validateGraph(input: GraphInput | NavigationGraph): GraphValidat
           })
         }
       }
+    }
+  }
+
+  for (const doorId of doorMap.keys()) {
+    if (!referencedDoorIds.has(doorId)) {
+      issues.push({
+        code: NAVIGATION_ERROR_CODES.INCONSISTENT_GRAPH,
+        message: `Porta "${doorId}" não está associada a nenhuma conexão do grafo.`,
+        path: `doors.${doorId}`,
+      })
     }
   }
 

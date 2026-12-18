@@ -45,7 +45,6 @@ export function createNavigationState(input: NavigationStateInput): NavigationSt
     graph: structuredClone(input.graph),
     entities,
     ...(input.activePlayerId !== undefined ? { activePlayerId: input.activePlayerId } : {}),
-    revision: input.revision ?? 0,
     processedCommandIds: [...(input.processedCommandIds ?? [])],
   }
 }
@@ -193,7 +192,6 @@ export function moveEntity(
           targetZoneId: command.targetZoneId,
           code,
           reason,
-          revision: state.revision,
         },
       ],
     }
@@ -201,7 +199,6 @@ export function moveEntity(
 
   const entity = state.entities[command.entityId]
   const cost = validation.cost ?? 1
-  const nextRevision = state.revision + 1
 
   const updatedEntity: MovingEntity = {
     ...entity,
@@ -215,7 +212,6 @@ export function moveEntity(
       ...state.entities,
       [entity.id]: updatedEntity,
     },
-    revision: nextRevision,
     processedCommandIds:
       command.commandId !== undefined
         ? [...state.processedCommandIds, command.commandId]
@@ -234,7 +230,6 @@ export function moveEntity(
         fromZoneId: entity.zoneId,
         toZoneId: command.targetZoneId,
         cost,
-        revision: nextRevision,
       },
     ],
   }

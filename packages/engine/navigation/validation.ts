@@ -12,7 +12,6 @@ export interface BaseCommandContext {
   readonly commandId?: CommandId
   readonly entityId: EntityId
   readonly playerId: PlayerId
-  readonly expectedRevision: number
 }
 
 export interface ResolvedCommandContext {
@@ -36,14 +35,6 @@ export function validateCommandContext(
       valid: false,
       code: NAVIGATION_ERROR_CODES.DUPLICATE_COMMAND,
       reason: `Comando "${command.commandId}" já foi processado.`,
-    }
-  }
-
-  if (command.expectedRevision !== state.revision) {
-    return {
-      valid: false,
-      code: NAVIGATION_ERROR_CODES.STALE_REVISION,
-      reason: `Revisão esperada (${command.expectedRevision}) difere da revisão atual (${state.revision}).`,
     }
   }
 
