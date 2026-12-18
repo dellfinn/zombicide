@@ -1,135 +1,74 @@
-# Prompt mestre para Kaique e agentes de desenvolvimento
+# Prompt mestre para agentes de desenvolvimento
 
-Copie este documento inteiro para o agente que vai trabalhar em [dellfinn/zombicide](https://github.com/dellfinn/zombicide). O primeiro PR é C06. As demais etapas são a fila de entregas, cada uma com revisão própria.
+Documento de referência operacional para [dellfinn/zombicide](https://github.com/dellfinn/zombicide) (branch principal `main`).
 
-## Missão
+## Missão atual
 
-Atue como engenheiro responsável por levar o protótipo cooperativo medieval a uma partida completa entre amigos no navegador. Entregue código, testes e documentação. O primeiro marco de produto é conseguir iniciar uma sala em dois navegadores, completar uma rodada, interromper e retomar a partida e alcançar vitória ou derrota com o mesmo resultado nos dois clientes.
+Levar o protótipo cooperativo medieval a uma partida completa entre amigos no navegador, conectando o **motor lógico já implementado** ao **novo frontend 3D modular** e ao **servidor multiplayer autoritativo**.
 
-Comece agora por C06. Se a main já contiver uma implementação, valide-a contra os critérios abaixo e complete somente as lacunas. Se existir um PR em andamento, verifique quem está trabalhando nele antes de criar trabalho duplicado. Registre no relatório o primeiro cartão ainda aberto.
+O marco de produto é: iniciar uma sala em dois navegadores, completar uma rodada, interromper e retomar a partida e alcançar vitória ou derrota com o mesmo resultado nos dois clientes.
 
-### Como trabalhar sem colisões
+## Como trabalhar sem colisões
 
-1. Confira `git status -sb`, `git remote -v`, `git fetch origin`, branches e PRs abertos. O destino é a conta pessoal dellfinn. Preserve alterações locais. Se a árvore estiver limpa, atualize main com `git pull --ff-only`. Crie `feat/c06-movimento` a partir de origin/main ou retome a branch existente.
-2. Leia AGENTS.md, [divisão de C06](colaboracao-c06.md), somente a linha correspondente em [casos](casos.md) e o README do módulo. Após esta leitura inicial, use a seção da etapa ativa como contexto. Evite carregar acervos inteiros, dist, dependências e lockfile.
-3. Kaique cuida de `packages/engine/navigation/`, dos testes e da documentação local. Ajuste o script de testes do pacote se necessário. Reserve a ligação com engine.ts para um PR de integração. A outra frente cuida de apps/web, references, traduções, planilhas e testes visuais. Os próximos PRs que atravessarem módulos precisam de responsável definido e contrato conhecido pelas duas frentes.
-4. Use Node 24 e npm workspaces. Instale com `npm ci` quando necessário. Rode os testes atuais antes de editar. Para cada comportamento, escreva primeiro um teste que falhe pelo motivo esperado. Faça a alteração mínima, valide e então refatore.
-5. Faça commits pequenos. Publique somente a branch da tarefa e abra PR para main quando tiver acesso. Preserve trabalho alheio, evite force push e aguarde revisão para integrar. Sem permissão, entregue o commit local e o erro exato. Não marque uma tarefa concluída pela existência de um arquivo.
+1. Confira `git status`, branch atual e `origin/main` (use o MCP `@Git` para todas as operações Git locais). Preserve alterações locais, nunca use `git reset --hard` nem `force push`, e não faça merge automático na `main`.
+2. Leia `AGENTS.md`, somente a linha correspondente em `docs/casos.md` e o `README.md` do módulo afetado. Ignore `node_modules`, `dist`, `coverage`, `.worktrees` e lockfiles ao buscar contexto.
+3. Respeite estritamente o diretório atribuído à tarefa. Não altere arquivos compartilhados (`apps/web/src/main.tsx`, `apps/web/src/Board.tsx`, `apps/web/src/Mission.tsx`, `apps/web/src/style.css`, `apps/web/package.json`, `packages/engine/`, `apps/server/`, `package.json` raiz) fora do escopo autorizado.
+4. Para trabalho paralelo, utilize `git worktree` dedicado por branch (`feat/...`) — nunca dê `git checkout` simultaneamente na mesma árvore de trabalho.
+5. Escreva testes de regressão para cada comportamento/bug corrigido, faça commits pequenos em Conventional Commits e valide build + testes antes de concluir.
 
-## O que existe e quais suposições evitar
+## Estado real do repositório (auditado na `main`)
 
-Base auditada em `a8e2308`. Confirme o estado atual antes de agir.
+### Já implementado e testado (49 testes no motor e persistência)
 
-| Área | Já disponível | Lacuna |
+| Área / Entrega | Módulos na `main` | Status |
 |---|---|---|
-| Motor | createGame, join, leave, act, snapshot, revisão e sorteio injetável | 24 cartas, 12 inimigos e nove posições experimentais. Falta o ciclo completo. |
-| Servidor | Node, Socket.IO, /health, salas em memória, join, state, denied, draw e end | Usa socket.id, devolve mão ao sair e apaga sala vazia. Faltam assentos persistentes e recuperação. |
-| Web | React, seletor 0–4, montagem parcial em Canvas, exportação PNG e inspeção de recursos | A seleção é local. Não há tabuleiro lógico compartilhado. O protótipo Three.js anterior fica separado. |
-| Coleção | 125 identificadores físicos, busca bilíngue, importação local, galeria e dados SVG | Importações duram uma aba. Nomes, imagens e rolagens locais não comprovam efeitos no motor. |
-| Entrega | Docker, Compose, GitHub Actions, testes de motor, rede e Playwright | Falta validar uma partida inteira com reconexão e salvamento em produção. |
+| PR 1 · C06 (Navegação isolada) | `packages/engine/navigation/` | ✅ Implementado e testado |
+| Entrega A · C05/C06 (Integração navegação no motor) | `packages/engine/engine.ts` | ✅ Implementado e testado |
+| Entrega C · C01/C02 (Montador modular de peças, 4 rotações e conectores) | `packages/engine/board/` | ✅ Motor pronto (falta renderizador 3D) |
+| Entrega D · C02/C03 (Seletores ViewModel de mesa, aglomeração, ficha e recusas PT-BR) | `packages/engine/view/` | ✅ Motor pronto (falta cena 3D e HUD) |
+| Entrega E · C03/C04 (Personagens, vida, XP, habilidades, baralho e início único) | `packages/engine/characters/`, `turns/`, `inventory/` | ✅ Motor pronto |
+| Entrega F · C05/C07 (Fases, turnos, busca, equipar, trocar, descartar) | `packages/engine/turns/`, `inventory/` | ✅ Motor pronto (falta integração Web/Server) |
+| Entrega G · C08 (Combate determinístico) | `packages/engine/combat/` | ✅ Motor pronto (falta integração Web/Server) |
+| Entrega H · C09/C10 (Ativação de horda e reforços/estoque por tipo) | `packages/engine/enemies/`, `spawning/` | ✅ Motor pronto (falta integração Web/Server) |
+| Entrega I · C11 (Encerramento de missão e farol) | `packages/engine/missions/` | ✅ Motor pronto (falta integração Web/Server) |
+| Entrega J · C12 (Snapshots versionados e adaptador de persistência em arquivo) | `packages/engine/persistence/`, `apps/server/persistence.ts` | ✅ Motor + adaptador prontos (falta ligar no Socket.IO) |
+| Entrega K · C13 (Cenários 1–3, escolta, faróis e pressão) | `packages/engine/missions/`, `characters/` | ✅ Motor pronto |
+| Entrega L · C14 (Massa sintética 71 peças / 125 cartas + spec Playwright) | `packages/engine/benchmark/`, `tests/benchmark-c14.spec.ts` | ✅ Gerador e spec prontos (falta medição real integrada) |
 
-Não altere as quantidades experimentais apenas para bater com a planilha. Primeiro separe definição, exemplar e configuração da partida. A ficha visual atual não deve autorizar um comando.
+### O que ainda precisa ser feito (fila ativa)
 
-## PR 1 · C06 · Navegação isolada
-
-**Entrada.** Grafo serializável, posição, saldo, entidade controlada e intenção. Use IDs estáveis. Uma peça pode conter várias zonas. Separe os conceitos de conexão, passagem e visibilidade. Uma ligação bidirecional precisa de um único estado coerente nas duas consultas.
-
-**Saída.** Consultas de vizinhos e destinos válidos, proposta de movimento ou abertura, custo e evento, ou recusa com código estável. Não use DOM, pixels, React, Socket.IO, acesso a arquivos nem aleatoriedade. O motor principal controla a revisão. Evite um segundo contador.
-
-**Teste de aceite executável.** Monte A–B livre, B–C com portão fechado e A–C com parede. Use custos e saldo explícitos na fixture. Valide em ordem:
-
-- [ ] Detectar ID repetido, conexão órfã, destino inexistente e entidade ausente.
-- [ ] Mover A → B e cobrar exatamente o custo configurado. Preservar a entrada original.
-- [ ] Recusar B → C sem alterar posição, saldo, porta, revisão ou sorteios.
-- [ ] Abrir B–C. Consultar a passagem em ambos os sentidos. Repetir a abertura sem cobrança indevida.
-- [ ] Confirmar que A–C continua bloqueada para movimento e visão.
-- [ ] Cobrir custo insuficiente, percurso alternativo, ciclo, empate e destino isolado. Tratar distâncias e visibilidade como consultas distintas.
-- [ ] Serializar e restaurar o grafo sem mudar os resultados. Documentar tipos e exemplo no README local.
-- [ ] Verificar pelo nome dos testes que o comando do workspace realmente descobriu os novos arquivos.
-
-O PR termina aqui. Inclua no texto do PR a proposta de contrato para o próximo passo. Não acople o primeiro PR ao mapa visual.
-
-## Ordem dos próximos PRs
-
-Cada linha representa uma entrega separável. Os códigos C01–C14 remetem ao backlog existente. As letras identificam subdivisões propostas neste plano.
-
-| Entrega | Depende de | Trabalho e evidência de aceite |
+| Frente / Entrega | Escopo pendente | Evidência de aceite |
 |---|---|---|
-| A · C05/C06 | PR 1 | Ligar navegação ao motor. Validar controlador, turno, fase, custo e revisão. Um comando válido gera uma revisão. Repetição não duplica efeito. Uma recusa deixa o estado intacto. |
-| B · C05 | A | Lobby, código de sala, assentos, escolha de cenário, prontidão e início único. Separar jogador de personagem. Duas abas sincronizam estado e uma terceira em sala diferente não recebe nada. |
-| C · C01/C02 | A+B | Descrever peças, faces, orientação, zonas internas, conectores e marcadores em dados. Validar referências antes do início. Serializar o cenário escolhido no servidor. Conferir quatro rotações e encaixes. |
-| D · C02/C03 | C | Projetar zonas e entidades na mesa. Abrir ficha, destacar destinos permitidos, mostrar quantidade em aglomerações e indicar recusas. Um clique envia intenção. Os dois navegadores exibem a posição confirmada. |
-| E · C03/C04 | B | Separar definição e instância de personagem, vida, progressão, ações, equipamento, mochila e habilidades. Preparar baralhos, reservas e ordem inicial uma vez. Reentrar não redistribui cartas. |
-| F · C05/C07 | D+E | Implementar fases, alternância de controle, ações opcionais, busca, equipar, reorganizar, trocar, descartar, interagir e encerrar turno. Validar capacidade e propriedade. Recusar troca inválida de forma atômica. |
-| G · C08 | F | Resolver seleção de alvo, distância, visibilidade, recursos, tipo de ação, proteção, dano, eliminação e recompensas. Validar antes de sortear. Clientes veem a mesma rolagem. Alvo inválido não consome recursos nem aleatoriedade. |
-| H · C09/C10 | G | Comportamentos, escolha de alvo, ruído, movimento, ataques, reforços e estoque por tipo. Cobrir empate, falta de rota, esgotamento, ativações adicionais configuradas e fim da fase. Registrar cada resolução sem loops infinitos. |
-| I · C11 | H | Finalizar uma missão original de ponta a ponta. O cenário experimental do farol está em C11. Testar vitória, derrota, simultaneidade, bloqueio após encerramento e reinício limpo. |
-| J · C12 | B, depois validar com I | Identidade independente do socket, retomada, snapshots versionados, migrações, histórico e recuperação após reinício. Salvar fase, escolhas pendentes, reservas, baralhos, revisões e estado do sorteio. |
-| K · C13 | I+J | Separar progresso da dificuldade do cenário. Incluir habilidades, efeitos temporários, eventos, áreas especiais e variações de objetivos por configuração. Validar cada cenário separadamente. |
-| L · C14 | D, repetir após K | Medir desempenho, memória e acessibilidade. Validar desktop, tablet e celular, teclado, toque, zoom, múltiplas peças, textos longos e falta de textura. Registrar medidas reais. |
+| **Frente Visual 3D (C01–C03, C06 visual)** | Implementar módulos independentes em `apps/web/src/visual/{board,camera,survivors,navigation}/` seguindo `p1.md` e o Contrato Compartilhado 3D, depois integrar em `apps/web/src/`. | Build limpo (`npm run build -w @vigilia/web`), testes unitários por módulo e validação visual via Playwright. |
+| **Entrega B · C05 (Multiplayer / Lobby)** | Evoluir `apps/server/server.ts` e `apps/web/src/useRoom.ts` com código de sala, assentos persistentes independentes de `socket.id`, escolha de cenário, prontidão e início único. | Duas abas sincronizam rodada e jogador ativo; terceira aba em outra sala fica isolada; comando fora de turno não altera revisão. |
+| **Integração Motor ↔ Servidor ↔ Web (C07–C12)** | Ligar `turns`, `inventory`, `combat`, `enemies`, `spawning`, `missions` e `apps/server/persistence.ts` ao transporte Socket.IO e aos comandos vindos do frontend. | Partida completa jogável em dois navegadores com reconexão, persistência após reinício do servidor e encerramento (vitória/derrota). |
+| **Auditoria de conteúdo e arte** | Auditar `docs/cartas.csv`, `docs/entradas.csv`, `docs/galeria.csv` (preservando `E01–E71` e `Z01–Z54` e investigando divergência de `Z47`) e cenários 5–10. | Relatório de cobertura e testes individuais por cenário sem inventar elementos ausentes. |
+| **Validação C14 e publicação** | Executar `tests/benchmark-c14.spec.ts` com `npm run dev` ativo registrando FPS, memória e resolução; validar Docker/Compose, segurança de payloads e CI remota. | Métricas reais anexadas em `c14-metrics.json` e checklist de liberação verde. |
 
-### Contrato da integração
+## Contrato da integração (regras invariantes)
 
-- O servidor autentica o participante e valida os dados. O cliente informa intenção, identificador único do comando e revisão esperada. Derive a identidade da sessão. Mantenha compatibilidade com os clientes existentes ou versione a mudança.
-- Serialize comandos por sala. Teste dois comandos concorrentes na mesma revisão, retransmissão após perda de confirmação e reutilização indevida de ID com outro conteúdo. Um cliente atrasado precisa de caminho para recuperar o estado.
-- O domínio puro recebe estado, comando e fonte de aleatoriedade controlável. Retorna novo estado e eventos ou erro de domínio. O servidor filtra dados públicos e privados antes do envio. O frontend anima o resultado confirmado.
-- Preserve unicidade de cartas, entidades e marcadores. Confira após cada transição a soma de exemplares em pilhas, mãos, equipamentos, descarte e demais destinos permitidos. Aplique o mesmo princípio às reservas de miniaturas.
-- Para decisões pendentes, registre quem pode responder, alternativas, fase de retorno e efeito de desconexão. Retomar a partida não pode repetir uma compra, custo ou dano já resolvido.
-- Não execute scripts vindos de JSON de conteúdo. Valide versão, tipos, referências e limites. Erros de conteúdo devem identificar arquivo, campo e entidade.
+- **Servidor autoritativo**: o frontend envia apenas intenções com identificador único de comando e revisão esperada; nunca calcula combate, sorteio ou regras definitivas no cliente.
+- **Domínio puro**: `packages/engine/` não depende de DOM, React, Three.js ou Socket.IO. Novos módulos visuais devem consumir contratos já existentes (`packages/engine/board`, `packages/engine/view`, `packages/engine/navigation`) em vez de duplicá-los.
+- **Unicidade de recursos**: preservar totais exatos de cartas (pilha + mãos + equipados + descarte) e de miniaturas (campo + reserva por tipo) em toda transição.
+- **Referências visuais**: existem atualmente `references/map/` e `references/characters/` no repositório. Antes de alterar ou avaliar o tabuleiro, ler `references/map/README.md` e abrir as imagens reais. Não inventar partes ausentes nem copiar assets externos sem autorização.
 
-## Índice de conferência do manual
+## MCPs e ambiente local de validação
 
-Use o [manual em português](https://tablegames.com.br/wp-content/uploads/2017/10/zombicide_black_plague_manual_table_games.pdf) para localizar tópicos a conferir. Este índice organiza a análise de cobertura. As mecânicas do protótipo, inclusive o cenário do farol, são decisões próprias do projeto. Não as atribua ao manual. Use conteúdo original e os materiais disponibilizados pelos responsáveis para adaptação. Links externos registrados em docs/fontes.md não significam que o arquivo foi fornecido ao projeto.
+- **Git**: usar sempre o MCP `@Git` para status, diff, log, branch, stage e commit.
+- **Node / npm**: disponíveis em `/opt/homebrew/bin` (Node 26+). Sempre prefixar comandos de shell com `export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"`.
+- **Build**: rodar `npm run build` (ou `npm run build -w @vigilia/web` na frente visual).
+- **Testes no sandbox**: `node --test <arquivos.test.ts>` (suporte nativo a TypeScript no Node 26) e `deno test --no-config --allow-read --allow-write --allow-env` funcionam diretamente. Nota: `npm test` usa `tsx`, que pode falhar com `listen EPERM` dentro do sandbox do macOS; valide sempre com `node --test` (e `deno test` para o motor) e reporte o comando exato executado.
+- **Playwright MCP (`@Playwright`)**: conectado via CDP (`127.0.0.1:9222`) com `--caps=vision` habilitado para abrir `http://localhost:5173`, inspecionar console/rede, clicar em Canvas e capturar screenshots. Em execução paralela, cada agente deve abrir e usar sua própria aba (`browser_tabs`) para não sobrescrever a navegação de outros agentes.
+- **Referência do manual**: [Zombicide: Black Plague (PT-BR)](https://tablegames.com.br/wp-content/uploads/2017/10/zombicide_black_plague_manual_table_games.pdf) — usar apenas como índice de conferência; mecânicas próprias do protótipo (como o cenário do farol) são decisões do projeto.
 
-| Páginas impressas | Revisar | Evidência necessária |
-|---|---|---|
-| 3–5 | Componentes, quantidades e identificação das peças | Inventário, exemplares únicos e relatório de faltas |
-| 6–8 | Preparação, ordem de jogo, fases e encerramento | Testes de início único, rodada e término |
-| 9–11 | Zonas, conexões, visão e movimento | Casos permitidos, bloqueados e limites |
-| 12–17 | Equipamento, símbolos, ruído, progressão, habilidades e espaços da ficha | Testes de elegibilidade, capacidade e mudança de estágio |
-| 18–22 | Categorias de inimigos, ações dos participantes, portas, interações e objetivos | Matriz de comandos válidos e recusados por fase |
-| 23–31 | Ativação, deslocamento, ataques, entradas e inimigos especiais | Testes deterministicamente reproduzíveis de cada comportamento aprovado |
-| 32–35 | Combate, prioridades, efeitos especiais e magia | Cenários de alvo, alcance, dano, proteção e conflito entre efeitos |
-| 36–37 | Áreas especiais, itens e variantes de grupo | Testes de transição, restrições e limites de participantes |
-| 38–50 | Preparação dos cenários e critérios de encerramento | Auditoria individual dos cenários 0–10, com pendências explícitas |
-| 51–56 | Habilidades e resumo de consulta | Verificação de gatilhos, duração, acumulação, exceções e regressão |
+## Checklist de liberação (produção)
 
-Ao trabalhar em um tópico, registre no README do módulo ou na ficha de acompanhamento uma linha com ID, página, fonte disponível, decisão do projeto, pré-condição, comando, efeito, exceção, teste, responsável e status. Diferencie pendente, documentado, implementado, testado, validado e bloqueado. Registre divergências sem inventar uma resposta. Se faltar material específico, prossiga com a infraestrutura genérica e dados sintéticos isolados.
-
-### Pendências de conteúdo e arte
-
-- [ ] Auditar [cartas.csv](cartas.csv), [entradas.csv](entradas.csv) e [galeria.csv](galeria.csv). Separar identificação, tradução, fonte, imagem, efeito e teste. Preservar os 71 IDs E e 54 IDs Z. Investigar a divergência da Z47 antes de considerá-la validada.
-- [ ] Conferir fichas, miniaturas, marcadores, objetivos, portas e dados. Distinguir ficha de evento, retrato, foto de miniatura e ficha funcional. A galeria de consulta não habilita automaticamente o conteúdo.
-- [ ] Para trabalho visual, ler [o guia das peças](../references/map/README.md) e abrir as imagens correspondentes. Comparar em vista superior e registrar a fonte e a captura. Manter lacunas marcadas. Não desenhar trechos faltantes por suposição.
-- [ ] No seletor 0–4 a composição é parcial. Conferir no projeto os arquivos necessários antes de afirmar cobertura. Os cenários 5–10 ainda precisam de avaliação individual. Para cada cenário testar configuração inicial, posições, objetivos, eventos, estados impossíveis e ambos os desfechos.
-- [ ] Identificar qual conteúdo pode entrar no repositório público. Preservar importação privada na aba e não transmitir arquivos locais sem ação explícita do usuário.
-
-## Testes e publicação
-
-Antes de enviar cada PR, rode na raiz:
-
-```sh
-npm test
-npm run build
-```
-
-Em alterações visuais ou integradas, mantenha `npm run dev` ativo e rode `npx playwright test` em outro terminal. Confira as condições observáveis da interface. Não use atrasos arbitrários para esconder falhas. Em mudanças de infraestrutura valide também:
-
-```sh
-docker compose config
-docker compose up --build --wait
-curl -fsS http://localhost:3030/health
-BASE_URL=http://localhost:3030 npx playwright test
-```
-
-Para liberar uma versão para os amigos:
-
-- [ ] Jogar em dois contextos de navegador independentes. Testar usuário sem permissão, sala cheia, reconexão, abandono, comando fora de ordem e isolamento de uma terceira sala.
-- [ ] Salvar durante uma escolha pendente, reiniciar o servidor, recuperar a partida e comparar o resultado com uma execução sem interrupção.
-- [ ] Verificar que o servidor não revela baralho futuro, credenciais ou dados de outras salas. Limitar payloads, tentativas e arquivos importados. Tratar erros sem expor rastros internos.
-- [ ] Validar HTTPS, WebSocket por proxy, health check, logs sem segredos, migração, backup e restauração. A composição local restrita a localhost não equivale a hospedagem pública.
-- [ ] Verificar CI no commit remoto, documentar procedimento de implantação e reversão, limitações da versão e como reproduzir uma partida. Separar bugs bloqueadores das melhorias opcionais de som e animação.
+- [ ] Partida em dois navegadores independentes (reconexão, abandono, sala cheia, comando fora de ordem, isolamento de sala).
+- [ ] Salvar em decisão pendente, reiniciar servidor, retomar e obter resultado idêntico.
+- [ ] Servidor não vaza baralho futuro, segredos ou dados de outras salas; validação de payloads e erros tratados.
+- [ ] `docker compose config`, `docker compose up --build --wait`, `curl -fsS http://localhost:3030/health` e `BASE_URL=http://localhost:3030 npx playwright test`.
+- [ ] CI verde no commit remoto e registro de limitações conhecidas.
 
 ## Resposta final esperada do agente
 
-Informe cartão, branch, commit, arquivos tocados, exemplo reproduzível, comandos e resultados reais, mudanças de contrato, riscos, pendências e link do PR. Informe o próximo cartão desbloqueado. Não apresente uma demonstração visual como partida funcional nem um teste local como CI remota aprovada.
+Informe cartão/task, branch, commit, arquivos criados/modificados, contratos públicos exportados, comandos e resultados reais de build/testes, screenshots (quando visual), limitações e pendências de integração. Não apresente demonstração visual como partida completa nem teste local como CI remota aprovada.

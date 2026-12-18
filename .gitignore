@@ -11,3 +11,4 @@ playwright-report/
 /*.zip
 /*.bundle
 .cache/
+.worktrees/
