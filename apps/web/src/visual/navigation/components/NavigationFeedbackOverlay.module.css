@@ -1,0 +1,92 @@
+.container {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+  font-family: 'Cinzel', 'Georgia', serif;
+  color: #f7f1e3;
+}
+
+.rejectionBanner {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 6px;
+  background: rgba(24, 15, 13, 0.94);
+  border: 1px solid #d64545;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+  font-family: system-ui, -apple-system, sans-serif;
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+.rejectionContent {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.glyph {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 4px;
+  font-weight: 800;
+  font-size: 13px;
+  background: rgba(255, 255, 255, 0.08);
+  flex-shrink: 0;
+}
+
+.dismissButton {
+  background: transparent;
+  border: 1px solid rgba(247, 241, 227, 0.28);
+  color: #f7f1e3;
+  border-radius: 4px;
+  padding: 3px 8px;
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.dismissButton:hover {
+  background: rgba(247, 241, 227, 0.12);
+}
+
+.legendBar {
+  pointer-events: auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 12px;
+  border-radius: 6px;
+  background: rgba(20, 16, 13, 0.88);
+  border: 1px solid #8a6b3e;
+  font-family: system-ui, -apple-system, sans-serif;
+  font-size: 12px;
+}
+
+.legendItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.swatch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 3px;
+  font-size: 11px;
+  font-weight: 800;
+  color: #14100d;
+}
