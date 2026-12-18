@@ -12,7 +12,18 @@ npm run build -w packages/engine
 Com Deno:
 
 ```sh
-deno test --no-config packages/engine/engine.test.ts packages/engine/navigation/tests/ packages/engine/inventory/tests/ packages/engine/combat/tests/ packages/engine/enemies/tests/ packages/engine/spawning/tests/
+deno test --no-config --allow-read --allow-write --allow-env \
+  packages/engine/engine.test.ts \
+  packages/engine/navigation/tests/ \
+  packages/engine/inventory/tests/ \
+  packages/engine/combat/tests/ \
+  packages/engine/enemies/tests/ \
+  packages/engine/spawning/tests/ \
+  packages/engine/characters/tests/ \
+  packages/engine/missions/tests/ \
+  packages/engine/turns/tests/ \
+  packages/engine/persistence/tests/ \
+  apps/server/persistence.test.ts
 ```
 
 ## Módulos implementados
@@ -20,6 +31,7 @@ deno test --no-config packages/engine/engine.test.ts packages/engine/navigation/
 | Módulo | Cartão | Responsabilidade |
 |---|---|---|
 | `engine.ts` | Entrega A (`C05/C06`) | Estado principal da partida (`createGame`, `join`, `leave`, `act`, `snapshot`), controle de turno, fase, revisão monotônica, idempotência (`commandId`) e integração direta com `navigation/`. |
+| [`turns/`](turns/README.md) | `C04/C05` | Assentos persistentes (`sessionId`), lobby, prontidão, início único sem redistribuição e máquina de fases (`lobby` → `player_turn` → `enemy_turn` → `round_end` → `ended`). |
 | [`navigation/`](navigation/README.md) | `C06` | Grafo de zonas, conexões, movimentação, portões/paredes, pathfinding (BFS/Dijkstra) e linha de visão. |
 | [`equipment/`](equipment/README.md) | `C07` | Definições estáticas (`ItemDefinition`), exemplares únicos (`ItemInstance`) e baralho imutável com pilha de descarte. |
 | [`inventory/`](inventory/README.md) | `C07` | Busca, equipamento (mãos/armadura), desequipamento, descarte, trocas atômicas e checagem de conservação de exemplares. |
@@ -27,11 +39,6 @@ deno test --no-config packages/engine/engine.test.ts packages/engine/navigation/
 | [`combat/`](combat/README.md) | `C08` | Resolução de ataques consumindo `navigation/` (alcance/visão) e `random/`, sem consumir sorteio em alvos inválidos e devolvendo inimigos derrotados uma única vez à reserva. |
 | [`enemies/`](enemies/README.md) | `C09` | Ativação determinística da horda consumindo `navigation/findShortestPath`, com desempate pelo menor `ZoneId`. |
 | [`spawning/`](spawning/README.md) | `C10` | Controle de estoque finito por tipo de inimigo, políticas de esgotamento e conservação de miniaturas. |
-
-## Contrato principal (`engine.ts`)
-
-- `createGame(random?, options?)`: cria partida com baralho embaralhado (24 cartas), reserva de 12 inimigos, grafo (`options.graph` ou grade 3×3 padrão `z0`–`z8`), `startZoneId` e `actionsPerTurn` (padrão `3`).
-- `join(game, id)`: adiciona até 4 participantes, distribui 2 cartas e registra a entidade em `game.navigation.entities[id]`.
-- `leave(game, id)`: devolve a mão ao fim do baralho, remove a entidade de `navigation` e passa a vez restaurando ações se era o jogador ativo.
-- `act(game, id, command)`: valida fase, jogador ativo, `revision` e idempotência por `commandId`. Aceita `draw`, `move`, `open_door` e `end`. Cada comando aceito incrementa `revision` uma única vez; qualquer recusa preserva o estado intacto.
-- `snapshot(game)`: retorna cópia profunda serializável sem expor a ordem do `deck` (inclui `remaining`).
+| [`missions/`](missions/README.md) | `C11/C13` | Sistema de missões orientado a dados (cenários 1–3: farol e saída, escolta da carroça, dois faróis ativos), validação pré-início, vitória antes de derrota e bloqueio pós-encerramento. |
+| [`characters/`](characters/README.md) | `C13` | `CharacterDefinition` vs `CharacterState`, progressão de XP/nível de perigo, habilidades declarativas por gatilho e pressão da vila ao perder luzes sem mudar de cenário. |
+| [`persistence/`](persistence/README.md) | `C12` | Serialização/desserialização versionada (`SCHEMA_VERSION = 1`) e `createTrackedSeededRandom` para retomar partidas após reinício sem repetir sorteios (com `apps/server/persistence.ts`). |
