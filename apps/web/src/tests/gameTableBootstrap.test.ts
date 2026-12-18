@@ -17,7 +17,7 @@ import {
 } from '../visual/board/coordinates.ts'
 import { createBoardTilesFromPlacements } from '../visual/board/fixtures.ts'
 
-describe('Regressão: bootstrap da Mesa 3D nos cenários 0..4', () => {
+describe('Regressão: bootstrap da Mesa 3D nos cenários 0..10', () => {
   it('inicializa todos os cenários com personagens válidos do catálogo sem exceção', () => {
     const participants = DEFAULT_CHARACTER_CATALOG.slice(0, 3).map((char, idx) => ({
       playerId: `p${idx + 1}`,
@@ -25,7 +25,7 @@ describe('Regressão: bootstrap da Mesa 3D nos cenários 0..4', () => {
       displayName: char.name,
     }))
 
-    const scenarioNumbers: readonly ScenarioNumber[] = [0, 1, 2, 3, 4]
+    const scenarioNumbers: readonly ScenarioNumber[] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
     for (const scenarioId of scenarioNumbers) {
       const match = createPlayableMatch({
         scenarioId,

@@ -1,4 +1,4 @@
-import { Shield, Skull, Sparkles, Swords, Target, X } from 'lucide-react'
+import { Shield, Skull, Sparkles, Swords, Target, X } from '../icons'
 import { formatCombatResult } from './formatters'
 import styles from './CombatResultBanner.module.css'
 import type { CombatResultBannerProps } from './types'

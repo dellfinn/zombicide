@@ -1,12 +1,4 @@
-import {
-  Flame,
-  Hourglass,
-  ShieldAlert,
-  Skull,
-  Sparkles,
-  Trophy,
-  UserCheck,
-} from 'lucide-react'
+import { Flame, ShieldAlert, Skull, Trophy } from '../icons'
 import { formatMissionStatus } from './formatters'
 import styles from './MissionStatusHud.module.css'
 import type { MissionStatusHudProps } from './types'
@@ -14,59 +6,35 @@ import type { MissionStatusHudProps } from './types'
 export function MissionStatusHud({
   mission,
   onAcknowledgeOutcome,
+  leadingControl,
   className,
 }: MissionStatusHudProps) {
   const view = formatMissionStatus(mission)
-
-  const phaseChipClass =
-    view.phase === 'enemies'
-      ? `${styles.chip} ${styles.phaseEnemies}`
-      : view.phase === 'spawn'
-        ? `${styles.chip} ${styles.phaseSpawn}`
-        : `${styles.chip} ${styles.phaseChip}`
 
   return (
     <section
       className={className ? `${styles.wrapper} ${className}` : styles.wrapper}
       aria-label="Status da missão"
     >
-      <div className={styles.bar}>
-        <div className={styles.identity}>
-          <h2 className={styles.missionTitle} title={view.missionName}>
-            {view.missionName}
-          </h2>
-          <p className={styles.objectiveText}>
-            <strong>{view.objectiveTitle}:</strong> {view.objectiveProgressText}
-          </p>
-        </div>
+      <div className={styles.row}>
+        {leadingControl ? <div className={styles.leading}>{leadingControl}</div> : null}
 
-        <div className={styles.metrics}>
-          <span className={styles.chip} aria-label={view.roundLabel}>
-            <Hourglass size={14} className={styles.chipIcon} aria-hidden="true" />
-            {view.roundLabel}
+        <div
+          className={styles.pill}
+          title={`${view.missionName} — ${view.objectiveTitle}: ${view.objectiveProgressText}`}
+        >
+          <span className={styles.roundTag} aria-label={view.roundLabel}>
+            R{mission.round}
           </span>
-
-          <span className={phaseChipClass} aria-label={`Fase atual: ${view.phaseLabel}`}>
-            <Sparkles size={14} aria-hidden="true" />
-            {view.phaseLabel}
+          <span className={styles.divider} aria-hidden="true">|</span>
+          <span className={styles.objectiveItem} aria-label={`Faróis ativos: ${view.beaconsCountText}`}>
+            <Flame size={13} className={styles.flameIcon} aria-hidden="true" />
+            <span>{view.beaconsCountText}</span>
           </span>
-
-          <span className={styles.chip} aria-label={`Jogador ativo: ${view.activePlayerName}`}>
-            <UserCheck size={14} className={styles.chipIcon} aria-hidden="true" />
-            {view.activePlayerName}
-          </span>
-
-          <span className={styles.chip} aria-label={`Faróis ativos: ${view.beaconsCountText}`}>
-            <Flame size={14} className={styles.chipIcon} aria-hidden="true" />
-            {view.beaconsCountText} · {view.litZonesCount} luzes
-          </span>
-
-          <span
-            className={`${styles.chip} ${styles.pressureChip}`}
-            aria-label={`Nível de pressão: ${view.pressureLevel}`}
-          >
-            <ShieldAlert size={14} aria-hidden="true" />
-            Pressão {view.pressureLevel}
+          <span className={styles.divider} aria-hidden="true">|</span>
+          <span className={styles.pressureItem} aria-label={`Nível de pressão: ${view.pressureLevel}`}>
+            <ShieldAlert size={13} className={styles.pressureIcon} aria-hidden="true" />
+            <span>Pressão {view.pressureLevel}</span>
           </span>
         </div>
       </div>

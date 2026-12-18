@@ -24,10 +24,19 @@ export const defaultActionsPerTurn = 3
 
 export type GamePhase = 'waiting' | 'player_turn' | 'enemy_turn' | 'ended'
 
+export interface GameSettings {
+  readonly autoEndTurnWhenOutOfActions: boolean
+}
+
+export const DEFAULT_GAME_SETTINGS: GameSettings = {
+  autoEndTurnWhenOutOfActions: true,
+}
+
 export interface CreateGameOptions {
   readonly graph?: NavigationGraph
   readonly startZoneId?: ZoneId
   readonly actionsPerTurn?: number
+  readonly autoEndTurnWhenOutOfActions?: boolean
 }
 
 export type EngineCommand =
@@ -47,13 +56,28 @@ export type EngineCommand =
       readonly revision: number
       readonly commandId?: CommandId
     }
+  | {
+      readonly type: 'update_settings'
+      readonly settings: Partial<GameSettings>
+      readonly revision: number
+      readonly commandId?: CommandId
+    }
+
+export type TurnFinishReason = 'manual' | 'auto_out_of_actions'
 
 export type EngineDomainEvent =
   | (NavigationEvent & { readonly revision: number })
   | { readonly type: 'PLAYER_JOINED'; readonly playerId: string; readonly zoneId: ZoneId; readonly revision: number }
   | { readonly type: 'PLAYER_LEFT'; readonly playerId: string; readonly revision: number }
   | { readonly type: 'ITEM_DRAWN'; readonly playerId: string; readonly card: string; readonly revision: number }
-  | { readonly type: 'TURN_FINISHED'; readonly playerId: string; readonly nextPlayerId: string; readonly revision: number }
+  | {
+      readonly type: 'TURN_FINISHED'
+      readonly playerId: string
+      readonly nextPlayerId: string
+      readonly reason?: TurnFinishReason
+      readonly revision: number
+    }
+  | { readonly type: 'SETTINGS_UPDATED'; readonly settings: GameSettings; readonly revision: number }
 
 export function createDefaultGridGraph(): NavigationGraph {
   const zones: Zone[] = Array.from({ length: 9 }, (_, i) => ({
@@ -120,6 +144,11 @@ export function createGame(random = Math.random, options: CreateGameOptions = {}
     throw new Error('Quantidade de ações por turno inválida')
   }
 
+  const settings: GameSettings = {
+    autoEndTurnWhenOutOfActions:
+      options.autoEndTurnWhenOutOfActions ?? DEFAULT_GAME_SETTINGS.autoEndTurnWhenOutOfActions,
+  }
+
   const navigation: NavigationState = createNavigationState({
     graph,
     entities: [],
@@ -136,6 +165,7 @@ export function createGame(random = Math.random, options: CreateGameOptions = {}
     drawn: false,
     startZoneId,
     actionsPerTurn,
+    settings,
     navigation,
     processedCommandIds: [] as CommandId[],
     events: [] as EngineDomainEvent[],
@@ -227,6 +257,59 @@ export function leave(game: Game, id: string) {
   })
 }
 
+function finishTurnTransition(
+  game: Game,
+  index: number,
+  playerId: string,
+  nextRevision: number,
+  emittedEvents: EngineDomainEvent[],
+  reason: TurnFinishReason,
+) {
+  const nextPlayerId = game.players[(index + 1) % game.players.length].id
+  game.active = nextPlayerId
+  game.drawn = false
+  const nextEntities = { ...game.navigation.entities }
+  if (nextEntities[nextPlayerId]) {
+    nextEntities[nextPlayerId] = {
+      ...nextEntities[nextPlayerId],
+      actionsRemaining: game.actionsPerTurn,
+    }
+  }
+  game.navigation = {
+    ...game.navigation,
+    activePlayerId: nextPlayerId,
+    entities: nextEntities,
+  }
+  if (game.reserve > 0) {
+    const gate = [0, 2, 8, 6][(supply - game.reserve) % 4]
+    game.enemies[gate]++
+    game.reserve--
+  }
+  emittedEvents.push({
+    type: 'TURN_FINISHED',
+    playerId,
+    nextPlayerId,
+    reason,
+    revision: nextRevision,
+  })
+}
+
+function maybeAutoEndTurn(
+  game: Game,
+  index: number,
+  playerId: string,
+  entityId: EntityId,
+  nextRevision: number,
+  emittedEvents: EngineDomainEvent[],
+) {
+  if (!game.settings.autoEndTurnWhenOutOfActions) return
+  if (game.phase !== 'player_turn' || game.players.length === 0) return
+  const remaining = game.navigation.entities[entityId]?.actionsRemaining ?? 0
+  if (remaining <= 0) {
+    finishTurnTransition(game, index, playerId, nextRevision, emittedEvents, 'auto_out_of_actions')
+  }
+}
+
 export function act(game: Game, id: string, command: unknown) {
   if (game.phase === 'ended') throw Error('Partida encerrada')
   const index = game.players.findIndex(p => p.id === id)
@@ -288,6 +371,7 @@ export function act(game: Game, id: string, command: unknown) {
       for (const evt of result.events) {
         emittedEvents.push({ ...evt, revision: nextRevision })
       }
+      maybeAutoEndTurn(game, index, id, entityId, nextRevision, emittedEvents)
       break
     }
     case 'open_door': {
@@ -311,35 +395,35 @@ export function act(game: Game, id: string, command: unknown) {
       for (const evt of result.events) {
         emittedEvents.push({ ...evt, revision: nextRevision })
       }
+      maybeAutoEndTurn(game, index, id, entityId, nextRevision, emittedEvents)
+      break
+    }
+    case 'update_settings': {
+      if (!('settings' in command) || !command.settings || typeof command.settings !== 'object') {
+        throw Error('Configurações inválidas')
+      }
+      const patch = command.settings as Partial<GameSettings>
+      if (
+        patch.autoEndTurnWhenOutOfActions !== undefined &&
+        typeof patch.autoEndTurnWhenOutOfActions !== 'boolean'
+      ) {
+        throw Error('Configuração autoEndTurnWhenOutOfActions inválida')
+      }
+      game.settings = {
+        ...game.settings,
+        ...(patch.autoEndTurnWhenOutOfActions !== undefined
+          ? { autoEndTurnWhenOutOfActions: patch.autoEndTurnWhenOutOfActions }
+          : {}),
+      }
+      emittedEvents.push({
+        type: 'SETTINGS_UPDATED',
+        settings: { ...game.settings },
+        revision: nextRevision,
+      })
       break
     }
     case 'end': {
-      const nextPlayerId = game.players[(index + 1) % game.players.length].id
-      game.active = nextPlayerId
-      game.drawn = false
-      const nextEntities = { ...game.navigation.entities }
-      if (nextEntities[nextPlayerId]) {
-        nextEntities[nextPlayerId] = {
-          ...nextEntities[nextPlayerId],
-          actionsRemaining: game.actionsPerTurn,
-        }
-      }
-      game.navigation = {
-        ...game.navigation,
-        activePlayerId: nextPlayerId,
-        entities: nextEntities,
-      }
-      if (game.reserve > 0) {
-        const gate = [0, 2, 8, 6][(supply - game.reserve) % 4]
-        game.enemies[gate]++
-        game.reserve--
-      }
-      emittedEvents.push({
-        type: 'TURN_FINISHED',
-        playerId: id,
-        nextPlayerId,
-        revision: nextRevision,
-      })
+      finishTurnTransition(game, index, id, nextRevision, emittedEvents, 'manual')
       break
     }
     default:

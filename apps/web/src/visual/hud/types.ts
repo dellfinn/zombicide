@@ -230,11 +230,19 @@ export interface FormattedLogEntry {
 export interface GameHudLayoutProps {
   readonly topSlot?: React.ReactNode
   readonly bannerSlot?: React.ReactNode
+  readonly leftSlot?: React.ReactNode
   readonly rightSlot?: React.ReactNode
   readonly bottomSlot?: React.ReactNode
   readonly logSlot?: React.ReactNode
   readonly className?: string
   readonly ariaLabel?: string
+}
+
+export interface PartyTurnRailProps {
+  readonly sheets: readonly CharacterSheetViewModel[]
+  readonly selectedCharacterId: string | null
+  readonly onSelectCharacter: (characterId: string) => void
+  readonly className?: string
 }
 
 export interface CharacterSheetPanelProps {
@@ -245,6 +253,7 @@ export interface CharacterSheetPanelProps {
   readonly isOpen?: boolean
   readonly onToggleOpen?: (open: boolean) => void
   readonly onSelectItem?: (characterId: string, item: EquippedItemView) => void
+  readonly hideSwitcher?: boolean
   readonly className?: string
 }
 
@@ -265,6 +274,7 @@ export interface CombatResultBannerProps {
 export interface MissionStatusHudProps {
   readonly mission: MissionStatusView
   readonly onAcknowledgeOutcome?: () => void
+  readonly leadingControl?: React.ReactNode
   readonly className?: string
 }
 

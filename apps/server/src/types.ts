@@ -4,16 +4,28 @@ import type { MatchPhase } from '../../../packages/engine/turns/index.ts'
 
 export const ROOM_CODE_PATTERN = /^[a-z0-9-]{3,32}$/i
 
-export const ALLOWED_SCENARIO_IDS = ['0', '1', '2', '3', '4'] as const
+export const ALLOWED_SCENARIO_IDS = [
+  '0',
+  '1',
+  '2',
+  '3',
+  '4',
+  '5',
+  '6',
+  '7',
+  '8',
+  '9',
+  '10',
+] as const
 export type ScenarioId = (typeof ALLOWED_SCENARIO_IDS)[number]
 
 export const DEFAULT_CHARACTER_IDS = [
-  'aldric',
-  'beatrice',
-  'caedmon',
-  'daria',
-  'elric',
-  'freya',
+  'clovis',
+  'nelly',
+  'baldric',
+  'ann',
+  'samson',
+  'silas',
 ] as const
 
 export const DEFAULT_RESERVES_BY_TYPE: Readonly<Record<string, number>> = {

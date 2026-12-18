@@ -1,0 +1,520 @@
+{
+  "source": "docs/rulebook-black-plague.pdf",
+  "totalQuests": 11,
+  "quests": [
+    {
+      "number": 0,
+      "id": "quest-00",
+      "title": "TUTORIAL: DANSE MACABRE",
+      "difficulty": "EASY",
+      "survivors": "4+ SURVIVORS",
+      "duration": "45 MINUTES",
+      "pages": [
+        38,
+        39
+      ],
+      "mapPage": 39,
+      "mapImage": "docs/rulebook/maps/quest-00-map.png",
+      "docFile": "docs/rulebook/quests/quest-00.md",
+      "tilesNeeded": [
+        "4V",
+        "9R"
+      ],
+      "tileGrid": [
+        [
+          "9R",
+          "4V"
+        ]
+      ],
+      "story": "War is nothing new for us. Our counts and dukes are always fighting amongst themselves. For the peasantry, it usually just involves a change in taxes and rents, assuming you survive. But this time, the duke and his army went off and were never seen again. Well, not until the hordes emerged. Pretty sure a lot of the tougher ones came from his troops. Now everything’s a brutal mess. Now we’re all equals, facing the danse macabre together. There’s no time for social snobbery when the hordes are at your door. We stand together, and throw death back in their teeth. The magician among us is a case-in-point. He used to be the richest of the rich, powerful and influential. Now, he’s one of us, holding to life with his fingernails. He’s got a magic circle that can spirit us away. Better to escape and counterattack than stand here and get overwhelmed. But, there might be a few souls left to save, and we could all use a better weapon or two. He’ll hold it until the last second. Good man that, without his nose in the air.",
+      "objectives": "Use the magic circle to teleport to safety. Reach the Exit Zone with all Survivors. Any Survivor may escape through this Zone at the end of his turn, as long as there are no Zombies in it.",
+      "specialRules": "- Setup:\n  - Put aside the Necromancer Zombie cards.\n  - Put the green Objective randomly among the red Objectives, face down.\n  - Put a Walker, a Fatty and a Runner in the marked Zones.\n- I don’t think so. Abominations are considered as Fatties when reading Zombie cards.\n- What’s this? Each Objective gives 5 experience points to the Survivor who takes it.\n- Doors and keys. The blue door cannot be opened until the blue Objective has been taken. The green door cannot be opened until the green Objective has been taken.\n- We shall pass. The green Spawn Zone is inactive until the green Objective is taken.",
+      "legend": [
+        "Player starting area",
+        "Objectives (5 XP)",
+        "Doors",
+        "Open door",
+        "Walker",
+        "Vault door",
+        "Runner",
+        "Fatty",
+        "Spawn Zones",
+        "Exit Zone"
+      ]
+    },
+    {
+      "number": 1,
+      "id": "quest-01",
+      "title": "BIG GAME HUNTING",
+      "difficulty": "EASY",
+      "survivors": "6+ SURVIVORS",
+      "duration": "60 MINUTES",
+      "pages": [
+        40
+      ],
+      "mapPage": 40,
+      "mapImage": "docs/rulebook/maps/quest-01-map.png",
+      "docFile": "docs/rulebook/quests/quest-01.md",
+      "tilesNeeded": [
+        "1V",
+        "2R",
+        "8V",
+        "9V"
+      ],
+      "tileGrid": [
+        [
+          "2R",
+          "8V"
+        ],
+        [
+          "9V",
+          "1V"
+        ]
+      ],
+      "story": "We quickly discovered the starting point of the zombie invasion. Other survivors spotted a huge zombie wandering the streets, and some kind of sick wizard directing the horde to engulf us. It took us two days to pinpoint the Necromancer’s location, and understand the Abomination can’t be killed by any weapon at our disposal. Let’s raid the Necromancer’s laboratory and take them both out with a secret brew of our own: Dragon Fire. Let the hunt begin!",
+      "objectives": "Reach these objectives in any order to win the game:\n- Slay the beast and its master. Kill at least one Abomination and one Necromancer.\n- Raid the laboratory. Take all Objectives.",
+      "specialRules": "- Setup:\n  - Put the blue Objective randomly among the red Objectives, face down.\n  - Put a Vault artifact randomly in each Vault.\n- Looking for the laboratory. Each Objective gives 5 experience points to the Survivor who takes it.\n- Torch’em! Finding the blue Objective marks the laboratory’s location! Immediately spawn a Necromancer in the Zone. If a Necromancer is already on the board, spawn an Abomination instead. If both are already on the board, nothing happens (but you still get the experience).",
+      "legend": [
+        "Door",
+        "Spawn Zone",
+        "Vault doors",
+        "Objective (5 XP)",
+        "Player starting area"
+      ]
+    },
+    {
+      "number": 2,
+      "id": "quest-02",
+      "title": "THE BLACK BOOK",
+      "difficulty": "EASY",
+      "survivors": "6+ SURVIVORS",
+      "duration": "60 MINUTES",
+      "pages": [
+        41
+      ],
+      "mapPage": 41,
+      "mapImage": "docs/rulebook/maps/quest-02-map.png",
+      "docFile": "docs/rulebook/quests/quest-02.md",
+      "tilesNeeded": [
+        "4V",
+        "5R",
+        "7V",
+        "8R"
+      ],
+      "tileGrid": [
+        [
+          "8R",
+          "5R"
+        ],
+        [
+          "4V",
+          "7V"
+        ]
+      ],
+      "story": "Now we know. It’s not just our village. The zombie plague has spread across the land. What’s going on? The Necromancer we killed held notes in his laboratory, most of them referring to a mysterious Black Book and other items of power. Exploring the surroundings could prove useful to get a better grasp about the threat we’re facing. Of course, there are zombies on the way, familiar faces turned to monsters... Hey, that one owed me money!",
+      "objectives": "Reach these objectives in any order to win the game:\n- Steal the Black Book. Take the Objective in the central building (tile 8R).\n- Claim the artifacts. Take both Vault artifacts.\n- Feel the power. Get to the Red Danger Level with at least a Survivor.",
+      "specialRules": "- Setup:\n  - Put the blue and the green Objectives randomly among the red Objectives, face down.\n  - Put a Vault artifact randomly in each Vault.\n- Lost keys opening forbidden doors. Each Objective gives 5 experience points to the Survivor who takes it.\n- What the...? Magic trap! The green Spawn Zone is inactive until the green Objective is taken.\n- Doors and keys. The blue door cannot be opened until the blue Objective has been taken. The green door cannot be opened until the green Objective has been taken.",
+      "legend": [
+        "Doors",
+        "Spawn Zones",
+        "Vault doors",
+        "Objective (5 XP)",
+        "Player starting area"
+      ]
+    },
+    {
+      "number": 3,
+      "id": "quest-03",
+      "title": "THE SHEPHERDS",
+      "difficulty": "MEDIUM",
+      "survivors": "6+ SURVIVORS",
+      "duration": "90 MINUTES",
+      "pages": [
+        42
+      ],
+      "mapPage": 42,
+      "mapImage": "docs/rulebook/maps/quest-03-map.png",
+      "docFile": "docs/rulebook/quests/quest-03.md",
+      "tilesNeeded": [
+        "1R",
+        "2R",
+        "3V",
+        "4V",
+        "5R",
+        "9V"
+      ],
+      "tileGrid": [
+        [
+          "3V",
+          "1R"
+        ],
+        [
+          "4V",
+          "2R"
+        ],
+        [
+          "5R",
+          "9V"
+        ]
+      ],
+      "story": "Necromancers are everywhere. They’re spreading chaos and seizing power in the whole kingdom! Against a menace this big, there is almost nothing we could do. Almost. We know we’re good at survival as long as we stand together. Our plan is to reach out and find other survivors to create an army of our own. Four days we’ve spent, traveling to the next village, which is currently under attack, but not completely overrun. Let’s get in the fray and help these people!",
+      "objectives": "Rescue the townsfolks. Keep an eye on them, some may be infected. You win the game when all Objectives are taken.",
+      "specialRules": "- Setup:\n  - Put the blue and the green Objectives randomly among the red Objectives, face down.\n  - Put a Vault artifact randomly in each Vault.\n- Hidden folks. Each Objective gives 5 experience points to the Survivor who takes it.\n- These are infected! The blue and the green Objectives mark infected people turning zombies! Earn the experience, then resolve immediately a Zombie spawn in the Objective’s Zone.",
+      "legend": [
+        "Door",
+        "Spawn",
+        "Zone",
+        "Objective",
+        "(5 XP)",
+        "Player starting area",
+        "Vault doors"
+      ]
+    },
+    {
+      "number": 4,
+      "id": "quest-04",
+      "title": "FAMINE",
+      "difficulty": "MEDIUM",
+      "survivors": "6 SURVIVORS",
+      "duration": "VARIABLE",
+      "pages": [
+        43
+      ],
+      "mapPage": 43,
+      "mapImage": "docs/rulebook/maps/quest-04-map.png",
+      "docFile": "docs/rulebook/quests/quest-04.md",
+      "tilesNeeded": [
+        "1R",
+        "2R",
+        "3R",
+        "5R",
+        "6R",
+        "8R"
+      ],
+      "tileGrid": [
+        [
+          "8R",
+          "3R"
+        ],
+        [
+          "6R",
+          "2R"
+        ],
+        [
+          "5R",
+          "1R"
+        ]
+      ],
+      "story": "Afew days have passed. These zombies are, for the most part, stupid as hell. But they never tire, or need food, or even sleep. Alas, we’re all too human. We need food and a secure shelter. There are many vaults beneath this town. Clever survivors could hole up and rest for a while. But, we still need to gather supplies to last a couple of days while we plan our next move. This war may last far longer than anyone - even the Necromancers - expected.",
+      "objectives": "Reach the objectives in this order to win the game: 1– Find enough food. Gather the following 6 food cards in your team’s inventories:\n  - Apples x2\n  - Salted Meat x2\n  - Water x2 2– Lock yourself in the Vault. You win the game when all starting Survivors are in the yellow Vault during an End Phase, without any Zombies with them. This Quest is played with 6 Survivors. Considering the objectives, the duration can vary.",
+      "specialRules": "- Setup:\n  - Put the blue Objective randomly among the red Objectives, face down.\n  - Put a random Vault artifact in the Vault.\n- Candles, clothes, iron tools… Each Objective gives 5 experience points to the Survivor who takes it.\n- …keys! Both yellow Vault doors cannot be opened until the blue Objective has been taken.",
+      "legend": [
+        "Vault door",
+        "(opens with the blue key)",
+        "Door",
+        "Spawn",
+        "Zone",
+        "Objective",
+        "(5 XP)",
+        "Player starting area"
+      ]
+    },
+    {
+      "number": 5,
+      "id": "quest-05",
+      "title": "THE COMMANDRY",
+      "difficulty": "MEDIUM",
+      "survivors": "6+ SURVIVORS",
+      "duration": "120 MINUTES",
+      "pages": [
+        44
+      ],
+      "mapPage": 44,
+      "mapImage": "docs/rulebook/maps/quest-05-map.png",
+      "docFile": "docs/rulebook/quests/quest-05.md",
+      "tilesNeeded": [
+        "4R",
+        "5R",
+        "6R",
+        "7R",
+        "8R",
+        "9R"
+      ],
+      "tileGrid": [
+        [
+          "7R",
+          "4R"
+        ],
+        [
+          "8R",
+          "6R"
+        ],
+        [
+          "9R",
+          "5R"
+        ]
+      ],
+      "story": "This capital has been taken. People died by the thousands, but some areas are still unharmed. The Necromancers seem content to battle the nobility in the castle, and leave the commoners corralled for when their zombie hordes need ready reinforcements. We need a way in, to establish communications with the people still alive. It’s also been suggested we learn more about the infection. The Black Book says little on it. If we can learn more, we can plan a bold move to end this. First we need a way past the city walls. Some survivors we rescued speak of a secret passage beneath the commandry nearby. However, it’s guarded. Clearly the Necromancers are aware of it. If we can dispatch the guardians, we can get inside, and get our plan in motion.",
+      "objectives": "Use the underpass to escape. Reach the Exit Zone with all Survivors. Any Survivor may escape through this Zone at the end of his turn, as long as there are no Zombies in it.",
+      "specialRules": "- Setup:\n  - Put the blue and the green Objectives randomly among the red Objectives, face down.\n  - Put a Vault artifact randomly in each Vault.\n- Hidden clues. Each Objective gives 5 experience points to the Survivor who takes it.\n- Reinforced doors. The blue door cannot be opened until the blue Objective has been taken. The green door cannot be opened until the green Objective has been taken.",
+      "legend": [
+        "Doors",
+        "Exit Zone",
+        "Spawn Zone",
+        "Vault doors",
+        "Objective (5 XP)",
+        "Player starting area"
+      ]
+    },
+    {
+      "number": 6,
+      "id": "quest-06",
+      "title": "IN CALIGINE ABDITUS",
+      "difficulty": "MEDIUM",
+      "survivors": "6+ SURVIVORS",
+      "duration": "120 MINUTES",
+      "pages": [
+        45
+      ],
+      "mapPage": 45,
+      "mapImage": "docs/rulebook/maps/quest-06-map.png",
+      "docFile": "docs/rulebook/quests/quest-06.md",
+      "tilesNeeded": [
+        "2R",
+        "3R",
+        "5R",
+        "6R",
+        "8R",
+        "9V"
+      ],
+      "tileGrid": [
+        [
+          "9V",
+          "2R"
+        ],
+        [
+          "6R",
+          "3R"
+        ],
+        [
+          "8R",
+          "5R"
+        ]
+      ],
+      "story": "We’re now in the city, but not as close to the Necromancers as we would like. The area is eerily quiet, and there’s desolation as far as we can see. That won’t last. As soon as they hear us, they’ll be rushing to kill us. We must proceed as stealthily as possible. Clovis and Baldric both noticed strange Latin writings on some walls. It seems someone here used a network of underground passages to get around town. And Clovis is right when he says that not everybody knows Latin... Only the highly educated know this language on sight, not to mention being able to write it. It’s probably a Necromancer! Wait. Clovis knows how to read?",
+      "objectives": "It means “hidden in the darkness”. Reach the Exit Zone with all Survivors. Any Survivor may escape through this Zone at the end of his turn, as long as there are no Zombies in it.",
+      "specialRules": "- Necromancers set the scene. What a promise!\n  - Put the blue and the green Objectives randomly among the red Objectives, face down.\n  - Put two random Vault artifacts in the yellow Vault.\n- Latin writings. Each Objective gives 5 experience points to the Survivor who takes it.\n- Doors to darkness and death. The blue door cannot be opened until the blue Objective has been taken. The green door cannot be opened until the green Objective has been taken.",
+      "legend": [
+        "Vault doorsDoors",
+        "Exit Zone",
+        "Spawn Zone",
+        "Objective",
+        "(5 XP)",
+        "Player starting area"
+      ]
+    },
+    {
+      "number": 7,
+      "id": "quest-07",
+      "title": "DEAD TRAIL",
+      "difficulty": "MEDIUM",
+      "survivors": "6+ SURVIVORS",
+      "duration": "150 MINUTES",
+      "pages": [
+        46
+      ],
+      "mapPage": 46,
+      "mapImage": "docs/rulebook/maps/quest-07-map.png",
+      "docFile": "docs/rulebook/quests/quest-07.md",
+      "tilesNeeded": [
+        "1R",
+        "2R",
+        "3V",
+        "4R",
+        "5V",
+        "6V"
+      ],
+      "tileGrid": [
+        [
+          "3V",
+          "5V"
+        ],
+        [
+          "6V",
+          "1R"
+        ],
+        [
+          "4R",
+          "2R"
+        ]
+      ],
+      "story": "There is no way we can get any further unnoticed. That’s good, for my fingers are itching for some zombie bashing, and I was getting tired of walking on tiptoe. There are dark signs and symbols on the walls here. The necromancers are hanging around. We don’t know what kind of ritual they are performing, but we must try to make it fail. Let’s see what happens if we destroy these wicked scriptures... Fortunately, this is the foundry district. These Orc weaponsmiths seem to know their job pretty well. New toys!",
+      "objectives": "Hinder the ritual. Here is the plan. You can achieve the first two objectives in any order.\n- Ruin the ritual. Destroy the impious scriptures by taking all Objectives.\n- Get the artifacts. Get both Vault artifacts. Then, Reach the Exit Zone with all Survivors. Any Survivor may escape through this Zone at the end of his turn, as long as there are no Zombies in it.",
+      "specialRules": "- Setup:\n  - Put the blue and the green Objectives randomly among the red Objectives, face down.\n  - Put a Vault artifact randomly in each Vault.\n- Wicked writings. Each Objective gives 5 experience points to the Survivor who takes it.\n- Heavy doors. Both violet Vault doors cannot be opened until the blue Objective has been taken. The single yellow Vault door cannot be opened until the green Objective has been taken.",
+      "legend": [
+        "Objective (5 XP)",
+        "Door",
+        "Spawn Zone",
+        "Violet Vault door",
+        "(open with the blue key)",
+        "Yellow Vault door",
+        "(open with the green key)",
+        "Player starting area",
+        "Exit Zone"
+      ]
+    },
+    {
+      "number": 8,
+      "id": "quest-08",
+      "title": "THE EVIL TEMPLE",
+      "difficulty": "HARD",
+      "survivors": "6+ SURVIVORS",
+      "duration": "120 MINUTES",
+      "pages": [
+        47
+      ],
+      "mapPage": 47,
+      "mapImage": "docs/rulebook/maps/quest-08-map.png",
+      "docFile": "docs/rulebook/quests/quest-08.md",
+      "tilesNeeded": [
+        "1V",
+        "2R",
+        "4R",
+        "5R",
+        "8R",
+        "9V"
+      ],
+      "tileGrid": [
+        [
+          "8R",
+          "9V",
+          "1V"
+        ],
+        [
+          "5R",
+          "4R",
+          "2R"
+        ]
+      ],
+      "story": "This is the center of necromantic power. Cursed idols are everywhere, and a huge Abomination is locked up in the temple. Plus, it seems the Necromancers have figured out how we’re dealing with their biggest beasts. Dragon Bile is scarce, and our supplies gone. But, there are vaults here. All the old parts of town had them. Killing that beast could draw the Necromancers to us. There may be thousands of zombies, but there can’t be too many more Necromancers. … Right?",
+      "objectives": "Exorcism, survivors’ style: Zombicide! Take both Vault weapons and kill the Abomination to win the game.",
+      "specialRules": "- Setup:\n  - Put the blue and the green Objectives randomly among the red Objectives, face down.\n  - Put aside the Dragon Bile and Torch cards. Set one Dragon Bile card and one Torch card in the yellow Vault.\n  - Put two random Vault artifacts in the violet Vault.\n- Destroying the cursed idols. Each Objective gives 5 experience points to the Survivor who takes it.\n- Caches. The violet Vault door cannot be opened until the blue Objective has been taken. The yellow Vault door cannot be opened until the green Objective has been taken.",
+      "legend": [
+        "Abomination",
+        "Objective",
+        "(5 XP)",
+        "Door",
+        "Spawn",
+        "Zone",
+        "Violet",
+        "Vault door",
+        "(open with the blue key)",
+        "Yellow",
+        "Vault door",
+        "(open with the green key)",
+        "Player starting area",
+        "2 Vault artifacts",
+        "Dragon Bile",
+        "+ Torch"
+      ]
+    },
+    {
+      "number": 9,
+      "id": "quest-09",
+      "title": "THE HELLHOLE",
+      "difficulty": "HARD",
+      "survivors": "6+ SURVIVORS",
+      "duration": "150 MINUTES",
+      "pages": [
+        48
+      ],
+      "mapPage": 48,
+      "mapImage": "docs/rulebook/maps/quest-09-map.png",
+      "docFile": "docs/rulebook/quests/quest-09.md",
+      "tilesNeeded": [
+        "1V",
+        "2R",
+        "6V",
+        "7R",
+        "8V",
+        "9R"
+      ],
+      "tileGrid": [
+        [
+          "7R",
+          "9R",
+          "8V"
+        ],
+        [
+          "2R",
+          "1V",
+          "6V"
+        ]
+      ],
+      "story": "Ithink we stumbled upon the place our Duke made his last stand before the town fell. All who sought his protection gathered in the temple, under the protection of the gods, the remaining soldiers and the Duke himself. It wasn’t enough, unfortunately. After a huge fight, the zombies killed everyone. And now, this is a hellhole vomiting zombies. We have no choice but to fight them and destroy this forsaken place once and for all. Hey, do I see the Duke? Nothing personal, Your Grace!",
+      "objectives": "Reach the objectives in this order to win the game: 1– Gather them all in one place… Get all Spawn Zones on the board in the Hellhole, the marked Zone of tile 1V. Check the Necromancer rules P.29. 2– …and call upon a dragon. Create a Dragon Fire in the Hellhole.",
+      "specialRules": "- That’s the way we do alchemy. Each Objective gives 5 experience points to the Survivor who takes it. It also allows the player to look for a Dragon Bile card in the Equipment deck and give it to the Survivor for free. If there are no Dragon Bile cards in the Equipment deck, look in the discard pile. Shuffle the Equipment deck afterward.",
+      "legend": [
+        "Door",
+        "Spawn Zone",
+        "The Hellhole",
+        "Player starting area",
+        "Objective (5 XP)"
+      ]
+    },
+    {
+      "number": 10,
+      "id": "quest-10",
+      "title": "TRIAL BY FIRE",
+      "difficulty": "HARD",
+      "survivors": "6+ SURVIVORS",
+      "duration": "180 MINUTES",
+      "pages": [
+        49,
+        50
+      ],
+      "mapPage": 50,
+      "mapImage": "docs/rulebook/maps/quest-10-map.png",
+      "docFile": "docs/rulebook/quests/quest-10.md",
+      "tilesNeeded": [
+        "1V",
+        "2R",
+        "3R",
+        "4V",
+        "5R",
+        "6R",
+        "7R",
+        "8V",
+        "9V"
+      ],
+      "tileGrid": [
+        [
+          "8V",
+          "3R",
+          "4V"
+        ],
+        [
+          "7R",
+          "6R",
+          "5R"
+        ],
+        [
+          "2R",
+          "1V",
+          "9V"
+        ]
+      ],
+      "story": "We’re in the heart of the city, the place where all zombies converged. It seems we’re not the first ones to get here. Heroes or mercenaries of some sort tried to clean the place before us, and failed. However, they locked the most impressive Abomination we’ve seen so far in a nearby magic school. The beast is trapped and is waiting for someone – or something – to break its bonds. Its roaring lures every zombie around like a beacon. And the Necromancers are still nowhere to be seen.",
+      "objectives": "Slay the monster. Kill the Abomination set on tile 1V.",
+      "specialRules": "- Setup:\n  - Put the blue Objective randomly among the red Objectives, face down.\n  - Put aside all Dragon Bile cards. Set them in the violet Vault.\n  - Set an Abomination in the marked Zone.\n  - The north-eastern building Zone has no door on purpose.\n- Three seals. Each Objective gives 5 experience points to the Survivor who takes it.\n- A hero died here. The blue Objective gives a random Vault artifact to the Survivor who takes it.\n- Sealed gate. The violet Vault door cannot be opened until all Objectives have been taken.",
+      "legend": [
+        "Abomination",
+        "Objective (5 XP)",
+        "Spawn Zone",
+        "Vault door",
+        "Player starting area",
+        "Door"
+      ]
+    }
+  ]
+}

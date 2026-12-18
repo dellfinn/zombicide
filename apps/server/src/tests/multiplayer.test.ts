@@ -170,14 +170,14 @@ test('lobby completo, seleção exclusiva de personagem/cenário, prontidão e i
   const pickA = await manager.selectCharacter({
     roomCode: 'ponte-norte',
     socketId: 'sock-a',
-    characterId: 'aldric',
+    characterId: 'clovis',
   })
   assert.equal(pickA.ok, true)
 
   const duplicatePickB = await manager.selectCharacter({
     roomCode: 'ponte-norte',
     socketId: 'sock-b',
-    characterId: 'aldric',
+    characterId: 'clovis',
   })
   assert.equal(duplicatePickB.ok, false)
   if (!duplicatePickB.ok) {
@@ -187,12 +187,12 @@ test('lobby completo, seleção exclusiva de personagem/cenário, prontidão e i
   const pickB = await manager.selectCharacter({
     roomCode: 'ponte-norte',
     socketId: 'sock-b',
-    characterId: 'beatrice',
+    characterId: 'nelly',
   })
   assert.equal(pickB.ok, true)
   if (!pickB.ok) return
-  assert.equal(pickB.value.lobbyState.availableCharacters.includes('aldric'), false)
-  assert.equal(pickB.value.lobbyState.availableCharacters.includes('beatrice'), false)
+  assert.equal(pickB.value.lobbyState.availableCharacters.includes('clovis'), false)
+  assert.equal(pickB.value.lobbyState.availableCharacters.includes('nelly'), false)
 
   // Seleção de cenário apenas pelo anfitrião e faixa 0–4
   const scenarioByGuest = await manager.selectScenario({
@@ -206,10 +206,19 @@ test('lobby completo, seleção exclusiva de personagem/cenário, prontidão e i
   const invalidScenario = await manager.selectScenario({
     roomCode: 'ponte-norte',
     socketId: 'sock-a',
-    scenarioId: '9',
+    scenarioId: '99',
   })
   assert.equal(invalidScenario.ok, false)
   if (!invalidScenario.ok) assert.equal(invalidScenario.error.code, 'INVALID_SCENARIO')
+
+  const quest10Ok = await manager.selectScenario({
+    roomCode: 'ponte-norte',
+    socketId: 'sock-a',
+    scenarioId: '10',
+  })
+  assert.equal(quest10Ok.ok, true)
+  if (!quest10Ok.ok) return
+  assert.equal(quest10Ok.value.lobbyState.scenarioId, '10')
 
   const scenarioOk = await manager.selectScenario({
     roomCode: 'ponte-norte',
@@ -383,8 +392,8 @@ test('desconexão + reconexão com sessionToken preserva assento, personagem e m
   assert.equal(joinA.ok && joinB.ok, true)
   if (!joinA.ok || !joinB.ok) return
 
-  await manager.selectCharacter({ roomCode: 'torre-oeste', socketId: 'sock-1', characterId: 'daria' })
-  await manager.selectCharacter({ roomCode: 'torre-oeste', socketId: 'sock-2', characterId: 'elric' })
+  await manager.selectCharacter({ roomCode: 'torre-oeste', socketId: 'sock-1', characterId: 'ann' })
+  await manager.selectCharacter({ roomCode: 'torre-oeste', socketId: 'sock-2', characterId: 'samson' })
   await manager.setReady({ roomCode: 'torre-oeste', socketId: 'sock-1', ready: true })
   await manager.setReady({ roomCode: 'torre-oeste', socketId: 'sock-2', ready: true })
 
@@ -417,7 +426,7 @@ test('desconexão + reconexão com sessionToken preserva assento, personagem e m
   assert.equal(reconnectA.value.session.playerId, joinA.value.session.playerId)
   assert.equal(
     reconnectA.value.matchState.state.seats[joinA.value.session.playerId].characterId,
-    'daria',
+    'ann',
   )
   assert.equal(
     reconnectA.value.matchState.state.seats[joinA.value.session.playerId].connected,
@@ -474,8 +483,8 @@ test('C12: reinício de instância do RoomManager sobre FileMatchStore restaura 
     if (!joinA.ok || !joinB.ok) return
 
     await manager1.selectScenario({ roomCode: 'cripta-01', socketId: 'a1', scenarioId: '3' })
-    await manager1.selectCharacter({ roomCode: 'cripta-01', socketId: 'a1', characterId: 'aldric' })
-    await manager1.selectCharacter({ roomCode: 'cripta-01', socketId: 'b1', characterId: 'freya' })
+    await manager1.selectCharacter({ roomCode: 'cripta-01', socketId: 'a1', characterId: 'clovis' })
+    await manager1.selectCharacter({ roomCode: 'cripta-01', socketId: 'b1', characterId: 'silas' })
     await manager1.setReady({ roomCode: 'cripta-01', socketId: 'a1', ready: true })
     await manager1.setReady({ roomCode: 'cripta-01', socketId: 'b1', ready: true })
 
@@ -603,14 +612,14 @@ test('socketBridge: contrato de eventos, isolamento de terceira sala, segurança
     const p1 = clientA.nextEvent<RoomLobbyStateMessage>('room:lobby_state')
     clientA.sendFromClient('room:select_character', {
       roomCode: 'sala-principal',
-      characterId: 'aldric',
+      characterId: 'clovis',
     })
     await p1
 
     const p2 = clientB.nextEvent<RoomLobbyStateMessage>('room:lobby_state')
     clientB.sendFromClient('room:select_character', {
       roomCode: 'sala-principal',
-      characterId: 'caedmon',
+      characterId: 'baldric',
     })
     await p2
 

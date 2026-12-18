@@ -312,10 +312,10 @@ describe('RoomClientAdapter — contrato Socket.IO, sessão e reconexão', () =>
 })
 
 describe('lobbyRules — prontidão para iniciar partida e personagens únicos', () => {
-  it('expõe exatamente os cenários de 0 a 4', () => {
+  it('expõe exatamente os cenários de 0 a 10', () => {
     assert.deepEqual(
       DEFAULT_SCENARIOS.map(scenario => scenario.id),
-      ['0', '1', '2', '3', '4'],
+      ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10'],
     )
   })
 

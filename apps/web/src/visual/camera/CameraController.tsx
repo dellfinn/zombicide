@@ -742,7 +742,7 @@ export function CameraController({
         handle.rotateStep('cw')
       } else if (key === 'r') {
         handle.resetCamera()
-      } else if (key === 'f') {
+      } else if (key === 'c') {
         handle.fitBoard()
       } else if (key === '+' || key === '=') {
         handle.zoomBy(1.2, { durationMs: 200 })

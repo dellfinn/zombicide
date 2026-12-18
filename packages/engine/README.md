@@ -33,7 +33,7 @@ deno test --no-config --allow-read --allow-write --allow-env \
 
 | Módulo | Cartão | Responsabilidade |
 |---|---|---|
-| `engine.ts` | Entrega A (`C05/C06`) | Estado principal da partida (`createGame`, `join`, `leave`, `act`, `snapshot`), controle de turno, fase, revisão monotônica, idempotência (`commandId`) e integração direta com `navigation/`. |
+| `engine.ts` | Entrega A (`C05/C06`) | Estado principal da partida (`createGame`, `join`, `leave`, `act`, `snapshot`), controle de turno, configuração `settings.autoEndTurnWhenOutOfActions` (ativada por padrão, alterável via `update_settings`), fase, revisão monotônica, idempotência (`commandId`) e integração direta com `navigation/`. |
 | [`board/`](board/README.md) | Entrega C (`C01/C02`) | Montador modular de peças físicas × zonas internas com 4 rotações (`0°/90°/180°/270°`), encaixe de conectores opostos e compilação para `NavigationGraph`. |
 | [`view/`](view/README.md) | Entrega D (`C02/C03`) | Seletores puros de ViewModel (`projectBoardView`, `projectCharacterSheet`, `explainCommandRejection`) com destaque de destinos, contagem de aglomerações e ficha completa. |
 | [`benchmark/`](benchmark/README.md) | `C14` | Gerador sintético de 71 peças e 125 cartas e benchmark de 10 trocas consecutivas de cenário (acompanha `tests/benchmark-c14.spec.ts`). |

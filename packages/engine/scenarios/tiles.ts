@@ -339,6 +339,86 @@ const BLUEPRINTS: readonly SquareTileBlueprint[] = [
       west: ['open', 'open'],
     },
   },
+  {
+    face: '2V',
+    categories: { nw: 'street', ne: 'street', sw: 'building', se: 'street' },
+    links: {
+      nwToNe: { kind: 'open' },
+      swToSe: { kind: 'door', doorLocalId: 'd1' },
+      nwToSw: { kind: 'door', doorLocalId: 'd2' },
+      neToSe: { kind: 'open' },
+    },
+    edges: {
+      north: ['open', 'open'],
+      east: ['open', 'open'],
+      south: ['open', 'open'],
+      west: ['open', 'open'],
+    },
+  },
+  {
+    face: '4R',
+    categories: { nw: 'street', ne: 'building', sw: 'street', se: 'street' },
+    links: {
+      nwToNe: { kind: 'door', doorLocalId: 'd1' },
+      swToSe: { kind: 'open' },
+      nwToSw: { kind: 'open' },
+      neToSe: { kind: 'door', doorLocalId: 'd2' },
+    },
+    edges: {
+      north: ['open', 'open'],
+      east: ['open', 'open'],
+      south: ['open', 'open'],
+      west: ['open', 'open'],
+    },
+  },
+  {
+    face: '5V',
+    categories: { nw: 'street', ne: 'exit', sw: 'street', se: 'building' },
+    links: {
+      nwToNe: { kind: 'open' },
+      swToSe: { kind: 'door', doorLocalId: 'd1' },
+      nwToSw: { kind: 'open' },
+      neToSe: { kind: 'door', doorLocalId: 'd2' },
+    },
+    edges: {
+      north: ['open', 'open'],
+      east: ['open', 'open'],
+      south: ['open', 'open'],
+      west: ['open', 'open'],
+    },
+  },
+  {
+    face: '6V',
+    categories: { nw: 'street', ne: 'street', sw: 'building', se: 'street' },
+    links: {
+      nwToNe: { kind: 'open' },
+      swToSe: { kind: 'door', doorLocalId: 'd1' },
+      nwToSw: { kind: 'door', doorLocalId: 'd2' },
+      neToSe: { kind: 'open' },
+    },
+    edges: {
+      north: ['open', 'open'],
+      east: ['open', 'open'],
+      south: ['open', 'open'],
+      west: ['open', 'open'],
+    },
+  },
+  {
+    face: '7R',
+    categories: { nw: 'street', ne: 'building', sw: 'street', se: 'street' },
+    links: {
+      nwToNe: { kind: 'door', doorLocalId: 'd1' },
+      swToSe: { kind: 'open' },
+      nwToSw: { kind: 'open' },
+      neToSe: { kind: 'door', doorLocalId: 'd2' },
+    },
+    edges: {
+      north: ['open', 'open'],
+      east: ['open', 'open'],
+      south: ['open', 'open'],
+      west: ['open', 'open'],
+    },
+  },
 ]
 
 const tileRecord: Record<string, TileDefinition> = {}
@@ -348,6 +428,6 @@ for (const bp of BLUEPRINTS) {
 }
 
 /**
- * Catálogo imutável de definições modulares das 13 faces utilizadas nos cenários 0–4.
+ * Catálogo imutável de definições modulares das 18 faces oficiais (1R–9V) utilizadas nos cenários 0–10.
  */
 export const TILE_DEFINITIONS: Readonly<Record<string, TileDefinition>> = tileRecord
