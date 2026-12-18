@@ -1,0 +1,86 @@
+export type {
+  AssembledZoneLayout,
+  BoardBounds,
+  BoardGridMetrics,
+  BoardLightingConfig,
+  BoardLightingPreset,
+  BoardTileData,
+  BoardTileInteractionEvent,
+  BoardTileLoadingChangeEvent,
+  DisposableTexture,
+  LoadedTextureAsset,
+  PlacedTile,
+  QuarterTurn,
+  ReferenceFaceMetadata,
+  TextureCacheEntry,
+  TextureCacheStats,
+  TileDefinition,
+  TileGridCoord,
+  TileSurfaceLayout,
+  TileTextureLoadingState,
+  WorldVec3,
+  ZoneWorldBounds,
+} from './types'
+
+export {
+  BOARD_SURFACE_Y,
+  DEFAULT_TILE_SIZE,
+  DEFAULT_TILE_THICKNESS,
+  MINIATURE_BASE_Y,
+  NAVIGATION_OVERLAY_MAX_Y,
+  NAVIGATION_OVERLAY_MIN_Y,
+  buildBoardZonesWorldBounds,
+  computeBoardBounds,
+  computeBoardGridMetrics,
+  computeTextureSurfaceLayout,
+  localZoneToWorldBounds,
+  normalizeQuarterTurn,
+  quarterTurnToRadians,
+  resolveTileSize,
+  rotateLocalCoord,
+  rotateLocalOffsetXZ,
+  tileCoordToWorldCenter,
+  unrotateLocalCoord,
+  unrotateLocalOffsetXZ,
+  worldToLocalZone,
+  worldToTileCoord,
+  type LocalZoneToWorldParams,
+  type WorldToLocalZoneParams,
+} from './coordinates'
+
+export {
+  createBoardTextureCache,
+  type BoardTextureCache,
+  type BoardTextureCacheOptions,
+  type TextureCacheListener,
+  type TextureLoaderFn,
+} from './textureCache'
+
+export {
+  createThreeBoardTextureCache,
+  createThreeTextureLoader,
+  type ThreeTextureLoaderOptions,
+} from './threeTextureLoader'
+
+export {
+  createPlaceholderTextureStore,
+  type PlaceholderTextureKind,
+  type PlaceholderTextureStore,
+} from './placeholderTextures'
+
+export {
+  DEFAULT_REFERENCE_TEXTURES,
+  resolveReferenceTextures,
+} from './referenceTextures'
+
+export {
+  REFERENCE_FACES_METADATA,
+  createBoardFixture2x2,
+  createBoardFixture2x3,
+  createBoardFixture3x3,
+  createBoardTilesFromPlacements,
+} from './fixtures'
+
+export { BoardLighting, type BoardLightingProps } from './BoardLighting'
+export { BoardTile, type BoardTileProps } from './BoardTile'
+export { BoardRenderer, type BoardRendererProps } from './BoardRenderer'
