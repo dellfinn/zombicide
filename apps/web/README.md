@@ -12,7 +12,7 @@ O áudio começa desligado; use **Ativar áudio** e o controle de volume na mesa
 
 Exploração, tensão, combate e perigo crítico têm listas de músicas: ao terminar uma faixa, começa a próxima da mesma situação; ao trocar de situação, a faixa muda suavemente. Os efeitos de passos, portas, busca, ataques, impacto, progressão, turno e criaturas também alternam entre gravações, somente quando o acontecimento correspondente é confirmado.
 
-Os efeitos correspondem aos movimentos, portas, buscas, ataques, dano, eliminações, XP, progressão, encerramento de turno e ativações de horda confirmados pela mesa. A mesa atual não executa reforços, ruído, uso de equipamentos ou fases de inimigos separadas como eventos reproduzíveis; não há efeitos para esses acontecimentos até que existam na integração. Resultados de missão só soam se o estado realmente mudar para vitória ou derrota. A mesa atual também não inclui necromantes em seu catálogo. A trilha de combate permanece por oito segundos após um ataque ou ativação não vazia da horda.
+Os efeitos correspondem a movimentos, portas, buscas, ataques, dano a inimigos, eliminações, XP, progressão, encerramento de turno, ativações de horda e reforços confirmados pelo motor solo. Ruído e uso de equipamentos ainda não têm efeitos próprios. Resultados de missão só soam se o estado realmente mudar para vitória ou derrota. A trilha de combate permanece por oito segundos após um ataque ou ativação não vazia da horda.
 
 Para testar o mapeamento: `npm test -w @vigilia/web` (também incluído em `npm test` na raiz). Com `npm run dev` ativo, teste os arquivos, os controles e a reprodução integrada no navegador com `npx playwright test tests/audio.spec.ts`.
 

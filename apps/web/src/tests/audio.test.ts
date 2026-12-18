@@ -2,6 +2,8 @@ import assert from 'node:assert/strict'
 import {describe, it} from 'node:test'
 import {cuesForEvent, selectMusic} from '../audio/events.ts'
 import {tracks} from '../audio/catalog.ts'
+import {audioForSoloResult} from '../audio/soloEvents.ts'
+import {createSoloMatch, dispatchSoloCommand} from '../../../../packages/engine/singleplayer/index.ts'
 
 describe('áudio da partida', () => {
   it('só associa dano, eliminação e progressão a resultados confirmados', () => {
@@ -25,5 +27,19 @@ describe('áudio da partida', () => {
     for (const track of ['exploration', 'tension', 'combat', 'critical'] as const) {
       assert.ok(tracks[track].length >= 2, `${track} precisa de mais de uma faixa`)
     }
+  })
+
+  it('responde somente a comandos aceitos e à horda efetivamente resolvida', () => {
+    const state = createSoloMatch({scenarioId:1, characterIds:['clovis'], difficulty:'veteran', seed:777})
+    const invalid = {type:'move', targetZoneId:'inexistente'} as const
+    assert.deepEqual(audioForSoloResult(state.match, invalid, dispatchSoloCommand(state, invalid)), [])
+    const end = {type:'end_turn'} as const
+    const result = dispatchSoloCommand(state, end)
+    assert.equal(result.ok, true)
+    assert.ok(result.roundResolution)
+    const events = audioForSoloResult(state.match, end, result)
+    assert.equal(events[0].type, 'turn')
+    assert.equal(events.filter(event => event.type === 'horde').length,
+      Number(result.roundResolution!.activatedEnemyCount > 0) + Number(result.roundResolution!.spawnedEnemies.length > 0))
   })
 })

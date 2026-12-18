@@ -1,5 +1,11 @@
 import {expect, test} from '@playwright/test'
 import {cueFiles, tracks} from '../apps/web/src/audio/catalog'
+import type {Page} from '@playwright/test'
+
+async function startMatch(page:Page) {
+  await page.goto('/', {waitUntil:'domcontentloaded'})
+  await page.getByRole('button', {name:'Iniciar Partida Solo'}).click()
+}
 
 test('distribui todos os arquivos do catálogo de áudio', async ({request}) => {
   const filenames = [...new Set([...Object.values(cueFiles), ...Object.values(tracks)].flat())]
@@ -21,23 +27,22 @@ test('áudio acompanha ações confirmadas e respeita o silêncio', async ({page
       return play.call(this)
     }
   })
-  await page.goto('/', {waitUntil:'domcontentloaded'})
+  await startMatch(page)
   const calls = () => page.evaluate(() => (window as Window & {audioCalls:string[]}).audioCalls)
-  const sheet = page.getByRole('complementary', {name:'Ficha do sobrevivente'})
-  await sheet.getByRole('tab', {name:/Nelly/}).click()
-  await page.getByRole('button', {name:'Movimento gratuito', exact:true}).click()
+  await page.keyboard.press('m')
+  await expect(page.getByRole('button', {name:/Clovis — Turno ativo · 2 PA/})).toBeVisible()
   expect(await calls()).toEqual([])
 
   await page.getByRole('button', {name:'Ativar áudio'}).click()
   await expect(page.getByRole('button', {name:'Silenciar áudio'})).toHaveAttribute('aria-pressed', 'true')
-  await page.getByRole('button', {name:'Mover', exact:true}).click()
+  await page.keyboard.press('m')
   await expect.poll(calls).toContainEqual(expect.stringContaining('/audio/footstep.ogg'))
-  await page.getByRole('button', {name:'Mover', exact:true}).click()
+  await page.keyboard.press('m')
   await expect.poll(calls).toContainEqual(expect.stringContaining('/audio/footstep-alt.ogg'))
   await expect(page.getByRole('alert')).toHaveCount(0)
   await page.getByRole('button', {name:'Silenciar áudio'}).click()
   const count = (await calls()).length
-  await page.getByRole('button', {name:'Encerrar Turno', exact:true}).click()
+  await page.getByRole('button', {name:'Encerrar', exact:true}).click()
   expect(await calls()).toHaveLength(count)
 })
 
@@ -51,7 +56,7 @@ test('avança para outra música da mesma situação ao terminar', async ({page}
       return play.call(this)
     }
   })
-  await page.goto('/', {waitUntil:'domcontentloaded'})
+  await startMatch(page)
   await page.getByRole('button', {name:'Ativar áudio'}).click()
   const musicSources = () => page.evaluate(() =>
     (window as Window & {audioPlayers:HTMLMediaElement[]}).audioPlayers.map(player => player.src))
@@ -80,16 +85,16 @@ test('buscas e fim de turno produzem apenas efeitos de ações aceitas', async (
       return play.call(this)
     }
   })
-  await page.goto('/', {waitUntil:'domcontentloaded'})
+  await startMatch(page)
   await page.getByRole('button', {name:'Ativar áudio'}).click()
-  await expect(page.getByRole('button', {name:/Atacar — indisponível/})).toBeDisabled()
   const calls = () => page.evaluate(() => (window as Window & {audioCalls:string[]}).audioCalls)
+  await page.getByRole('button', {name:/Atacar zumbi ao alcance/}).click()
   expect((await calls()).filter(src => src.includes('/audio/melee'))).toHaveLength(0)
-  await page.getByRole('button', {name:'Buscar', exact:true}).click()
-  await page.getByRole('button', {name:'Buscar', exact:true}).click()
+  await page.getByRole('button', {name:/Buscar Puxar carta/}).click()
+  await page.getByRole('button', {name:/Buscar Puxar carta/}).click()
   await expect.poll(calls).toContainEqual(expect.stringContaining('/audio/card.ogg'))
   await expect.poll(calls).toContainEqual(expect.stringContaining('/audio/card-alt.ogg'))
-  await page.getByRole('button', {name:'Encerrar Turno', exact:true}).click()
+  await page.getByRole('button', {name:'Encerrar', exact:true}).click()
   await expect.poll(calls).toContainEqual(expect.stringContaining('/audio/turn.ogg'))
   await expect(page.getByRole('alert')).toHaveCount(0)
 })
@@ -104,17 +109,15 @@ test('pausa na aba oculta sem reproduzir efeitos atrasados ao retornar', async (
       return play.call(this)
     }
   })
-  await page.goto('/', {waitUntil:'domcontentloaded'})
+  await startMatch(page)
   await page.getByRole('button', {name:'Ativar áudio'}).click()
   const calls = () => page.evaluate(() => (window as Window & {audioCalls:string[]}).audioCalls)
   await expect.poll(calls).toHaveLength(1)
-  await page.getByRole('tab', {name:/Nelly/}).click()
-  expect(await calls()).toHaveLength(1)
   await page.evaluate(() => {
     Object.defineProperty(document, 'hidden', {configurable:true, value:true})
     document.dispatchEvent(new Event('visibilitychange'))
   })
-  await page.getByRole('button', {name:'Buscar', exact:true}).click()
+  await page.getByRole('button', {name:/Buscar Puxar carta/}).click()
   expect(await calls()).toHaveLength(1)
   await page.evaluate(() => {
     Object.defineProperty(document, 'hidden', {configurable:true, value:false})
@@ -127,7 +130,7 @@ test('pausa na aba oculta sem reproduzir efeitos atrasados ao retornar', async (
 
 test('controles de áudio funcionam em tela estreita', async ({page}) => {
   await page.setViewportSize({width:390, height:844})
-  await page.goto('/', {waitUntil:'domcontentloaded'})
+  await startMatch(page)
   await page.getByRole('button', {name:'Ativar áudio'}).click({timeout:15000})
   await expect(page.getByRole('button', {name:'Silenciar áudio'})).toBeVisible()
   await page.getByLabel('Volume do áudio').fill('0.2')

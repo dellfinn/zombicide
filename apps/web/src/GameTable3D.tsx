@@ -85,6 +85,8 @@ import {
   type GameSettings,
 } from './gameSettings'
 import styles from './GameApp.module.css'
+import {useGameAudio} from './audio/useGameAudio'
+import {audioForSoloResult} from './audio/soloEvents'
 
 export interface GameTable3DProps {
   readonly scenarioNumber: ScenarioNumber
@@ -186,6 +188,11 @@ export function GameTable3D({
   })
 
   const match = soloState.match
+  const audio = useGameAudio(
+    match.mission.status,
+    match.enemies.filter(enemy => enemy.health > 0).length,
+    Object.values(match.characters).some(character => character.health > 0 && character.health <= 1),
+  )
   const effectiveScenarioNumber = match.scenarioNumber
 
   useEffect(() => {
@@ -425,6 +432,7 @@ export function GameTable3D({
     const actorName = match.characterDefinitions[activeCharacterId]?.name ?? activeCharacterId
     const autoEndResult = dispatchSoloCommand(soloState, { type: 'end_turn' })
     if (!autoEndResult.ok) return
+    for (const event of audioForSoloResult(soloState.match, {type:'end_turn'}, autoEndResult)) audio.emit(event)
     const moves = computeEnemyMovements(soloState.match.enemies, autoEndResult.state.match.enemies)
     if (Object.keys(moves).length > 0) {
       setEnemyMovements(moves)
@@ -443,7 +451,7 @@ export function GameTable3D({
       undefined,
       autoEndResult.state.match.round,
     )
-  }, [soloState, settings, match.characterDefinitions, activeCharacterId, appendLog])
+  }, [soloState, settings, match.characterDefinitions, activeCharacterId, appendLog, audio.emit])
 
   const executeCommand = useCallback(
     (command: SoloCommand) => {
@@ -462,6 +470,10 @@ export function GameTable3D({
         return
       }
 
+      for (const event of audioForSoloResult(soloState.match, command, result)) audio.emit(event)
+      if (autoEndResult) {
+        for (const event of audioForSoloResult(result.state.match, {type:'end_turn'}, autoEndResult)) audio.emit(event)
+      }
       const moves = computeEnemyMovements(soloState.match.enemies, finalState.match.enemies)
       if (Object.keys(moves).length > 0) {
         setEnemyMovements(moves)
@@ -530,7 +542,7 @@ export function GameTable3D({
         )
       }
     },
-    [soloState, settings, match.characterDefinitions, activeCharacterId, targetedEnemyId, appendLog],
+    [soloState, settings, match.characterDefinitions, activeCharacterId, targetedEnemyId, appendLog, audio.emit],
   )
 
   const handleRequestMove = useCallback(
@@ -636,7 +648,6 @@ export function GameTable3D({
       targetedEnemyId,
       executeCommand,
       appendLog,
-      audio.emit,
     ],
   )
 
@@ -764,6 +775,17 @@ export function GameTable3D({
         </CameraProvider>
       </div>
 
+      <div className={styles.audioControls}>
+        <button type="button" className={styles.navButton} onClick={audio.toggle} aria-pressed={audio.enabled}>
+          {audio.enabled ? 'Silenciar áudio' : 'Ativar áudio'}
+        </button>
+        <label> Volume
+          <input aria-label="Volume do áudio" type="range" min="0" max="1" step="0.05"
+            value={audio.volume} onChange={event => audio.changeVolume(Number(event.target.value))} />
+        </label>
+        <a href={`${import.meta.env.BASE_URL}audio/credits.txt`} target="_blank" rel="noreferrer">Créditos</a>
+        {audio.error && <span role="alert">{audio.error}</span>}
+      </div>
       <GameHudLayout
         topSlot={
           <MissionStatusHud
