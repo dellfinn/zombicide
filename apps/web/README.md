@@ -33,3 +33,5 @@ O [manual consultado](https://tablegames.com.br/wp-content/uploads/2017/10/zombi
 Para o C01, siga o [guia de comparação visual](../../references/map/README.md). A cena procedural atual é provisória e ainda usa uma zona por peça.
 
 O acervo também mostra as referências em references/characters para inspeção. As fichas e a imagem de evento ficam separadas dos 125 registros.
+
+A busca de Collection.tsx usa cardNames.json com ID e par de nomes PT e EN. A fonte é docs/cartas.csv (ID, Carta ou categoria, Nome ou categoria em inglês). Mantenha os mesmos 125 IDs ao atualizar a lista. A pesquisa ignora capitalização e acentos. As entradas usam categorias traduzidas. O catálogo de expansões fica separado.

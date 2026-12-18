@@ -1,0 +1,502 @@
+{
+  "E01": [
+    "Aaahh!!",
+    "Aaahh!!"
+  ],
+  "E02": [
+    "Aaahh!!",
+    "Aaahh!!"
+  ],
+  "E03": [
+    "Aaahh!!",
+    "Aaahh!!"
+  ],
+  "E04": [
+    "Aaahh!!",
+    "Aaahh!!"
+  ],
+  "E05": [
+    "Adaga",
+    "Dagger"
+  ],
+  "E06": [
+    "Adaga",
+    "Dagger"
+  ],
+  "E07": [
+    "Adaga",
+    "Dagger"
+  ],
+  "E08": [
+    "Adaga",
+    "Dagger"
+  ],
+  "E09": [
+    "Água",
+    "Water"
+  ],
+  "E10": [
+    "Água",
+    "Water"
+  ],
+  "E11": [
+    "Arco Curto",
+    "Short Bow"
+  ],
+  "E12": [
+    "Arco Curto inicial",
+    "Short Bow (starting equipment)"
+  ],
+  "E13": [
+    "Arco Longo",
+    "Longbow"
+  ],
+  "E14": [
+    "Arco Longo",
+    "Longbow"
+  ],
+  "E15": [
+    "Armadura de Couro",
+    "Leather Armor"
+  ],
+  "E16": [
+    "Armadura de Couro",
+    "Leather Armor"
+  ],
+  "E17": [
+    "Armadura de Placas",
+    "Plate Armor"
+  ],
+  "E18": [
+    "Besta",
+    "Crossbow"
+  ],
+  "E19": [
+    "Besta",
+    "Crossbow"
+  ],
+  "E20": [
+    "Besta de Mão",
+    "Hand Crossbow"
+  ],
+  "E21": [
+    "Besta de Mão",
+    "Hand Crossbow"
+  ],
+  "E22": [
+    "Besta de Repetição",
+    "Repeating Crossbow"
+  ],
+  "E23": [
+    "Besta de Repetição",
+    "Repeating Crossbow"
+  ],
+  "E24": [
+    "Besta Orc",
+    "Orcish Crossbow"
+  ],
+  "E25": [
+    "Bílis de Dragão",
+    "Dragon Bile"
+  ],
+  "E26": [
+    "Bílis de Dragão",
+    "Dragon Bile"
+  ],
+  "E27": [
+    "Bílis de Dragão",
+    "Dragon Bile"
+  ],
+  "E28": [
+    "Bílis de Dragão",
+    "Dragon Bile"
+  ],
+  "E29": [
+    "Bola de Fogo",
+    "Fireball"
+  ],
+  "E30": [
+    "Bola de Fogo",
+    "Fireball"
+  ],
+  "E31": [
+    "Carne Seca",
+    "Salted Meat"
+  ],
+  "E32": [
+    "Carne Seca",
+    "Salted Meat"
+  ],
+  "E33": [
+    "Cota de Malha",
+    "Chainmail Armor"
+  ],
+  "E34": [
+    "Cota de Malha",
+    "Chainmail Armor"
+  ],
+  "E35": [
+    "Cura",
+    "Healing"
+  ],
+  "E36": [
+    "Escudo",
+    "Shield"
+  ],
+  "E37": [
+    "Escudo",
+    "Shield"
+  ],
+  "E38": [
+    "Espada",
+    "Sword"
+  ],
+  "E39": [
+    "Espada",
+    "Sword"
+  ],
+  "E40": [
+    "Espada Curta",
+    "Short Sword"
+  ],
+  "E41": [
+    "Espada Curta inicial",
+    "Short Sword (starting equipment)"
+  ],
+  "E42": [
+    "Espada Curta inicial",
+    "Short Sword (starting equipment)"
+  ],
+  "E43": [
+    "Espada Curta inicial",
+    "Short Sword (starting equipment)"
+  ],
+  "E44": [
+    "Explosão de Mana",
+    "Mana Blast"
+  ],
+  "E45": [
+    "Explosão de Mana inicial",
+    "Mana Blast (starting equipment)"
+  ],
+  "E46": [
+    "Espada Longa",
+    "Great Sword"
+  ],
+  "E47": [
+    "Espada Longa",
+    "Great Sword"
+  ],
+  "E48": [
+    "Inferno",
+    "Inferno"
+  ],
+  "E49": [
+    "Invisibilidade",
+    "Invisibility"
+  ],
+  "E50": [
+    "Maçãs",
+    "Apples"
+  ],
+  "E51": [
+    "Maçãs",
+    "Apples"
+  ],
+  "E52": [
+    "Machado",
+    "Axe"
+  ],
+  "E53": [
+    "Machado",
+    "Axe"
+  ],
+  "E54": [
+    "Martelo",
+    "Hammer"
+  ],
+  "E55": [
+    "Martelo inicial",
+    "Hammer (starting equipment)"
+  ],
+  "E56": [
+    "Muitas Flechas",
+    "Plenty Of Arrows"
+  ],
+  "E57": [
+    "Muitas Flechas",
+    "Plenty Of Arrows"
+  ],
+  "E58": [
+    "Muitas Flechas",
+    "Plenty Of Arrows"
+  ],
+  "E59": [
+    "Muitos Virotes",
+    "Plenty Of Bolts"
+  ],
+  "E60": [
+    "Muitos Virotes",
+    "Plenty Of Bolts"
+  ],
+  "E61": [
+    "Muitos Virotes",
+    "Plenty Of Bolts"
+  ],
+  "E62": [
+    "Rajada Fatal",
+    "Death Strike"
+  ],
+  "E63": [
+    "Rajada Fatal",
+    "Death Strike"
+  ],
+  "E64": [
+    "Repulsão",
+    "Repulse"
+  ],
+  "E65": [
+    "Relâmpago",
+    "Lightning Bolt"
+  ],
+  "E66": [
+    "Relâmpago",
+    "Lightning Bolt"
+  ],
+  "E67": [
+    "Tocha",
+    "Torch"
+  ],
+  "E68": [
+    "Tocha",
+    "Torch"
+  ],
+  "E69": [
+    "Tocha",
+    "Torch"
+  ],
+  "E70": [
+    "Tocha",
+    "Torch"
+  ],
+  "E71": [
+    "Velocidade",
+    "Speed"
+  ],
+  "Z01": [
+    "Invasão normal",
+    "Standard Zombies Invasion"
+  ],
+  "Z02": [
+    "Invasão normal",
+    "Standard Zombies Invasion"
+  ],
+  "Z03": [
+    "Invasão normal",
+    "Standard Zombies Invasion"
+  ],
+  "Z04": [
+    "Invasão normal",
+    "Standard Zombies Invasion"
+  ],
+  "Z05": [
+    "Invasão normal",
+    "Standard Zombies Invasion"
+  ],
+  "Z06": [
+    "Invasão normal",
+    "Standard Zombies Invasion"
+  ],
+  "Z07": [
+    "Invasão normal",
+    "Standard Zombies Invasion"
+  ],
+  "Z08": [
+    "Invasão normal",
+    "Standard Zombies Invasion"
+  ],
+  "Z09": [
+    "Invasão normal",
+    "Standard Zombies Invasion"
+  ],
+  "Z10": [
+    "Invasão normal",
+    "Standard Zombies Invasion"
+  ],
+  "Z11": [
+    "Invasão normal",
+    "Standard Zombies Invasion"
+  ],
+  "Z12": [
+    "Invasão normal",
+    "Standard Zombies Invasion"
+  ],
+  "Z13": [
+    "Invasão normal",
+    "Standard Zombies Invasion"
+  ],
+  "Z14": [
+    "Invasão normal",
+    "Standard Zombies Invasion"
+  ],
+  "Z15": [
+    "Invasão normal",
+    "Standard Zombies Invasion"
+  ],
+  "Z16": [
+    "Invasão normal",
+    "Standard Zombies Invasion"
+  ],
+  "Z17": [
+    "Invasão normal",
+    "Standard Zombies Invasion"
+  ],
+  "Z18": [
+    "Invasão normal",
+    "Standard Zombies Invasion"
+  ],
+  "Z19": [
+    "Invasão normal",
+    "Standard Zombies Invasion"
+  ],
+  "Z20": [
+    "Invasão normal",
+    "Standard Zombies Invasion"
+  ],
+  "Z21": [
+    "Invasão normal",
+    "Standard Zombies Invasion"
+  ],
+  "Z22": [
+    "Invasão normal",
+    "Standard Zombies Invasion"
+  ],
+  "Z23": [
+    "Invasão normal",
+    "Standard Zombies Invasion"
+  ],
+  "Z24": [
+    "Invasão normal",
+    "Standard Zombies Invasion"
+  ],
+  "Z25": [
+    "Invasão normal",
+    "Standard Zombies Invasion"
+  ],
+  "Z26": [
+    "Invasão normal",
+    "Standard Zombies Invasion"
+  ],
+  "Z27": [
+    "Invasão normal",
+    "Standard Zombies Invasion"
+  ],
+  "Z28": [
+    "Invasão normal",
+    "Standard Zombies Invasion"
+  ],
+  "Z29": [
+    "Invasão normal",
+    "Standard Zombies Invasion"
+  ],
+  "Z30": [
+    "Invasão normal",
+    "Standard Zombies Invasion"
+  ],
+  "Z31": [
+    "Invasão normal",
+    "Standard Zombies Invasion"
+  ],
+  "Z32": [
+    "Invasão normal",
+    "Standard Zombies Invasion"
+  ],
+  "Z33": [
+    "Invasão normal",
+    "Standard Zombies Invasion"
+  ],
+  "Z34": [
+    "Invasão normal",
+    "Standard Zombies Invasion"
+  ],
+  "Z35": [
+    "Invasão normal",
+    "Standard Zombies Invasion"
+  ],
+  "Z36": [
+    "Invasão normal",
+    "Standard Zombies Invasion"
+  ],
+  "Z37": [
+    "Ativação extra",
+    "Extra Activation"
+  ],
+  "Z38": [
+    "Ativação extra",
+    "Extra Activation"
+  ],
+  "Z39": [
+    "Ativação extra",
+    "Extra Activation"
+  ],
+  "Z40": [
+    "Ativação extra",
+    "Extra Activation"
+  ],
+  "Z41": [
+    "Necromante",
+    "Necromancer"
+  ],
+  "Z42": [
+    "Necromante",
+    "Necromancer"
+  ],
+  "Z43": [
+    "Necromante",
+    "Necromancer"
+  ],
+  "Z44": [
+    "Necromante",
+    "Necromancer"
+  ],
+  "Z45": [
+    "Necromante",
+    "Necromancer"
+  ],
+  "Z46": [
+    "Necromante",
+    "Necromancer"
+  ],
+  "Z47": [
+    "Entrada em dobro",
+    "Double Spawn"
+  ],
+  "Z48": [
+    "Entrada em dobro",
+    "Double Spawn"
+  ],
+  "Z49": [
+    "Entrada em dobro",
+    "Double Spawn"
+  ],
+  "Z50": [
+    "Entrada em dobro",
+    "Double Spawn"
+  ],
+  "Z51": [
+    "Entrada em dobro",
+    "Double Spawn"
+  ],
+  "Z52": [
+    "Entrada em dobro",
+    "Double Spawn"
+  ],
+  "Z53": [
+    "Entrada em dobro",
+    "Double Spawn"
+  ],
+  "Z54": [
+    "Entrada em dobro",
+    "Double Spawn"
+  ]
+}

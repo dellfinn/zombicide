@@ -1,3 +1,4 @@
+import cardNames from './cardNames.json'
 import {useState,useRef,useEffect} from 'react'
 const portraits=import.meta.glob('../../../references/characters/*.{jpg,png}',{eager:true,import:'default'}) as Record<string,string>
 const labels:Record<string,string>={
@@ -19,22 +20,8 @@ function Portraits(){
   </details>
 }
 
-// Inventário físico, p. 4. IDs E são locais, não correspondem a nomes de arquivos da editora.
-const items:[string,number][]=[
-  ['Aaahh!!',4],['Adaga',4],['Água',2],['Arco Curto',1],['Arco Curto inicial',1],
-  ['Arco Longo',2],['Armadura de Couro',2],['Armadura de Placas',1],['Besta',2],
-  ['Besta de Mão',2],['Besta de Repetição',2],['Besta Orc',1],['Bílis de Dragão',4],
-  ['Bola de Fogo',2],['Carne Seca',2],['Cota de Malha',2],['Cura',1],['Escudo',2],
-  ['Espada',2],['Espada Curta',1],['Espada Curta inicial',3],['Explosão de Mana',1],
-  ['Explosão de Mana inicial',1],['Espada Longa',2],['Inferno',1],['Invisibilidade',1],
-  ['Maçãs',2],['Machado',2],['Martelo',1],['Martelo inicial',1],['Muitas Flechas',3],
-  ['Muitos Virotes',3],['Rajada Fatal',2],['Repulsão',1],['Relâmpago',2],['Tocha',4],['Velocidade',1]
-]
-const number=(i:number)=>String(i+1).padStart(2,'0')
-const cards=[
-  ...items.flatMap(([name,count])=>Array<string>(count).fill(name)).map((name,i)=>({id:'E'+number(i),name})),
-  ...Array.from({length:54},(_,i)=>({id:'Z'+number(i),name:'Zumbi '+number(i)}))
-]
+const cards=Object.entries(cardNames).map(([id,[name,en]])=>({id,name,en}))
+const normalize=(value:string)=>value.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase()
 const pips=['','4','08','048','0268','02468','023568']
 
 function Scan({file,id}:{file:File,id:string}){
@@ -48,6 +35,7 @@ function Scan({file,id}:{file:File,id:string}){
 }
 
 export default function Collection(){
+  const [query,setQuery]=useState('')
   const [dice,roll]=useState<number[]>([])
   const [files,setFiles]=useState<Record<string,File>>({})
   const [message,report]=useState('')
@@ -88,7 +76,8 @@ export default function Collection(){
       <p>71 equipamentos e 54 cartas de zumbis. Selecione arquivos JPG, PNG ou WebP com os códigos abaixo, como E01.jpg ou Z01.png. As imagens ficam só nesta aba até recarregar. Clique na miniatura para ampliar.</p>
       <input type="file" multiple accept="image/png,image/jpeg,image/webp" onChange={e=>load(e.target.files)}/>
       <p role="status">{message}</p>
-      <ul>{cards.map(({id,name})=><li key={id}><strong>{id}</strong> {name} {files[id]&&<Scan file={files[id]} id={id}/>}</li>)}</ul>
+      <input type="search" style={{width:'100%',padding:10}} placeholder="Buscar por ID, nome em português ou inglês" value={query} onChange={e=>setQuery(e.target.value)}/>
+      <ul>{cards.filter(c=>normalize([c.id,c.name,c.en].join(' ')).includes(normalize(query.trim()))).map(({id,name,en})=><li key={id}><strong>{id}</strong> {name} <div lang="en">{en}</div> {files[id]&&<Scan file={files[id]} id={id}/>}</li>)}</ul>
     </dialog>
   </div>
 }
