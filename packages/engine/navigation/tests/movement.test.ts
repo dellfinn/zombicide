@@ -11,12 +11,11 @@ import { NAVIGATION_ERROR_CODES } from '../errors.ts'
 import { createSimpleMapInput } from '../fixtures/simple-map.ts'
 import { createComplexMapInput } from '../fixtures/complex-map.ts'
 
-test('move entidade entre zonas conectadas consumindo ação, incrementando revisão e emitindo evento', () => {
+test('move entidade entre zonas conectadas consumindo ação e emitindo evento', () => {
   const graph = createGraph(createSimpleMapInput())
   const initialState = createNavigationState({
     graph,
     activePlayerId: 'player-1',
-    revision: 0,
     entities: [
       { id: 'hero-1', zoneId: 'A', actionsRemaining: 3, controllerId: 'player-1' },
     ],
@@ -27,7 +26,6 @@ test('move entidade entre zonas conectadas consumindo ação, incrementando revi
     entityId: 'hero-1',
     targetZoneId: 'B',
     playerId: 'player-1',
-    expectedRevision: 0,
   }
 
   assert.equal(canMove(initialState, command).valid, true)
@@ -37,7 +35,6 @@ test('move entidade entre zonas conectadas consumindo ação, incrementando revi
   assert.equal(result.costApplied, 1)
   assert.equal(result.state.entities['hero-1'].zoneId, 'B')
   assert.equal(result.state.entities['hero-1'].actionsRemaining, 2)
-  assert.equal(result.state.revision, 1)
   assert.equal(result.events.length, 1)
   assert.deepEqual(result.events[0], {
     type: 'ENTITY_MOVED',
@@ -46,13 +43,11 @@ test('move entidade entre zonas conectadas consumindo ação, incrementando revi
     fromZoneId: 'A',
     toZoneId: 'B',
     cost: 1,
-    revision: 1,
   })
 
   // Imutabilidade: o estado original permanece intacto
   assert.equal(initialState.entities['hero-1'].zoneId, 'A')
   assert.equal(initialState.entities['hero-1'].actionsRemaining, 3)
-  assert.equal(initialState.revision, 0)
 })
 
 test('recusa movimento bloqueado por parede ou porta fechada sem consumir ação nem alterar estado', () => {
@@ -60,7 +55,6 @@ test('recusa movimento bloqueado por parede ou porta fechada sem consumir ação
   const stateAtA = createNavigationState({
     graph,
     activePlayerId: 'player-1',
-    revision: 4,
     entities: [
       { id: 'hero-1', zoneId: 'A', actionsRemaining: 2, controllerId: 'player-1' },
     ],
@@ -71,7 +65,6 @@ test('recusa movimento bloqueado por parede ou porta fechada sem consumir ação
     entityId: 'hero-1',
     targetZoneId: 'C',
     playerId: 'player-1',
-    expectedRevision: 4,
   })
   assert.equal(wallAttempt.ok, false)
   assert.equal(wallAttempt.errorCode, NAVIGATION_ERROR_CODES.PATH_BLOCKED)
@@ -84,7 +77,6 @@ test('recusa movimento bloqueado por parede ou porta fechada sem consumir ação
     entityId: 'hero-1',
     targetZoneId: 'B',
     playerId: 'player-1',
-    expectedRevision: 4,
   })
   assert.equal(movedToB.ok, true)
 
@@ -92,7 +84,6 @@ test('recusa movimento bloqueado por parede ou porta fechada sem consumir ação
     entityId: 'hero-1',
     targetZoneId: 'C',
     playerId: 'player-1',
-    expectedRevision: movedToB.state.revision,
   })
   assert.equal(doorAttempt.ok, false)
   assert.equal(doorAttempt.errorCode, NAVIGATION_ERROR_CODES.DOOR_CLOSED)
@@ -100,7 +91,6 @@ test('recusa movimento bloqueado por parede ou porta fechada sem consumir ação
   assert.deepEqual(doorAttempt.state, movedToB.state)
   assert.equal(doorAttempt.state.entities['hero-1'].zoneId, 'B')
   assert.equal(doorAttempt.state.entities['hero-1'].actionsRemaining, 1)
-  assert.equal(doorAttempt.state.revision, 5)
 })
 
 test('recusa movimento para destino inexistente, não adjacente ou mesma zona preservando estado', () => {
@@ -108,7 +98,6 @@ test('recusa movimento para destino inexistente, não adjacente ou mesma zona pr
   const state = createNavigationState({
     graph,
     activePlayerId: 'p1',
-    revision: 0,
     entities: [
       { id: 'e1', zoneId: 'A', actionsRemaining: 3, controllerId: 'p1' },
     ],
@@ -118,7 +107,6 @@ test('recusa movimento para destino inexistente, não adjacente ou mesma zona pr
     entityId: 'e1',
     targetZoneId: 'NOPE',
     playerId: 'p1',
-    expectedRevision: 0,
   })
   assert.equal(invalidZone.ok, false)
   assert.equal(invalidZone.errorCode, NAVIGATION_ERROR_CODES.INVALID_ZONE)
@@ -128,7 +116,6 @@ test('recusa movimento para destino inexistente, não adjacente ou mesma zona pr
     entityId: 'e1',
     targetZoneId: 'F',
     playerId: 'p1',
-    expectedRevision: 0,
   })
   assert.equal(notAdjacent.ok, false)
   assert.equal(notAdjacent.errorCode, NAVIGATION_ERROR_CODES.NOT_ADJACENT)
@@ -138,7 +125,6 @@ test('recusa movimento para destino inexistente, não adjacente ou mesma zona pr
     entityId: 'e1',
     targetZoneId: 'A',
     playerId: 'p1',
-    expectedRevision: 0,
   })
   assert.equal(sameZone.ok, false)
   assert.equal(sameZone.errorCode, NAVIGATION_ERROR_CODES.SAME_ZONE)
@@ -150,7 +136,6 @@ test('suporta política configurável de custo de movimento e recusa saldo insuf
   const state = createNavigationState({
     graph,
     activePlayerId: 'p1',
-    revision: 0,
     entities: [
       { id: 'e1', zoneId: 'A', actionsRemaining: 2, controllerId: 'p1' },
     ],
@@ -166,7 +151,6 @@ test('suporta política configurável de custo de movimento e recusa saldo insuf
       entityId: 'e1',
       targetZoneId: 'B',
       playerId: 'p1',
-      expectedRevision: 0,
     },
     { costPolicy: heavyCostPolicy },
   )
@@ -181,7 +165,6 @@ test('suporta política configurável de custo de movimento e recusa saldo insuf
       entityId: 'e1',
       targetZoneId: 'B',
       playerId: 'p1',
-      expectedRevision: 0,
     },
     { costPolicy: exactCostPolicy },
   )

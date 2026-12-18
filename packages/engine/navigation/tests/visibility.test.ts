@@ -38,7 +38,6 @@ test('parede e porta fechada bloqueiam visão; abrir porta libera visão mantend
   const state = createNavigationState({
     graph,
     activePlayerId: 'p1',
-    revision: 0,
     entities: [
       { id: 'hero', zoneId: 'B', actionsRemaining: 2, controllerId: 'p1' },
     ],
@@ -47,7 +46,6 @@ test('parede e porta fechada bloqueiam visão; abrir porta libera visão mantend
     entityId: 'hero',
     doorId: 'door-bc',
     playerId: 'p1',
-    expectedRevision: 0,
   })
   assert.equal(opened.ok, true)
 
