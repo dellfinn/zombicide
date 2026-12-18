@@ -73,6 +73,7 @@ import styles from './GameApp.module.css'
 import { getVinishPreset, MAX_VINISH_ON_BOARD, projectVinishMovement } from './visual/enemies/vinishModels'
 import {nextGroupTurn,localRoster,type compileParty} from './localParty'
 import {attackBonuses,blackPlagueManual,blueSkills,hasFreeMove,laterSkills} from './blackPlagueParty'
+import {useGameAudio} from './audio/useGameAudio'
 
 export interface GameTable3DProps {
   readonly scenarioNumber: ScenarioNumber
@@ -118,6 +119,11 @@ export function GameTable3D({ scenarioNumber, roomCode, playerNames, localParty,
       participants,
       characterCatalog:localParty ? localRoster : undefined,
     }),
+  )
+  const audio = useGameAudio(
+    match.mission.status,
+    match.enemies.filter(enemy => enemy.health > 0).length,
+    Object.values(match.characters).some(character => character.health > 0 && character.health <= 1),
   )
   const [enemyMovements,setEnemyMovements] = useState<Readonly<Record<string, ZoneId>>>({})
   const [usedFreeActions,setUsedFreeActions] = useState<readonly string[]>([])
@@ -357,6 +363,7 @@ export function GameTable3D({ scenarioNumber, roomCode, playerNames, localParty,
         return
       }
       const spent = Math.max(0, res.costApplied-(freeMove?1:0))
+      audio.emit({type:'move'})
       if(freeMove) setUsedFreeActions(current=>[...current,activeCharacterId])
       setMatch(prev => ({
         ...prev,
@@ -378,7 +385,7 @@ export function GameTable3D({ scenarioNumber, roomCode, playerNames, localParty,
         match.characterDefinitions[activeCharacterId]?.name,
       )
     },
-    [activeCharacter, activeCharacterId, actingPlayerId, canUseSelected, freeMove, match, appendLog],
+    [activeCharacter, activeCharacterId, actingPlayerId, canUseSelected, freeMove, match, appendLog, audio.emit],
   )
 
   const handleRequestOpenDoor = useCallback(
@@ -405,6 +412,7 @@ export function GameTable3D({ scenarioNumber, roomCode, playerNames, localParty,
         )
         return
       }
+      audio.emit({type:'door'})
       setMatch(prev => ({
         ...prev,
         revision: prev.revision + 1,
@@ -419,7 +427,7 @@ export function GameTable3D({ scenarioNumber, roomCode, playerNames, localParty,
       }))
       appendLog('action', `Abriu a porta ${doorId} (-1 ação).`, match.characterDefinitions[activeCharacterId]?.name)
     },
-    [activeCharacter, activeCharacterId, actingPlayerId, canUseSelected, freeMove, match, appendLog],
+    [activeCharacter, activeCharacterId, actingPlayerId, canUseSelected, freeMove, match, appendLog, audio.emit],
   )
 
   const handleHudAction = useCallback(
@@ -458,6 +466,7 @@ export function GameTable3D({ scenarioNumber, roomCode, playerNames, localParty,
           return
         }
         const [drawnCard, ...restPile] = drawPile
+        audio.emit({type:'search'})
         setMatch(prev => ({
           ...prev,
           revision: prev.revision + 1,
@@ -531,6 +540,11 @@ export function GameTable3D({ scenarioNumber, roomCode, playerNames, localParty,
         const eliminated=result.enemyDefeated
         const targetDef=match.enemyDefinitions[target.typeId]
         const xpGained=eliminated?1:0
+        const progressed = awardCharacterXp(activeCharacter, match.characterDefinitions[activeCharacterId], xpGained)
+        audio.emit({
+          type:'attack', weapon:weapon.kind, damage:result.totalDamage, defeated:eliminated,
+          enemy:target.typeId, xp:xpGained, levelUp:progressed.dangerLevel !== activeCharacter.dangerLevel,
+        })
         const attackId=`atk-${Date.now()}`
         setMatch(prev=>({
           ...prev,revision:prev.revision+1,
@@ -628,6 +642,7 @@ export function GameTable3D({ scenarioNumber, roomCode, playerNames, localParty,
             survivors: survivorRecord,
             litZones: match.mission.litZones,
           })
+          audio.emit({type:'horde', enemies:hordeRes.activatedEnemyIds.map(id => livingEnemyRecord[id].typeId)})
           nextEnemies = Object.values(hordeRes.state.enemies)
           const moves: Record<string, ZoneId> = {}
           for (const enemy of nextEnemies) {
@@ -637,6 +652,7 @@ export function GameTable3D({ scenarioNumber, roomCode, playerNames, localParty,
           setEnemyMovements(moves)
           hordeSummary = ` Horda ativada (${hordeRes.decisions.length} decisão(ões)).`
         }
+        audio.emit({type:'turn'})
 
         setMatch(prev => {
           const refreshedCharacters = { ...prev.characters }
@@ -689,6 +705,7 @@ export function GameTable3D({ scenarioNumber, roomCode, playerNames, localParty,
       targetedEnemyId,
       localParty,
       appendLog,
+      audio.emit,
     ],
   )
 
@@ -801,6 +818,18 @@ export function GameTable3D({ scenarioNumber, roomCode, playerNames, localParty,
 
       <div className={styles.cameraHint}>
         Arrastar: Pan · Shift+Arrastar / Botão direito: Girar · Scroll: Zoom · R: Reset · F: Enquadrar
+      </div>
+
+      <div className={styles.audioControls}>
+        <button type="button" className={styles.navButton} onClick={audio.toggle} aria-pressed={audio.enabled}>
+          {audio.enabled ? 'Silenciar áudio' : 'Ativar áudio'}
+        </button>
+        <label> Volume
+          <input aria-label="Volume do áudio" type="range" min="0" max="1" step="0.05"
+            value={audio.volume} onChange={event => audio.changeVolume(Number(event.target.value))} />
+        </label>
+        <a href={`${import.meta.env.BASE_URL}audio/credits.txt`} target="_blank" rel="noreferrer">Créditos</a>
+        {audio.error && <span role="alert">{audio.error}</span>}
       </div>
 
       <GameHudLayout

@@ -6,6 +6,29 @@
 - `src/useRoom.ts` trata o Socket.IO. Abra duas abas com o mesmo `?sala=teste` para verificar distribuição de cartas, compra e troca de turno. O servidor valida ações.
 - Execute `npm run build -w @vigilia/web` na raiz para checar tipos e gerar a versão de produção.
 
+## Áudio da mesa 3D
+
+O áudio começa desligado; use **Ativar áudio** e o controle de volume na mesa. A música acompanha a presença de inimigos, saúde crítica, combate e o resultado efetivo da missão. A aba em segundo plano pausa a reprodução. O som é local à aba, não altera nem sincroniza o estado da partida.
+
+Exploração, tensão, combate e perigo crítico têm listas de músicas: ao terminar uma faixa, começa a próxima da mesma situação; ao trocar de situação, a faixa muda suavemente. Os efeitos de passos, portas, busca, ataques, impacto, progressão, turno e criaturas também alternam entre gravações, somente quando o acontecimento correspondente é confirmado.
+
+Os efeitos correspondem aos movimentos, portas, buscas, ataques, dano, eliminações, XP, progressão, encerramento de turno e ativações de horda confirmados pela mesa. A mesa atual não executa reforços, ruído, uso de equipamentos ou fases de inimigos separadas como eventos reproduzíveis; não há efeitos para esses acontecimentos até que existam na integração. Resultados de missão só soam se o estado realmente mudar para vitória ou derrota. A mesa atual também não inclui necromantes em seu catálogo. A trilha de combate permanece por oito segundos após um ataque ou ativação não vazia da horda.
+
+Para testar o mapeamento: `npm test -w @vigilia/web` (também incluído em `npm test` na raiz). Com `npm run dev` ativo, teste os arquivos, os controles e a reprodução integrada no navegador com `npx playwright test tests/audio.spec.ts`.
+
+### Créditos de áudio
+
+- Efeitos de passos, porta, carta e turno: [RPG Audio, Kenney](https://kenney.nl/assets/rpg-audio), [CC0](https://creativecommons.org/publicdomain/zero/1.0/).
+- Demais efeitos: [RPG Sound Pack, artisticdude](https://opengameart.org/content/rpg-sound-pack), [CC0](https://creativecommons.org/publicdomain/zero/1.0/).
+- Exploração: [Step Back, Dan Knoflicek](https://opengameart.org/content/step-back), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), sem alterações.
+- Tensão: [Dark Bishop, ARoachIFoundOnMyPillow](https://opengameart.org/content/dark-bishop), [CC0](https://creativecommons.org/publicdomain/zero/1.0/).
+- Exploração: [Whispers in the Fog, Ruhinre](https://opengameart.org/content/whispers-in-the-fog), [CC0](https://creativecommons.org/publicdomain/zero/1.0/).
+- Tensão: [The Wraiths of Winter, HitCtrl](https://opengameart.org/content/fantasy-music-the-wraiths-of-winter), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), sem alterações.
+- Combate: [Orchestral Battle Music, Lisboa](https://opengameart.org/content/orchestral-battle-music-0), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), sem alterações.
+- Perigo crítico: [Dark Descent, Matthew Pablo](https://opengameart.org/content/dark-descent), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), sem alterações.
+- Combate e vitória: [Duel with the Angel Slayer e Victory and Respite, SketchyLogic](https://opengameart.org/content/war-of-the-arcane-18-rpg-tracks), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), sem alterações.
+- Derrota: [The Fallen, composto por Jonathan Shaw (www.jshaw.co.uk)](https://opengameart.org/content/the-fallen-rpg-orchestral-essentials-defeated-music), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), sem alterações.
+
 ## Montagem do mapa
 
 As posições nas missões 0 a 4 seguem as matrizes das páginas 39–43 do manual. Cada face ocupa 1200 px de lado na exportação. A nitidez usa convolução leve no navegador. A ampliação não recupera detalhes perdidos. As lacunas ficam transparentes no PNG. No conjunto versionado, as duas peças da missão 0 estão ausentes e cinco da missão 4 estão disponíveis. O jogo abre na missão 4. Os marcadores e zonas jogáveis ainda estão pendentes.

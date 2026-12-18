@@ -87,6 +87,32 @@
   color: #fff8e8;
 }
 
+.audioControls {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 31;
+  pointer-events: auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 6px;
+  background: rgba(16, 13, 11, 0.92);
+  border-radius: 8px;
+  font-size: 0.8rem;
+}
+
+.audioControls input {
+  width: 80px;
+}
+
+@media (max-width: 820px) {
+  .audioControls {
+    top: 110px;
+  }
+}
+
 .stage {
   position: relative;
   flex: 1;
