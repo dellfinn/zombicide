@@ -49,6 +49,7 @@ import {
   createPlayableMatch,
   getScenarioSpec,
   type ScenarioNumber,
+  type PlayableMatchState,
 } from '../../../packages/engine/scenarios'
 import {
   findShortestPath,
@@ -69,6 +70,7 @@ import { returnSpawnedEnemyToReserve } from '../../../packages/engine/spawning'
 import { activateHorde } from '../../../packages/engine/enemies'
 import { applyMissionCommand } from '../../../packages/engine/missions'
 import styles from './GameApp.module.css'
+import { getVinishPreset, MAX_VINISH_ON_BOARD, projectVinishMovement } from './visual/enemies/vinishModels'
 import {nextGroupTurn,localRoster,type compileParty} from './localParty'
 import {attackBonuses,blackPlagueManual,blueSkills,hasFreeMove,laterSkills} from './blackPlagueParty'
 
@@ -77,6 +79,7 @@ export interface GameTable3DProps {
   readonly roomCode?: string | null
   readonly playerNames?: readonly string[]
   readonly localParty?: ReturnType<typeof compileParty>
+  readonly initialMatch?: PlayableMatchState
 }
 
 interface ActiveDiceRoll {
@@ -97,7 +100,7 @@ const CharacterPreview = lazy(()=>import('./visual/survivors/CharacterPreview'))
 
 const PRESET_KEYS = Object.keys(SURVIVOR_MODEL_PRESETS)
 
-export function GameTable3D({ scenarioNumber, roomCode, playerNames, localParty }: GameTable3DProps) {
+export function GameTable3D({ scenarioNumber, roomCode, playerNames, localParty, initialMatch }: GameTable3DProps) {
   const participants = useMemo(() => {
     if (localParty) return localParty.participants
     if (!playerNames || playerNames.length === 0) return DEFAULT_PARTICIPANTS
@@ -109,13 +112,14 @@ export function GameTable3D({ scenarioNumber, roomCode, playerNames, localParty 
   }, [localParty, playerNames])
 
   const [match, setMatch] = useState(() =>
-    createPlayableMatch({
+    initialMatch ?? createPlayableMatch({
       scenarioId: scenarioNumber,
       seed: 2026 + scenarioNumber * 97,
       participants,
       characterCatalog:localParty ? localRoster : undefined,
     }),
   )
+  const [enemyMovements,setEnemyMovements] = useState<Readonly<Record<string, ZoneId>>>({})
   const [usedFreeActions,setUsedFreeActions] = useState<readonly string[]>([])
   const [rngSeed, setRngSeed] = useState(918273 + scenarioNumber * 31)
   const [selectedZoneId, setSelectedZoneId] = useState<ZoneId | null>(null)
@@ -275,18 +279,29 @@ export function GameTable3D({ scenarioNumber, roomCode, playerNames, localParty 
   }, [match, scenarioSpec.startZoneId, selectedCharacterId, activeGroup, localParty])
 
   const enemyInstances = useMemo<readonly EnemyVisualInstance[]>(() => {
+    let detailedCount = 0
     return match.enemies
       .filter(enemy => enemy.health > 0)
-      .map(enemy => ({
-        id: enemy.id,
-        typeId: enemy.typeId,
-        zoneId: enemy.zoneId,
-        health: enemy.health,
-        maxHealth: match.enemyDefinitions[enemy.typeId]?.maxHealth ?? enemy.health,
-        visualState: targetedEnemyId === enemy.id ? 'targeted' : 'idle',
-        isTargeted: targetedEnemyId === enemy.id,
-      }))
-  }, [match.enemies, match.enemyDefinitions, targetedEnemyId])
+      .map(enemy => {
+        const candidate = getVinishPreset(enemy.typeId)
+        const preset = candidate && detailedCount++ < MAX_VINISH_ON_BOARD ? candidate : undefined
+        const from = zoneBoundsById[enemyMovements[enemy.id]]?.center
+        const to = zoneBoundsById[enemy.zoneId]?.center
+        const movement = preset && from && to ? projectVinishMovement(preset, from, to, match.round) : undefined
+        return {
+          id: enemy.id,
+          typeId: enemy.typeId,
+          zoneId: enemy.zoneId,
+          health: enemy.health,
+          maxHealth: match.enemyDefinitions[enemy.typeId]?.maxHealth ?? enemy.health,
+          visualState: targetedEnemyId === enemy.id ? 'targeted' : 'idle',
+          isTargeted: targetedEnemyId === enemy.id,
+          modelUrl: preset ? import.meta.env.BASE_URL + 'models/enemies/' + preset.filename : undefined,
+          facingRadians: movement?.facingRadians ?? (initialMatch ? Math.PI / 5 : undefined),
+          transition: movement?.transition,
+        }
+      })
+  }, [match.enemies, match.enemyDefinitions, match.round, targetedEnemyId, enemyMovements, zoneBoundsById, initialMatch])
 
   const pathPreview = useMemo(() => {
     if (!hoveredZoneId || !activeCharacterId) return null
@@ -614,6 +629,12 @@ export function GameTable3D({ scenarioNumber, roomCode, playerNames, localParty 
             litZones: match.mission.litZones,
           })
           nextEnemies = Object.values(hordeRes.state.enemies)
+          const moves: Record<string, ZoneId> = {}
+          for (const enemy of nextEnemies) {
+            const prevZone = livingEnemyRecord[enemy.id]?.zoneId
+            if (prevZone && prevZone !== enemy.zoneId) moves[enemy.id] = prevZone
+          }
+          setEnemyMovements(moves)
           hordeSummary = ` Horda ativada (${hordeRes.decisions.length} decisão(ões)).`
         }
 
