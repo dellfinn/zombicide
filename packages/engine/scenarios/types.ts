@@ -118,6 +118,8 @@ export interface PlayableMatchState {
   readonly inventories: Readonly<Record<string, InventoryState>>
   readonly equipmentDeck: EquipmentDeck
   readonly spawnZones: readonly ZoneId[]
+  /** Active Necromancer spawn tokens; independent of creature positions. */
+  readonly necromancerSpawnZones?: readonly ZoneId[]
   readonly beaconZones: readonly ZoneId[]
   readonly exitZoneId: ZoneId | null
   readonly doorIds: readonly DoorId[]

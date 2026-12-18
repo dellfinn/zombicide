@@ -750,7 +750,7 @@ export function EnemyMiniature({
             <GltfEnemyModel
               modelUrl={enemy.modelUrl}
               targetHeight={spec.bodyHeight}
-              targetDiameter={spec.baseRadius * 6}
+              targetDiameter={spec.baseRadius * (spec.archetype === 'necromancer' ? 4.5 : 6)}
               baseHeight={0}
               motionName={importedMotion?.name}
               motionRate={importedMotion?.rate ?? 1}

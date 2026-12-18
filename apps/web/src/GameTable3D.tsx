@@ -296,7 +296,9 @@ export function GameTable3D({ scenarioNumber, roomCode, playerNames, localParty,
           maxHealth: match.enemyDefinitions[enemy.typeId]?.maxHealth ?? enemy.health,
           visualState: targetedEnemyId === enemy.id ? 'targeted' : 'idle',
           isTargeted: targetedEnemyId === enemy.id,
-          modelUrl: preset ? import.meta.env.BASE_URL + 'models/enemies/' + preset.filename : undefined,
+          modelUrl: enemy.typeId === 'necromancer'
+            ? import.meta.env.BASE_URL + 'models/enemies/mint-lich-undead-sorcerer.glb'
+            : preset ? import.meta.env.BASE_URL + 'models/enemies/' + preset.filename : undefined,
           facingRadians: movement?.facingRadians ?? (initialMatch ? Math.PI / 5 : undefined),
           transition: movement?.transition,
         }
@@ -778,6 +780,21 @@ export function GameTable3D({ scenarioNumber, roomCode, playerNames, localParty,
                     zone={bounds}
                     status={isLit ? 'lit' : 'unlit'}
                     variant="beacon"
+                  />
+                )
+              })}
+
+              {match.necromancerSpawnZones?.map(zoneId => {
+                const bounds = zoneBoundsById[zoneId]
+                if (!bounds) return null
+                return (
+                  <SpawnZoneMarker3D
+                    key={`necromancer-spawn-${zoneId}`}
+                    id={`necromancer-spawn-${zoneId}`}
+                    zone={bounds}
+                    active
+                    variant="necromancer"
+                    slot="northeast"
                   />
                 )
               })}
