@@ -43,6 +43,7 @@ import {
   type SurvivorVisualEntry,
 } from './visual/survivors'
 import {
+  DEFAULT_CHARACTER_CATALOG,
   DEFAULT_ITEM_DEFINITIONS,
   TILE_DEFINITIONS,
   createPlayableMatch,
@@ -80,11 +81,11 @@ interface ActiveDiceRoll {
   readonly subtitle: string
 }
 
-const DEFAULT_PARTICIPANTS = [
-  { playerId: 'p1', characterId: 'aldren', displayName: 'Aldren' },
-  { playerId: 'p2', characterId: 'liria', displayName: 'Líria' },
-  { playerId: 'p3', characterId: 'baldric', displayName: 'Baldric' },
-] as const
+const DEFAULT_PARTICIPANTS = DEFAULT_CHARACTER_CATALOG.slice(0, 3).map((char, idx) => ({
+  playerId: `p${idx + 1}`,
+  characterId: char.id,
+  displayName: char.name,
+}))
 
 const PRESET_KEYS = Object.keys(SURVIVOR_MODEL_PRESETS)
 
@@ -114,7 +115,7 @@ export function GameTable3D({ scenarioNumber, roomCode, playerNames }: GameTable
   const [selectedZoneId, setSelectedZoneId] = useState<ZoneId | null>(null)
   const [hoveredZoneId, setHoveredZoneId] = useState<ZoneId | null>(null)
   const [selectedCharacterId, setSelectedCharacterId] = useState<string>(
-    () => match.participants[0]?.characterId ?? 'aldren',
+    () => match.participants[0]?.characterId ?? DEFAULT_CHARACTER_CATALOG[0].id,
   )
   const [targetedEnemyId, setTargetedEnemyId] = useState<string | null>(null)
   const [combatBanner, setCombatBanner] = useState<CombatResultView | null>(null)
