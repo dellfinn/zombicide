@@ -1,13 +1,11 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-// @ts-expect-error TS5097: Node 26 native TypeScript test runner requires explicit .ts extension
 import { createFakeSocket, createFixtureLobbyState } from '../fixtures.ts'
 import {
   DEFAULT_SCENARIOS,
   evaluateStartMatchEligibility,
   getCharacterOwnerSeat,
   isCharacterTakenByOther,
-// @ts-expect-error TS5097: Node 26 native TypeScript test runner requires explicit .ts extension
 } from '../lobbyRules.ts'
 import {
   buildShareableRoomUrl,
@@ -15,14 +13,11 @@ import {
   normalizeRoomCode,
   parseRoomCodeFromSearch,
   validateRoomCode,
-// @ts-expect-error TS5097: Node 26 native TypeScript test runner requires explicit .ts extension
 } from '../roomCode.ts'
-// @ts-expect-error TS5097: Node 26 native TypeScript test runner requires explicit .ts extension
 import { createRoomClientAdapter } from '../roomClientAdapter.ts'
 import {
   createMemorySessionStorage,
   readStoredSessionToken,
-// @ts-expect-error TS5097: Node 26 native TypeScript test runner requires explicit .ts extension
 } from '../sessionStorage.ts'
 import type { LobbySeat } from '../types'
 

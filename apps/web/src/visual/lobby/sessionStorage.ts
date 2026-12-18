@@ -1,4 +1,3 @@
-// @ts-expect-error TS5097: Node 26 native TypeScript test runner requires explicit .ts extension
 import { normalizeRoomCode } from './roomCode.ts'
 import type { SessionStorageAdapter } from './types'
 

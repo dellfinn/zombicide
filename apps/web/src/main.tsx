@@ -1,72 +1,136 @@
+import { createRoot } from 'react-dom/client'
+import { useMemo, useState } from 'react'
+import { Castle, Compass, Map as MapIcon, Users } from 'lucide-react'
+import { io } from 'socket.io-client'
+import { listScenarioSummaries, type ScenarioNumber } from '../../../packages/engine/scenarios'
+import { GameTable3D } from './GameTable3D'
+import { LobbyView, useLobbyRoom, type SocketLike } from './visual/lobby'
+import Mission from './Mission'
 import Collection from './Collection'
-import {useRoom} from './useRoom'
-import React, {useState, useRef} from 'react'
-import {createRoot} from 'react-dom/client'
-import {Heart, Zap, CircleHelp, MapPin, Crosshair, Shield, Sword, BowArrow, FlaskConical, X, Castle} from 'lucide-react'
-import Mission, {missions} from './Mission'
-import Portrait from './Portrait'
+import styles from './GameApp.module.css'
 import './style.css'
 
-const heroes = ['Aldren', 'Líria']
-const items = [
-  {icon: Sword, name:'Espada', type:'Corpo a corpo', note:'Uma lâmina longa de aço temperado. Alcance de uma zona.'},
-  {icon: Shield, name:'Escudo', type:'Proteção', note:'Madeira reforçada com ferro. Absorve um ponto de dano.'},
-  {icon: BowArrow, name:'Arco', type:'À distância', note:'Feito de teixo flexível. Alcance de até três zonas.'},
-  {icon: FlaskConical, name:'Elixir', type:'Consumível', note:'Um tônico de ervas raras. Recupera um ponto de vida.'}
-]
-function App(){
-  const {hand,remaining,draw,drawn,online,active,end}=useRoom()
-  const [level,change] = useState(4)
-  const [extras,setExtras]=useState<Record<string,string>>({})
-  const [hero,focus] = useState(0)
-  const [info,show] = useState(['',''])
-  const dialog = useRef<HTMLDialogElement>(null)
-  function open(title:string,body:string){
-    show([title,body])
-    dialog.current?.showModal()
-  }
-  return <>
-    <header>
-      <h1><Castle/>Vigília de Cinzas</h1>
-      <nav aria-label="Escolher mapa">
-        <select aria-label="Escolher missão" value={level} onChange={e=>change(Number(e.target.value))}>{missions.map((m,i)=><option value={i} key={i}>{i} · {m.name}</option>)}</select>
-      </nav>
-      <button className="help" onClick={()=> open('Explorar a mesa','Escolha uma missão e clique em uma peça para conferir a fonte. O PNG preserva transparência nas áreas sem referência. Selecione um retrato para consultar a ficha e toque nas cartas para ver detalhes. Na mesa online, compre cartas e passe a vez. Movimento e combate ainda são ilustrativos.') } aria-label="Ajuda"><CircleHelp/></button>
-    </header>
-    <main>
-      <section aria-label="Mapa">
-        <Mission key={level} index={level} extras={extras} add={updates=>setExtras(prev=>({...prev,...updates}))}/>
-      </section>
-      <aside>
-        <small>Companhia</small>
-        <div className="tabs">
-          {heroes.map((name,i)=><button key={name} aria-pressed={hero===i} onClick={()=>focus(i)}><Portrait ranger={!!i}/>{name}</button>)}
+type ViewMode = 'table3d' | 'lobby' | 'legacy2d'
+
+function App() {
+  const scenarios = useMemo(() => listScenarioSummaries(), [])
+  const [mode, setMode] = useState<ViewMode>('table3d')
+  const [scenarioNumber, setScenarioNumber] = useState<ScenarioNumber>(4)
+  const [extras, setExtras] = useState<Record<string, string>>({})
+
+  const lobbyOptions = useMemo(
+    () => ({
+      socketFactory: () => io() as unknown as SocketLike,
+    }),
+    [],
+  )
+  const lobbyRoom = useLobbyRoom(lobbyOptions)
+
+  const lobbyPlayerNames = useMemo(
+    () => lobbyRoom.snapshot.lobby?.seats.map(s => s.playerName) ?? undefined,
+    [lobbyRoom.snapshot.lobby?.seats],
+  )
+
+  return (
+    <div className={styles.shell}>
+      <header className={styles.topBar}>
+        <div className={styles.brand}>
+          <Castle size={20} color="#f1cc83" aria-hidden="true" />
+          <h1 className={styles.brandTitle}>Vigília de Cinzas</h1>
+          <span className={styles.brandBadge}>Mesa 3D</span>
         </div>
-        <div className="sheet">
-          <Portrait ranger={!!hero}/>
-          <div><h2>{heroes[hero]}</h2><small>{hero?'Patrulheira':'Cavaleiro'}</small></div>
+
+        <div className={styles.controls}>
+          <select
+            className={styles.select}
+            aria-label="Escolher cenário"
+            value={scenarioNumber}
+            onChange={e => setScenarioNumber(Number(e.target.value) as ScenarioNumber)}
+          >
+            {scenarios.map(s => (
+              <option key={s.id} value={s.number}>
+                {s.number} · {s.name} ({s.tileCount} peças)
+              </option>
+            ))}
+          </select>
+
+          <button
+            type="button"
+            className={`${styles.navButton} ${mode === 'table3d' ? styles.navButtonActive : ''}`}
+            onClick={() => setMode('table3d')}
+          >
+            <Compass size={15} aria-hidden="true" />
+            Mesa 3D
+          </button>
+
+          <button
+            type="button"
+            className={`${styles.navButton} ${mode === 'lobby' ? styles.navButtonActive : ''}`}
+            onClick={() => setMode('lobby')}
+          >
+            <Users size={15} aria-hidden="true" />
+            Lobby Multiplayer
+          </button>
+
+          <button
+            type="button"
+            className={`${styles.navButton} ${mode === 'legacy2d' ? styles.navButtonActive : ''}`}
+            onClick={() => setMode('legacy2d')}
+          >
+            <MapIcon size={15} aria-hidden="true" />
+            Acervo 2D
+          </button>
         </div>
-        <div className="stats">
-          <span><Heart color="#ec8877" fill="#ec8877"/>Vida <b>{hero?'3/3':'4/4'}</b></span>
-          <span><Zap fill="currentColor"/>Ações <b>3/3</b></span>
+      </header>
+
+      {mode === 'table3d' ? (
+        <GameTable3D
+          key={scenarioNumber}
+          scenarioNumber={scenarioNumber}
+          roomCode={lobbyRoom.snapshot.roomCode}
+          playerNames={lobbyPlayerNames}
+        />
+      ) : null}
+
+      {mode === 'lobby' ? (
+        <div className={styles.lobbyScroll}>
+          <LobbyView
+            snapshot={lobbyRoom.snapshot}
+            onJoin={lobbyRoom.adapter.join}
+            onSelectCharacter={lobbyRoom.adapter.selectCharacter}
+            onSelectScenario={scenarioId => {
+              lobbyRoom.adapter.selectScenario(scenarioId)
+              const parsed = Number(scenarioId.replace(/\D/g, ''))
+              if (parsed >= 0 && parsed <= 4) {
+                setScenarioNumber(parsed as ScenarioNumber)
+              }
+            }}
+            onSetReady={lobbyRoom.adapter.setReady}
+            onStartMatch={() => {
+              lobbyRoom.adapter.startMatch()
+              setMode('table3d')
+            }}
+            onLeave={lobbyRoom.adapter.leave}
+            onRequestSync={lobbyRoom.adapter.requestSync}
+            onDismissRejection={lobbyRoom.adapter.clearRejection}
+            onPlayOffline={() => setMode('table3d')}
+          />
         </div>
-        <small>Equipamento</small>
-        <div className="cards">
-          {items.slice(hero*2,hero*2+2).map(({name,type,note,icon:Icon})=><button key={name} onClick={()=>open(name,note)}>
-            <Icon size={44} strokeWidth={1.25}/>{name}<em>{type}</em>
-          </button>)}
+      ) : null}
+
+      {mode === 'legacy2d' ? (
+        <div className={styles.legacyWrap}>
+          <Mission
+            key={scenarioNumber}
+            index={scenarioNumber}
+            extras={extras}
+            add={updates => setExtras(prev => ({ ...prev, ...updates }))}
+          />
+          <Collection />
         </div>
-        <div className="trait">
-          <small><Crosshair size={16}/> {hero?'Olhar aguçado':'Guarda firme'}</small>
-          <p>{hero?'Ao atacar de longe, pode repetir um dado por rodada.':'Ao proteger um aliado na mesma zona, bloqueia um golpe por rodada.'}</p>
-        </div>
-        <Collection/>
-        <div className="room"><small>{online ? active ? "Sua vez" : "Aguarde sua vez" : "Mesa desconectada"}</small>
-          {online && <><p>Sua mão · {hand.join(" · ") || "vazia"}</p><div className="actions"><button disabled={!active || drawn || !remaining} onClick={draw}>Comprar ({remaining})</button><button disabled={!active} onClick={end}>Passar vez</button></div></>}
-        </div>
-      </aside>
-    </main>
-    <dialog ref={dialog}><button aria-label="Fechar" onClick={()=>dialog.current?.close()}><X/></button><h2>{info[0]}</h2><p>{info[1]}</p></dialog>
-  </>
+      ) : null}
+    </div>
+  )
 }
-createRoot(document.getElementById('root')!).render(<App/>)
+
+createRoot(document.getElementById('root')!).render(<App />)

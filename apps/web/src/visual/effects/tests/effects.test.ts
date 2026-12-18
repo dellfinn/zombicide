@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-// @ts-expect-error -- Node 26 --test requer extensão .ts em ESM nativo; tsconfig não habilita allowImportingTsExtensions
 import { computeEdgeMidpoint, computeMarkerOffset } from '../positioning.ts'
 import {
   classifyDiceRolls,
@@ -10,7 +9,6 @@ import {
   getNoiseTokenVisualState,
   getSpawnZoneVisualState,
   mapMissionObjectiveMarkers,
-  // @ts-expect-error -- Node 26 --test requer extensão .ts em ESM nativo
 } from '../stateMapping.ts'
 import {
   DEFAULT_TILE_SIZE,
@@ -18,7 +16,6 @@ import {
   TABLETOP_SURFACE_Y,
   type MissionObjective,
   type ZoneWorldBounds,
-  // @ts-expect-error -- Node 26 --test requer extensão .ts em ESM nativo
 } from '../types.ts'
 
 function makeZone(

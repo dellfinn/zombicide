@@ -1,12 +1,10 @@
 import { io } from 'socket.io-client'
-// @ts-expect-error TS5097: Node 26 native TypeScript test runner requires explicit .ts extension
 import { validateRoomCode } from './roomCode.ts'
 import {
   clearStoredSessionToken,
   createBrowserSessionStorage,
   readStoredSessionToken,
   writeStoredSessionToken,
-// @ts-expect-error TS5097: Node 26 native TypeScript test runner requires explicit .ts extension
 } from './sessionStorage.ts'
 import type {
   CreateRoomClientAdapterOptions,

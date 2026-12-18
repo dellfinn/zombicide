@@ -1,13 +1,11 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-// @ts-expect-error Node 26 native TypeScript test runner requires explicit .ts specifiers
 import { fitBoard, focusEntity, focusZone, resetCamera } from '../commands.ts'
 import {
   computePinchState,
   createDragGestureTracker,
   isTypingElement,
   shouldIgnoreDomEvent,
-// @ts-expect-error Node 26 native TypeScript test runner requires explicit .ts specifiers
 } from '../gestures.ts'
 import {
   DEFAULT_CAMERA_CONFIG,
@@ -27,7 +25,6 @@ import {
   resolveCameraConfig,
   screenDeltaToWorldPan,
   sphericalToCartesian,
-// @ts-expect-error Node 26 native TypeScript test runner requires explicit .ts specifiers
 } from '../math.ts'
 import {
   DEFAULT_TILE_SIZE,
@@ -37,7 +34,6 @@ import {
   type CameraPose,
   type ViewportSize,
   type ZoneWorldBounds,
-// @ts-expect-error Node 26 native TypeScript test runner requires explicit .ts specifiers
 } from '../types.ts'
 
 const DESKTOP_VIEWPORT: ViewportSize = { width: 1280, height: 720 }

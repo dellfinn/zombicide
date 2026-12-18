@@ -2,6 +2,7 @@ import sirv from 'sirv'
 import { createServer } from 'node:http'
 import { Server } from 'socket.io'
 import { createGame, join, leave, act, snapshot, type Game } from '../../packages/engine/engine.ts'
+import { RoomManager, attachMultiplayerHandlers } from './src/index.ts'
 
 export function createHost() {
   const assets = process.env.WEB_DIST ? sirv(process.env.WEB_DIST) : null
@@ -14,8 +15,14 @@ export function createHost() {
   })
   const io = new Server(http, {
     cors: { origin: process.env.WEB_ORIGIN ?? 'http://localhost:5173' },
-    maxHttpBufferSize: 4096
+    maxHttpBufferSize: 16384
   })
+
+  // Novo gerenciador autoritativo de salas, sessões persistentes e partidas completas (C05 / C12)
+  const roomManager = new RoomManager()
+  attachMultiplayerHandlers(io, roomManager)
+
+  // Compatibilidade preservada com o protocolo legado usado em server.test.ts
   const rooms = new Map<string, Game>()
   io.on('connection', socket => {
     let room = ''
@@ -55,5 +62,5 @@ export function createHost() {
       else io.to(room).emit('state', snapshot(game))
     })
   })
-  return {http, io}
+  return {http, io, roomManager}
 }
