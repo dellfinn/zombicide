@@ -15,15 +15,17 @@ A [página oficial da edição](https://www.zombicide.com/black-plague/) apresen
 - [ZOMB-FAN-Equipment-Cards-8-7.webp](https://cdn.svc.asmodee.net/production-zombicide/uploads/image-converter/2015/12/ZOMB-FAN-Equipment-Cards-8-7.webp)
 
 ## Peças citadas na galeria
-- [BP-tile-1V.webp](https://cdn.svc.asmodee.net/production-zombicide/uploads/image-converter/2015/12/BP-tile-1V.webp)
-- [BP-tile-2R.webp](https://cdn.svc.asmodee.net/production-zombicide/uploads/image-converter/2015/12/BP-tile-2R.webp)
-- [BP-tile-3R.webp](https://cdn.svc.asmodee.net/production-zombicide/uploads/image-converter/2015/12/BP-tile-3R.webp)
-- [BP-tile-4V.webp](https://cdn.svc.asmodee.net/production-zombicide/uploads/image-converter/2015/12/BP-tile-4V.webp)
-- [BP-tile-5R.webp](https://cdn.svc.asmodee.net/production-zombicide/uploads/image-converter/2015/12/BP-tile-5R.webp)
-- [BP-tile-6R.webp](https://cdn.svc.asmodee.net/production-zombicide/uploads/image-converter/2015/12/BP-tile-6R.webp)
-- [BP-tile-8V.webp](https://cdn.svc.asmodee.net/production-zombicide/uploads/image-converter/2015/12/BP-tile-8V.webp)
-- [BP-tile-9R.webp](https://cdn.svc.asmodee.net/production-zombicide/uploads/image-converter/2015/12/BP-tile-9R.webp)
-- [BP-tile-9V.webp](https://cdn.svc.asmodee.net/production-zombicide/uploads/image-converter/2015/12/BP-tile-9V.webp)
+| Peça | R | V |
+|---|---|---|
+| 1 | [1R](https://cdn.svc.asmodee.net/production-zombicide/uploads/image-converter/2015/12/BP-tile-1R.webp) | [1V](https://cdn.svc.asmodee.net/production-zombicide/uploads/image-converter/2015/12/BP-tile-1V.webp) |
+| 2 | [2R](https://cdn.svc.asmodee.net/production-zombicide/uploads/image-converter/2015/12/BP-tile-2R.webp) | [2V](https://cdn.svc.asmodee.net/production-zombicide/uploads/image-converter/2015/12/BP-tile-2V.webp) |
+| 3 | [3R](https://cdn.svc.asmodee.net/production-zombicide/uploads/image-converter/2015/12/BP-tile-3R.webp) | [3V](https://cdn.svc.asmodee.net/production-zombicide/uploads/image-converter/2015/12/BP-tile-3V.webp) |
+| 4 | [4R](https://cdn.svc.asmodee.net/production-zombicide/uploads/image-converter/2015/12/BP-tile-4R.webp) | [4V](https://cdn.svc.asmodee.net/production-zombicide/uploads/image-converter/2015/12/BP-tile-4V.webp) |
+| 5 | [5R](https://cdn.svc.asmodee.net/production-zombicide/uploads/image-converter/2015/12/BP-tile-5R.webp) | [5V](https://cdn.svc.asmodee.net/production-zombicide/uploads/image-converter/2015/12/BP-tile-5V.webp) |
+| 6 | [6R](https://cdn.svc.asmodee.net/production-zombicide/uploads/image-converter/2015/12/BP-tile-6R.webp) | [6V](https://cdn.svc.asmodee.net/production-zombicide/uploads/image-converter/2015/12/BP-tile-6V.webp) |
+| 7 | [7R](https://cdn.svc.asmodee.net/production-zombicide/uploads/image-converter/2015/12/BP-tile-7R.webp) | [7V](https://cdn.svc.asmodee.net/production-zombicide/uploads/image-converter/2015/12/BP-tile-7V.webp) |
+| 8 | [8R](https://cdn.svc.asmodee.net/production-zombicide/uploads/image-converter/2015/12/BP-tile-8R.webp) | [8V](https://cdn.svc.asmodee.net/production-zombicide/uploads/image-converter/2015/12/BP-tile-8V.webp) |
+| 9 | [9R](https://cdn.svc.asmodee.net/production-zombicide/uploads/image-converter/2015/12/BP-tile-9R.webp) | [9V](https://cdn.svc.asmodee.net/production-zombicide/uploads/image-converter/2015/12/BP-tile-9V.webp) |
 
 ## Conferência do acervo · C04
 
@@ -53,15 +55,15 @@ Medidas em pixels do mapa montado. Conferir com `pdfimages -list -f 39 -l 50 man
 
 ### Cobertura das referências
 
-As nove imagens da seção de peças acima têm 500 × 500 px na versão integral, verificados nos arquivos da galeria oficial. As miniaturas de 349 × 282 são recortes. A tabela indica disponibilidade de referência para conferência, sem incorporar imagens externas ao jogo.
+As 18 imagens da seção de peças acima têm 500 × 500 px na versão integral, verificados nos arquivos da galeria oficial. As miniaturas de 349 × 282 são recortes. A tabela indica disponibilidade de referência para conferência, sem incorporar imagens externas ao jogo.
 
 | Missão | Faces locais completas | Faces com referência integral adicional na galeria | Ainda sem fonte integral identificada |
 |---|---|---|---|
 | 0 | — | 9R, 4V | — |
 | 1 | — | 2R, 8V, 9V, 1V | — |
-| 2 | 5R | 4V | 8R, 7V |
-| 3 | 1R, 5R | 4V, 2R, 9V | 3V |
-| 4 | 3R, 5R, 1R | 6R, 2R | 8R |
+| 2 | 5R | 4V, 8R, 7V | — |
+| 3 | 1R, 5R | 4V, 2R, 9V, 3V | — |
+| 4 | 3R, 5R, 1R | 6R, 2R, 8R | — |
 
 Para a missão 4, o diagrama fornece cerca de 213 px por lado de peça. Conservar a 1R local de 1200 × 1200. Conferir a orientação e o encaixe das ruas antes de considerar qualquer nova face validada.
 
@@ -79,3 +81,31 @@ Para a missão 4, o diagrama fornece cerca de 213 px por lado de peça. Conserva
 A [página da edição](https://www.zombicide.com/black-plague/) traz as duas frentes em inglês indicadas acima. Os exemplos pequenos da p. 27 não entraram na contagem por falta de números legíveis. Restam 49 frentes sem confirmação visual nesta pesquisa. Uma ilustração no manual não equivale a uma digitalização individual.
 
 Comparei [Black Plague Spawner](https://github.com/danielhgasparin/zombicide-black-plague-spawner/blob/master/src/js/deck-repository.js) e [ZombicideModerator](https://github.com/Serneum/ZombicideModerator/blob/master/priv/repo/seeds/spawn/black_plague.exs). Ambos enumeram 01–54, sem lacunas. Nas 36 invasões normais, os 144 pares de tipo e quantidade coincidem após normalizar ausência de inimigos e quantidade unitária. A Z47 tem título de necromante na segunda fonte, mas seus quatro efeitos indicam entrada em dobro, coerente com a primeira fonte. Confirmar pela frente física. Essas transcrições comunitárias não substituem a verificação visual.
+
+
+### Verificação de arquivos da editora
+
+Dos 54 endereços numerados de 1 a 54 no padrão GUF001-BP-Spawn-Cards-FRONT, apenas 42 e 48 retornaram imagens. Os demais retornaram HTML, mesmo com HTTP 200. Isso não exclui outras coleções.
+
+## Fichas e inimigos
+
+A referência local ann.jpg mostra um evento. As fichas individuais aparecem nas páginas de [Ann](https://www.zombicide.com/pg/ann/) e [Silas](https://www.zombicide.com/pg/silas/).
+
+- [Ann · 691 × 800](https://cdn.svc.asmodee.net/production-zombicide/uploads/image-converter/2015/12/ID-Ann.webp)
+- [Silas · 766 × 887](https://cdn.svc.asmodee.net/production-zombicide/uploads/image-converter/2015/12/Zomb-Fan-ID-CARDS-3-6-Silas.webp)
+
+[Galeria da linha Fantasy](https://www.zombicide.com/zombicide-fantasy-zombies/). Foram verificadas cinco ilustrações e oito imagens de miniaturas de 950 × 800 px. São referências de personagens, separadas das cartas numeradas.
+
+- [fAbomination-BP.webp](https://cdn.svc.asmodee.net/production-zombicide/uploads/image-converter/2016/04/fAbomination-BP.webp)
+- [fFatty-BP.webp](https://cdn.svc.asmodee.net/production-zombicide/uploads/image-converter/2016/04/fFatty-BP.webp)
+- [fNecromancer.webp](https://cdn.svc.asmodee.net/production-zombicide/uploads/image-converter/2016/04/fNecromancer.webp)
+- [fRunner-BP.webp](https://cdn.svc.asmodee.net/production-zombicide/uploads/image-converter/2016/04/fRunner-BP.webp)
+- [fWalkers-BP.webp](https://cdn.svc.asmodee.net/production-zombicide/uploads/image-converter/2016/04/fWalkers-BP.webp)
+- [mAbomination-BP.webp](https://cdn.svc.asmodee.net/production-zombicide/uploads/image-converter/2016/04/mAbomination-BP.webp)
+- [mFatty-BP-2.webp](https://cdn.svc.asmodee.net/production-zombicide/uploads/image-converter/2016/04/mFatty-BP-2.webp)
+- [mFatty-BP.webp](https://cdn.svc.asmodee.net/production-zombicide/uploads/image-converter/2016/04/mFatty-BP.webp)
+- [mNecromancer.webp](https://cdn.svc.asmodee.net/production-zombicide/uploads/image-converter/2016/04/mNecromancer.webp)
+- [mRunner-BP-2.webp](https://cdn.svc.asmodee.net/production-zombicide/uploads/image-converter/2016/04/mRunner-BP-2.webp)
+- [mRunner-BP.webp](https://cdn.svc.asmodee.net/production-zombicide/uploads/image-converter/2016/04/mRunner-BP.webp)
+- [mWalkers-BP-2.webp](https://cdn.svc.asmodee.net/production-zombicide/uploads/image-converter/2016/04/mWalkers-BP-2.webp)
+- [mWalkers-BP.webp](https://cdn.svc.asmodee.net/production-zombicide/uploads/image-converter/2016/04/mWalkers-BP.webp)
