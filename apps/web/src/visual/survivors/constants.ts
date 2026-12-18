@@ -1,0 +1,157 @@
+import type {
+  QuarterTurn,
+  SurvivorDangerLevel,
+  SurvivorModelSpec,
+} from './types'
+
+/** Escala padrão do Contrato Compartilhado 3D (alinhada a Board.tsx). */
+export const DEFAULT_TILE_SIZE = 5
+
+/** Espessura padrão das peças do tabuleiro no Contrato Compartilhado 3D. */
+export const DEFAULT_TILE_THICKNESS = 0.16
+
+/** Cota Y onde a base circular de toda miniatura deve apoiar. */
+export const MINIATURE_BASE_Y = 0
+
+/** Raio padrão da base circular das miniaturas em unidades Three.js. */
+export const DEFAULT_MINIATURE_BASE_RADIUS = 0.42
+
+/** Altura física da base circular (pedestal + anel do jogador). */
+export const DEFAULT_MINIATURE_BASE_HEIGHT = 0.14
+
+/** Escala padrão das miniaturas. */
+export const DEFAULT_SURVIVOR_SCALE = 1
+
+/** Distância máxima em pixels entre pointerDown e click para não conflitar com drag da câmera (C02). */
+export const MAX_CLICK_POINTER_DELTA = 5
+
+/** Paleta de cores de identificação por jogador (alto contraste sobre tabuleiro medieval sombrio). */
+export const DEFAULT_PLAYER_COLORS: readonly string[] = [
+  '#d4a65a', // Ouro envelhecido
+  '#2fb5a0', // Turquesa vigília
+  '#c94a3c', // Carmesim ferro
+  '#5e8fd9', // Azul cobalto
+  '#a675d4', // Ametista sombria
+  '#d98236', // Âmbar forja
+]
+
+/** Cores oficiais dos níveis de perigo (compatíveis com packages/engine/characters). */
+export const DANGER_LEVEL_COLORS: Readonly<Record<SurvivorDangerLevel, string>> = {
+  blue: '#3b82c4',
+  yellow: '#d4a63a',
+  orange: '#d97228',
+  red: '#b8322a',
+}
+
+/** Durações padrão em milissegundos para animações visuais confirmadas pelo domínio. */
+export const ANIMATION_DURATIONS_MS = {
+  move: 380,
+  attack: 420,
+  interact: 360,
+  damage: 440,
+  defeated: 520,
+} as const
+
+/**
+ * Converte QuarterTurn (horário olhando de +Y para baixo) para rotation.y em Three.js.
+ */
+export function quarterTurnToRotationY(rotation: QuarterTurn): number {
+  return rotation === 0 ? 0 : -(rotation * Math.PI) / 180
+}
+
+/**
+ * Presets procedurais inspirados nas referências reais em references/characters/
+ * (Clovis, Ann, Nelly, Baldric, Samson) + patrulheiro medieval.
+ */
+export const SURVIVOR_MODEL_PRESETS: Readonly<Record<string, SurvivorModelSpec>> = {
+  clovis: {
+    modelId: 'preset-clovis',
+    archetype: 'warrior',
+    weapon: 'shield_sword',
+    baseRadius: DEFAULT_MINIATURE_BASE_RADIUS,
+    modelScale: 1,
+    palette: {
+      primary: '#4b5058', // Placas de aço escurecido
+      secondary: '#523828', // Couro envelhecido
+      accent: '#7c2530', // Capa bordô
+      metal: '#8e969e',
+      skin: '#d6a482',
+      cloak: '#6b1f29',
+    },
+  },
+  ann: {
+    modelId: 'preset-ann',
+    archetype: 'cleric',
+    weapon: 'sword',
+    baseRadius: DEFAULT_MINIATURE_BASE_RADIUS,
+    modelScale: 0.96,
+    palette: {
+      primary: '#2c3340', // Hábito ardósia escuro
+      secondary: '#dfd5c0', // Gola marfim/pergaminho
+      accent: '#9a7b4f', // Bronze litúrgico
+      metal: '#7c848c',
+      skin: '#d8ad8e',
+      cloak: '#212733',
+    },
+  },
+  nelly: {
+    modelId: 'preset-nelly',
+    archetype: 'duelist',
+    weapon: 'dagger',
+    baseRadius: DEFAULT_MINIATURE_BASE_RADIUS,
+    modelScale: 0.94,
+    palette: {
+      primary: '#422c23', // Corpete de couro escuro
+      secondary: '#e2d7c5', // Camisa marfim
+      accent: '#b44e2a', // Cabelo/detalhe cobre
+      metal: '#969ea6',
+      skin: '#dbb090',
+      cloak: '#7b5539',
+    },
+  },
+  baldric: {
+    modelId: 'preset-baldric',
+    archetype: 'mage',
+    weapon: 'staff',
+    baseRadius: DEFAULT_MINIATURE_BASE_RADIUS,
+    modelScale: 0.98,
+    palette: {
+      primary: '#474f52', // Manto cinza-ardósia
+      secondary: '#9d896b', // Túnica linho/couro
+      accent: '#49c6b6', // Brilho arcano
+      metal: '#767d82',
+      skin: '#d5a989',
+      cloak: '#373e42',
+    },
+  },
+  samson: {
+    modelId: 'preset-samson',
+    archetype: 'smith',
+    weapon: 'hammer',
+    baseRadius: DEFAULT_MINIATURE_BASE_RADIUS,
+    modelScale: 1.04,
+    palette: {
+      primary: '#35383d', // Avental de ferro cravejado
+      secondary: '#4c3424', // Couro pesado
+      accent: '#c98838', // Brasa/latão
+      metal: '#676e75',
+      skin: '#d09b74',
+      cloak: '#2a2c30',
+    },
+  },
+  ranger: {
+    modelId: 'preset-ranger',
+    archetype: 'ranger',
+    weapon: 'bow',
+    baseRadius: DEFAULT_MINIATURE_BASE_RADIUS,
+    modelScale: 0.97,
+    palette: {
+      primary: '#25443a', // Túnica verde musgo sombrio
+      secondary: '#4f3826', // Couro curtido
+      accent: '#c9a04e', // Fivela latão
+      metal: '#6f777e',
+      skin: '#d4a684',
+      cloak: '#1b332b',
+    },
+  },
+}
