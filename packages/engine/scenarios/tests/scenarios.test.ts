@@ -1,0 +1,288 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { assembleBoardGraph } from '../../board/index.ts'
+import { checkInventoryConservation, searchItem } from '../../inventory/index.ts'
+import {
+  createScenario1BeaconExit,
+  createScenario2CartEscort,
+  createScenario3HoldTwoBeacons,
+  validateMissionDefinition,
+} from '../../missions/index.ts'
+import { findShortestPath, getZone, validateGraph } from '../../navigation/index.ts'
+import { checkPoolConservation, resolveSpawn } from '../../spawning/index.ts'
+import { projectBoardView, projectCharacterSheet } from '../../view/index.ts'
+import {
+  createPlayableMatch,
+  getScenarioSpec,
+  listScenarioSummaries,
+  SCENARIO_CATALOG,
+  TILE_DEFINITIONS,
+  type ScenarioNumber,
+} from '../index.ts'
+
+const EXPECTED_FACES_BY_SCENARIO: Readonly<Record<ScenarioNumber, readonly string[]>> = {
+  0: ['4V', '9R'],
+  1: ['1V', '2R', '8V', '9V'],
+  2: ['4V', '5R', '7V', '8R'],
+  3: ['1R', '2R', '3V', '4V', '5R', '9V'],
+  4: ['1R', '2R', '3R', '5R', '6R', '8R'],
+}
+
+test('Catálogo contém cenários 0–4 com peças da tabela oficial, 0 mismatches, grafo e missão válidos', () => {
+  assert.equal(SCENARIO_CATALOG.length, 5)
+  const summaries = listScenarioSummaries()
+  assert.equal(summaries.length, 5)
+
+  for (const spec of SCENARIO_CATALOG) {
+    assert.deepEqual(spec.tileFaces, EXPECTED_FACES_BY_SCENARIO[spec.number])
+    assert.equal(spec.board.placements.length, spec.tileFaces.length)
+
+    const assembled = assembleBoardGraph(TILE_DEFINITIONS, spec.board.placements)
+    assert.equal(
+      assembled.mismatches.length,
+      0,
+      `Cenário ${spec.number} (${spec.id}) apresentou mismatches: ${assembled.mismatches.map(m => m.reason).join('; ')}`,
+    )
+    assert.ok(assembled.crossTileConnectionsCount > 0)
+
+    const graphValidation = validateGraph(assembled.graph)
+    assert.equal(
+      graphValidation.valid,
+      true,
+      `Grafo inválido no cenário ${spec.id}: ${graphValidation.issues.map(i => i.message).join('; ')}`,
+    )
+
+    const match = createPlayableMatch({
+      scenarioId: spec.number,
+      seed: 2026 + spec.number,
+      participants: [
+        { playerId: 'player-a', characterId: 'aldric' },
+        { playerId: 'player-b', characterId: 'bruna' },
+      ],
+    })
+
+    const missionValidation = validateMissionDefinition(match.missionDefinition)
+    assert.equal(
+      missionValidation.valid,
+      true,
+      `Missão inválida no cenário ${spec.id}: ${missionValidation.issues.join('; ')}`,
+    )
+    assert.equal(match.board.mismatches.length, 0)
+    assert.ok(match.doorIds.length > 0)
+
+    for (const spawnZone of match.spawnZones) {
+      assert.ok(getZone(match.navigation.graph, spawnZone))
+      const path = findShortestPath(
+        match.navigation.graph,
+        match.missionDefinition.startZoneId,
+        spawnZone,
+        { allowClosedDoors: true },
+      )
+      assert.equal(path.reachable, true, `Spawn ${spawnZone} inacessível em ${spec.id}`)
+    }
+  }
+})
+
+test('Cenários 1, 2 e 3 preservam contratos oficiais de missions/scenarios.ts (C11 e C13)', () => {
+  const s1Base = createScenario1BeaconExit()
+  const s2Base = createScenario2CartEscort()
+  const s3Base = createScenario3HoldTwoBeacons()
+
+  const s1 = getScenarioSpec(1)
+  assert.equal(s1.id, s1Base.id)
+  assert.equal(s1.level, s1Base.level)
+  assert.equal(s1.objective.kind, s1Base.objective.kind)
+  assert.deepEqual(s1.initialResources, s1Base.initialResources)
+
+  const s2 = getScenarioSpec('scenario-2-cart-escort')
+  assert.equal(s2.id, s2Base.id)
+  assert.equal(s2.level, s2Base.level)
+  assert.equal(s2.objective.kind, s2Base.objective.kind)
+  assert.deepEqual(s2.initialResources, s2Base.initialResources)
+
+  const s3 = getScenarioSpec(3)
+  assert.equal(s3.id, s3Base.id)
+  assert.equal(s3.level, s3Base.level)
+  assert.equal(s3.objective.kind, s3Base.objective.kind)
+  assert.deepEqual(s3.initialResources, s3Base.initialResources)
+})
+
+test('createPlayableMatch é 100% determinístico com a mesma seed e serializável em JSON', () => {
+  const input = {
+    scenarioId: 4 as const,
+    seed: 424242,
+    participants: [
+      { playerId: 'session-1', characterId: 'aldric', displayName: 'Ana' },
+      { playerId: 'session-2', characterId: 'dalia', displayName: 'Bruno' },
+      { playerId: 'session-3', displayName: 'Clara' },
+    ],
+  }
+
+  const first = createPlayableMatch(input)
+  const second = createPlayableMatch(input)
+  assert.deepEqual(first, second)
+
+  // Serialização JSON pura sem perda de estrutura
+  const roundTripped = JSON.parse(JSON.stringify(first))
+  assert.deepEqual(roundTripped, first)
+
+  // Seed diferente altera ordem do baralho mantendo o mesmo conjunto de cartas
+  const differentSeed = createPlayableMatch({ ...input, seed: 999999 })
+  const firstOrder = first.equipmentDeck.drawPile.map(c => c.instanceId)
+  const otherOrder = differentSeed.equipmentDeck.drawPile.map(c => c.instanceId)
+  assert.notDeepEqual(firstOrder, otherOrder)
+  assert.deepEqual([...firstOrder].sort(), [...otherOrder].sort())
+
+  // Separação estrita entre playerId e characterId
+  assert.equal(first.participants[0].playerId, 'session-1')
+  assert.equal(first.participants[0].characterId, 'aldric')
+  assert.equal(first.characters['aldric'].controllerId, 'session-1')
+  assert.equal(first.navigation.entities['aldric'].controllerId, 'session-1')
+  assert.equal(first.participants[2].playerId, 'session-3')
+  assert.equal(first.participants[2].characterId, 'bruna')
+})
+
+test('Conservação exata de cartas e reservas de inimigos por tipo na criação e após mutações', () => {
+  for (const spec of SCENARIO_CATALOG) {
+    const match = createPlayableMatch({
+      scenarioId: spec.id,
+      seed: 1337,
+      participants: [
+        { playerId: 'p1', characterId: 'caio' },
+        { playerId: 'p2', characterId: 'freya' },
+      ],
+    })
+
+    // 1. Conservação inicial de cartas
+    const cardCheck = checkInventoryConservation(
+      match.equipmentDeck,
+      Object.values(match.inventories),
+      match.conservation.expectedEquipmentCards,
+    )
+    assert.equal(cardCheck.valid, true)
+    assert.deepEqual(cardCheck.duplicateInstanceIds, [])
+
+    // 2. Busca de carta preserva conservação exata
+    const searched = searchItem(match.equipmentDeck, match.inventories['caio'])
+    assert.equal(searched.ok, true)
+    const afterSearchCheck = checkInventoryConservation(
+      searched.deck,
+      [searched.inventory, match.inventories['freya']],
+      match.conservation.expectedEquipmentCards,
+    )
+    assert.equal(afterSearchCheck.valid, true)
+
+    // 3. Conservação inicial de miniaturas por tipo
+    const poolCheck = checkPoolConservation(match.spawning)
+    assert.equal(poolCheck.valid, true)
+    for (const [typeId, expectedCount] of Object.entries(match.conservation.expectedMiniaturesByType)) {
+      assert.equal(match.spawning.pools[typeId]?.initialTotal, expectedCount)
+      assert.equal(match.spawning.pools[typeId]?.available, expectedCount)
+      assert.equal(match.spawning.pools[typeId]?.onBoard, 0)
+    }
+
+    // 4. Spawn de inimigos preserva conservação exata
+    const spawnZone = match.spawnZones[0]
+    const spawned = resolveSpawn(match.spawning, {
+      typeId: 'walker',
+      zoneId: spawnZone,
+      count: 2,
+    })
+    assert.equal(spawned.ok, true)
+    assert.equal(spawned.spawnedCount, 2)
+    assert.equal(checkPoolConservation(spawned.state).valid, true)
+  }
+})
+
+test('Saídas de createPlayableMatch são diretamente compatíveis com projectBoardView e projectCharacterSheet', () => {
+  const match = createPlayableMatch({
+    scenarioId: 1,
+    seed: 77,
+    participants: [
+      { playerId: 'p1', characterId: 'aldric' },
+      { playerId: 'p2', characterId: 'bruna' },
+    ],
+  })
+
+  const boardView = projectBoardView({
+    navigation: match.navigation,
+    activeEntityId: 'aldric',
+    selectedZoneId: match.missionDefinition.startZoneId,
+    mission: match.mission,
+    enemies: match.enemies,
+  })
+
+  assert.equal(boardView.zones.length, Object.keys(match.navigation.graph.zones).length)
+  assert.ok(boardView.selectedZone)
+  assert.equal(boardView.selectedZone.zoneId, match.missionDefinition.startZoneId)
+  assert.equal(boardView.selectedZone.isLit, true)
+  assert.equal(boardView.selectedZone.isCrowded, true)
+  assert.equal(boardView.selectedZone.crowdBadge, '2 peças')
+  assert.ok(boardView.accessibleDestinationIds.length > 0)
+  assert.equal(boardView.totalMiniaturesOnBoard, 2)
+
+  const sheetP1 = projectCharacterSheet({
+    definition: match.characterDefinitions['aldric'],
+    state: match.characters['aldric'],
+    inventory: match.inventories['aldric'],
+    itemDefinitions: match.equipmentDeck.definitions,
+    activePlayerId: match.activePlayerId,
+    hasAccessibleMoves: boardView.accessibleDestinationIds.length > 0,
+    hasAllyInSameZone: true,
+    canSearchDeck: match.equipmentDeck.drawPile.length > 0,
+  })
+
+  assert.equal(sheetP1.characterId, 'aldric')
+  assert.equal(sheetP1.controllerId, 'p1')
+  assert.equal(sheetP1.isActiveTurn, true)
+  assert.equal(sheetP1.hands.length, 1)
+  assert.equal(sheetP1.hands[0].name, 'Espada Curta')
+  assert.ok(sheetP1.unlockedSkills.length >= 1)
+
+  const sheetP2 = projectCharacterSheet({
+    definition: match.characterDefinitions['bruna'],
+    state: match.characters['bruna'],
+    inventory: match.inventories['bruna'],
+    itemDefinitions: match.equipmentDeck.definitions,
+    activePlayerId: match.activePlayerId,
+  })
+  assert.equal(sheetP2.isActiveTurn, false)
+  assert.equal(sheetP2.actions.find(a => a.action === 'move')?.enabled, false)
+})
+
+test('Valida erros de entrada para cenário inexistente, participantes vazios ou duplicados', () => {
+  assert.throws(() => getScenarioSpec(99 as ScenarioNumber), /Cenário não encontrado/)
+  assert.throws(
+    () =>
+      createPlayableMatch({
+        scenarioId: 0,
+        seed: 1,
+        participants: [],
+      }),
+    /ao menos um participante/,
+  )
+  assert.throws(
+    () =>
+      createPlayableMatch({
+        scenarioId: 0,
+        seed: 1,
+        participants: [
+          { playerId: 'p1', characterId: 'aldric' },
+          { playerId: 'p1', characterId: 'bruna' },
+        ],
+      }),
+    /playerId duplicado/,
+  )
+  assert.throws(
+    () =>
+      createPlayableMatch({
+        scenarioId: 0,
+        seed: 1,
+        participants: [
+          { playerId: 'p1', characterId: 'aldric' },
+          { playerId: 'p2', characterId: 'aldric' },
+        ],
+      }),
+    /Personagem duplicado/,
+  )
+})
