@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96" fill="none">
+  <defs>
+    <linearGradient id="bronzeOuter" x1="0" y1="0" x2="96" y2="96" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#f2cf84"/>
+      <stop offset="35%" stop-color="#b98a42"/>
+      <stop offset="68%" stop-color="#6d4c21"/>
+      <stop offset="100%" stop-color="#d8ae61"/>
+    </linearGradient>
+    <linearGradient id="bronzeInner" x1="0" y1="96" x2="96" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#3c2a14"/>
+      <stop offset="50%" stop-color="#9e7438"/>
+      <stop offset="100%" stop-color="#f5d996"/>
+    </linearGradient>
+  </defs>
+  <!-- Outer sculpted frame -->
+  <rect x="2" y="2" width="92" height="92" rx="4" stroke="url(#bronzeOuter)" stroke-width="3.5" fill="none"/>
+  <!-- Mid dark channel -->
+  <rect x="5.5" y="5.5" width="85" height="85" rx="2" stroke="#1b140d" stroke-width="2" fill="none"/>
+  <!-- Inner gold hairline -->
+  <rect x="8.5" y="8.5" width="79" height="79" rx="1.5" stroke="url(#bronzeInner)" stroke-width="1.2" opacity="0.88" fill="none"/>
+  <!-- Top-left ornate corner bracket + diamond rivet -->
+  <path d="M2 20V6C2 3.8 3.8 2 6 2H20L15 7H7V15L2 20Z" fill="url(#bronzeOuter)"/>
+  <path d="M9 14L14 9L19 14L14 19L9 14Z" fill="#f5d996" stroke="#3a2711" stroke-width="1.1"/>
+  <!-- Top-right ornate corner bracket + diamond rivet -->
+  <path d="M94 20V6C94 3.8 92.2 2 90 2H76L81 7H89V15L94 20Z" fill="url(#bronzeOuter)"/>
+  <path d="M77 14L82 9L87 14L82 19L77 14Z" fill="#f5d996" stroke="#3a2711" stroke-width="1.1"/>
+  <!-- Bottom-left ornate corner bracket + diamond rivet -->
+  <path d="M2 76V90C2 92.2 3.8 94 6 94H20L15 89H7V81L2 76Z" fill="url(#bronzeOuter)"/>
+  <path d="M9 82L14 77L19 82L14 87L9 82Z" fill="#f5d996" stroke="#3a2711" stroke-width="1.1"/>
+  <!-- Bottom-right ornate corner bracket + diamond rivet -->
+  <path d="M94 76V90C94 92.2 92.2 94 90 94H76L81 89H89V81L94 76Z" fill="url(#bronzeOuter)"/>
+  <path d="M77 82L82 77L87 82L82 87L77 82Z" fill="#f5d996" stroke="#3a2711" stroke-width="1.1"/>
+  <!-- Subtle mid-edge studs -->
+  <circle cx="48" cy="4" r="1.8" fill="#f2cf84"/>
+  <circle cx="48" cy="92" r="1.8" fill="#d8ae61"/>
+  <circle cx="4" cy="48" r="1.8" fill="#f2cf84"/>
+  <circle cx="92" cy="48" r="1.8" fill="#d8ae61"/>
+</svg>
