@@ -7,6 +7,7 @@ import { GameTable3D } from './GameTable3D'
 import { LobbyView, useLobbyRoom, type SocketLike } from './visual/lobby'
 import Mission from './Mission'
 import Collection from './Collection'
+import {compileParty,localPlayers,localRoster,standardParty,type PartyAssignment} from './localParty'
 import styles from './GameApp.module.css'
 import './style.css'
 
@@ -17,6 +18,13 @@ function App() {
   const [mode, setMode] = useState<ViewMode>('table3d')
   const [scenarioNumber, setScenarioNumber] = useState<ScenarioNumber>(4)
   const [extras, setExtras] = useState<Record<string, string>>({})
+  const [configOpen,setConfigOpen] = useState(false)
+  const [playerCount,setPlayerCount] = useState(1)
+  const [draft,setDraft] = useState<PartyAssignment>(standardParty)
+  const [runningParty,setRunningParty] = useState(()=>compileParty(standardParty,1))
+  const [local,setLocal] = useState(true)
+  const [matchVersion,newMatchVersion] = useState(0)
+  const pendingParty = useMemo(()=>compileParty(draft,playerCount),[draft,playerCount])
 
   const lobbyOptions = useMemo(
     () => ({
@@ -57,16 +65,21 @@ function App() {
           <button
             type="button"
             className={`${styles.navButton} ${mode === 'table3d' ? styles.navButtonActive : ''}`}
-            onClick={() => setMode('table3d')}
+            onClick={() => {setMode('table3d');setConfigOpen(false)}}
           >
             <Compass size={15} aria-hidden="true" />
             Mesa 3D
           </button>
 
+          <button type="button" className={styles.navButton}
+            aria-expanded={configOpen} onClick={()=>{setMode('table3d');setConfigOpen(open=>!open)}}>
+            Configurar partida local
+          </button>
+
           <button
             type="button"
             className={`${styles.navButton} ${mode === 'lobby' ? styles.navButtonActive : ''}`}
-            onClick={() => setMode('lobby')}
+            onClick={() => {setMode('lobby');setConfigOpen(false)}}
           >
             <Users size={15} aria-hidden="true" />
             Lobby Multiplayer
@@ -75,7 +88,7 @@ function App() {
           <button
             type="button"
             className={`${styles.navButton} ${mode === 'legacy2d' ? styles.navButtonActive : ''}`}
-            onClick={() => setMode('legacy2d')}
+            onClick={() => {setMode('legacy2d');setConfigOpen(false)}}
           >
             <MapIcon size={15} aria-hidden="true" />
             Acervo 2D
@@ -83,12 +96,42 @@ function App() {
         </div>
       </header>
 
+      {configOpen && <section className={styles.partySetup} aria-label="Configurar partida local">
+        <h2>Quem controla cada sobrevivente?</h2>
+        <p>Jogue sozinho ou reveze no mesmo aparelho. Uma pessoa pode assumir vários sobreviventes.</p>
+        <label>Jogadores locais <select className={styles.select} value={playerCount}
+          onChange={event=>{
+            const next=Number(event.target.value)
+            setPlayerCount(next)
+            setDraft(current=>Object.fromEntries(localRoster.map((c,i)=>[
+              c.id, (current[c.id]??0)>next ? 0 : i<next ? i+1 : current[c.id]??0
+            ])))
+          }}>
+          {[1,2,3,4].map(count=><option key={count} value={count}>{count===1?'1 · Solo':count}</option>)}
+        </select></label>
+        <div className={styles.partyGrid}>
+          {localRoster.map(character=><label key={character.id}>{character.name}
+            <select className={styles.select} aria-label={`Controle de ${character.name}`} value={draft[character.id]??0}
+              onChange={event=>setDraft(current=>({...current,[character.id]:Number(event.target.value)}))}>
+              <option value={0}>Fora da partida</option>
+              {localPlayers(playerCount).map((player,i)=><option key={player} value={i+1}>{player}</option>)}
+            </select>
+          </label>)}
+        </div>
+        {!pendingParty.valid && <p role="status">Atribua pelo menos um sobrevivente a cada jogador.</p>}
+        <button type="button" className={styles.navButton} disabled={!pendingParty.valid}
+          onClick={()=>{setRunningParty(pendingParty);setLocal(true);newMatchVersion(v=>v+1);setConfigOpen(false)}}>
+          Iniciar partida local
+        </button>
+        <button type="button" className={styles.navButton} onClick={()=>setConfigOpen(false)}>Voltar à mesa</button>
+      </section>}
       {mode === 'table3d' ? (
         <GameTable3D
-          key={scenarioNumber}
+          key={`${scenarioNumber}:${matchVersion}`}
           scenarioNumber={scenarioNumber}
-          roomCode={lobbyRoom.snapshot.roomCode}
-          playerNames={lobbyPlayerNames}
+          roomCode={local ? null : lobbyRoom.snapshot.roomCode}
+          playerNames={local ? undefined : lobbyPlayerNames}
+          localParty={local ? runningParty : undefined}
         />
       ) : null}
 
@@ -107,13 +150,16 @@ function App() {
             }}
             onSetReady={lobbyRoom.adapter.setReady}
             onStartMatch={() => {
-              lobbyRoom.adapter.startMatch()
-              setMode('table3d')
+              if(lobbyRoom.adapter.startMatch()){
+                setLocal(false)
+                newMatchVersion(v=>v+1)
+                setMode('table3d')
+              }
             }}
             onLeave={lobbyRoom.adapter.leave}
             onRequestSync={lobbyRoom.adapter.requestSync}
             onDismissRejection={lobbyRoom.adapter.clearRejection}
-            onPlayOffline={() => setMode('table3d')}
+            onPlayOffline={() => {setLocal(true);setConfigOpen(true);setMode('table3d')}}
           />
         </div>
       ) : null}
