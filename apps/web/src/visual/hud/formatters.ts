@@ -181,7 +181,7 @@ export function mapActionBarItems(
     return [
       { kind: 'move', label: 'Mover', shortLabel: 'Mover', shortcut: 'M', enabled: false, disabledReason: unavailableReason, isPrimary: false },
       { kind: 'search', label: 'Buscar', shortLabel: 'Buscar', shortcut: 'B', enabled: false, disabledReason: unavailableReason, isPrimary: false },
-      { kind: 'equip', label: 'Equipar / Reorganizar', shortLabel: 'Equipar', shortcut: 'E', enabled: false, disabledReason: unavailableReason, isPrimary: false },
+      { kind: 'equip', label: 'Equipar / Reorganizar', shortLabel: 'Equipar', shortcut: 'I', enabled: false, disabledReason: unavailableReason, isPrimary: false },
       { kind: 'trade', label: 'Trocar', shortLabel: 'Trocar', shortcut: 'T', enabled: false, disabledReason: unavailableReason, isPrimary: false },
       { kind: 'attack', label: 'Atacar', shortLabel: 'Atacar', shortcut: 'A', enabled: false, disabledReason: unavailableReason, isPrimary: true },
       { kind: 'open_door', label: 'Abrir Porta', shortLabel: 'Porta', shortcut: 'P', enabled: false, disabledReason: unavailableReason, isPrimary: false },
@@ -250,7 +250,7 @@ export function mapActionBarItems(
       kind: 'equip',
       label: 'Equipar / Reorganizar',
       shortLabel: 'Equipar',
-      shortcut: 'E',
+      shortcut: 'I',
       enabled: equipEnabled,
       disabledReason: equipDisabledReason,
       isPrimary: false,

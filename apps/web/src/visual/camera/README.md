@@ -122,7 +122,7 @@ export function GameTable({ firstZone }: { firstZone: ZoneWorldBounds }) {
 - `pointerdown`, `pointermove`, `pointerup`, `pointercancel`: pan (1 dedo / botão esquerdo), rotação controlada (botão direito, meio ou `Shift + esquerdo`) e pinça de 2 dedos (zoom + pan simultâneos).
 - `wheel` (`passive: false`): zoom proporcional com clamping.
 - `contextmenu`: suprimido apenas sobre o `<canvas>` quando rotação está habilitada.
-- `keydown` (ignorado em `input`, `textarea`, `select` e `contentEditable`): `Q`/`E` (rotação), `R` (reset), `F` (fit), `+`/`-` (zoom).
+- `keydown` (ignorado em `input`, `textarea`, `select` e `contentEditable`): `Q`/`E` (rotação), `R` (reset), `C` (fit/centralizar), `+`/`-` (zoom).
 
 ### Produzidos
 - `onPoseChange(pose: CameraPose)`: disparado sempre que a pose efetiva da câmera muda (interação, transição ou resize).
