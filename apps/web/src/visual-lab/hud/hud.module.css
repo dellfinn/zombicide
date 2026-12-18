@@ -1,0 +1,79 @@
+.shell {
+  --rim:1px solid #be995454;
+  --surface:linear-gradient(135deg,#1d2927,#111918 75%);
+  color:#f1e6cc;
+  background:#0e1515;
+  height:100vh;
+  height:100dvh;
+  min-height:510px;
+  display:flex;
+  flex-direction:column;
+  isolation:isolate;
+  overflow-wrap:anywhere;
+}
+.body,.top,.actions {display:flex;min-width:0}
+.top,.actions {
+  align-items:center;
+  flex-wrap:wrap;
+  gap:10px;
+  padding:10px 16px;
+  background:var(--surface);
+  border-bottom:var(--rim);
+}
+.top {justify-content:space-between;min-height:62px;box-shadow:0 3px 16px #0004;z-index:1}
+.top>*,.actions>* {min-width:0;max-width:100%}
+.body,.center,.board {min-width:0;min-height:0;flex:1}
+.center {display:flex;flex-direction:column}
+.board {
+  min-height:300px;
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  background:radial-gradient(ellipse,#36433e,#101513);
+}
+.players,.dashboard,.log {
+  overflow:auto;
+  overscroll-behavior:contain;
+  scrollbar-color:#847154 #182020;
+  scrollbar-width:thin;
+  background:var(--surface);
+  padding:14px;
+  min-width:0;
+}
+.players {width:clamp(175px,16vw,265px);border-right:var(--rim)}
+.dashboard {width:clamp(300px,24vw,405px);border-left:var(--rim)}
+.actions {justify-content:center;border-top:var(--rim);position:relative}
+.log {max-height:14dvh;color:#d1cab8;font-size:13px;line-height:1.55;padding:9px 15px;background:#121a1a}
+.action {position:relative}
+.action>button {display:flex;align-items:center;gap:6px;min-height:42px}
+.action>button[aria-disabled=true] {opacity:.64;cursor:not-allowed}
+.action>button[aria-busy=true] {cursor:wait}
+.action>span {
+  display:none;
+  position:absolute;
+  bottom:calc(100% + 6px);
+  z-index:3;
+  padding:8px;
+  width:max-content;
+  max-width:min(12rem,42vw);
+  color:#faeac2;
+  border:var(--rim);
+  background:#101616;
+  border-radius:5px;
+  font-size:13px;
+}
+.action:last-child>span {right:0}
+.action:hover>span,.action:focus-within>span {display:block}
+.shell :focus-visible {outline:2px solid #ffcf77;outline-offset:2px}
+
+@media(max-width:960px),(max-height:510px) {
+  .shell {height:auto;min-height:100dvh;padding-bottom:env(safe-area-inset-bottom)}
+  .top {padding:8px 10px;gap:8px}
+  .body {flex-direction:column}
+  .center {order:-1;flex:none}
+  .board {height:clamp(330px,62dvh,760px);flex:none}
+  .players,.dashboard {width:100%;border:0;border-top:var(--rim);overflow:visible}
+  .actions {gap:6px;padding:8px}
+  .actions button {padding:8px 10px}
+  .log {max-height:105px}
+}

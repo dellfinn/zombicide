@@ -1,0 +1,13 @@
+.panel{display:grid;gap:.6rem;border:1px solid #957642;color:#e6dfcc;background:#161e1b;min-width:0}
+.panel legend{color:#e6be79}
+.panel select{color:inherit;background:#25302b;padding:.35rem}
+.panel button{white-space:normal;overflow-wrap:anywhere;text-align:left;font-size:.94rem}
+.cue{background:#192321;color:#fae4bf;position:relative;padding:.7rem;border-bottom:2px solid currentColor;overflow:hidden}
+.cue[data-effect="magic"]{color:#b5a7f8}
+.cue[data-effect="fire"]{color:#ff9552}
+@media(prefers-reduced-motion:no-preference){
+  .cue[data-motion=true]:not([data-effect="notice"])::after{position:absolute;content:"";inset:0;background:radial-gradient(circle,currentColor,transparent 70%);animation:strike .65s both}
+  .cue[data-effect="ranged"]::after{height:4px;top:50%;animation-name:flight!important}
+}
+@keyframes strike{from{transform:scale(.05)}to{transform:scale(2);opacity:0}}
+@keyframes flight{from{transform:translateX(-100%)}to{transform:translateX(100%);opacity:0}}

@@ -1,0 +1,17 @@
+.stage{min-height:100dvh;display:grid;place-items:center;padding:16px;background:radial-gradient(ellipse at 50% 20%,#39413a,#111916 65%,#080b0a)}
+.box{display:grid;gap:14px;width:min(100%,420px);padding:clamp(18px,4vw,38px);border:1px solid #8d7652;outline:1px solid #574b37;outline-offset:-7px;background:linear-gradient(145deg,#222b27,#111716);box-shadow:0 20px 65px #0006;text-align:center;color:#f8efd9}
+.box>svg{justify-self:center}
+.box h2{font:36px Georgia,serif}
+.box p{line-height:1.5;color:#cec9b7;margin:0}
+.box p[role=alert]{color:#ffac97}
+.box form,.box label{display:grid;gap:10px}
+.box form{border-top:1px solid #cda25444;padding-top:18px}
+.box label{text-align:left}
+.box input,.box select,.invite input{width:100%;min-width:0;background:#111816;color:#fff4dd;font-size:16px;border:1px solid #9c8763;border-radius:5px;padding:11px}
+.box button,.invite button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px}
+.box .primary{color:#161711;background:#ecc884}
+.box .primary:hover:not(:disabled){color:#231908;background:#ffdd99}
+.invite{display:flex;align-items:center;flex-wrap:wrap;gap:6px;overflow-wrap:anywhere}
+.invite button{padding:6px;min-width:36px;min-height:36px}
+.invite strong{letter-spacing:.04em;font-family:monospace;color:#f3ce85}
+.invite span{font-size:12px}

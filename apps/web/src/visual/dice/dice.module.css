@@ -1,0 +1,17 @@
+.panel{display:grid;gap:6px;color:#eddbbb;font-size:13px}
+.tray{display:flex;flex-wrap:wrap;justify-content:center;gap:9px;padding:12px 4px;background:radial-gradient(ellipse,#374640,#16221f);border:1px solid #817152;border-radius:8px}
+.slot{font-size:clamp(24px,3vw,36px);width:1em;height:1em;perspective:6em;border-radius:.2em;box-shadow:.06em .12em .12em #0009}
+.slot[data-highlight=true]{box-shadow:0 0 0 2px #ffcc58,0 0 12px #fcaf1b}
+.cube{position:relative;width:100%;height:100%;transform-style:preserve-3d;transform:rotateX(-12deg) rotateY(14deg) rotateY(var(--die-y)) rotateX(var(--die-x))}
+.face{position:absolute;inset:0;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);place-items:center;backface-visibility:hidden;border-radius:.14em;padding:.105em;background:linear-gradient(135deg,#fff7df,#d7b886);box-shadow:inset 0 0 .08em #724d21}
+.face i{width:.17em;height:.17em;background:#301e16;border-radius:100%;box-shadow:inset 0 -.03em .04em #765338,0 .025em #fff8}
+.face:first-child i{background:#922e22;width:.27em;height:.27em}
+.panel .skip{padding:4px 8px;justify-self:center;float:none;font-size:13px}
+.panel summary{cursor:pointer}
+@media(prefers-reduced-motion:no-preference){
+ .tray:not([data-static=true]) .cube{animation:tumble 760ms cubic-bezier(.22,.66,.3,1) var(--die-delay) backwards}
+}
+@keyframes tumble{
+ 0%{transform:translateY(-.2em) rotateX(-372deg) rotateY(734deg) rotateY(var(--die-y)) rotateX(var(--die-x))}
+ 70%{transform:translateY(-.12em) rotateX(-36deg) rotateY(25deg) rotateY(var(--die-y)) rotateX(var(--die-x))}
+}
