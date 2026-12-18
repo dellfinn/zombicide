@@ -1,67 +1,84 @@
 .overlay {
   position: fixed;
-  top: 54px;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  z-index: 30;
+  inset: 0;
+  z-index: 17000000;
   pointer-events: none;
-  display: grid;
-  grid-template-columns: minmax(240px, 300px) minmax(0, 1fr) minmax(364px, 412px);
-  grid-template-rows: auto auto minmax(0, 1fr) auto;
-  grid-template-areas:
-    'top top right'
-    'banner banner right'
-    'log spacer right'
-    'log bottom right';
-  gap: 10px 12px;
-  padding: 10px 12px 12px;
   box-sizing: border-box;
   font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   color: #efe6d0;
 }
 
 .topSlot {
-  grid-area: top;
+  position: absolute;
+  top: 14px;
+  left: 14px;
   display: flex;
-  justify-content: center;
-  align-items: flex-start;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 8px;
   pointer-events: none;
+  z-index: 2;
 }
 
 .bannerSlot {
-  grid-area: banner;
+  position: absolute;
+  top: 58px;
+  left: 50%;
+  transform: translateX(-50%);
   display: flex;
   justify-content: center;
   align-items: flex-start;
   pointer-events: none;
+  z-index: 4;
+}
+
+.leftSlot {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+  pointer-events: none;
+  z-index: 3;
 }
 
 .rightSlot {
-  grid-area: right;
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  max-height: calc(100vh - 28px);
   display: flex;
   justify-content: flex-end;
-  align-items: stretch;
-  min-height: 0;
+  align-items: center;
   pointer-events: none;
+  z-index: 3;
 }
 
 .logSlot {
-  grid-area: log;
+  position: absolute;
+  left: 84px;
+  bottom: 14px;
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
   align-items: flex-start;
-  min-height: 0;
   pointer-events: none;
+  z-index: 4;
 }
 
 .bottomSlot {
-  grid-area: bottom;
+  position: absolute;
+  bottom: 14px;
+  left: 50%;
+  transform: translateX(-50%);
   display: flex;
   justify-content: center;
   align-items: flex-end;
   pointer-events: none;
+  z-index: 3;
 }
 
 .panelSurface {
@@ -71,33 +88,32 @@
 }
 
 @media (max-width: 1120px) {
-  .overlay {
-    grid-template-columns: minmax(210px, 260px) minmax(0, 1fr) minmax(328px, 370px);
-    padding: 8px;
-    gap: 8px;
+  .logSlot {
+    left: 76px;
   }
 }
 
 @media (max-width: 860px) {
-  .overlay {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto auto minmax(0, 1fr) auto auto;
-    grid-template-areas:
-      'top'
-      'banner'
-      'right'
-      'log'
-      'bottom';
-    padding: 8px;
-    gap: 8px;
-  }
-
-  .rightSlot {
-    justify-content: center;
-    align-items: flex-start;
+  .leftSlot {
+    top: 56px;
+    left: 50%;
+    transform: translateX(-50%);
   }
 
   .logSlot {
-    align-items: stretch;
+    display: none;
+  }
+
+  .rightSlot {
+    top: auto;
+    bottom: 110px;
+    right: 8px;
+    transform: none;
+    max-height: 52vh;
+  }
+
+  .bottomSlot {
+    bottom: 8px;
+    width: calc(100vw - 16px);
   }
 }

@@ -1,6 +1,15 @@
 import { createRoot } from 'react-dom/client'
 import { useCallback, useMemo, useState } from 'react'
-import { Castle, Compass, Map as MapIcon, RotateCcw, Settings, User, Users } from 'lucide-react'
+import {
+  Castle,
+  Compass,
+  Map as MapIcon,
+  RotateCcw,
+  Settings,
+  User,
+  Users,
+  X,
+} from './visual/icons'
 import { io } from 'socket.io-client'
 import { listScenarioSummaries, type ScenarioNumber } from '../../../packages/engine/scenarios'
 import {
@@ -49,6 +58,7 @@ function App() {
   const [tableInstanceKey, setTableInstanceKey] = useState<number>(1)
   const [settings, setSettings] = useState<GameSettings>(() => loadGameSettings())
   const [isSettingsOpen, setIsSettingsOpen] = useState(false)
+  const [isSystemMenuOpen, setIsSystemMenuOpen] = useState(false)
 
   const handleUpdateSettings = useCallback((patch: Partial<GameSettings>) => {
     setSettings(prev => {
@@ -153,99 +163,89 @@ function App() {
 
   return (
     <div className={styles.shell}>
-      <header className={styles.topBar}>
-        <div className={styles.brand}>
-          <Castle size={20} color="#f1cc83" aria-hidden="true" />
-          <h1 className={styles.brandTitle}>Vigília de Cinzas</h1>
-          <span className={styles.brandBadge}>{badgeText}</span>
-        </div>
+      {mode !== 'table3d' ? (
+        <header className={styles.topBar}>
+          <div className={styles.brand}>
+            <Castle size={20} color="#f1cc83" aria-hidden="true" />
+            <h1 className={styles.brandTitle}>Vigília de Cinzas</h1>
+            <span className={styles.brandBadge}>{badgeText}</span>
+          </div>
 
-        <div className={styles.controls}>
-          <select
-            className={styles.select}
-            aria-label="Escolher cenário"
-            value={scenarioNumber}
-            onChange={e => handleScenarioChange(Number(e.target.value) as ScenarioNumber)}
-          >
-            {scenarios.map(s => (
-              <option key={s.id} value={s.number}>
-                {s.number} · {s.name} ({s.tileCount} peças)
-              </option>
-            ))}
-          </select>
+          <div className={styles.controls}>
+            <select
+              className={styles.select}
+              aria-label="Escolher cenário"
+              value={scenarioNumber}
+              onChange={e => handleScenarioChange(Number(e.target.value) as ScenarioNumber)}
+            >
+              {scenarios.map(s => (
+                <option key={s.id} value={s.number}>
+                  {s.number} · {s.name} ({s.tileCount} peças)
+                </option>
+              ))}
+            </select>
 
-          <button
-            type="button"
-            className={`${styles.navButton} ${mode === 'solo_setup' ? styles.navButtonActive : ''}`}
-            onClick={() => setMode('solo_setup')}
-          >
-            <User size={15} aria-hidden="true" />
-            Single Player
-          </button>
+            <button
+              type="button"
+              className={`${styles.navButton} ${mode === 'solo_setup' ? styles.navButtonActive : ''}`}
+              onClick={() => setMode('solo_setup')}
+            >
+              <User size={15} aria-hidden="true" />
+              Single Player
+            </button>
 
-          <button
-            type="button"
-            className={`${styles.navButton} ${mode === 'table3d' ? styles.navButtonActive : ''}`}
-            onClick={() => {
-              if (!activeSoloState && !lobbyRoom.snapshot.roomCode) {
-                handleStartSolo({
-                  scenarioId: scenarioNumber,
-                  characterIds: ['clovis', 'nelly', 'baldric'],
-                  difficulty: 'normal',
-                  seed: 2026 + scenarioNumber * 97,
-                })
-              } else {
-                setMode('table3d')
-              }
-            }}
-          >
-            <Compass size={15} aria-hidden="true" />
-            Mesa 3D
-          </button>
-
-          {mode === 'table3d' && !lobbyRoom.snapshot.roomCode ? (
             <button
               type="button"
               className={styles.navButton}
-              onClick={handleRestartSolo}
-              title="Reiniciar partida solo com nova seed"
+              onClick={() => {
+                if (!activeSoloState && !lobbyRoom.snapshot.roomCode) {
+                  handleStartSolo({
+                    scenarioId: scenarioNumber,
+                    characterIds: ['clovis', 'nelly', 'baldric'],
+                    difficulty: 'normal',
+                    seed: 2026 + scenarioNumber * 97,
+                  })
+                } else {
+                  setMode('table3d')
+                }
+              }}
             >
-              <RotateCcw size={15} aria-hidden="true" />
-              Reiniciar Solo
+              <Compass size={15} aria-hidden="true" />
+              Mesa 3D
             </button>
-          ) : null}
 
-          <button
-            type="button"
-            className={`${styles.navButton} ${mode === 'lobby' ? styles.navButtonActive : ''}`}
-            onClick={() => setMode('lobby')}
-          >
-            <Users size={15} aria-hidden="true" />
-            Multiplayer
-          </button>
+            <button
+              type="button"
+              className={`${styles.navButton} ${mode === 'lobby' ? styles.navButtonActive : ''}`}
+              onClick={() => setMode('lobby')}
+            >
+              <Users size={15} aria-hidden="true" />
+              Multiplayer
+            </button>
 
-          <button
-            type="button"
-            className={`${styles.navButton} ${mode === 'legacy2d' ? styles.navButtonActive : ''}`}
-            onClick={() => setMode('legacy2d')}
-          >
-            <MapIcon size={15} aria-hidden="true" />
-            Acervo 2D
-          </button>
+            <button
+              type="button"
+              className={`${styles.navButton} ${mode === 'legacy2d' ? styles.navButtonActive : ''}`}
+              onClick={() => setMode('legacy2d')}
+            >
+              <MapIcon size={15} aria-hidden="true" />
+              Acervo 2D
+            </button>
 
-          <button
-            type="button"
-            className={`${styles.navButton} ${isSettingsOpen ? styles.navButtonActive : ''}`}
-            aria-label="Configurações do jogo"
-            aria-haspopup="dialog"
-            aria-expanded={isSettingsOpen}
-            onClick={() => setIsSettingsOpen(prev => !prev)}
-          >
-            <Settings size={15} aria-hidden="true" />
-            Configurações
-          </button>
-        </div>
-      </header>
+            <button
+              type="button"
+              className={`${styles.navButton} ${isSettingsOpen ? styles.navButtonActive : ''}`}
+              aria-label="Configurações do jogo"
+              aria-haspopup="dialog"
+              aria-expanded={isSettingsOpen}
+              onClick={() => setIsSettingsOpen(prev => !prev)}
+            >
+              <Settings size={15} aria-hidden="true" />
+              Configurações
+            </button>
+          </div>
+        </header>
+      ) : null}
 
       {mode === 'solo_setup' ? (
         <div className={styles.lobbyScroll}>
@@ -271,6 +271,7 @@ function App() {
           onSoloStateChange={handleSoloStateChange}
           onRestartSolo={handleRestartSolo}
           onBackToSoloSetup={() => setMode('solo_setup')}
+          onOpenSystemMenu={() => setIsSystemMenuOpen(true)}
           settings={settings}
         />
       ) : null}
@@ -310,6 +311,139 @@ function App() {
             add={updates => setExtras(prev => ({ ...prev, ...updates }))}
           />
           <Collection />
+        </div>
+      ) : null}
+
+      {isSystemMenuOpen ? (
+        <div
+          className={styles.modalBackdrop}
+          role="presentation"
+          onClick={e => {
+            if (e.target === e.currentTarget) setIsSystemMenuOpen(false)
+          }}
+        >
+          <div
+            className={styles.settingsDialog}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Menu da Mesa"
+          >
+            <div className={styles.settingsHeader}>
+              <div className={styles.settingsTitleRow}>
+                <Castle size={18} color="#f1cc83" aria-hidden="true" />
+                <h2 className={styles.settingsTitle}>Vigília de Cinzas · Menu da Mesa</h2>
+              </div>
+              <button
+                type="button"
+                className={styles.settingsCloseButton}
+                onClick={() => setIsSystemMenuOpen(false)}
+                aria-label="Fechar menu da mesa"
+              >
+                <X size={15} aria-hidden="true" />
+              </button>
+            </div>
+
+            <div className={styles.settingsBody}>
+              <div className={styles.systemMenuSelectWrap}>
+                <label className={styles.systemMenuLabel} htmlFor="menu-scenario-select">
+                  Cenário ativo
+                </label>
+                <select
+                  id="menu-scenario-select"
+                  className={styles.select}
+                  value={scenarioNumber}
+                  onChange={e => {
+                    handleScenarioChange(Number(e.target.value) as ScenarioNumber)
+                    setIsSystemMenuOpen(false)
+                  }}
+                >
+                  {scenarios.map(s => (
+                    <option key={s.id} value={s.number}>
+                      {s.number} · {s.name} ({s.tileCount} peças)
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className={styles.systemMenuList}>
+                {!lobbyRoom.snapshot.roomCode ? (
+                  <button
+                    type="button"
+                    className={styles.systemMenuRow}
+                    onClick={() => {
+                      handleRestartSolo()
+                      setIsSystemMenuOpen(false)
+                    }}
+                  >
+                    <span className={styles.systemMenuRowLeft}>
+                      <RotateCcw size={15} aria-hidden="true" />
+                      Reiniciar Partida Solo
+                    </span>
+                  </button>
+                ) : null}
+
+                <button
+                  type="button"
+                  className={styles.systemMenuRow}
+                  onClick={() => {
+                    setIsSystemMenuOpen(false)
+                    setMode('solo_setup')
+                  }}
+                >
+                  <span className={styles.systemMenuRowLeft}>
+                    <User size={15} aria-hidden="true" />
+                    Configurar Nova Partida Solo
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  className={styles.systemMenuRow}
+                  onClick={() => {
+                    setIsSystemMenuOpen(false)
+                    setMode('lobby')
+                  }}
+                >
+                  <span className={styles.systemMenuRowLeft}>
+                    <Users size={15} aria-hidden="true" />
+                    Multiplayer / Sala
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  className={styles.systemMenuRow}
+                  onClick={() => {
+                    setIsSystemMenuOpen(false)
+                    setMode('legacy2d')
+                  }}
+                >
+                  <span className={styles.systemMenuRowLeft}>
+                    <MapIcon size={15} aria-hidden="true" />
+                    Abrir Acervo 2D
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  className={styles.systemMenuRow}
+                  onClick={() => {
+                    setIsSystemMenuOpen(false)
+                    setIsSettingsOpen(true)
+                  }}
+                >
+                  <span className={styles.systemMenuRowLeft}>
+                    <Settings size={15} aria-hidden="true" />
+                    Configurações do Jogo
+                  </span>
+                </button>
+              </div>
+            </div>
+
+            <div className={styles.settingsFooter}>
+              Câmera: Arrastar (Pan) · Botão direito (Girar) · Scroll (Zoom) · R (Reset) · F (Enquadrar)
+            </div>
+          </div>
         </div>
       ) : null}
 

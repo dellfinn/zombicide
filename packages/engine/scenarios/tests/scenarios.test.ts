@@ -26,12 +26,18 @@ const EXPECTED_FACES_BY_SCENARIO: Readonly<Record<ScenarioNumber, readonly strin
   2: ['4V', '5R', '7V', '8R'],
   3: ['1R', '2R', '3V', '4V', '5R', '9V'],
   4: ['1R', '2R', '3R', '5R', '6R', '8R'],
+  5: ['4R', '5R', '6R', '7R', '8R', '9R'],
+  6: ['2R', '3R', '5R', '6R', '8R', '9V'],
+  7: ['1R', '2R', '3V', '4R', '5V', '6V'],
+  8: ['1V', '2R', '4R', '5R', '8R', '9V'],
+  9: ['1V', '2R', '6V', '7R', '8V', '9R'],
+  10: ['1V', '2R', '3R', '4V', '5R', '6R', '7R', '8V', '9V'],
 }
 
-test('Catálogo contém cenários 0–4 com peças da tabela oficial, 0 mismatches, grafo e missão válidos', () => {
-  assert.equal(SCENARIO_CATALOG.length, 5)
+test('Catálogo contém cenários 0–10 com peças da tabela oficial, 0 mismatches, grafo e missão válidos', () => {
+  assert.equal(SCENARIO_CATALOG.length, 11)
   const summaries = listScenarioSummaries()
-  assert.equal(summaries.length, 5)
+  assert.equal(summaries.length, 11)
 
   for (const spec of SCENARIO_CATALOG) {
     assert.deepEqual(spec.tileFaces, EXPECTED_FACES_BY_SCENARIO[spec.number])

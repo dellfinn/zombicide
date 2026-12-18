@@ -15,7 +15,7 @@ import {
   Users,
   Wifi,
   WifiOff,
-} from 'lucide-react'
+} from '../icons'
 import {
   DEFAULT_CHARACTERS,
   DEFAULT_SCENARIOS,

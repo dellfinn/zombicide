@@ -8,7 +8,7 @@ import type { DoorId, NavigationState, ZoneId } from '../navigation/types.ts'
 import type { RandomSource } from '../random/dice.ts'
 import type { SpawnState } from '../spawning/types.ts'
 
-export type ScenarioNumber = 0 | 1 | 2 | 3 | 4
+export type ScenarioNumber = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10
 
 export type ScenarioId =
   | 'scenario-0-tutorial'
@@ -16,6 +16,12 @@ export type ScenarioId =
   | 'scenario-2-cart-escort'
   | 'scenario-3-hold-beacons'
   | 'scenario-4-citadel-siege'
+  | 'scenario-5-commandry'
+  | 'scenario-6-in-caligine-abditus'
+  | 'scenario-7-dead-trail'
+  | 'scenario-8-evil-temple'
+  | 'scenario-9-hellhole'
+  | 'scenario-10-trial-by-fire'
 
 export type ScenarioKey = ScenarioNumber | ScenarioId
 

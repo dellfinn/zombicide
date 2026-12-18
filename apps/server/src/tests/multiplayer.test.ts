@@ -206,10 +206,19 @@ test('lobby completo, seleção exclusiva de personagem/cenário, prontidão e i
   const invalidScenario = await manager.selectScenario({
     roomCode: 'ponte-norte',
     socketId: 'sock-a',
-    scenarioId: '9',
+    scenarioId: '99',
   })
   assert.equal(invalidScenario.ok, false)
   if (!invalidScenario.ok) assert.equal(invalidScenario.error.code, 'INVALID_SCENARIO')
+
+  const quest10Ok = await manager.selectScenario({
+    roomCode: 'ponte-norte',
+    socketId: 'sock-a',
+    scenarioId: '10',
+  })
+  assert.equal(quest10Ok.ok, true)
+  if (!quest10Ok.ok) return
+  assert.equal(quest10Ok.value.lobbyState.scenarioId, '10')
 
   const scenarioOk = await manager.selectScenario({
     roomCode: 'ponte-norte',

@@ -1,4 +1,4 @@
-import { AlertTriangle, RefreshCw, WifiOff, X } from 'lucide-react'
+import { AlertTriangle, RefreshCw, WifiOff, X } from '../icons'
 import styles from './ReconnectBanner.module.css'
 import type { ReconnectBannerProps } from './types'
 

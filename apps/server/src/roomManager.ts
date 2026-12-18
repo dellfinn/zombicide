@@ -472,7 +472,7 @@ export class RoomManager {
       if (!(ALLOWED_SCENARIO_IDS as readonly string[]).includes(scenarioId)) {
         return reject(
           'INVALID_SCENARIO',
-          `Cenário inválido: "${scenarioId}". Escolha entre 0 e 4.`,
+          `Cenário inválido: "${scenarioId}". Escolha entre 0 e 10.`,
           { currentRevision: room.match.revision },
         )
       }

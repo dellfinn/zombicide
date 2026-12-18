@@ -1,4 +1,5 @@
 import { Canvas } from '@react-three/fiber'
+import { Menu } from './visual/icons'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   BoardRenderer,
@@ -30,6 +31,7 @@ import {
   EventLogPanel,
   GameHudLayout,
   MissionStatusHud,
+  PartyTurnRail,
   type CombatResultView,
   type EquippedItemView,
   type HudActionIntent,
@@ -87,6 +89,7 @@ export interface GameTable3DProps {
   readonly onSoloStateChange?: (state: SoloMatchState) => void
   readonly onRestartSolo?: () => void
   readonly onBackToSoloSetup?: () => void
+  readonly onOpenSystemMenu?: () => void
   readonly settings?: GameSettings
 }
 
@@ -110,6 +113,7 @@ export function GameTable3D({
   onSoloStateChange,
   onRestartSolo,
   onBackToSoloSetup,
+  onOpenSystemMenu,
   settings = DEFAULT_GAME_SETTINGS,
 }: GameTable3DProps) {
   const isSinglePlayer = !roomCode
@@ -149,7 +153,7 @@ export function GameTable3D({
   const [combatBanner, setCombatBanner] = useState<CombatResultView | null>(null)
   const [diceRoll, setDiceRoll] = useState<ActiveDiceRoll | null>(null)
   const [isSheetOpen, setIsSheetOpen] = useState(true)
-  const [isLogCollapsed, setIsLogCollapsed] = useState(false)
+  const [isLogCollapsed, setIsLogCollapsed] = useState(true)
   const [logs, setLogs] = useState<readonly HudLogEntry[]>(() => [
     {
       id: 'log-init',
@@ -660,12 +664,32 @@ export function GameTable3D({
         </CameraProvider>
       </div>
 
-      <div className={styles.cameraHint}>
-        Arrastar: Pan · Shift+Arrastar / Botão direito: Girar · Scroll: Zoom · R: Reset · F: Enquadrar
-      </div>
-
       <GameHudLayout
-        topSlot={<MissionStatusHud mission={missionStatusView} />}
+        topSlot={
+          <MissionStatusHud
+            mission={missionStatusView}
+            leadingControl={
+              onOpenSystemMenu ? (
+                <button
+                  type="button"
+                  className={styles.menuTriggerBtn}
+                  onClick={onOpenSystemMenu}
+                  aria-label="Abrir menu da mesa"
+                  title="Menu da Mesa (Cenário, Solo/Multi, 3D/2D, Configurações)"
+                >
+                  <Menu size={16} aria-hidden="true" />
+                </button>
+              ) : undefined
+            }
+          />
+        }
+        leftSlot={
+          <PartyTurnRail
+            sheets={sheets}
+            selectedCharacterId={selectedCharacterId}
+            onSelectCharacter={setSelectedCharacterId}
+          />
+        }
         bannerSlot={
           combatBanner ? (
             <CombatResultBanner
@@ -682,6 +706,7 @@ export function GameTable3D({
             onSelectItem={handleSelectItem}
             isOpen={isSheetOpen}
             onToggleOpen={setIsSheetOpen}
+            hideSwitcher
           />
         }
         logSlot={

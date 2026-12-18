@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { Settings, X } from 'lucide-react'
+import { Settings, X } from './visual/icons'
 import type { GameSettings } from './gameSettings'
 import styles from './GameApp.module.css'
 

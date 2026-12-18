@@ -9,7 +9,7 @@ import {
   Trash2,
   User,
   Users,
-} from 'lucide-react'
+} from '../icons'
 import {
   DEFAULT_CHARACTER_CATALOG,
   DEFAULT_ITEM_DEFINITIONS,
@@ -243,7 +243,7 @@ export function SinglePlayerSetup({
           <div className={styles.panelHeader}>
             <h3 className={styles.panelTitle}>
               <MapIcon size={18} color="#f1cc83" aria-hidden="true" />
-              Cenário da Missão (0 a 4)
+              Cenário da Missão (0 a 10)
             </h3>
             <span className={styles.panelMeta}>{scenarios.length} missões disponíveis</span>
           </div>

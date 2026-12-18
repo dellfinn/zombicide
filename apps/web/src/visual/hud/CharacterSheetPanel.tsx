@@ -6,7 +6,7 @@ import {
   Footprints,
   Skull,
   Volume2,
-} from 'lucide-react'
+} from '../icons'
 import { EquipmentCardArt } from './EquipmentCardArt'
 import { formatCharacterSheet, selectSurvivorSheet } from './formatters'
 import {
@@ -118,6 +118,7 @@ export function CharacterSheetPanel({
   isOpen = true,
   onToggleOpen,
   onSelectItem,
+  hideSwitcher = false,
   className,
 }: CharacterSheetPanelProps) {
   const activeSheet = selectSurvivorSheet(sheets, selectedCharacterId)
@@ -202,54 +203,56 @@ export function CharacterSheetPanel({
         </defs>
       </svg>
 
-      {/* Cabeçalho compacto de troca rápida de sobrevivente */}
-      <div className={styles.switcherBar}>
-        <div className={styles.switcherTabs} role="tablist" aria-label="Alternar sobrevivente">
-          {sheets.map((sheet, idx) => {
-            const asset = getSurvivorCardAsset(sheet.characterId, idx)
-            const isSelected = sheet.characterId === formatted?.characterId
-            return (
-              <button
-                key={sheet.characterId}
-                type="button"
-                role="tab"
-                aria-selected={isSelected}
-                className={
-                  isSelected
-                    ? `${styles.switcherTab} ${styles.switcherTabActive}`
-                    : styles.switcherTab
-                }
-                onClick={() => onSelectCharacter(sheet.characterId)}
-              >
-                {asset ? (
-                  <img
-                    src={asset.portraitUrl}
-                    alt=""
-                    className={styles.tabAvatar}
-                    style={{ borderColor: asset.pegColor }}
-                  />
-                ) : null}
-                <span>{sheet.name}</span>
-                {sheet.isActiveTurn ? (
-                  <span className={styles.turnDot} title="Turno ativo" />
-                ) : null}
-              </button>
-            )
-          })}
-        </div>
+      {/* Cabeçalho compacto de troca rápida de sobrevivente (oculto quando o trilho esquerdo está ativo) */}
+      {!hideSwitcher ? (
+        <div className={styles.switcherBar}>
+          <div className={styles.switcherTabs} role="tablist" aria-label="Alternar sobrevivente">
+            {sheets.map((sheet, idx) => {
+              const asset = getSurvivorCardAsset(sheet.characterId, idx)
+              const isSelected = sheet.characterId === formatted?.characterId
+              return (
+                <button
+                  key={sheet.characterId}
+                  type="button"
+                  role="tab"
+                  aria-selected={isSelected}
+                  className={
+                    isSelected
+                      ? `${styles.switcherTab} ${styles.switcherTabActive}`
+                      : styles.switcherTab
+                  }
+                  onClick={() => onSelectCharacter(sheet.characterId)}
+                >
+                  {asset ? (
+                    <img
+                      src={asset.portraitUrl}
+                      alt=""
+                      className={styles.tabAvatar}
+                      style={{ borderColor: asset.pegColor }}
+                    />
+                  ) : null}
+                  <span>{sheet.name}</span>
+                  {sheet.isActiveTurn ? (
+                    <span className={styles.turnDot} title="Turno ativo" />
+                  ) : null}
+                </button>
+              )
+            })}
+          </div>
 
-        {onToggleOpen ? (
-          <button
-            type="button"
-            className={styles.toggleBtn}
-            onClick={() => onToggleOpen(false)}
-            aria-label="Recolher dashboard"
-            title="Recolher dashboard"
-          >
-            <ChevronRight size={15} aria-hidden="true" />
-          </button>
-        ) : null}
-      </div>
+          {onToggleOpen ? (
+            <button
+              type="button"
+              className={styles.toggleBtn}
+              onClick={() => onToggleOpen(false)}
+              aria-label="Recolher dashboard"
+              title="Recolher dashboard"
+            >
+              <ChevronRight size={15} aria-hidden="true" />
+            </button>
+          ) : null}
+        </div>
+      ) : null}
 
       {!formatted ? (
         <div className={styles.boardTray}>

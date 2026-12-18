@@ -44,6 +44,48 @@ export const DEFAULT_SCENARIOS: readonly ScenarioOption[] = [
     tileCount: 6,
     summary: 'Sobrevivência intensa em seis peças com recursos escassos.',
   },
+  {
+    id: '5',
+    index: 5,
+    name: 'A Comendadoria',
+    tileCount: 6,
+    summary: 'Quest 5 (Médio): abra a passagem secreta sob a comendadoria e alcance a saída.',
+  },
+  {
+    id: '6',
+    index: 6,
+    name: 'Oculto nas Trevas',
+    tileCount: 6,
+    summary: 'Quest 6 (Médio): atravesse o território dos necromantes até a zona de saída.',
+  },
+  {
+    id: '7',
+    index: 7,
+    name: 'Trilha dos Mortos',
+    tileCount: 6,
+    summary: 'Quest 7 (Médio): interrompa o ritual e escolte os artefatos ao destino.',
+  },
+  {
+    id: '8',
+    index: 8,
+    name: 'O Templo Maligno',
+    tileCount: 6,
+    summary: 'Quest 8 (Difícil): conquiste as armas do cofre e purifique o templo.',
+  },
+  {
+    id: '9',
+    index: 9,
+    name: 'O Abismo',
+    tileCount: 6,
+    summary: 'Quest 9 (Difícil): atraia a horda para o abismo na peça 1V e sele-o com fogo.',
+  },
+  {
+    id: '10',
+    index: 10,
+    name: 'Prova de Fogo',
+    tileCount: 9,
+    summary: 'Quest 10 (Difícil): mapa completo de 9 peças para derrotar a Abominação selada.',
+  },
 ]
 
 export const DEFAULT_CHARACTERS: readonly CharacterOption[] = [

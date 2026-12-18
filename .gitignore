@@ -10,5 +10,7 @@ test-results/
 playwright-report/
 /*.zip
 /*.bundle
+/icons/
+.DS_Store
 .cache/
 .worktrees/

@@ -1,4 +1,4 @@
-import { RotateCcw, Settings, Skull, Trophy } from 'lucide-react'
+import { RotateCcw, Settings, Skull, Trophy } from '../icons'
 import type { SoloStats } from '../../../../../packages/engine/singleplayer'
 import styles from './SoloOutcomeModal.module.css'
 

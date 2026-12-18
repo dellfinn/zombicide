@@ -8,60 +8,29 @@ import type {
 
 const DEFAULT_FIXTURE_TILE_SIZE = 5
 
+const ALL_OFFICIAL_FACES = [
+  '1R', '1V', '2R', '2V', '3R', '3V',
+  '4R', '4V', '5R', '5V', '6R', '6V',
+  '7R', '7V', '8R', '8V', '9R', '9V',
+] as const
+
 /**
- * Catálogo fiel às imagens realmente presentes em `references/map/README.md`.
- * Faces parciais preservam proporção original (349×282); faces sem arquivo ficam como `missing`.
+ * Catálogo fiel às 18 faces oficiais integrais (500×500) em `references/map/tiles/`.
  */
-export const REFERENCE_FACES_METADATA: Readonly<Record<string, ReferenceFaceMetadata>> = {
-  '1R': {
-    face: '1R',
-    status: 'complete',
-    naturalWidth: 1200,
-    naturalHeight: 1200,
-    sourceFile: '1R_BP.webp',
-    notes: 'Oficina de madeira acima à esquerda, rua transversal, barricada e dois cômodos embaixo à direita.',
-  },
-  '1V': {
-    face: '1V',
-    status: 'partial',
-    naturalWidth: 349,
-    naturalHeight: 282,
-    sourceFile: 'BP-tile-1V-349x282.webp',
-    notes: 'Recorte parcial com salão à direita; manter proporção original sem completar a faixa ausente.',
-  },
-  '2R': {
-    face: '2R',
-    status: 'partial',
-    naturalWidth: 349,
-    naturalHeight: 282,
-    sourceFile: 'BP-tile-2R-349x282.webp',
-    notes: 'Recorte parcial com rua central e interiores nas laterais; falta a parte inferior.',
-  },
-  '3R': {
-    face: '3R',
-    status: 'complete',
-    naturalWidth: 500,
-    naturalHeight: 500,
-    sourceFile: '85f8061d5d22f9ce47e444469fb684d4.jpg',
-    notes: 'Rua vertical, tapetes e cama à esquerda, piso danificado à direita.',
-  },
-  '5R': {
-    face: '5R',
-    status: 'complete',
-    naturalWidth: 500,
-    naturalHeight: 500,
-    sourceFile: '5e5e1380faa77fd9c7ccda74223a91ff.jpg',
-    notes: 'Rua em T com saída inferior, correntes no alto e dois cômodos nos cantos inferiores.',
-  },
-  '6R': {
-    face: '6R',
-    status: 'partial',
-    naturalWidth: 349,
-    naturalHeight: 282,
-    sourceFile: 'BP-tile-6R-349x282.webp',
-    notes: 'Recorte parcial com cômodo central; manter proporção original.',
-  },
-}
+export const REFERENCE_FACES_METADATA: Readonly<Record<string, ReferenceFaceMetadata>> =
+  Object.fromEntries(
+    ALL_OFFICIAL_FACES.map(face => [
+      face,
+      {
+        face,
+        status: 'complete' as const,
+        naturalWidth: 500,
+        naturalHeight: 500,
+        sourceFile: `tiles/BP-tile-${face}.webp`,
+        notes: `Face oficial integral ${face} (500×500) em references/map/tiles/BP-tile-${face}.webp.`,
+      },
+    ]),
+  )
 
 /**
  * Converte `PlacedTile[]` + `TileDefinition` do motor (`packages/engine/board/`) em `BoardTileData[]`
