@@ -1,387 +1,673 @@
-.shell {
+.dockShell {
   pointer-events: auto;
   display: flex;
   flex-direction: column;
-  width: 100%;
-  max-height: 100%;
-  border-radius: 6px;
-  background: linear-gradient(155deg, rgba(33, 27, 23, 0.96), rgba(15, 19, 20, 0.97) 64%);
-  border: 1px solid rgba(196, 160, 102, 0.44);
-  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.62);
-  overflow: hidden;
-}
-
-.collapsedTrigger {
-  pointer-events: auto;
-  cursor: pointer;
-  display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 9px 14px;
-  border-radius: 6px;
-  border: 1px solid rgba(214, 174, 108, 0.52);
-  background: rgba(23, 21, 19, 0.94);
-  color: #f3e4c3;
-  font-family: Georgia, 'Times New Roman', serif;
-  font-size: 14px;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+  gap: 5px;
+  max-width: min(760px, calc(100vw - 24px));
+  --peg-color: #2563eb;
+  --peg-glow: rgba(59, 130, 246, 0.55);
 }
 
-.collapsedTrigger:hover {
-  background: rgba(48, 39, 27, 0.95);
+.collapsedDock {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, rgba(44, 34, 24, 0.96), rgba(24, 18, 13, 0.96));
+  border: 1px solid rgba(209, 169, 98, 0.45);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55);
 }
 
-.collapsedTrigger:focus-visible {
-  outline: 2px solid #f0c97e;
-  outline-offset: 2px;
-}
-
-.topBar {
+.switcherBar {
+  width: 100%;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 10px 12px 8px;
-  border-bottom: 1px solid rgba(183, 163, 118, 0.24);
-  background: rgba(16, 19, 20, 0.6);
 }
 
-.kicker {
-  font-size: 11px;
+.switcherTabs {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.switcherTab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px 3px 4px;
+  border-radius: 999px;
+  border: 1px solid rgba(195, 163, 114, 0.35);
+  background: rgba(24, 19, 15, 0.88);
+  color: #dcd0b8;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 0.78rem;
   font-weight: 700;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: #e6be79;
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
 }
 
-.iconButton {
+.switcherTab:hover {
+  border-color: rgba(235, 194, 118, 0.7);
+  background: rgba(45, 34, 24, 0.94);
+}
+
+.switcherTabActive {
+  background: linear-gradient(180deg, #b89a72, #8c6e49);
+  border-color: #f3d79e;
+  color: #1c130a;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+}
+
+.tabAvatar {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: top center;
+  border: 2px solid #2563eb;
+  background: #1b140f;
+}
+
+.turnDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #facc15;
+  box-shadow: 0 0 6px #facc15;
+}
+
+.toggleBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(209, 169, 98, 0.4);
+  background: rgba(24, 19, 15, 0.9);
+  color: #ead8b3;
+  font-size: 0.72rem;
+  font-weight: 600;
   cursor: pointer;
+}
+
+.toggleBtn:hover {
+  background: rgba(54, 41, 29, 0.95);
+  border-color: #f1cc83;
+}
+
+/* Molde plástico físico idêntico ao bp-dashboard.webp */
+.boardTray {
+  width: 100%;
+  padding: 8px 12px 10px;
+  border-radius: 10px;
+  background:
+    radial-gradient(circle at 20% 10%, rgba(255, 244, 222, 0.18), transparent 55%),
+    linear-gradient(180deg, #baa07e 0%, #a58a68 55%, #8d7353 100%);
+  border: 2px solid #d2ba97;
+  border-bottom-color: #5b4730;
+  border-right-color: #6b543a;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 248, 232, 0.42),
+    inset 0 -3px 6px rgba(42, 30, 18, 0.45),
+    0 16px 36px rgba(0, 0, 0, 0.72);
+  color: #24190f;
+}
+
+.emptyState {
+  padding: 20px;
+  text-align: center;
+  font-size: 0.85rem;
+  color: #322416;
+}
+
+/* Faixa superior de pinos: Ferimentos (0-3), Ações e Zona */
+.topPegStrip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 6px;
+  padding: 2px 4px;
+}
+
+.woundsBlock {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.skullMedallion {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 4px;
-  border: 1px solid rgba(183, 163, 118, 0.3);
-  background: rgba(24, 28, 29, 0.85);
-  color: #e6be79;
+  background: radial-gradient(circle, #9a8060, #775f43);
+  border: 1px solid #59442d;
+  color: #362516;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.45);
 }
 
-.iconButton:hover {
-  background: rgba(59, 48, 31, 0.9);
-}
-
-.iconButton:focus-visible {
-  outline: 2px solid #f0c97e;
-  outline-offset: 2px;
-}
-
-.switcher {
+.woundHoles {
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  padding: 8px 12px;
-  border-bottom: 1px solid rgba(183, 163, 118, 0.2);
+  align-items: center;
+  gap: 8px;
 }
 
-.tabButton {
-  cursor: pointer;
-  flex: 1 1 110px;
+.woundSlot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+}
+
+.woundNum {
+  font-family: Georgia, serif;
+  font-size: 0.65rem;
+  font-weight: 800;
+  color: #3a2a1a;
+  line-height: 1;
+}
+
+.actionsBlock {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: rgba(65, 48, 30, 0.16);
+  border: 1px solid rgba(65, 48, 30, 0.28);
+}
+
+.stripLabel {
+  font-family: Georgia, serif;
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #3c2a19;
+}
+
+.actionPegs {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.stripValue {
+  font-family: Georgia, serif;
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: #1f140b;
+}
+
+.zonePlate {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.zoneTag {
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: rgba(34, 24, 15, 0.18);
+  color: #2c1e12;
+  border: 1px solid rgba(56, 40, 24, 0.25);
+}
+
+.turnTag {
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: #2c2016;
+  color: #f3d596;
+}
+
+/* Furinho + Pino plástico 3D colorido */
+.pegHole,
+.skillHole {
+  position: relative;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #23180f;
+  border: 1px solid rgba(255, 240, 210, 0.25);
+  box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.85);
+  flex-shrink: 0;
+}
+
+.pegActive {
+  background: radial-gradient(circle at 35% 30%, #ffffff 0%, var(--peg-color) 42%, #0f172a 100%);
+  border-color: rgba(255, 255, 255, 0.75);
+  box-shadow:
+    0 2px 6px rgba(0, 0, 0, 0.65),
+    0 0 8px var(--peg-glow),
+    inset 0 1px 2px rgba(255, 255, 255, 0.65);
+  transform: scale(1.18);
+}
+
+/* Grade principal 3 colunas: Mão Esq | ID Card + Pinos | Mochila + Mão Dir */
+.trayGrid {
+  display: grid;
+  grid-template-columns: 122px minmax(0, 1fr) 130px;
+  gap: 10px;
+  align-items: stretch;
+}
+
+.handColumn,
+.rightColumn {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
   min-width: 0;
+}
+
+.bayCaption {
+  font-family: Georgia, serif;
+  font-size: 0.62rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #3f2d1c;
+  text-align: center;
+}
+
+/* Coluna central: ID Card oficial + Trilhos laterais de pinos */
+.idCardCenter {
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr) 14px;
+  gap: 5px;
+  align-items: stretch;
+}
+
+.skillPegRailLeft,
+.skillPegRailRight {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 11px;
+  padding-bottom: 14px;
+}
+
+.skillPegRailRight {
+  gap: 12px;
+  padding-bottom: 14px;
+}
+
+.idCardFrame {
+  position: relative;
+  border-radius: 7px;
+  overflow: hidden;
+  background: #2b2117;
+  border: 2px solid #59442d;
+  box-shadow:
+    inset 0 0 8px rgba(0, 0, 0, 0.65),
+    0 3px 10px rgba(0, 0, 0, 0.45);
+  aspect-ratio: 740 / 825;
+  max-height: 238px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+.idCardImg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.idCardFallback {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  font-family: Georgia, serif;
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: #f3e6cc;
+}
+
+/* Overlay da carta de Armadura exatamente no slot de Corpo do ID Card */
+.bodyArmorOverlay {
+  position: absolute;
+  top: 2%;
+  right: 2%;
+  width: 43%;
+  height: 54%;
+  z-index: 3;
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.65));
+}
+
+/* Carta medieval de equipamento (Mão Esq / Mão Dir / Corpo) */
+.equipCard {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-height: 158px;
+  padding: 0;
+  border-radius: 6px;
+  overflow: hidden;
+  border: 1.5px solid #2b1d12;
+  background: #dfd1b4;
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 248, 232, 0.4),
+    0 4px 10px rgba(0, 0, 0, 0.5);
+  cursor: pointer;
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+  text-align: center;
+}
+
+.equipCard:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 7px 14px rgba(0, 0, 0, 0.6);
+}
+
+.equipCardCompact {
+  min-height: 100%;
+  height: 100%;
+}
+
+.equipHeader {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
-  padding: 6px 9px;
-  border-radius: 4px;
-  border: 1px solid rgba(183, 163, 118, 0.28);
-  background: rgba(21, 25, 26, 0.88);
-  color: #d9cfb8;
+  gap: 3px;
+  padding: 4px 5px;
+  background: linear-gradient(180deg, #ede2c8, #cbb894);
+  border-bottom: 1.5px solid #4d3a26;
+}
+
+.equipRivet {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #e2e8f0, #475569);
+  border: 1px solid #1e293b;
+  flex-shrink: 0;
+}
+
+.equipName {
   font-family: Georgia, 'Times New Roman', serif;
-  font-size: 13px;
-  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
-}
-
-.tabButton:hover {
-  background: rgba(54, 44, 30, 0.9);
-  border-color: rgba(230, 190, 121, 0.55);
-  color: #f6e7c6;
-}
-
-.tabButton:focus-visible {
-  outline: 2px solid #f0c97e;
-  outline-offset: 2px;
-}
-
-.tabActive {
-  background: linear-gradient(180deg, rgba(72, 56, 33, 0.92), rgba(44, 35, 22, 0.94));
-  border-color: #e6be79;
-  color: #fff2d4;
-}
-
-.tabName {
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: #23160c;
+  line-height: 1.1;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.turnDot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #e6be79;
-  box-shadow: 0 0 8px rgba(230, 190, 121, 0.85);
-  flex-shrink: 0;
-}
-
-.content {
-  overflow-y: auto;
-  padding: 12px 14px 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.heroHeader {
+.equipArt {
+  position: relative;
+  flex: 1;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
+  justify-content: center;
+  background:
+    radial-gradient(circle at 50% 42%, #a82820 0%, #6d1512 65%, #3b0a0a 100%);
+  color: #f4dfba;
 }
 
-.heroMeta {
-  min-width: 0;
-}
-
-.heroName {
-  margin: 0;
-  font-family: Georgia, 'Times New Roman', serif;
-  font-size: 22px;
-  color: #faf0d8;
-  line-height: 1.2;
-  overflow-wrap: anywhere;
-}
-
-.heroSub {
-  margin: 3px 0 0;
-  font-size: 12px;
-  color: #bfb59f;
-}
-
-.dangerBadge {
-  flex-shrink: 0;
-  padding: 4px 10px;
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  border: 1px solid transparent;
-}
-
-.dangerBlue {
-  background: rgba(30, 68, 114, 0.88);
-  border-color: #6ca8e8;
-  color: #dceeff;
-}
-
-.dangerYellow {
-  background: rgba(112, 86, 20, 0.9);
-  border-color: #e6c15c;
-  color: #fff2c2;
-}
-
-.dangerOrange {
-  background: rgba(132, 62, 18, 0.9);
-  border-color: #f09552;
-  color: #ffe2cc;
-}
-
-.dangerRed {
-  background: rgba(128, 25, 25, 0.92);
-  border-color: #ec6d63;
-  color: #ffd9d6;
-}
-
-.statsGrid {
+.equipIconMedallion {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
+  place-items: center;
+  background: radial-gradient(circle, rgba(244, 214, 152, 0.24), rgba(20, 8, 8, 0.5));
+  border: 1.5px solid rgba(235, 198, 130, 0.55);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.55);
 }
 
-.statCard {
-  padding: 8px 10px;
-  border-radius: 5px;
-  background: rgba(15, 19, 20, 0.82);
-  border: 1px solid rgba(183, 163, 118, 0.24);
+.noisyBadge {
+  position: absolute;
+  right: 5px;
+  bottom: 5px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #eab308;
+  color: #1f1408;
+  border: 1px solid #422006;
+}
+
+.equipBanner {
+  padding: 4px 4px;
+  background: linear-gradient(180deg, #e7dac0, #cdb992);
+  border-top: 1.5px solid #4d3a26;
+  font-family: Georgia, serif;
+  font-size: 0.62rem;
+  font-weight: 800;
+  color: #24160b;
+  letter-spacing: 0.03em;
+}
+
+.equipStatsRow {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  background: #e5d8bc;
+  border-top: 1.5px solid #4d3a26;
+}
+
+.equipStatCell {
+  padding: 4px 2px;
+  border-right: 1px solid #755e43;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.equipStatCell:last-child {
+  border-right: none;
+}
+
+.equipStatVal {
+  font-family: Georgia, serif;
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: #1d1208;
+}
+
+/* Slot vazio escavado no plástico */
+.emptyBay {
+  flex: 1;
+  min-height: 158px;
+  border-radius: 6px;
+  background: rgba(54, 40, 25, 0.34);
+  border: 1.5px dashed rgba(52, 37, 22, 0.55);
+  box-shadow: inset 0 3px 8px rgba(24, 16, 8, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px;
+  text-align: center;
+}
+
+.emptyBayCompact {
+  min-height: 100%;
+}
+
+.emptyBayLabel {
+  font-family: Georgia, serif;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: rgba(45, 31, 18, 0.72);
+}
+
+/* Coluna Direita: Mochila empilhada + Mão Direita */
+.backpackBay {
   display: flex;
   flex-direction: column;
   gap: 4px;
 }
 
-.statLabel {
+.backpackFan {
   display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: #c8bda6;
+  flex-direction: column;
+  gap: 3px;
+  padding: 4px;
+  border-radius: 6px;
+  background: rgba(45, 32, 19, 0.35);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.42);
 }
 
-.statValue {
-  font-size: 16px;
-  font-weight: 700;
-  color: #f5ebd5;
-}
-
-.healthTrack {
+.backpackCardTab {
   width: 100%;
-  height: 5px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.12);
-  overflow: hidden;
-}
-
-.healthFill {
-  height: 100%;
-  background: linear-gradient(90deg, #b83f35, #e67c66);
-  transition: width 180ms ease;
-}
-
-.healthCritical {
-  color: #ff9c8e;
-}
-
-.section {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.sectionHeader {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.sectionTitle {
-  margin: 0;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: #e6be79;
-}
-
-.sectionCount {
-  font-size: 11px;
-  color: #bfb59f;
-}
-
-.slotList {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
-}
-
-.slotButton,
-.slotEmpty {
+  padding: 3px 6px;
+  border-radius: 4px;
+  border: 1px solid #3c2b1a;
+  background: linear-gradient(180deg, #ede1c6, #cbb68e);
+  color: #24170c;
+  font-family: Georgia, serif;
+  font-size: 0.66rem;
+  font-weight: 800;
   text-align: left;
-  padding: 8px 9px;
-  border-radius: 5px;
-  min-width: 0;
-}
-
-.slotButton {
   cursor: pointer;
-  background: linear-gradient(160deg, rgba(58, 47, 33, 0.85), rgba(25, 24, 22, 0.92));
-  border: 1px solid rgba(196, 160, 102, 0.4);
-  color: #f3e8cf;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  box-shadow: 0 2px 3px rgba(0, 0, 0, 0.3);
 }
 
-.slotButton:hover {
-  border-color: #e6be79;
-  background: linear-gradient(160deg, rgba(76, 61, 41, 0.9), rgba(32, 29, 24, 0.95));
+.backpackCardTab:hover {
+  background: #f5ebd5;
 }
 
-.slotButton:focus-visible {
-  outline: 2px solid #f0c97e;
-  outline-offset: 2px;
-}
-
-.slotEmpty {
-  background: rgba(14, 18, 19, 0.56);
-  border: 1px dashed rgba(183, 163, 118, 0.24);
-  color: #8f8776;
-  font-size: 12px;
-}
-
-.itemName {
-  font-family: Georgia, 'Times New Roman', serif;
-  font-size: 13px;
-  color: #f7ecd2;
-  overflow-wrap: anywhere;
-}
-
-.itemCategory {
-  font-size: 11px;
-  color: #bfb39b;
-  text-transform: capitalize;
-}
-
-.armorSlot {
-  grid-column: 1 / -1;
-}
-
-.skillList {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.skillItem {
-  padding: 7px 9px;
-  border-radius: 5px;
-  background: rgba(16, 20, 21, 0.78);
-  border: 1px solid rgba(183, 163, 118, 0.24);
-}
-
-.skillName {
+.backpackCardTitle {
   display: block;
-  font-size: 13px;
-  font-weight: 600;
-  color: #f1dfb7;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.skillDesc {
-  margin: 2px 0 0;
-  font-size: 12px;
-  color: #c8c0ae;
-  line-height: 1.4;
-  overflow-wrap: anywhere;
-}
-
-.emptyState {
-  padding: 16px;
-  font-size: 13px;
-  color: #bfb59f;
+.backpackSlotEmpty {
+  padding: 2px 6px;
+  border-radius: 3px;
+  background: rgba(25, 17, 10, 0.35);
+  color: rgba(240, 224, 194, 0.62);
+  font-size: 0.6rem;
   text-align: center;
 }
 
-@media (max-width: 820px) {
-  .shell {
-    max-height: 46vh;
+.rightHandBay {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* Base inteira: Trilha oficial de Experiência 0–43 */
+.xpTrackSection {
+  margin-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.xpGroove {
+  position: relative;
+  height: 10px;
+  border-radius: 999px;
+  background: #3d2c1c;
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.8);
+}
+
+.xpSliderArrow {
+  position: absolute;
+  top: -2px;
+  width: 12px;
+  height: 18px;
+  transform: translateX(-50%);
+  background: linear-gradient(180deg, #334155, #090d16);
+  clip-path: polygon(50% 0%, 100% 35%, 50% 100%, 0% 35%);
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.85));
+  transition: left 0.25s ease;
+  z-index: 4;
+}
+
+.xpRuler {
+  display: grid;
+  grid-template-columns: repeat(44, minmax(0, 1fr));
+  border-radius: 4px;
+  overflow: hidden;
+  border: 1.5px solid #3c2b1a;
+  background: #ece0c8;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.25);
+}
+
+.xpTick {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  height: 22px;
+  padding-bottom: 2px;
+  font-family: Georgia, serif;
+  font-size: 0.56rem;
+  font-weight: 800;
+  color: #1f140a;
+  border-right: 1px solid rgba(55, 40, 24, 0.28);
+  user-select: none;
+}
+
+.xpTick:last-child {
+  border-right: none;
+}
+
+.xpTickBlue {
+  background: linear-gradient(180deg, #1d84d8 0%, #3ca6f2 44%, #f0e4cd 48%);
+}
+
+.xpTickYellow {
+  background: linear-gradient(180deg, #d69e12 0%, #f3cf3a 44%, #f0e4cd 48%);
+}
+
+.xpTickOrange {
+  background: linear-gradient(180deg, #d15614 0%, #f08328 44%, #f0e4cd 48%);
+}
+
+.xpTickRed {
+  background: linear-gradient(180deg, #991b1b 0%, #dc2626 44%, #f0e4cd 48%);
+}
+
+.xpTickCurrent {
+  outline: 2px solid #111827;
+  outline-offset: -1px;
+  background-color: #fffbeb;
+  font-weight: 900;
+}
+
+@media (max-width: 900px) {
+  .dockShell {
+    max-width: calc(100vw - 16px);
   }
 
-  .slotList {
-    grid-template-columns: minmax(0, 1fr);
+  .trayGrid {
+    grid-template-columns: 96px minmax(0, 1fr) 104px;
+    gap: 6px;
+  }
+
+  .idCardFrame {
+    max-height: 190px;
+  }
+
+  .equipCard,
+  .emptyBay {
+    min-height: 120px;
+  }
+
+  .xpTick {
+    font-size: 0.45rem;
+    height: 18px;
   }
 }

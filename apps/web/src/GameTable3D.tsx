@@ -232,8 +232,9 @@ export function GameTable3D({ scenarioNumber, roomCode, playerNames }: GameTable
       const charState = match.characters[participant.characterId]
       const charDef = match.characterDefinitions[participant.characterId]
       const entity = match.navigation.entities[participant.characterId]
-      const presetKey = PRESET_KEYS[idx % PRESET_KEYS.length]
-      const preset = SURVIVOR_MODEL_PRESETS[presetKey]
+      const preset =
+        SURVIVOR_MODEL_PRESETS[participant.characterId] ??
+        SURVIVOR_MODEL_PRESETS[PRESET_KEYS[idx % PRESET_KEYS.length]]
       return {
         state: {
           entityId: participant.characterId,

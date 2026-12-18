@@ -8,12 +8,12 @@ export const ALLOWED_SCENARIO_IDS = ['0', '1', '2', '3', '4'] as const
 export type ScenarioId = (typeof ALLOWED_SCENARIO_IDS)[number]
 
 export const DEFAULT_CHARACTER_IDS = [
-  'aldric',
-  'beatrice',
-  'caedmon',
-  'daria',
-  'elric',
-  'freya',
+  'clovis',
+  'nelly',
+  'baldric',
+  'ann',
+  'samson',
+  'silas',
 ] as const
 
 export const DEFAULT_RESERVES_BY_TYPE: Readonly<Record<string, number>> = {

@@ -48,40 +48,40 @@ export const DEFAULT_SCENARIOS: readonly ScenarioOption[] = [
 
 export const DEFAULT_CHARACTERS: readonly CharacterOption[] = [
   {
-    id: 'aldren',
-    name: 'Aldren',
-    role: 'Cavaleiro',
-    summary: 'Guarda firme na linha de frente; protege aliados na mesma zona.',
+    id: 'clovis',
+    name: 'Clovis',
+    role: 'Paladino',
+    summary: 'Espadachim da linha de frente; pode equipar Escudo no slot de Corpo.',
   },
   {
-    id: 'liria',
-    name: 'Líria',
-    role: 'Patrulheira',
-    summary: 'Olhar aguçado à distância; precisa com arco em corredores longos.',
+    id: 'nelly',
+    name: 'Nelly',
+    role: 'Batedora',
+    summary: 'Movimento ágil pela cidade; pode equipar Adaga no slot de Corpo.',
   },
   {
     id: 'baldric',
     name: 'Baldric',
     role: 'Mago',
-    summary: 'Conjurador versátil para controle de área e suporte arcano.',
+    summary: 'Conjurador arcano versátil; pode equipar Espada no slot de Corpo.',
   },
   {
-    id: 'clovis',
-    name: 'Clovis',
-    role: 'Espadachim',
-    summary: 'Combatente ágil especializado em encontros corpo a corpo.',
-  },
-  {
-    id: 'nelia',
-    name: 'Nélia',
-    role: 'Batedora',
-    summary: 'Exploração rápida de portas, busca de suprimentos e flanqueio.',
+    id: 'ann',
+    name: 'Ann',
+    role: 'Irmã de Batalha',
+    summary: 'Sede de sangue em combate corpo a corpo; pode equipar Adaga no Corpo.',
   },
   {
     id: 'samson',
     name: 'Samson',
-    role: 'Ferreiro',
-    summary: 'Resistente em combate pesado, ideal para segurar passagens.',
+    role: 'Ferreiro Anão',
+    summary: 'Pele de Ferro resistente; pode equipar Escudo no slot de Corpo.',
+  },
+  {
+    id: 'silas',
+    name: 'Silas',
+    role: 'Arqueiro Elfo',
+    summary: 'Precisão letal à distância; pode equipar Espada no slot de Corpo.',
   },
 ]
 
