@@ -1,12 +1,85 @@
+import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { defineConfig } from 'vite'
+import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
+const previewsDir = path.join(rootDir, 'previews')
+
+const ACTIVE_PREVIEW_CATEGORIES = [
+  'herois',
+  'inimigos',
+  'variantes',
+  'animacoes',
+  'pecas',
+  'equipamentos',
+  'cenario',
+] as const
+
+const MIME_BY_EXT: Readonly<Record<string, string>> = {
+  '.glb': 'model/gltf-binary',
+  '.gltf': 'model/gltf+json',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.png': 'image/png',
+  '.webp': 'image/webp',
+}
+
+function copyActivePreviewGlbs(outDir: string): void {
+  if (!fs.existsSync(previewsDir)) return
+  for (const category of ACTIVE_PREVIEW_CATEGORIES) {
+    const srcDir = path.join(previewsDir, category)
+    if (!fs.existsSync(srcDir)) continue
+    const dstDir = path.join(outDir, 'previews', category)
+    fs.mkdirSync(dstDir, { recursive: true })
+    for (const entry of fs.readdirSync(srcDir, { withFileTypes: true })) {
+      if (!entry.isFile() || !entry.name.toLowerCase().endsWith('.glb')) continue
+      fs.copyFileSync(path.join(srcDir, entry.name), path.join(dstDir, entry.name))
+    }
+  }
+}
+
+function servePreviewsPlugin(): Plugin {
+  let resolvedOutDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), 'dist')
+  let resolvedBase = '/'
+
+  return {
+    name: 'vigilia-previews-assets',
+    configResolved(config) {
+      resolvedOutDir = path.resolve(config.root, config.build.outDir)
+      resolvedBase = config.base.endsWith('/') ? config.base : `${config.base}/`
+    },
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const rawUrl = req.url?.split('?')[0]
+        if (!rawUrl) return next()
+        const prefix = `${resolvedBase}previews/`
+        if (!rawUrl.startsWith(prefix)) return next()
+
+        const relPath = decodeURIComponent(rawUrl.slice(prefix.length))
+        const absPath = path.resolve(previewsDir, relPath)
+        if (!absPath.startsWith(previewsDir + path.sep) || !fs.existsSync(absPath)) {
+          return next()
+        }
+        const stat = fs.statSync(absPath)
+        if (!stat.isFile()) return next()
+
+        const ext = path.extname(absPath).toLowerCase()
+        res.setHeader('Content-Type', MIME_BY_EXT[ext] ?? 'application/octet-stream')
+        res.setHeader('Content-Length', String(stat.size))
+        res.setHeader('Cache-Control', 'public, max-age=3600')
+        fs.createReadStream(absPath).pipe(res)
+      })
+    },
+    closeBundle() {
+      copyActivePreviewGlbs(resolvedOutDir)
+    },
+  }
+}
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), servePreviewsPlugin()],
   server: {
     host: '0.0.0.0',
     fs: {

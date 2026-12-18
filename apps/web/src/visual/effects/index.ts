@@ -1,8 +1,33 @@
+export { BoardToken3D, type BoardToken3DProps, type BoardTokenKind } from './BoardToken3D'
+export {
+  CRYPT_LEFT_LEAF_OPEN_RAD,
+  CRYPT_RIGHT_LEAF_OPEN_RAD,
+  CryptMarker3D,
+  type CryptColor,
+  type CryptMarker3DProps,
+} from './CryptMarker3D'
+export {
+  DIE_FACE_ROTATIONS,
+  Dice3DCanvas,
+  getDieTargetRotation,
+  type Dice3DCanvasProps,
+} from './Dice3DCanvas'
 export { DiceTrayOverlay } from './DiceTrayOverlay'
-export { DoorMarker3D } from './DoorMarker3D'
+export {
+  DOOR_LEAF_OPEN_RAD,
+  DoorMarker3D,
+  type DoorMarker3DExtendedProps,
+} from './DoorMarker3D'
+export { GltfPieceModel, type GltfPieceModelProps } from './GltfPieceModel'
 export { NoiseToken3D } from './NoiseToken3D'
-export { ObjectiveBeacon3D } from './ObjectiveBeacon3D'
-export { SpawnZoneMarker3D } from './SpawnZoneMarker3D'
+export {
+  ObjectiveBeacon3D,
+  type ObjectiveBeacon3DExtendedProps,
+} from './ObjectiveBeacon3D'
+export {
+  SpawnZoneMarker3D,
+  type SpawnZoneMarker3DExtendedProps,
+} from './SpawnZoneMarker3D'
 
 export { computeEdgeMidpoint, computeMarkerOffset } from './positioning'
 export {

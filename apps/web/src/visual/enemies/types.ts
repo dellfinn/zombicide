@@ -118,6 +118,8 @@ export interface EnemyVisualInstance extends EnemyStateLike {
   readonly facing?: QuarterTurn
   readonly facingRadians?: number
   readonly modelUrl?: string
+  readonly animationUrl?: string
+  readonly variantId?: string
   readonly visualState?: EnemyVisualState
   readonly transition?: EnemyVisualTransition
   readonly isTargeted?: boolean

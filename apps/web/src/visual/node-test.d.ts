@@ -27,3 +27,23 @@ declare module 'node:assert/strict' {
   const assert: AssertStrict
   export default assert
 }
+
+declare module 'node:fs' {
+  export function existsSync(path: string): boolean
+  export function readdirSync(
+    path: string,
+    options?: { withFileTypes?: boolean },
+  ): Array<string | { name: string; isDirectory(): boolean }>
+  export function statSync(path: string): { size: number; isDirectory(): boolean }
+}
+
+declare module 'node:path' {
+  export function dirname(p: string): string
+  export function join(...paths: string[]): string
+  export function resolve(...paths: string[]): string
+  export function relative(from: string, to: string): string
+}
+
+declare module 'node:url' {
+  export function fileURLToPath(url: string | URL): string
+}

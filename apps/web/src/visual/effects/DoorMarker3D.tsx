@@ -1,30 +1,41 @@
 import { Html } from '@react-three/drei'
-import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useThree, type ThreeEvent } from '@react-three/fiber'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type * as THREE from 'three'
+import { getDoorPieceAsset } from '../assets'
+import { GltfPieceModel } from './GltfPieceModel'
 import { computeEdgeMidpoint } from './positioning'
 import { getOrCreateStandardMaterial, useEffectsResourcePool } from './resources'
 import { getDoorVisualState } from './stateMapping'
 import { TABLETOP_SURFACE_Y, type DoorMarker3DProps } from './types'
+
+/** Rotação local de abertura do nó `Folha` conforme previews/pecas/README.md */
+export const DOOR_LEAF_OPEN_RAD = -1.59
+
+export interface DoorMarker3DExtendedProps extends DoorMarker3DProps {
+  readonly color?: 'neutral' | 'blue' | 'green'
+}
 
 export function DoorMarker3D({
   doorId,
   state,
   fromZone,
   toZone,
+  color = 'neutral',
   interactive = true,
   highlighted = false,
   showSymbolBadge = false,
   scale = 1,
   onOpenDoorIntent,
-}: DoorMarker3DProps) {
+}: DoorMarker3DExtendedProps) {
   const pool = useEffectsResourcePool()
   const invalidate = useThree((store) => store.invalidate)
   const [hovered, setHovered] = useState(false)
 
-  const leftLeafPivotRef = useRef<THREE.Group>(null)
-  const rightLeafPivotRef = useRef<THREE.Group>(null)
-  const currentAngleRef = useRef<number>(state === 'open' ? Math.PI * 0.42 : 0)
+  // Inicia já no ângulo correspondente ao estado confirmado (não re-anima após reconexão)
+  const currentLeafRadRef = useRef<number>(state === 'open' ? DOOR_LEAF_OPEN_RAD : 0)
+  const targetLeafRadRef = useRef<number>(state === 'open' ? DOOR_LEAF_OPEN_RAD : 0)
+  const leafNodeRef = useRef<THREE.Object3D | null>(null)
 
   const placement = useMemo(
     () => computeEdgeMidpoint(fromZone, toZone, TABLETOP_SURFACE_Y),
@@ -32,6 +43,9 @@ export function DoorMarker3D({
   )
   const visual = useMemo(() => getDoorVisualState(state), [state])
   const isClickable = interactive && visual.canRequestOpen && Boolean(onOpenDoorIntent)
+
+  // Usa sempre a porta fechada com o nó `Folha` rotacionado de 0 até -1.59 rad (nunca desenha aberta+fechada juntas)
+  const doorAsset = useMemo(() => getDoorPieceAsset(color, false), [color])
 
   const frameMaterial = useMemo(
     () =>
@@ -55,48 +69,36 @@ export function DoorMarker3D({
     [pool, visual.leafColor, visual.accentColor, visual.emissiveColor, visual.emissiveIntensity, highlighted, hovered],
   )
 
-  const accentMaterial = useMemo(
-    () =>
-      getOrCreateStandardMaterial(pool, {
-        color: visual.accentColor,
-        emissive: visual.accentColor,
-        emissiveIntensity: highlighted || hovered ? 0.65 : 0.3,
-        roughness: 0.35,
-        metalness: 0.65,
-      }),
-    [pool, visual.accentColor, highlighted, hovered],
-  )
-
   useEffect(() => {
+    targetLeafRadRef.current = state === 'open' ? DOOR_LEAF_OPEN_RAD : 0
     invalidate()
   }, [state, highlighted, hovered, invalidate])
 
-  useFrame((_, delta) => {
-    const targetAngle = visual.leafOpenAngle
-    const diff = targetAngle - currentAngleRef.current
+  const handleSceneReady = useCallback((scene: THREE.Object3D) => {
+    const folha = scene.getObjectByName('Folha') ?? null
+    leafNodeRef.current = folha
+    if (folha) {
+      folha.rotation.y = currentLeafRadRef.current
+    }
+  }, [])
+
+  const handleFrameUpdate = useCallback((_scene: THREE.Object3D, delta: number) => {
+    const diff = targetLeafRadRef.current - currentLeafRadRef.current
     if (Math.abs(diff) < 0.004) {
-      if (currentAngleRef.current !== targetAngle) {
-        currentAngleRef.current = targetAngle
-        if (leftLeafPivotRef.current) {
-          leftLeafPivotRef.current.rotation.y = -targetAngle
-        }
-        if (rightLeafPivotRef.current) {
-          rightLeafPivotRef.current.rotation.y = targetAngle
+      if (currentLeafRadRef.current !== targetLeafRadRef.current) {
+        currentLeafRadRef.current = targetLeafRadRef.current
+        if (leafNodeRef.current) {
+          leafNodeRef.current.rotation.y = currentLeafRadRef.current
         }
       }
-      return
+      return false
     }
-
-    const step = Math.min(1, delta * 9)
-    currentAngleRef.current += diff * step
-    if (leftLeafPivotRef.current) {
-      leftLeafPivotRef.current.rotation.y = -currentAngleRef.current
+    currentLeafRadRef.current += diff * Math.min(1, delta * 9)
+    if (leafNodeRef.current) {
+      leafNodeRef.current.rotation.y = currentLeafRadRef.current
     }
-    if (rightLeafPivotRef.current) {
-      rightLeafPivotRef.current.rotation.y = currentAngleRef.current
-    }
-    invalidate()
-  })
+    return true
+  }, [])
 
   const handleClick = (event: ThreeEvent<MouseEvent>) => {
     event.stopPropagation()
@@ -125,22 +127,14 @@ export function DoorMarker3D({
     }
   }
 
-  return (
-    <group
-      name={`door-marker-${doorId}`}
-      position={placement.position}
-      rotation={[0, placement.rotationY, 0]}
-      scale={[scale, scale, scale]}
-    >
-      {/* Soleira apoiada em Y = 0 */}
+  const proceduralFallback = (
+    <group>
       <mesh
         geometry={pool.geometries.doorThreshold}
         material={frameMaterial}
         position={[0, 0.02, 0]}
         receiveShadow
       />
-
-      {/* Batentes laterais e verga */}
       <mesh
         geometry={pool.geometries.doorPost}
         material={frameMaterial}
@@ -161,61 +155,31 @@ export function DoorMarker3D({
         position={[0, 0.96, 0]}
         castShadow
       />
+      <mesh
+        geometry={pool.geometries.doorLeaf}
+        material={leafMaterial}
+        position={[0, 0.44, 0]}
+        rotation={[0, state === 'open' ? -Math.PI * 0.42 : 0, 0]}
+        castShadow
+      />
+    </group>
+  )
 
-      {/* Folha esquerda (dobradiça em X = -0.45) */}
-      <group ref={leftLeafPivotRef} position={[-0.45, 0.44, 0]}>
-        <mesh
-          geometry={pool.geometries.doorLeaf}
-          material={leafMaterial}
-          position={[0.225, 0, 0]}
-          castShadow
-          receiveShadow
-        />
-      </group>
-
-      {/* Folha direita (dobradiça em X = +0.45) */}
-      <group ref={rightLeafPivotRef} position={[0.45, 0.44, 0]}>
-        <mesh
-          geometry={pool.geometries.doorLeaf}
-          material={leafMaterial}
-          position={[-0.225, 0, 0]}
-          castShadow
-          receiveShadow
-        />
-      </group>
-
-      {/* Indicador geométrico e simbólico no centro da porta */}
-      {state === 'closed' && (
-        <mesh
-          geometry={pool.geometries.doorHardware}
-          material={accentMaterial}
-          position={[0, 0.48, 0]}
-          castShadow
-        />
-      )}
-
-      {state === 'locked' && (
-        <group position={[0, 0.5, 0]}>
-          <mesh
-            geometry={pool.geometries.doorPadlockBody}
-            material={accentMaterial}
-            castShadow
-          />
-          <mesh
-            geometry={pool.geometries.doorPadlockShackle}
-            material={accentMaterial}
-            position={[0, 0.09, 0]}
-          />
-        </group>
-      )}
-
-      {state === 'open' && (
-        <mesh
-          geometry={pool.geometries.doorHardware}
-          material={accentMaterial}
-          position={[0, 0.99, 0]}
-        />
-      )}
+  return (
+    <group
+      name={`door-marker-${doorId}`}
+      position={placement.position}
+      rotation={[0, placement.rotationY, 0]}
+      scale={[scale, scale, scale]}
+    >
+      <GltfPieceModel
+        previewPath={doorAsset.path}
+        scale={doorAsset.scale}
+        yOffset={doorAsset.yOffset}
+        onSceneReady={handleSceneReady}
+        onFrameUpdate={handleFrameUpdate}
+        fallback={proceduralFallback}
+      />
 
       {/* Hitbox clicável para emitir intenção de abertura */}
       <mesh

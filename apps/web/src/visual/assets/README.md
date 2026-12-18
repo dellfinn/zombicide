@@ -1,0 +1,12 @@
+# Módulo `visual/assets/`
+
+Registro tipado, cache compartilhado e carregador GLTF para todos os modelos 3D em `previews/` (106 arquivos GLB ativos; `previews/silas/silas.glb` é deliberadamente ignorado para evitar duplicação).
+
+## Arquivos
+- `assetManifest.ts`: catálogo tipado com caminho, escala, rotação, offset vertical, animações pareadas, nós de apresentação e fallbacks.
+- `assetRegistry.ts`: resolução por ID lógico do motor, seleção determinística de variantes via hash FNV-1a (`resolveEnemyVariantAsset`, `getNecromancerPortalAsset`) e mapeamento de itens para GLBs de equipamento.
+- `assetCache.ts`: cache de promessas e resultados `GLTF` para evitar múltiplos fetches/parses do mesmo GLB.
+- `assetLoader.ts`: carregamento assíncrono com `GLTFLoader` e clonagem esquelética independente via `SkeletonUtils.clone`.
+
+## Disponibilização em dev, build e Docker
+O plugin `vigilia-previews-assets` em `apps/web/vite.config.ts` serve `/previews/*.glb` diretamente da pasta raiz em `npm run dev` e copia automaticamente os GLBs ativos para `apps/web/dist/previews/` em `npm run build` (eliminando cópias versionadas duplicadas no Git).

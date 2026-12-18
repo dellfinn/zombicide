@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { Dice3DCanvas } from './Dice3DCanvas'
 import styles from './DiceTrayOverlay.module.css'
 import { classifyDiceRolls, getDeterministicSpinFace } from './stateMapping'
 import type { DiceTrayOverlayProps } from './types'
@@ -102,10 +103,12 @@ export function DiceTrayOverlay({
 
   const [spinStep, setSpinStep] = useState<number>(0)
   const [isRolling, setIsRolling] = useState<boolean>(false)
+  const [skipSignal, setSkipSignal] = useState<number>(0)
   const onCompleteRef = useRef(onAnimationComplete)
   onCompleteRef.current = onAnimationComplete
 
   useEffect(() => {
+    setSkipSignal(0)
     if (!visible || classification.totalDice === 0) {
       setIsRolling(false)
       return
@@ -141,6 +144,13 @@ export function DiceTrayOverlay({
     }
   }, [visible, animate, animationDurationMs, rollsSignature, classification])
 
+  const handleSkip = () => {
+    setSkipSignal((prev) => prev + 1)
+    setIsRolling(false)
+    setSpinStep(0)
+    onCompleteRef.current?.(classification)
+  }
+
   if (!visible) {
     return null
   }
@@ -158,17 +168,40 @@ export function DiceTrayOverlay({
           <h3 className={styles.title}>{title}</h3>
           {subtitle && <p className={styles.subtitle}>{subtitle}</p>}
         </div>
-        {onClose && (
-          <button
-            type="button"
-            className={styles.closeButton}
-            onClick={onClose}
-            aria-label="Fechar bandeja de dados"
-          >
-            ✕
-          </button>
-        )}
+        <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
+          {isRolling && (
+            <button
+              type="button"
+              className={styles.closeButton}
+              onClick={handleSkip}
+              aria-label="Pular animação dos dados"
+              style={{ width: 'auto', padding: '0 8px', fontSize: '11px' }}
+            >
+              Pular
+            </button>
+          )}
+          {onClose && (
+            <button
+              type="button"
+              className={styles.closeButton}
+              onClick={onClose}
+              aria-label="Fechar bandeja de dados"
+            >
+              ✕
+            </button>
+          )}
+        </div>
       </header>
+
+      {sides === 6 && classification.totalDice > 0 && (
+        <Dice3DCanvas
+          rolls={rolls}
+          threshold={threshold}
+          animate={animate && !prefersReducedMotion()}
+          durationMs={animationDurationMs}
+          skipSignal={skipSignal}
+        />
+      )}
 
       <div className={styles.felt}>
         {classification.totalDice === 0 ? (

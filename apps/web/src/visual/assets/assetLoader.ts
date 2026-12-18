@@ -1,0 +1,86 @@
+import * as THREE from 'three'
+import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js'
+import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js'
+import {
+  getCachedGltf,
+  getCachedGltfPromise,
+  setCachedGltfPromise,
+} from './assetCache'
+
+let sharedLoader: GLTFLoader | null = null
+
+function getSharedLoader(): GLTFLoader {
+  if (!sharedLoader) {
+    sharedLoader = new GLTFLoader()
+  }
+  return sharedLoader
+}
+
+/**
+ * Carrega um arquivo GLB usando cache de promessas compartilhado.
+ * Múltiplos componentes solicitando o mesmo URL compartilham uma única requisição HTTP e parse.
+ */
+export function loadGltfAsset(url: string): Promise<GLTF> {
+  const existing = getCachedGltfPromise(url)
+  if (existing) {
+    return existing
+  }
+
+  const loader = getSharedLoader()
+  const promise = new Promise<GLTF>((resolve, reject) => {
+    loader.load(url, resolve, undefined, reject)
+  })
+  setCachedGltfPromise(url, promise)
+  return promise
+}
+
+export function getLoadedGltfSync(url: string): GLTF | undefined {
+  return getCachedGltf(url)
+}
+
+/**
+ * Clona uma cena GLTF preservando esqueletos (SkinnedMesh) de forma independente
+ * via SkeletonUtils.clone para que cada instância tenha seu próprio AnimationMixer.
+ */
+export function cloneSkinnedGltfScene(gltf: GLTF): THREE.Object3D {
+  const cloned = cloneSkinned(gltf.scene)
+  cloned.traverse((node) => {
+    if (node instanceof THREE.Mesh) {
+      node.castShadow = true
+      node.receiveShadow = true
+    }
+  })
+  return cloned
+}
+
+/**
+ * Carrega em paralelo um modelo GLB e seu arquivo separado de animações (quando houver).
+ */
+export async function loadModelWithAnimations(
+  modelUrl: string,
+  animationUrl?: string,
+): Promise<{
+  readonly scene: THREE.Object3D
+  readonly animations: readonly THREE.AnimationClip[]
+}> {
+  const [modelGltf, animGltf] = await Promise.all([
+    loadGltfAsset(modelUrl),
+    animationUrl ? loadGltfAsset(animationUrl).catch(() => null) : Promise.resolve(null),
+  ])
+
+  const scene = cloneSkinnedGltfScene(modelGltf)
+  const animations =
+    animGltf && animGltf.animations.length > 0
+      ? animGltf.animations
+      : modelGltf.animations
+
+  return { scene, animations }
+}
+
+/**
+ * Descarta apenas recursos locais clonados quando necessário (sem destruir geometrias
+ * compartilhadas no cache global).
+ */
+export function detachClonedScene(root: THREE.Object3D): void {
+  root.removeFromParent()
+}

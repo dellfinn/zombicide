@@ -64,8 +64,16 @@ export interface SurvivorModelSpec {
   readonly archetype: SurvivorArchetype
   readonly weapon: SurvivorWeaponVisual
   readonly palette: SurvivorPalette
+  /** Identificador lógico do herói no manifesto 3D (ex.: 'baldric', 'silas'). */
+  readonly heroId?: string
   /** URL opcional de um asset GLB/GLTF. Quando ausente ou inválido, usa fallback procedural. */
   readonly modelUrl?: string | null
+  /** URL opcional do arquivo GLB separado de animações esqueléticas. */
+  readonly animationUrl?: string | null
+  /** Nós de apresentação soltos no GLB a ocultar antes de medir/equipar. */
+  readonly presentationNodes?: readonly string[]
+  /** Nome do nó da base embutida no GLB (ocultado para não duplicar a base da mesa). */
+  readonly baseNodeName?: string
   /** Multiplicador de escala do modelo (padrão 1). */
   readonly modelScale?: number
   /** Deslocamento vertical adicional para compensar pivôs de GLB/GLTF (padrão 0). */
@@ -121,6 +129,10 @@ export interface SurvivorVisualState {
   readonly facing?: QuarterTurn
   readonly facingRad?: number
   readonly activeAnimation?: SurvivorAnimationEvent | null
+  /** IDs dos itens equipados nas mãos para encaixe 3D em RightHand / LeftHand. */
+  readonly equippedHandItemIds?: readonly string[]
+  /** Pontos de caminho confirmado pelo motor para deslocamento sem atravessar paredes. */
+  readonly pathWaypoints?: readonly WorldVec3[]
 }
 
 /**

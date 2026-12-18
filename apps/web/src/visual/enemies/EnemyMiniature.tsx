@@ -1,17 +1,27 @@
 import {
   Component,
-  Suspense,
   useEffect,
   useMemo,
   useRef,
+  useState,
   type ReactNode,
 } from 'react'
 import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
-import { useGLTF } from '@react-three/drei'
 import * as THREE from 'three'
-import {clone as cloneSkinned} from 'three/addons/utils/SkeletonUtils.js'
+import {
+  CharacterAnimationController,
+  type VisualAnimationState,
+} from '../animations'
+import {
+  ENEMY_BOARD_SCALE,
+  loadModelWithAnimations,
+  stableHash32,
+} from '../assets'
+import {
+  attachNecromancerSignatureProps,
+  prepareCharacterGltfHierarchy,
+} from '../equipment'
 import { sampleEnemyAnimation } from './animation'
-import { getVinishPreset } from './vinishModels'
 import { getEnemyVisualSpec, quarterTurnToRadians } from './archetypes'
 import {
   createEnemyAssetCache,
@@ -69,78 +79,153 @@ class ModelErrorBoundary extends Component<
 }
 
 interface GltfEnemyModelProps {
+  readonly enemyId: string
+  readonly archetype: EnemyArchetype
   readonly modelUrl: string
+  readonly animationUrl?: string
   readonly targetHeight: number
   readonly baseHeight: number
   readonly targetDiameter: number
-  readonly motionName?: string
-  readonly motionRate: number
-  readonly moveDuration: number
-  readonly elapsed: {readonly current: number}
+  readonly animationState: VisualAnimationState
+  readonly fallback: ReactNode
 }
 
-function GltfEnemyModel({ modelUrl, targetHeight, baseHeight, targetDiameter, motionName, motionRate, moveDuration, elapsed }: GltfEnemyModelProps) {
-  const gltf = useGLTF(modelUrl)
+function GltfEnemyModel({
+  enemyId,
+  archetype,
+  modelUrl,
+  animationUrl,
+  targetHeight,
+  baseHeight,
+  targetDiameter,
+  animationState,
+  fallback,
+}: GltfEnemyModelProps) {
+  const invalidate = useThree((state) => state.invalidate)
+  const [loadedRoot, setLoadedRoot] = useState<THREE.Group | null>(null)
+  const controllerRef = useRef<CharacterAnimationController | null>(null)
+  const lastStateRef = useRef<VisualAnimationState | null>(null)
 
-  const fitted = useMemo(() => {
-    const model = cloneSkinned(gltf.scene)
-    const box = new THREE.Box3().setFromObject(model, true)
-    const size = box.getSize(new THREE.Vector3())
-    const center = box.getCenter(new THREE.Vector3())
-    const diameter = Math.hypot(size.x, size.z)
-    if (box.isEmpty() || !Number.isFinite(diameter) || !Number.isFinite(size.y) || size.y <= 1e-4) {
-      throw new Error('Invalid enemy GLTF bounds')
-    }
-    const scale = Math.min(targetHeight / size.y, targetDiameter / Math.max(diameter, 1e-4))
-    model.traverse(node => {
-      if (node instanceof THREE.Mesh) {
-        node.castShadow = false
-        node.receiveShadow = true
-      }
-    })
-    return {
-      model,
-      scale,
-      position: [-center.x * scale, baseHeight - box.min.y * scale, -center.z * scale] as const,
-    }
-  }, [gltf.scene, targetHeight, baseHeight, targetDiameter])
+  // Fase inicial determinística por ID para que os Lerdos da horda não caminhem sincronizados
+  const phaseOffsetSec = useMemo(
+    () => (stableHash32(enemyId) % 1000) / 1000 * 2.4,
+    [enemyId],
+  )
 
-  const mixer = useMemo(() => new THREE.AnimationMixer(fitted.model), [fitted])
-  const idle = gltf.animations.find(clip => clip.name === 'Idle')
-  const movement = gltf.animations.find(clip => clip.name === motionName)
-  const current = useRef<THREE.AnimationClip | undefined>(undefined)
-  const invalidate = useThree(state => state.invalidate)
   useEffect(() => {
-    invalidate()
+    let cancelled = false
+
+    loadModelWithAnimations(modelUrl, animationUrl)
+      .then(({ scene, animations }) => {
+        if (cancelled) return
+
+        // Oculta acessórios soltos do Necromante antes de calcular bounds
+        if (archetype === 'necromancer') {
+          prepareCharacterGltfHierarchy(scene, {
+            presentationNodes: ['Cajado', 'Caveira'],
+            hideBaseNode: false,
+          })
+        }
+
+        scene.updateMatrixWorld(true)
+        const box = new THREE.Box3()
+        scene.traverse((node) => {
+          if (node instanceof THREE.Mesh && node.visible) {
+            box.expandByObject(node)
+          }
+        })
+
+        const size = box.getSize(new THREE.Vector3())
+        const center = box.getCenter(new THREE.Vector3())
+        const diameter = Math.hypot(size.x, size.z)
+
+        // Usa escala uniforme ENEMY_BOARD_SCALE para os GLBs oficiais em metros (mantendo Abominação > Lerdo)
+        const isOfficialPreview = modelUrl.includes('/previews/')
+        const scale = isOfficialPreview
+          ? ENEMY_BOARD_SCALE
+          : box.isEmpty() || !Number.isFinite(size.y) || size.y <= 1e-4
+            ? ENEMY_BOARD_SCALE
+            : Math.min(targetHeight / size.y, targetDiameter / Math.max(diameter, 1e-4))
+
+        const wrapper = new THREE.Group()
+        scene.position.set(-center.x, -box.min.y, -center.z)
+        wrapper.scale.setScalar(scale)
+        wrapper.position.y = baseHeight
+        wrapper.add(scene)
+
+        // Encaixa Cajado em RightHand e Caveira em LeftHand no Necromante após bounds
+        if (archetype === 'necromancer') {
+          attachNecromancerSignatureProps(scene)
+        }
+
+        const controller =
+          animations.length > 0
+            ? new CharacterAnimationController(scene, animations, {
+                defaultFadeSec: 0.14,
+                idlePhaseOffsetSec: phaseOffsetSec,
+              })
+            : null
+
+        if (controller) {
+          controller.transitionTo(animationState, { fadeInSec: 0 })
+          controller.update(0)
+          lastStateRef.current = animationState
+        }
+
+        controllerRef.current = controller
+        setLoadedRoot(wrapper)
+        invalidate()
+      })
+      .catch(() => {
+        if (cancelled) return
+        controllerRef.current = null
+        setLoadedRoot(null)
+        invalidate()
+      })
+
     return () => {
-      mixer.stopAllAction()
-      mixer.uncacheRoot(fitted.model)
-      current.current = undefined
-    }
-  }, [mixer, fitted, invalidate])
-  useFrame((_, delta) => {
-    const moving = Boolean(movement && elapsed.current < moveDuration)
-    const clip = moving ? movement : idle
-    if (current.current !== clip) {
-      mixer.stopAllAction()
-      current.current = clip
-      if (clip) {
-        const action = mixer.clipAction(clip).reset().play()
-        action.setEffectiveTimeScale(moving ? motionRate : 0)
-        if (!moving) action.time = Math.min(0.33, clip.duration / 2)
-        mixer.update(0)
+      cancelled = true
+      if (controllerRef.current) {
+        controllerRef.current.dispose()
+        controllerRef.current = null
       }
+      lastStateRef.current = null
+      setLoadedRoot(null)
     }
-    if (moving) {
-      mixer.update(Math.min(delta, 0.05))
+  }, [
+    modelUrl,
+    animationUrl,
+    archetype,
+    targetHeight,
+    baseHeight,
+    targetDiameter,
+    phaseOffsetSec,
+    invalidate,
+  ])
+
+  useEffect(() => {
+    const controller = controllerRef.current
+    if (!controller) return
+    if (lastStateRef.current === animationState) return
+    lastStateRef.current = animationState
+    controller.transitionTo(animationState)
+    invalidate()
+  }, [animationState, invalidate])
+
+  useFrame((_, delta) => {
+    const controller = controllerRef.current
+    if (!controller || !controller.isAnimating()) return
+    controller.update(delta)
+    if (controller.getState() !== 'DEAD') {
       invalidate()
     }
   })
-  return (
-    <group position={fitted.position} scale={fitted.scale}>
-      <primitive object={fitted.model} />
-    </group>
-  )
+
+  if (!loadedRoot) {
+    return <>{fallback}</>
+  }
+
+  return <primitive object={loadedRoot} />
 }
 
 interface ProceduralSculptProps {
@@ -631,9 +716,19 @@ export function EnemyMiniature({
   const elapsedRef = useRef<number>(0)
 
   const visualState = enemy.transition?.state ?? enemy.visualState ?? 'idle'
-  const importedMotion = enemy.modelUrl && visualState === 'moving' ? getVinishPreset(enemy.typeId)?.motion : undefined
   const isTargeted = Boolean(enemy.isTargeted || visualState === 'targeted')
   const transitionKey = `${visualState}:${enemy.transition?.eventKey ?? ''}:${position[0]},${position[2]}`
+  const skeletalState: VisualAnimationState = useMemo(() => {
+    if (visualState === 'eliminated') return 'DYING'
+    if (visualState === 'damaged') return 'TAKING_DAMAGE'
+    if (visualState === 'attacking') {
+      return spec.archetype === 'necromancer' ? 'CASTING' : 'ATTACKING'
+    }
+    if (visualState === 'moving') {
+      return spec.archetype === 'runner' ? 'RUNNING' : 'WALKING'
+    }
+    return 'IDLE'
+  }, [visualState, spec.archetype])
 
   useEffect(() => {
     elapsedRef.current = 0
@@ -663,12 +758,13 @@ export function EnemyMiniature({
     })
 
     group.visible = sample.visible
+    const hasGltf = Boolean(enemy.modelUrl)
     group.position.set(
       position[0] + sample.offsetX,
-      MINIATURE_BASE_Y + (importedMotion ? 0 : sample.offsetY),
+      MINIATURE_BASE_Y + (hasGltf ? 0 : sample.offsetY),
       position[2] + sample.offsetZ,
     )
-    group.rotation.set(importedMotion ? 0 : sample.tiltX, resolvedFacing, importedMotion ? 0 : sample.tiltZ)
+    group.rotation.set(hasGltf ? 0 : sample.tiltX, resolvedFacing, hasGltf ? 0 : sample.tiltZ)
     group.scale.setScalar(sample.scale)
 
     const ring = ringRef.current
@@ -746,18 +842,17 @@ export function EnemyMiniature({
 
       {enemy.modelUrl ? (
         <ModelErrorBoundary key={enemy.modelUrl} fallback={proceduralFallback}>
-          <Suspense fallback={proceduralFallback}>
-            <GltfEnemyModel
-              modelUrl={enemy.modelUrl}
-              targetHeight={spec.bodyHeight}
-              targetDiameter={spec.baseRadius * (spec.archetype === 'necromancer' ? 4.5 : 6)}
-              baseHeight={0}
-              motionName={importedMotion?.name}
-              motionRate={importedMotion?.rate ?? 1}
-              moveDuration={enemy.transition?.durationSec ?? 0}
-              elapsed={elapsedRef}
-            />
-          </Suspense>
+          <GltfEnemyModel
+            enemyId={enemy.id}
+            archetype={spec.archetype}
+            modelUrl={enemy.modelUrl}
+            animationUrl={enemy.animationUrl}
+            targetHeight={spec.bodyHeight}
+            targetDiameter={spec.baseRadius * (spec.archetype === 'necromancer' ? 4.5 : 6)}
+            baseHeight={0}
+            animationState={skeletalState}
+            fallback={proceduralFallback}
+          />
         </ModelErrorBoundary>
       ) : (
         proceduralFallback

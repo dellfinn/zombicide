@@ -1,3 +1,8 @@
+import {
+  HERO_BOARD_SCALE,
+  HERO_MANIFEST,
+  resolveAssetUrl,
+} from '../assets/assetManifest'
 import type {
   QuarterTurn,
   SurvivorDangerLevel,
@@ -59,9 +64,22 @@ export function quarterTurnToRotationY(rotation: QuarterTurn): number {
   return rotation === 0 ? 0 : -(rotation * Math.PI) / 180
 }
 
+function buildHeroGltfFields(heroId: string) {
+  const entry = HERO_MANIFEST[heroId]
+  if (!entry) return {}
+  return {
+    heroId,
+    modelUrl: resolveAssetUrl(entry.path),
+    animationUrl: entry.animationPath ? resolveAssetUrl(entry.animationPath) : undefined,
+    presentationNodes: entry.presentationNodes,
+    baseNodeName: entry.baseNodeName,
+    modelScale: HERO_BOARD_SCALE,
+  }
+}
+
 /**
- * Presets procedurais inspirados nas referências reais em references/characters/
- * (Clovis, Ann, Nelly, Baldric, Samson) + patrulheiro medieval.
+ * Presets dos 6 heróis oficiais conectados aos GLBs em previews/herois/ e previews/animacoes/
+ * (com fallback procedural automático em caso de indisponibilidade), preservando proporções relativas.
  */
 export const SURVIVOR_MODEL_PRESETS: Readonly<Record<string, SurvivorModelSpec>> = {
   clovis: {
@@ -69,11 +87,11 @@ export const SURVIVOR_MODEL_PRESETS: Readonly<Record<string, SurvivorModelSpec>>
     archetype: 'warrior',
     weapon: 'shield_sword',
     baseRadius: DEFAULT_MINIATURE_BASE_RADIUS,
-    modelScale: 1,
+    ...buildHeroGltfFields('clovis'),
     palette: {
-      primary: '#4b5058', // Placas de aço escurecido
-      secondary: '#523828', // Couro envelhecido
-      accent: '#7c2530', // Capa bordô
+      primary: '#4b5058',
+      secondary: '#523828',
+      accent: '#7c2530',
       metal: '#8e969e',
       skin: '#d6a482',
       cloak: '#6b1f29',
@@ -84,11 +102,11 @@ export const SURVIVOR_MODEL_PRESETS: Readonly<Record<string, SurvivorModelSpec>>
     archetype: 'cleric',
     weapon: 'sword',
     baseRadius: DEFAULT_MINIATURE_BASE_RADIUS,
-    modelScale: 0.96,
+    ...buildHeroGltfFields('ann'),
     palette: {
-      primary: '#2c3340', // Hábito ardósia escuro
-      secondary: '#dfd5c0', // Gola marfim/pergaminho
-      accent: '#9a7b4f', // Bronze litúrgico
+      primary: '#2c3340',
+      secondary: '#dfd5c0',
+      accent: '#9a7b4f',
       metal: '#7c848c',
       skin: '#d8ad8e',
       cloak: '#212733',
@@ -99,11 +117,11 @@ export const SURVIVOR_MODEL_PRESETS: Readonly<Record<string, SurvivorModelSpec>>
     archetype: 'duelist',
     weapon: 'dagger',
     baseRadius: DEFAULT_MINIATURE_BASE_RADIUS,
-    modelScale: 0.94,
+    ...buildHeroGltfFields('nelly'),
     palette: {
-      primary: '#422c23', // Corpete de couro escuro
-      secondary: '#e2d7c5', // Camisa marfim
-      accent: '#b44e2a', // Cabelo/detalhe cobre
+      primary: '#422c23',
+      secondary: '#e2d7c5',
+      accent: '#b44e2a',
       metal: '#969ea6',
       skin: '#dbb090',
       cloak: '#7b5539',
@@ -114,11 +132,11 @@ export const SURVIVOR_MODEL_PRESETS: Readonly<Record<string, SurvivorModelSpec>>
     archetype: 'mage',
     weapon: 'staff',
     baseRadius: DEFAULT_MINIATURE_BASE_RADIUS,
-    modelScale: 0.98,
+    ...buildHeroGltfFields('baldric'),
     palette: {
-      primary: '#474f52', // Manto cinza-ardósia
-      secondary: '#9d896b', // Túnica linho/couro
-      accent: '#49c6b6', // Brilho arcano
+      primary: '#474f52',
+      secondary: '#9d896b',
+      accent: '#49c6b6',
       metal: '#767d82',
       skin: '#d5a989',
       cloak: '#373e42',
@@ -129,11 +147,11 @@ export const SURVIVOR_MODEL_PRESETS: Readonly<Record<string, SurvivorModelSpec>>
     archetype: 'smith',
     weapon: 'hammer',
     baseRadius: DEFAULT_MINIATURE_BASE_RADIUS,
-    modelScale: 1.04,
+    ...buildHeroGltfFields('samson'),
     palette: {
-      primary: '#35383d', // Avental de ferro cravejado
-      secondary: '#4c3424', // Couro pesado
-      accent: '#c98838', // Brasa/latão
+      primary: '#35383d',
+      secondary: '#4c3424',
+      accent: '#c98838',
       metal: '#676e75',
       skin: '#d09b74',
       cloak: '#2a2c30',
@@ -144,7 +162,7 @@ export const SURVIVOR_MODEL_PRESETS: Readonly<Record<string, SurvivorModelSpec>>
     archetype: 'ranger',
     weapon: 'bow',
     baseRadius: DEFAULT_MINIATURE_BASE_RADIUS,
-    modelScale: 1.01,
+    ...buildHeroGltfFields('silas'),
     palette: {
       primary: '#a48353',
       secondary: '#51443a',
@@ -161,9 +179,9 @@ export const SURVIVOR_MODEL_PRESETS: Readonly<Record<string, SurvivorModelSpec>>
     baseRadius: DEFAULT_MINIATURE_BASE_RADIUS,
     modelScale: 0.97,
     palette: {
-      primary: '#25443a', // Túnica verde musgo sombrio
-      secondary: '#4f3826', // Couro curtido
-      accent: '#c9a04e', // Fivela latão
+      primary: '#25443a',
+      secondary: '#4f3826',
+      accent: '#c9a04e',
       metal: '#6f777e',
       skin: '#d4a684',
       cloak: '#1b332b',

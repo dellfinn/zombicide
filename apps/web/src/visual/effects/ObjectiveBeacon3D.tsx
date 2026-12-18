@@ -2,16 +2,23 @@ import { Html } from '@react-three/drei'
 import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
 import type * as THREE from 'three'
+import { getEnvironmentAsset, getObjectivePieceAsset, getPieceAsset } from '../assets'
+import { GltfPieceModel } from './GltfPieceModel'
 import { computeMarkerOffset } from './positioning'
 import { getOrCreateStandardMaterial, useEffectsResourcePool } from './resources'
 import { getBeaconVisualState } from './stateMapping'
 import { TABLETOP_SURFACE_Y, type ObjectiveBeacon3DProps } from './types'
+
+export interface ObjectiveBeacon3DExtendedProps extends ObjectiveBeacon3DProps {
+  readonly objectiveColor?: 'red' | 'blue' | 'green'
+}
 
 export function ObjectiveBeacon3D({
   id,
   zone,
   status,
   variant = 'beacon',
+  objectiveColor = 'red',
   slot = 'center',
   offsetOptions,
   label,
@@ -19,7 +26,7 @@ export function ObjectiveBeacon3D({
   animate = true,
   showLabel = false,
   onSelect,
-}: ObjectiveBeacon3DProps) {
+}: ObjectiveBeacon3DExtendedProps) {
   const pool = useEffectsResourcePool()
   const invalidate = useThree((store) => store.invalidate)
   const flameRef = useRef<THREE.Group>(null)
@@ -37,6 +44,12 @@ export function ObjectiveBeacon3D({
 
   const visual = useMemo(() => getBeaconVisualState(status, variant), [status, variant])
   const displayLabel = label ?? visual.label
+
+  const glbAsset = useMemo(() => {
+    if (variant === 'exit') return getPieceAsset('saida')
+    if (variant === 'cart') return getEnvironmentAsset('carroca')
+    return getObjectivePieceAsset(objectiveColor)
+  }, [variant, objectiveColor])
 
   const baseMaterial = useMemo(
     () =>
@@ -99,124 +112,50 @@ export function ObjectiveBeacon3D({
     }
   }
 
+  const proceduralFallback = (
+    <group>
+      <mesh
+        geometry={pool.geometries.beaconPedestal}
+        material={baseMaterial}
+        position={[0, 0.12, 0]}
+        castShadow
+        receiveShadow
+      />
+      <mesh
+        geometry={pool.geometries.beaconBowl}
+        material={metalMaterial}
+        position={[0, 0.34, 0]}
+        castShadow
+      />
+    </group>
+  )
+
   return (
     <group
       name={`objective-${variant}-${id}`}
       position={position}
       onClick={onSelect ? handleClick : undefined}
     >
-      {variant === 'beacon' && (
-        <>
-          <mesh
-            geometry={pool.geometries.beaconPedestal}
-            material={baseMaterial}
-            position={[0, 0.12, 0]}
-            castShadow
-            receiveShadow
-          />
-          <mesh
-            geometry={pool.geometries.beaconBowl}
-            material={metalMaterial}
-            position={[0, 0.34, 0]}
-            castShadow
-          />
-          {visual.hasFlame && (
-            <group ref={flameRef} position={[0, 0.62, 0]}>
-              <mesh geometry={pool.geometries.beaconFlame} material={flameMaterial} />
-              <mesh
-                geometry={pool.geometries.beaconInnerFlame}
-                material={flameMaterial}
-                position={[0, 0.12, 0]}
-              />
-            </group>
-          )}
-          {status === 'completed' && (
-            <mesh
-              geometry={pool.geometries.beaconCrest}
-              material={metalMaterial}
-              position={[0, 0.45, 0]}
-              rotation={[Math.PI / 2, 0, 0]}
-            />
-          )}
-        </>
+      {glbAsset ? (
+        <GltfPieceModel
+          previewPath={glbAsset.path}
+          scale={glbAsset.scale}
+          yOffset={glbAsset.yOffset}
+          fallback={proceduralFallback}
+        />
+      ) : (
+        proceduralFallback
       )}
 
-      {variant === 'cart' && (
-        <>
+      {visual.hasFlame && (
+        <group ref={flameRef} position={[0, variant === 'exit' ? 0.85 : 0.45, 0]}>
+          <mesh geometry={pool.geometries.beaconFlame} material={flameMaterial} />
           <mesh
-            geometry={pool.geometries.cartBody}
-            material={baseMaterial}
-            position={[0, 0.32, 0]}
-            castShadow
-            receiveShadow
-          />
-          <mesh
-            geometry={pool.geometries.cartCanopy}
+            geometry={pool.geometries.beaconInnerFlame}
             material={flameMaterial}
-            position={[0, 0.48, 0]}
-            rotation={[0, 0, Math.PI / 2]}
-            castShadow
+            position={[0, 0.1, 0]}
           />
-          {([-0.28, 0.28] as const).map((wheelX) =>
-            ([-0.28, 0.28] as const).map((wheelZ) => (
-              <mesh
-                key={`${wheelX}:${wheelZ}`}
-                geometry={pool.geometries.cartWheel}
-                material={metalMaterial}
-                position={[wheelX, 0.17, wheelZ]}
-                rotation={[Math.PI / 2, 0, 0]}
-                castShadow
-              />
-            )),
-          )}
-          {visual.hasFlame && (
-            <group ref={flameRef} position={[0.46, 0.46, 0]}>
-              <mesh
-                geometry={pool.geometries.beaconFlame}
-                material={flameMaterial}
-                scale={[0.45, 0.55, 0.45]}
-              />
-            </group>
-          )}
-        </>
-      )}
-
-      {variant === 'exit' && (
-        <>
-          <mesh
-            geometry={pool.geometries.exitPad}
-            material={baseMaterial}
-            position={[0, 0.03, 0]}
-            receiveShadow
-          />
-          <mesh
-            geometry={pool.geometries.exitPillar}
-            material={metalMaterial}
-            position={[-0.32, 0.44, 0]}
-            castShadow
-          />
-          <mesh
-            geometry={pool.geometries.exitPillar}
-            material={metalMaterial}
-            position={[0.32, 0.44, 0]}
-            castShadow
-          />
-          <mesh
-            geometry={pool.geometries.exitBanner}
-            material={flameMaterial}
-            position={[0, 0.86, 0]}
-            castShadow
-          />
-          {visual.hasFlame && (
-            <group ref={flameRef} position={[0, 1.08, 0]}>
-              <mesh
-                geometry={pool.geometries.beaconFlame}
-                material={flameMaterial}
-                scale={[0.6, 0.75, 0.6]}
-              />
-            </group>
-          )}
-        </>
+        </group>
       )}
 
       {enablePointLight && visual.lightIntensity > 0 && (

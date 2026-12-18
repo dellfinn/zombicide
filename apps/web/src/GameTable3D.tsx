@@ -14,6 +14,11 @@ import {
 } from './visual/board'
 import { CameraController, CameraProvider } from './visual/camera'
 import {
+  resolveEnemyVariantAsset,
+  resolveEntryUrls,
+} from './visual/assets'
+import {
+  BoardToken3D,
   DiceTrayOverlay,
   DoorMarker3D,
   ObjectiveBeacon3D,
@@ -24,11 +29,6 @@ import {
   type EnemySelectIntent,
   type EnemyVisualInstance,
 } from './visual/enemies'
-import {
-  getVinishPreset,
-  MAX_VINISH_ON_BOARD,
-  projectVinishMovement,
-} from './visual/enemies/vinishModels'
 import {
   ActionBar,
   CharacterSheetPanel,
@@ -332,6 +332,7 @@ export function GameTable3D({
     return match.participants.map((participant, idx) => {
       const charState = match.characters[participant.characterId]
       const charDef = match.characterDefinitions[participant.characterId]
+      const inventory = match.inventories[participant.characterId]
       const entity = match.navigation.entities[participant.characterId]
       const presetKey = PRESET_KEYS[idx % PRESET_KEYS.length]
       const preset = SURVIVOR_MODEL_PRESETS[participant.characterId] ?? SURVIVOR_MODEL_PRESETS[presetKey]
@@ -350,23 +351,26 @@ export function GameTable3D({
           isActiveTurn: participant.playerId === match.activePlayerId,
           isSelected: participant.characterId === selectedCharacterId,
           isDefeated: charState.health <= 0,
+          equippedHandItemIds: inventory?.hands.map(item => item.definitionId) ?? [],
         },
         model: preset,
       }
     })
   }, [match, scenarioSpec.startZoneId, selectedCharacterId])
 
+  const matchSeed = roomCode ?? `solo-${effectiveScenarioNumber}`
+
   const enemyInstances = useMemo<readonly EnemyVisualInstance[]>(() => {
-    let detailedCount = 0
     return match.enemies
       .filter(enemy => enemy.health > 0)
       .map(enemy => {
-        const candidate = getVinishPreset(enemy.typeId)
-        const preset = candidate && detailedCount++ < MAX_VINISH_ON_BOARD ? candidate : undefined
+        const variantAsset = resolveEnemyVariantAsset(enemy.typeId, enemy.id, matchSeed)
+        const urls = variantAsset ? resolveEntryUrls(variantAsset) : undefined
         const from = zoneBoundsById[enemyMovements[enemy.id]]?.center
         const to = zoneBoundsById[enemy.zoneId]?.center
-        const movement =
-          preset && from && to ? projectVinishMovement(preset, from, to, match.round) : undefined
+        const dx = from && to ? to[0] - from[0] : 0
+        const dz = from && to ? to[2] - from[2] : 0
+        const moved = Math.hypot(dx, dz) > 0.001
         return {
           id: enemy.id,
           typeId: enemy.typeId,
@@ -375,20 +379,25 @@ export function GameTable3D({
           maxHealth: match.enemyDefinitions[enemy.typeId]?.maxHealth ?? enemy.health,
           visualState: targetedEnemyId === enemy.id ? 'targeted' : 'idle',
           isTargeted: targetedEnemyId === enemy.id,
-          modelUrl:
-            enemy.typeId === 'necromancer'
-              ? import.meta.env.BASE_URL + 'models/enemies/mint-lich-undead-sorcerer.glb'
-              : preset
-                ? import.meta.env.BASE_URL + 'models/enemies/' + preset.filename
-                : undefined,
-          facingRadians: movement?.facingRadians ?? (initialMatch ? Math.PI / 5 : undefined),
-          transition: movement?.transition,
+          variantId: variantAsset?.id,
+          modelUrl: urls?.modelUrl,
+          animationUrl: urls?.animationUrl,
+          facingRadians: moved ? Math.atan2(dx, dz) : initialMatch ? Math.PI / 5 : undefined,
+          transition: moved && from
+            ? {
+                state: 'moving',
+                eventKey: match.round,
+                fromPosition: from,
+                durationSec: enemy.typeId === 'runner' ? 0.55 : 0.9,
+              }
+            : undefined,
         }
       })
   }, [
     match.enemies,
     match.enemyDefinitions,
     match.round,
+    matchSeed,
     targetedEnemyId,
     enemyMovements,
     zoneBoundsById,
@@ -766,10 +775,38 @@ export function GameTable3D({
                     key={`spawn-${zoneId}`}
                     id={`spawn-${zoneId}`}
                     zone={bounds}
+                    matchSeed={matchSeed}
                     active
                   />
                 )
               })}
+
+              {match.missionDefinition.objective.kind === 'beacon_and_exit' &&
+                zoneBoundsById[match.missionDefinition.objective.exitZoneId] && (
+                  <ObjectiveBeacon3D
+                    id={`exit-${match.missionDefinition.objective.exitZoneId}`}
+                    zone={zoneBoundsById[match.missionDefinition.objective.exitZoneId]}
+                    status={match.mission.activeBeaconZones.length > 0 ? 'lit' : 'unlit'}
+                    variant="exit"
+                    slot="southeast"
+                  />
+                )}
+
+              {match.participants[0] &&
+                zoneBoundsById[
+                  match.navigation.entities[match.participants[0].characterId]?.zoneId ?? ''
+                ] && (
+                  <BoardToken3D
+                    id={`first-player-${match.participants[0].characterId}`}
+                    kind="primeiro-jogador"
+                    zone={
+                      zoneBoundsById[
+                        match.navigation.entities[match.participants[0].characterId]!.zoneId
+                      ]
+                    }
+                    slot="east"
+                  />
+                )}
             </BoardRenderer>
           </Canvas>
         </CameraProvider>

@@ -1,6 +1,7 @@
 import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
+import type { VisualAnimationState } from '../animations'
 import {
   ANIMATION_DURATIONS_MS,
   DEFAULT_MINIATURE_BASE_RADIUS,
@@ -17,6 +18,7 @@ import type {
   ModelLoadStatus,
   SurvivorAnimationKind,
   SurvivorMiniatureProps,
+  WorldVec3,
 } from './types'
 import {
   computeAnimationSample,
@@ -36,12 +38,12 @@ interface AnimationRuntime {
   active: boolean
 }
 
-const POSITION_EPSILON = 0.002
+const POSITION_EPSILON = 0.004
 
 /**
  * Miniatura 3D de um sobrevivente com base circular apoiada em Y = 0,
- * suporte prioritário a GLB/GLTF com fallback procedural, indicadores de estado
- * e animações puramente visuais compatíveis com frameloop="demand".
+ * suporte prioritário a GLB/GLTF com animações esqueléticas, encaixe de armas,
+ * deslocamento interpolado por caminho válido e fallback procedural.
  */
 export function SurvivorMiniature({
   state,
@@ -50,7 +52,7 @@ export function SurvivorMiniature({
   scale = DEFAULT_SURVIVOR_SCALE,
   labelMode = 'always',
   reducedMotion = false,
-  moveLerpSpeed = 10,
+  moveLerpSpeed = 7.5,
   onSelect,
   onHoverChange,
   onModelStatusChange,
@@ -75,6 +77,7 @@ export function SurvivorMiniature({
 
   const [localHovered, setLocalHovered] = useState(false)
   const [damageFlash, setDamageFlash] = useState(0)
+  const [isMoving, setIsMoving] = useState(false)
 
   const effectiveState = useMemo(
     () => ({
@@ -94,12 +97,12 @@ export function SurvivorMiniature({
   const currentPosRef = useRef<THREE.Vector3>(
     new THREE.Vector3(position[0], position[1], position[2]),
   )
-  const targetPosRef = useRef<THREE.Vector3>(
-    new THREE.Vector3(position[0], position[1], position[2]),
-  )
+  const waypointQueueRef = useRef<THREE.Vector3[]>([])
+  const facingRef = useRef<number>(flags.facingRad)
   const initializedRef = useRef(false)
   const moveStartDistRef = useRef(0)
   const lastDamageFlashRef = useRef(0)
+  const isMovingRef = useRef(false)
 
   const animRef = useRef<AnimationRuntime>({
     kind: flags.isDefeated ? 'defeated' : 'idle',
@@ -109,36 +112,52 @@ export function SurvivorMiniature({
     active: false,
   })
 
-  // Atualiza alvo de deslocamento quando a posição confirmada pelo domínio muda.
+  // Atualiza fila de waypoints (ou destino direto) quando a posição confirmada pelo domínio muda.
   useEffect(() => {
-    const nextX = position[0]
-    const nextY = position[1]
-    const nextZ = position[2]
+    const nextTarget = new THREE.Vector3(position[0], position[1], position[2])
 
     if (!initializedRef.current) {
       initializedRef.current = true
-      currentPosRef.current.set(nextX, nextY, nextZ)
-      targetPosRef.current.set(nextX, nextY, nextZ)
+      currentPosRef.current.copy(nextTarget)
+      waypointQueueRef.current = []
       if (rootGroupRef.current) {
-        rootGroupRef.current.position.set(nextX, nextY, nextZ)
+        rootGroupRef.current.position.copy(nextTarget)
       }
       invalidate()
       return
     }
 
-    targetPosRef.current.set(nextX, nextY, nextZ)
-    const dist = currentPosRef.current.distanceTo(targetPosRef.current)
+    const dist = currentPosRef.current.distanceTo(nextTarget)
     if (dist > POSITION_EPSILON) {
       moveStartDistRef.current = dist
       if (reducedMotion) {
-        currentPosRef.current.copy(targetPosRef.current)
+        currentPosRef.current.copy(nextTarget)
+        waypointQueueRef.current = []
         if (rootGroupRef.current) {
-          rootGroupRef.current.position.copy(targetPosRef.current)
+          rootGroupRef.current.position.copy(nextTarget)
+        }
+        if (isMovingRef.current) {
+          isMovingRef.current = false
+          setIsMoving(false)
+        }
+      } else {
+        const intermediate: WorldVec3[] = state.pathWaypoints
+          ? [...state.pathWaypoints]
+          : []
+        const queue = intermediate.map((pt) => new THREE.Vector3(pt[0], pt[1], pt[2]))
+        const lastInQueue = queue[queue.length - 1]
+        if (!lastInQueue || lastInQueue.distanceTo(nextTarget) > POSITION_EPSILON) {
+          queue.push(nextTarget)
+        }
+        waypointQueueRef.current = queue
+        if (!isMovingRef.current) {
+          isMovingRef.current = true
+          setIsMoving(true)
         }
       }
       invalidate()
     }
-  }, [position, reducedMotion, invalidate])
+  }, [position, state.pathWaypoints, reducedMotion, invalidate])
 
   // Dispara animações puramente visuais a partir de eventos confirmados pelo domínio.
   useEffect(() => {
@@ -177,7 +196,6 @@ export function SurvivorMiniature({
     invalidate,
   ])
 
-  // Calcula orientação para o alvo quando houver animação direcional (ataque/interação).
   const targetFacingRad = useMemo(() => {
     const target = state.activeAnimation?.targetPosition
     if (target) {
@@ -190,39 +208,62 @@ export function SurvivorMiniature({
     return flags.facingRad
   }, [state.activeAnimation, position, flags.facingRad])
 
+  // Estado esquelético derivado do domínio e do deslocamento ativo
+  const skeletalState: VisualAnimationState = useMemo(() => {
+    if (flags.isDefeated) return 'DYING'
+    if (isMoving) return 'WALKING'
+    const kind = state.activeAnimation?.kind
+    if (kind === 'attack') {
+      return model.archetype === 'mage' ? 'CASTING' : 'ATTACKING'
+    }
+    if (kind === 'interact') return 'OPENING'
+    if (kind === 'damage') return 'TAKING_DAMAGE'
+    return 'IDLE'
+  }, [flags.isDefeated, isMoving, state.activeAnimation?.kind, model.archetype])
+
   useFrame((_, delta) => {
     const root = rootGroupRef.current
     const body = bodyGroupRef.current
     if (!root || !body) return
 
     let needsNextFrame = false
+    const clampedDelta = Math.min(delta, 0.05)
 
-    // 1. Interpolação suave de deslocamento entre zonas confirmadas
+    // 1. Deslocamento real ao longo dos waypoints confirmados pelo motor
     const currentPos = currentPosRef.current
-    const targetPos = targetPosRef.current
-    const remainingDist = currentPos.distanceTo(targetPos)
+    const queue = waypointQueueRef.current
+    if (queue.length > 0) {
+      const waypoint = queue[0]!
+      const dx = waypoint.x - currentPos.x
+      const dz = waypoint.z - currentPos.z
+      const dist = Math.hypot(dx, dz)
 
-    let moveHopY = 0
-    let movePitch = 0
-    let moveRoll = 0
+      if (dist > 0.02) {
+        facingRef.current = Math.atan2(dx, dz)
+      }
 
-    if (remainingDist > POSITION_EPSILON) {
-      const step = 1 - Math.exp(-Math.max(1, moveLerpSpeed) * Math.min(delta, 0.1))
-      currentPos.lerp(targetPos, step)
-      const total = Math.max(moveStartDistRef.current, POSITION_EPSILON)
-      const moveProgress = Math.max(0, Math.min(1, 1 - remainingDist / total))
-      const moveSample = computeAnimationSample('move', moveProgress)
-      moveHopY = moveSample.yOffset
-      movePitch = moveSample.pitchRad
-      moveRoll = moveSample.rollRad
-      needsNextFrame = true
-    } else if (remainingDist > 0) {
-      currentPos.copy(targetPos)
+      const maxStep = Math.max(2.2, moveLerpSpeed) * clampedDelta
+      if (dist <= maxStep || dist <= POSITION_EPSILON) {
+        currentPos.copy(waypoint)
+        queue.shift()
+      } else {
+        const ratio = maxStep / dist
+        currentPos.x += dx * ratio
+        currentPos.y += (waypoint.y - currentPos.y) * ratio
+        currentPos.z += dz * ratio
+      }
+
+      if (queue.length > 0) {
+        needsNextFrame = true
+      } else if (isMovingRef.current) {
+        isMovingRef.current = false
+        setIsMoving(false)
+      }
     }
 
     root.position.set(currentPos.x, currentPos.y, currentPos.z)
 
-    // 2. Animação de evento (ataque, interação, dano, derrotado)
+    // 2. Animação de evento (orientação e feedback visual)
     const anim = animRef.current
     let sample = computeAnimationSample(
       flags.isDefeated ? 'defeated' : 'idle',
@@ -230,7 +271,7 @@ export function SurvivorMiniature({
     )
 
     if (anim.active) {
-      anim.elapsedMs += Math.min(delta, 0.1) * 1000
+      anim.elapsedMs += clampedDelta * 1000
       const progress = Math.min(1, anim.elapsedMs / anim.durationMs)
       sample = computeAnimationSample(anim.kind, progress)
       if (progress < 1) {
@@ -245,18 +286,19 @@ export function SurvivorMiniature({
       sample = computeAnimationSample('defeated', 1)
     }
 
-    const totalYaw = targetFacingRad + sample.yawOffsetRad
-    const forwardX = Math.sin(totalYaw) * sample.forwardOffset
-    const forwardZ = Math.cos(totalYaw) * sample.forwardOffset
+    const activeYaw = isMovingRef.current ? facingRef.current : targetFacingRad
+    const totalYaw = activeYaw + sample.yawOffsetRad
+    const isGltf = Boolean(model.modelUrl)
 
-    body.position.set(forwardX, moveHopY + sample.yOffset, forwardZ)
+    // Para GLBs com esqueleto animado, evitamos inclinações procedurais artificiais que fariam o pé atravessar o chão
+    body.position.set(0, isGltf ? 0 : sample.yOffset, 0)
     body.rotation.set(
-      movePitch + sample.pitchRad,
+      isGltf ? 0 : sample.pitchRad,
       totalYaw,
-      moveRoll + sample.rollRad,
+      isGltf ? 0 : sample.rollRad,
       'YXZ',
     )
-    body.scale.set(1, sample.scaleY, 1)
+    body.scale.set(1, isGltf ? 1 : sample.scaleY, 1)
 
     const nextFlash = Number(sample.damageFlash.toFixed(2))
     if (Math.abs(nextFlash - lastDamageFlashRef.current) >= 0.04) {
@@ -322,6 +364,9 @@ export function SurvivorMiniature({
           flags={flags}
           pool={activePool}
           damageFlash={damageFlash}
+          animationState={skeletalState}
+          equippedHandItemIds={state.equippedHandItemIds}
+          reducedMotion={reducedMotion}
           onStatusChange={handleModelStatus}
         />
       </group>

@@ -1,0 +1,141 @@
+import * as THREE from 'three'
+import type { EquipmentAttachmentConfig, SkeletonBoneName } from './attachmentConfig.ts'
+
+const ATTACHED_MARKER_PREFIX = 'vigilia-equipped:'
+
+/**
+ * Oculta objetos de apresentação soltos (armas ao lado do corpo no GLB) e,
+ * opcionalmente, a base embutida `Base` para evitar duplicação de base na mesa.
+ */
+export function prepareCharacterGltfHierarchy(
+  root: THREE.Object3D,
+  options: {
+    readonly presentationNodes?: readonly string[]
+    readonly hideBaseNode?: boolean
+    readonly baseNodeName?: string
+  } = {},
+): readonly string[] {
+  const hidden: string[] = []
+  const namesToHide = new Set<string>(options.presentationNodes ?? [])
+  if (options.hideBaseNode && options.baseNodeName) {
+    namesToHide.add(options.baseNodeName)
+  }
+
+  root.traverse((node) => {
+    if (namesToHide.has(node.name)) {
+      node.visible = false
+      hidden.push(node.name)
+    }
+  })
+
+  return hidden
+}
+
+/**
+ * Localiza um osso no esqueleto pelo nome exato ou sufixo normalizado
+ * (ex.: `RightHand`, `mixamorigRightHand`, `hand_r`).
+ */
+export function findSkeletonBone(
+  root: THREE.Object3D,
+  boneName: SkeletonBoneName,
+): THREE.Object3D | null {
+  const exact = root.getObjectByName(boneName)
+  if (exact) return exact
+
+  const lowerTarget = boneName.toLowerCase()
+  let found: THREE.Object3D | null = null
+  root.traverse((node) => {
+    if (found) return
+    const n = node.name.toLowerCase()
+    if (n === lowerTarget || n.endsWith(lowerTarget)) {
+      found = node
+    }
+  })
+  return found
+}
+
+/**
+ * Remove todos os equipamentos previamente anexados ao esqueleto por este sistema.
+ */
+export function clearAttachedEquipment(root: THREE.Object3D): void {
+  const toRemove: THREE.Object3D[] = []
+  root.traverse((node) => {
+    if (node.name.startsWith(ATTACHED_MARKER_PREFIX)) {
+      toRemove.push(node)
+    }
+  })
+  for (const node of toRemove) {
+    node.removeFromParent()
+  }
+}
+
+/**
+ * Anexa um clone de equipamento 3D ao osso configurado do personagem.
+ * Retorna `false` se o equipamento não deve ser vestido no corpo (ex.: armaduras rígidas)
+ * ou se o osso não existir no esqueleto.
+ */
+export function attachEquipmentToSkeleton(
+  characterRoot: THREE.Object3D,
+  equipmentScene: THREE.Object3D,
+  equipmentId: string,
+  config: EquipmentAttachmentConfig,
+): boolean {
+  if (!config.visibleWhenEquipped) {
+    return false
+  }
+  const bone = findSkeletonBone(characterRoot, config.boneName)
+  if (!bone) {
+    return false
+  }
+
+  const holder = new THREE.Group()
+  holder.name = `${ATTACHED_MARKER_PREFIX}${equipmentId}:${config.boneName}`
+  holder.position.set(
+    config.positionOffset[0],
+    config.positionOffset[1],
+    config.positionOffset[2],
+  )
+  holder.rotation.set(
+    config.rotationOffset[0],
+    config.rotationOffset[1],
+    config.rotationOffset[2],
+  )
+  holder.scale.setScalar(config.scale)
+  holder.add(equipmentScene)
+  bone.add(holder)
+  return true
+}
+
+/**
+ * Encaixa os objetos próprios do Necromante (`Cajado` em `RightHand`, `Caveira` em `LeftHand`)
+ * reaproveitando os nós existentes no próprio GLB `previews/inimigos/necromante.glb`.
+ */
+export function attachNecromancerSignatureProps(root: THREE.Object3D): {
+  readonly staffAttached: boolean
+  readonly skullAttached: boolean
+} {
+  let staffAttached = false
+  let skullAttached = false
+
+  const staff = root.getObjectByName('Cajado')
+  const rightHand = findSkeletonBone(root, 'RightHand')
+  if (staff && rightHand) {
+    staff.visible = true
+    staff.position.set(0, 0.02, 0.03)
+    staff.rotation.set(Math.PI * 0.42, 0, 0)
+    rightHand.add(staff)
+    staffAttached = true
+  }
+
+  const skull = root.getObjectByName('Caveira')
+  const leftHand = findSkeletonBone(root, 'LeftHand')
+  if (skull && leftHand) {
+    skull.visible = true
+    skull.position.set(0, 0.04, 0.05)
+    skull.rotation.set(0.15, 0, 0)
+    leftHand.add(skull)
+    skullAttached = true
+  }
+
+  return { staffAttached, skullAttached }
+}

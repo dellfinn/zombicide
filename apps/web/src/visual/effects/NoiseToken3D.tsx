@@ -1,6 +1,8 @@
 import { Html } from '@react-three/drei'
 import { useThree, type ThreeEvent } from '@react-three/fiber'
 import { useEffect, useMemo } from 'react'
+import { getPieceAsset } from '../assets'
+import { GltfPieceModel } from './GltfPieceModel'
 import { computeMarkerOffset } from './positioning'
 import { getOrCreateStandardMaterial, useEffectsResourcePool } from './resources'
 import { getNoiseTokenVisualState } from './stateMapping'
@@ -19,6 +21,7 @@ export function NoiseToken3D({
   const invalidate = useThree((store) => store.invalidate)
 
   const visual = useMemo(() => getNoiseTokenVisualState(count), [count])
+  const noiseAsset = useMemo(() => getPieceAsset('barulho'), [])
   const position = useMemo(
     () =>
       computeMarkerOffset(zone, slot, {
@@ -51,18 +54,6 @@ export function NoiseToken3D({
     [pool, visual.ringColor, visual.emissiveIntensity],
   )
 
-  const accentMaterial = useMemo(
-    () =>
-      getOrCreateStandardMaterial(pool, {
-        color: visual.accentColor,
-        emissive: visual.accentColor,
-        emissiveIntensity: visual.emissiveIntensity * 0.85,
-        roughness: 0.35,
-        metalness: 0.6,
-      }),
-    [pool, visual.accentColor, visual.emissiveIntensity],
-  )
-
   useEffect(() => {
     invalidate()
   }, [visual.count, showZero, invalidate])
@@ -79,14 +70,8 @@ export function NoiseToken3D({
   }
 
   const halfHeight = FLAT_TOKEN_HEIGHT / 2
-
-  return (
-    <group
-      name={`noise-token-${zone.zoneId}`}
-      position={position}
-      onClick={onSelect ? handleClick : undefined}
-    >
-      {/* Disco metálico apoiado em Y = FLAT_TOKEN_BASE_Y */}
+  const proceduralFallback = (
+    <group>
       <mesh
         geometry={pool.geometries.noiseDisc}
         material={baseMaterial}
@@ -94,25 +79,31 @@ export function NoiseToken3D({
         castShadow
         receiveShadow
       />
-
-      {/* Ondas sonoras em relevo acima do disco */}
       <mesh
         geometry={pool.geometries.noiseWaveOuter}
         material={ringMaterial}
         position={[0, FLAT_TOKEN_HEIGHT + 0.012, 0]}
         rotation={[Math.PI / 2, 0, 0]}
       />
-      <mesh
-        geometry={pool.geometries.noiseWaveInner}
-        material={accentMaterial}
-        position={[0, FLAT_TOKEN_HEIGHT + 0.014, 0]}
-        rotation={[Math.PI / 2, 0, 0]}
-      />
-      <mesh
-        geometry={pool.geometries.noiseCenterPip}
-        material={accentMaterial}
-        position={[0, halfHeight + 0.018, 0]}
-      />
+    </group>
+  )
+
+  return (
+    <group
+      name={`noise-token-${zone.zoneId}`}
+      position={position}
+      onClick={onSelect ? handleClick : undefined}
+    >
+      {noiseAsset ? (
+        <GltfPieceModel
+          previewPath={noiseAsset.path}
+          scale={noiseAsset.scale}
+          yOffset={noiseAsset.yOffset}
+          fallback={proceduralFallback}
+        />
+      ) : (
+        proceduralFallback
+      )}
 
       {showBadge && (
         <Html position={[0, 0.32, 0]} center distanceFactor={14} style={{ pointerEvents: 'none' }}>
