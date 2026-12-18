@@ -1,0 +1,113 @@
+# Módulo Visual · Marcadores de Mesa e Dados (`apps/web/src/visual/effects/`)
+
+## Responsabilidade
+
+Implementa os marcadores 3D apoiados sobre o tabuleiro e a bandeja visual de dados de combate (HUD), sempre subordinados ao estado e aos resultados confirmados pelo servidor:
+
+- **`DoorMarker3D`**: portas posicionadas na fronteira entre duas zonas (`open`, `closed`, `locked`), com diferenciação visual + simbólica, animação suave de folhas compatível com `frameloop="demand"` e emissão de intenção tipada (`OpenDoorIntent`) ao clicar em portas fechadas.
+- **`ObjectiveBeacon3D`**: faróis/objetivos (`lit`, `unlit`, `completed`) com luz quente sutil quando acesos (`C11`, `C13`), além de variantes geométricas para **carroça** (`variant="cart"`) e **saída** (`variant="exit"`).
+- **`NoiseToken3D`**: token metálico de ruído apoiado em `Y = 0.03` com contador e escala visual por intensidade.
+- **`SpawnZoneMarker3D`**: selo rúnico de zona de invasão (`active` / `inactive`, variantes `standard`, `necromancer`, `breach`) apoiado em `Y = 0.03`.
+- **`DiceTrayOverlay`**: bandeja visual de dados em HTML/SVG + CSS Modules com estética medieval sombria. Recebe `rolls`, `threshold` e `hits` exatos do servidor, executa giro cosmético determinístico (**zero `Math.random()`**) e destaca acertos/erros preservando exatamente a ordem e os valores recebidos.
+
+## Contrato Compartilhado 3D
+
+- **Eixos**: plano horizontal `XZ`, altura em `+Y`.
+- **Escala**: `DEFAULT_TILE_SIZE = 5`, `DEFAULT_TILE_THICKNESS = 0.16`, origem `(0, 0, 0)` no centro do tabuleiro.
+- **Camadas Y**:
+  - Superfície do tabuleiro: `TABLETOP_SURFACE_Y = 0` (`DoorMarker3D` e `ObjectiveBeacon3D` apoiados em `Y = 0`).
+  - Overlays de navegação: `Y ∈ [0.02, 0.06]`.
+  - Tokens planos (`NoiseToken3D`, `SpawnZoneMarker3D`): base em `FLAT_TOKEN_BASE_Y = 0.03` com `polygonOffset` e altura `0.07` para evitar z-fighting.
+
+## Contratos Públicos (`index.ts`)
+
+- **Componentes**: `DoorMarker3D`, `ObjectiveBeacon3D`, `NoiseToken3D`, `SpawnZoneMarker3D`, `DiceTrayOverlay`.
+- **Funções puras**:
+  - `computeEdgeMidpoint(fromZone, toZone, elevationY?)`
+  - `computeMarkerOffset(zone, slot?, options?)`
+  - `classifyDiceRolls(rolls, threshold, expectedHits?, effectiveRolls?, sides?)`
+  - `getDeterministicSpinFace(dieIndex, step, finalValue, sides?)`
+  - `getDoorVisualState(state)`
+  - `getBeaconVisualState(status, variant?)`
+  - `mapMissionObjectiveMarkers(objective, activeBeaconZones, options?)`
+  - `getNoiseTokenVisualState(count)`
+  - `getSpawnZoneVisualState(active, variant?)`
+- **Gestão WebGL**: `createEffectsResourcePool`, `disposeEffectsResourcePool`, `EffectsResourceContext`, `useEffectsResourcePool`, `getOrCreateStandardMaterial`.
+- **Fixtures**: `SAMPLE_ZONE_BOUNDS`, `SAMPLE_DOORS`, `SAMPLE_BEACONS`, `SAMPLE_NOISE_BY_ZONE`, `SAMPLE_SPAWNS`, `SAMPLE_MISSION_OBJECTIVE`, `SAMPLE_DICE_ROLL`.
+
+## Dependências
+
+- React 19, Three.js (`three`), `@react-three/fiber`, `@react-three/drei`.
+- Apenas `import type` dos contratos de `packages/engine/{navigation,missions,view,random}/`.
+- Nenhuma nova dependência adicionada.
+
+## Exemplo de Uso
+
+```tsx
+import { useEffect, useMemo } from 'react'
+import {
+  createEffectsResourcePool,
+  disposeEffectsResourcePool,
+  DiceTrayOverlay,
+  DoorMarker3D,
+  EffectsResourceContext,
+  NoiseToken3D,
+  ObjectiveBeacon3D,
+  SpawnZoneMarker3D,
+  SAMPLE_DICE_ROLL,
+  SAMPLE_ZONE_BOUNDS,
+} from './visual/effects'
+
+export function TabletopEffectsLayer() {
+  const pool = useMemo(() => createEffectsResourcePool(), [])
+  useEffect(() => () => disposeEffectsResourcePool(pool), [pool])
+
+  return (
+    <EffectsResourceContext.Provider value={pool}>
+      <DoorMarker3D
+        doorId="door-1"
+        state="closed"
+        fromZone={SAMPLE_ZONE_BOUNDS['z-nw']}
+        toZone={SAMPLE_ZONE_BOUNDS['z-n']}
+        onOpenDoorIntent={(intent) => console.log('Enviar intenção ao servidor:', intent)}
+      />
+      <ObjectiveBeacon3D
+        id="beacon-central"
+        zone={SAMPLE_ZONE_BOUNDS['z-n']}
+        status="lit"
+      />
+      <NoiseToken3D zone={SAMPLE_ZONE_BOUNDS['z-s']} count={3} />
+      <SpawnZoneMarker3D zone={SAMPLE_ZONE_BOUNDS['z-nw']} active />
+    </EffectsResourceContext.Provider>
+  )
+}
+
+export function CombatDiceHud() {
+  return <DiceTrayOverlay {...SAMPLE_DICE_ROLL} />
+}
+```
+
+## Eventos Consumidos e Produzidos
+
+- **Consumidos**:
+  - `ZoneWorldBounds` (fornecidos pelo módulo de tabuleiro/navegação).
+  - `DoorState` / `DoorBadgeView`, `MissionObjective`, `activeBeaconZones`, `cartZoneId`, contagem de ruído e estado de zonas de invasão vindos das projeções do servidor/motor.
+  - `rolls`, `threshold`, `hits` (e opcionalmente `effectiveRolls`) de `ATTACK_RESOLVED` / `DiceRollResult`.
+- **Produzidos**:
+  - `OpenDoorIntent` (`{ type: 'OPEN_DOOR_INTENT', doorId, zones, currentState }`) via `onOpenDoorIntent`.
+  - Callbacks de seleção (`onSelect`) em `ObjectiveBeacon3D`, `NoiseToken3D` e `SpawnZoneMarker3D`.
+  - `onClose` e `onAnimationComplete(classification)` em `DiceTrayOverlay`.
+
+## Como Testar
+
+```bash
+export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
+node --test apps/web/src/visual/effects/tests/*.test.ts
+npm run build -w @vigilia/web
+```
+
+## Limitações e Integração Pendente
+
+- Este módulo não edita `apps/web/src/Board.tsx`, `apps/web/src/Mission.tsx` ou `apps/web/src/main.tsx`; a montagem final dentro do `<Canvas>` compartilhado e a conexão com o socket (`useRoom.ts`) ocorrerão na etapa de integração dos módulos visuais.
+- Para compartilhar um único pool de geometrias e materiais WebGL entre todos os marcadores da cena (recomendado em tabuleiros densos), envolva os marcadores com `<EffectsResourceContext.Provider value={pool}>` e chame `disposeEffectsResourcePool(pool)` ao desmontar.
+- Sem provider explícito, cada marcador cria e descarta seu próprio pool local automaticamente ao desmontar.

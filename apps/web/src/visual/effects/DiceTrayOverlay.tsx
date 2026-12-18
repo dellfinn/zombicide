@@ -1,0 +1,233 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import styles from './DiceTrayOverlay.module.css'
+import { classifyDiceRolls, getDeterministicSpinFace } from './stateMapping'
+import type { DiceTrayOverlayProps } from './types'
+
+const D6_PIP_COORDS: Readonly<Record<number, readonly (readonly [number, number])[]>> = {
+  1: [[18, 18]],
+  2: [
+    [10, 10],
+    [26, 26],
+  ],
+  3: [
+    [10, 10],
+    [18, 18],
+    [26, 26],
+  ],
+  4: [
+    [10, 10],
+    [26, 10],
+    [10, 26],
+    [26, 26],
+  ],
+  5: [
+    [10, 10],
+    [26, 10],
+    [18, 18],
+    [10, 26],
+    [26, 26],
+  ],
+  6: [
+    [10, 9],
+    [26, 9],
+    [10, 18],
+    [26, 18],
+    [10, 27],
+    [26, 27],
+  ],
+}
+
+function DieFaceSvg({ value, sides }: { readonly value: number; readonly sides: number }) {
+  const pips = sides === 6 ? D6_PIP_COORDS[value] : undefined
+
+  if (pips) {
+    return (
+      <svg className={styles.dieSvg} viewBox="0 0 36 36" aria-hidden="true">
+        {pips.map(([cx, cy], idx) => (
+          <circle key={idx} cx={cx} cy={cy} r={3.2} fill="currentColor" />
+        ))}
+      </svg>
+    )
+  }
+
+  return (
+    <svg className={styles.dieSvg} viewBox="0 0 36 36" aria-hidden="true">
+      <text
+        x="18"
+        y="23"
+        textAnchor="middle"
+        fontSize="16"
+        fontWeight="800"
+        fill="currentColor"
+        fontFamily="system-ui, -apple-system, sans-serif"
+      >
+        {value}
+      </text>
+    </svg>
+  )
+}
+
+function prefersReducedMotion(): boolean {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+    return false
+  }
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches
+}
+
+export function DiceTrayOverlay({
+  rolls,
+  threshold,
+  hits,
+  effectiveRolls,
+  sides = 6,
+  rollId,
+  title = 'Rolagem de Combate',
+  subtitle,
+  animate = true,
+  animationDurationMs = 650,
+  visible = true,
+  onClose,
+  onAnimationComplete,
+  className,
+}: DiceTrayOverlayProps) {
+  const classification = useMemo(
+    () => classifyDiceRolls(rolls, threshold, hits, effectiveRolls, sides),
+    [rolls, threshold, hits, effectiveRolls, sides],
+  )
+
+  const rollsSignature = useMemo(
+    () => `${rollId ?? ''}|${threshold}|${hits}|${rolls.join(',')}`,
+    [rollId, threshold, hits, rolls],
+  )
+
+  const [spinStep, setSpinStep] = useState<number>(0)
+  const [isRolling, setIsRolling] = useState<boolean>(false)
+  const onCompleteRef = useRef(onAnimationComplete)
+  onCompleteRef.current = onAnimationComplete
+
+  useEffect(() => {
+    if (!visible || classification.totalDice === 0) {
+      setIsRolling(false)
+      return
+    }
+
+    if (!animate || animationDurationMs <= 0 || prefersReducedMotion()) {
+      setIsRolling(false)
+      onCompleteRef.current?.(classification)
+      return
+    }
+
+    setIsRolling(true)
+    setSpinStep(1)
+
+    const tickMs = 80
+    const totalSteps = Math.max(1, Math.floor(animationDurationMs / tickMs))
+    let currentStep = 1
+
+    const intervalId = window.setInterval(() => {
+      currentStep += 1
+      if (currentStep > totalSteps) {
+        window.clearInterval(intervalId)
+        setIsRolling(false)
+        setSpinStep(0)
+        onCompleteRef.current?.(classification)
+        return
+      }
+      setSpinStep(currentStep)
+    }, tickMs)
+
+    return () => {
+      window.clearInterval(intervalId)
+    }
+  }, [visible, animate, animationDurationMs, rollsSignature, classification])
+
+  if (!visible) {
+    return null
+  }
+
+  return (
+    <section
+      className={className ? `${styles.tray} ${className}` : styles.tray}
+      role="region"
+      aria-label={title}
+      aria-live="polite"
+      data-rolling={isRolling ? 'true' : 'false'}
+    >
+      <header className={styles.header}>
+        <div className={styles.titleGroup}>
+          <h3 className={styles.title}>{title}</h3>
+          {subtitle && <p className={styles.subtitle}>{subtitle}</p>}
+        </div>
+        {onClose && (
+          <button
+            type="button"
+            className={styles.closeButton}
+            onClick={onClose}
+            aria-label="Fechar bandeja de dados"
+          >
+            ✕
+          </button>
+        )}
+      </header>
+
+      <div className={styles.felt}>
+        {classification.totalDice === 0 ? (
+          <p className={styles.emptyState}>Nenhum dado rolado.</p>
+        ) : (
+          classification.dice.map((die) => {
+            const shownValue = isRolling
+              ? getDeterministicSpinFace(die.index, spinStep, die.value, classification.sides)
+              : die.value
+
+            const dieClasses = [styles.die]
+            if (isRolling) {
+              dieClasses.push(styles.dieRolling)
+            } else if (die.isHit) {
+              dieClasses.push(styles.dieHit)
+              if (die.isMaxFace) {
+                dieClasses.push(styles.dieCritical)
+              }
+            } else {
+              dieClasses.push(styles.dieMiss)
+            }
+
+            return (
+              <div
+                key={`${rollsSignature}-${die.index}`}
+                className={styles.dieSlot}
+                data-die-index={die.index}
+                data-die-value={die.value}
+                data-die-outcome={die.outcome}
+              >
+                <div
+                  className={dieClasses.join(' ')}
+                  aria-label={`Dado ${die.index + 1}: ${die.value} (${die.isHit ? 'acerto' : 'erro'})`}
+                >
+                  <DieFaceSvg value={shownValue} sides={classification.sides} />
+                </div>
+                <span
+                  className={`${styles.dieBadge} ${
+                    die.isHit ? styles.dieBadgeHit : styles.dieBadgeMiss
+                  }`}
+                >
+                  {isRolling ? '…' : die.isHit ? `✓ ${die.value}` : `✕ ${die.value}`}
+                </span>
+              </div>
+            )
+          })
+        )}
+      </div>
+
+      <footer className={styles.footer}>
+        <span className={styles.thresholdTag}>Acerto: {classification.threshold}+</span>
+        <span className={styles.summary}>
+          <span>Acertos:</span>
+          <strong className={styles.hitsCount}>
+            {isRolling ? '—' : classification.serverHits}
+          </strong>
+          <span>/ {classification.totalDice}</span>
+        </span>
+      </footer>
+    </section>
+  )
+}
