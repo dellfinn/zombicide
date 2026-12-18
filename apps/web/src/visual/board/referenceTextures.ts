@@ -17,6 +17,8 @@ import tile8V from '../../../../../references/map/tiles/BP-tile-8V.webp'
 import tile9R from '../../../../../references/map/tiles/BP-tile-9R.webp'
 import tile9V from '../../../../../references/map/tiles/BP-tile-9V.webp'
 
+export const LOCAL_REFERENCE_TEXTURES: Readonly<Record<string, string>> = {}
+
 /**
  * URLs resolvidas pelo Vite para todas as 18 faces oficiais completas (500×500)
  * em `references/map/tiles/`.

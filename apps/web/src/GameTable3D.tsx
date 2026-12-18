@@ -25,6 +25,11 @@ import {
   type EnemyVisualInstance,
 } from './visual/enemies'
 import {
+  getVinishPreset,
+  MAX_VINISH_ON_BOARD,
+  projectVinishMovement,
+} from './visual/enemies/vinishModels'
+import {
   ActionBar,
   CharacterSheetPanel,
   CombatResultBanner,
@@ -51,6 +56,7 @@ import {
   DEFAULT_ITEM_DEFINITIONS,
   TILE_DEFINITIONS,
   getScenarioSpec,
+  type PlayableMatchState,
   type ScenarioNumber,
 } from '../../../packages/engine/scenarios'
 import {
@@ -86,6 +92,7 @@ export interface GameTable3DProps {
   readonly playerNames?: readonly string[]
   readonly soloConfig?: SoloMatchConfig | null
   readonly initialSoloState?: SoloMatchState | null
+  readonly initialMatch?: PlayableMatchState
   readonly onSoloStateChange?: (state: SoloMatchState) => void
   readonly onRestartSolo?: () => void
   readonly onBackToSoloSetup?: () => void
@@ -104,12 +111,52 @@ interface ActiveDiceRoll {
 const DEFAULT_SOLO_CHARACTER_IDS = DEFAULT_CHARACTER_CATALOG.slice(0, 3).map(char => char.id)
 const PRESET_KEYS = Object.keys(SURVIVOR_MODEL_PRESETS)
 
+function wrapInitialMatchAsSoloState(initialMatch: PlayableMatchState): SoloMatchState {
+  return {
+    mode: 'singleplayer',
+    difficulty: 'normal',
+    match: initialMatch,
+    rngCallsConsumed: 0,
+    stats: {
+      enemiesEliminated: 0,
+      totalXpEarned: 0,
+      searchesPerformed: 0,
+      doorsOpened: 0,
+      roundsCompleted: 0,
+    },
+    lastCombat: null,
+    lastRoundResolution: null,
+  }
+}
+
+function computeEnemyMovements(
+  prevEnemies: PlayableMatchState['enemies'],
+  nextEnemies: PlayableMatchState['enemies'],
+): Readonly<Record<string, ZoneId>> {
+  const prevZoneById = new Map<string, ZoneId>()
+  for (const enemy of prevEnemies) {
+    if (enemy.health > 0) {
+      prevZoneById.set(enemy.id, enemy.zoneId)
+    }
+  }
+  const moves: Record<string, ZoneId> = {}
+  for (const enemy of nextEnemies) {
+    if (enemy.health <= 0) continue
+    const prevZone = prevZoneById.get(enemy.id)
+    if (prevZone && prevZone !== enemy.zoneId) {
+      moves[enemy.id] = prevZone
+    }
+  }
+  return moves
+}
+
 export function GameTable3D({
   scenarioNumber,
   roomCode,
   playerNames,
   soloConfig,
   initialSoloState,
+  initialMatch,
   onSoloStateChange,
   onRestartSolo,
   onBackToSoloSetup,
@@ -121,6 +168,9 @@ export function GameTable3D({
   const [soloState, setSoloState] = useState<SoloMatchState>(() => {
     if (initialSoloState) {
       return initialSoloState
+    }
+    if (initialMatch) {
+      return wrapInitialMatchAsSoloState(initialMatch)
     }
     if (soloConfig) {
       return createSoloMatch(soloConfig)
@@ -144,6 +194,7 @@ export function GameTable3D({
     }
   }, [isSinglePlayer, onSoloStateChange, soloState])
 
+  const [enemyMovements, setEnemyMovements] = useState<Readonly<Record<string, ZoneId>>>({})
   const [selectedZoneId, setSelectedZoneId] = useState<ZoneId | null>(null)
   const [hoveredZoneId, setHoveredZoneId] = useState<ZoneId | null>(null)
   const [selectedCharacterId, setSelectedCharacterId] = useState<string>(
@@ -255,7 +306,7 @@ export function GameTable3D({
         state: charState,
         inventory,
         itemDefinitions: DEFAULT_ITEM_DEFINITIONS,
-        activePlayerId: match.mission.status === 'in_progress' ? match.activePlayerId : undefined,
+        activePlayerId: match.mission.status === 'in_progress' ? match.activePlayerId : 'closed:match',
         hasAccessibleMoves: isTurn && boardView.accessibleDestinationIds.length > 0,
         hasAdjacentClosedDoor:
           isTurn && Object.values(match.navigation.graph.doors).some(d => d.state === 'closed'),
@@ -276,7 +327,7 @@ export function GameTable3D({
       const charDef = match.characterDefinitions[participant.characterId]
       const entity = match.navigation.entities[participant.characterId]
       const presetKey = PRESET_KEYS[idx % PRESET_KEYS.length]
-      const preset = SURVIVOR_MODEL_PRESETS[presetKey]
+      const preset = SURVIVOR_MODEL_PRESETS[participant.characterId] ?? SURVIVOR_MODEL_PRESETS[presetKey]
       return {
         state: {
           entityId: participant.characterId,
@@ -299,18 +350,43 @@ export function GameTable3D({
   }, [match, scenarioSpec.startZoneId, selectedCharacterId])
 
   const enemyInstances = useMemo<readonly EnemyVisualInstance[]>(() => {
+    let detailedCount = 0
     return match.enemies
       .filter(enemy => enemy.health > 0)
-      .map(enemy => ({
-        id: enemy.id,
-        typeId: enemy.typeId,
-        zoneId: enemy.zoneId,
-        health: enemy.health,
-        maxHealth: match.enemyDefinitions[enemy.typeId]?.maxHealth ?? enemy.health,
-        visualState: targetedEnemyId === enemy.id ? 'targeted' : 'idle',
-        isTargeted: targetedEnemyId === enemy.id,
-      }))
-  }, [match.enemies, match.enemyDefinitions, targetedEnemyId])
+      .map(enemy => {
+        const candidate = getVinishPreset(enemy.typeId)
+        const preset = candidate && detailedCount++ < MAX_VINISH_ON_BOARD ? candidate : undefined
+        const from = zoneBoundsById[enemyMovements[enemy.id]]?.center
+        const to = zoneBoundsById[enemy.zoneId]?.center
+        const movement =
+          preset && from && to ? projectVinishMovement(preset, from, to, match.round) : undefined
+        return {
+          id: enemy.id,
+          typeId: enemy.typeId,
+          zoneId: enemy.zoneId,
+          health: enemy.health,
+          maxHealth: match.enemyDefinitions[enemy.typeId]?.maxHealth ?? enemy.health,
+          visualState: targetedEnemyId === enemy.id ? 'targeted' : 'idle',
+          isTargeted: targetedEnemyId === enemy.id,
+          modelUrl:
+            enemy.typeId === 'necromancer'
+              ? import.meta.env.BASE_URL + 'models/enemies/mint-lich-undead-sorcerer.glb'
+              : preset
+                ? import.meta.env.BASE_URL + 'models/enemies/' + preset.filename
+                : undefined,
+          facingRadians: movement?.facingRadians ?? (initialMatch ? Math.PI / 5 : undefined),
+          transition: movement?.transition,
+        }
+      })
+  }, [
+    match.enemies,
+    match.enemyDefinitions,
+    match.round,
+    targetedEnemyId,
+    enemyMovements,
+    zoneBoundsById,
+    initialMatch,
+  ])
 
   const pathPreview = useMemo(() => {
     if (!hoveredZoneId || !activeCharacterId) return null
@@ -349,6 +425,10 @@ export function GameTable3D({
     const actorName = match.characterDefinitions[activeCharacterId]?.name ?? activeCharacterId
     const autoEndResult = dispatchSoloCommand(soloState, { type: 'end_turn' })
     if (!autoEndResult.ok) return
+    const moves = computeEnemyMovements(soloState.match.enemies, autoEndResult.state.match.enemies)
+    if (Object.keys(moves).length > 0) {
+      setEnemyMovements(moves)
+    }
     setSoloState(autoEndResult.state)
     const nextActive = autoEndResult.state.match.participants.find(
       p => p.playerId === autoEndResult.state.match.activePlayerId,
@@ -382,6 +462,10 @@ export function GameTable3D({
         return
       }
 
+      const moves = computeEnemyMovements(soloState.match.enemies, finalState.match.enemies)
+      if (Object.keys(moves).length > 0) {
+        setEnemyMovements(moves)
+      }
       setSoloState(finalState)
 
       if (command.type === 'move') {
@@ -643,6 +727,21 @@ export function GameTable3D({
                     zone={bounds}
                     status={isLit ? 'lit' : 'unlit'}
                     variant="beacon"
+                  />
+                )
+              })}
+
+              {match.necromancerSpawnZones?.map(zoneId => {
+                const bounds = zoneBoundsById[zoneId]
+                if (!bounds) return null
+                return (
+                  <SpawnZoneMarker3D
+                    key={`necromancer-spawn-${zoneId}`}
+                    id={`necromancer-spawn-${zoneId}`}
+                    zone={bounds}
+                    active
+                    variant="necromancer"
+                    slot="northeast"
                   />
                 )
               })}

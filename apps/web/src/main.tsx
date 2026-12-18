@@ -285,14 +285,16 @@ function App() {
             onSelectScenario={scenarioId => {
               lobbyRoom.adapter.selectScenario(scenarioId)
               const parsed = Number(scenarioId.replace(/\D/g, ''))
-              if (parsed >= 0 && parsed <= 4) {
+              if (parsed >= 0 && parsed <= 10) {
                 setScenarioNumber(parsed as ScenarioNumber)
               }
             }}
             onSetReady={lobbyRoom.adapter.setReady}
             onStartMatch={() => {
-              lobbyRoom.adapter.startMatch()
-              setMode('table3d')
+              if (lobbyRoom.adapter.startMatch()) {
+                setTableInstanceKey(k => k + 1)
+                setMode('table3d')
+              }
             }}
             onLeave={lobbyRoom.adapter.leave}
             onRequestSync={lobbyRoom.adapter.requestSync}

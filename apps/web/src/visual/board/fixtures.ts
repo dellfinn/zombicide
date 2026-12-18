@@ -60,7 +60,7 @@ export function createBoardTilesFromPlacements(
       size: tileSize,
       loadingState: textureRef ? 'idle' : 'missing',
       gridSize: def.gridSize,
-      isPartialReference: meta?.status === 'partial',
+      isPartialReference: meta?.status === 'partial' && !textureRef?.startsWith('/__local-map-faces/'),
     }
   })
 }
@@ -97,7 +97,7 @@ export function createBoardFixture2x2(
       size: tileSize,
       loadingState: textureRef ? 'idle' : 'missing',
       gridSize: 3,
-      isPartialReference: meta?.status === 'partial',
+      isPartialReference: meta?.status === 'partial' && !textureRef?.startsWith('/__local-map-faces/'),
     }
   })
 }
@@ -137,7 +137,7 @@ export function createBoardFixture2x3(
       size: tileSize,
       loadingState: textureRef ? 'idle' : 'missing',
       gridSize: 3,
-      isPartialReference: meta?.status === 'partial',
+      isPartialReference: meta?.status === 'partial' && !textureRef?.startsWith('/__local-map-faces/'),
     }
   })
 }
@@ -166,7 +166,7 @@ export function createBoardFixture3x3(
       size: tileSize,
       loadingState: textureRef ? 'idle' : 'missing',
       gridSize: 3,
-      isPartialReference: meta?.status === 'partial',
+      isPartialReference: meta?.status === 'partial' && !textureRef?.startsWith('/__local-map-faces/'),
     }
   })
 }

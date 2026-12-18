@@ -120,6 +120,7 @@ export function CharacterSheetPanel({
   onSelectItem,
   hideSwitcher = false,
   className,
+  referenceNote,
 }: CharacterSheetPanelProps) {
   const activeSheet = selectSurvivorSheet(sheets, selectedCharacterId)
   const formatted = activeSheet ? formatCharacterSheet(activeSheet) : null
@@ -321,6 +322,7 @@ export function CharacterSheetPanel({
           </div>
 
           {/* ID Card Oficial em destaque total + Trilhos laterais de pinos + Slot de Corpo 3D */}
+          {referenceNote ? <div className={styles.emptyState}>{referenceNote}</div> : null}
           <div className={styles.idCardCenter}>
             <div
               className={styles.skillPegRailLeft}

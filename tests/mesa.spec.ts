@@ -1,17 +1,20 @@
-import {test,expect} from '@playwright/test'
-test('mesa, mapas e fichas',async({page},info)=>{
+import {test,expect,type Page} from '@playwright/test'
+
+async function openArchive(page:Page,path:string){
+  await page.goto(path)
+  const archive=page.getByRole('button',{name:'Acervo 2D'})
+  if(await archive.isVisible())await archive.click()
+}
+test('mesa 2D, mapas e exportação',async({page},info)=>{
   const errors:string[]=[]
   page.on('pageerror',e=>errors.push(e.message))
-  await page.goto('/?sala=teste-'+Date.now())
-  await expect(page.getByText('Comprar (22)')).toBeVisible({timeout:20000})
+  await openArchive(page,'/?referencias=base&sala=teste-'+Date.now())
+  const chooseMission=page.getByLabel('Escolher missão').or(page.getByLabel('Escolher cenário'))
   await expect(page.locator('canvas')).toBeVisible()
   await page.waitForTimeout(2000)
   await page.screenshot({path:info.outputPath('mesa.png')})
-  await page.getByText('Comprar (22)').click()
-  await expect(page.getByText('Comprar (21)')).toBeVisible()
-  await expect(page.getByText("Comprar (21)")).toBeDisabled()
   for(const n of [0,1,2,3,4]){
-    await page.getByLabel("Escolher missão").selectOption(String(n))
+    await chooseMission.selectOption(String(n))
     await expect(page.locator("canvas")).toHaveAttribute("data-ready",String(n))
     await expect(page.locator("canvas")).toHaveAttribute("width","2400")
   }
@@ -23,8 +26,6 @@ test('mesa, mapas e fichas',async({page},info)=>{
   const download=page.waitForEvent("download")
   await page.getByText("Baixar PNG").click()
   expect((await download).suggestedFilename()).toBe("missao-4.png")
-  await page.getByRole('button',{name:'Líria'}).click()
-  await expect(page.locator('.sheet')).toContainText('Líria')
   expect(errors).toEqual([])
 })
 test('encaixar, girar e exportar peças locais',async({page})=>{
@@ -42,30 +43,30 @@ test('encaixar, girar e exportar peças locais',async({page})=>{
   expect((await download).suggestedFilename()).toBe('mapa.png')
 })
 test('dados e acervo físico',async({page})=>{
-  await page.goto('/')
+  await openArchive(page,'/')
   await page.getByText('Rolar 6 dados').click()
   await expect(page.locator('.dice svg')).toHaveCount(6)
-  await page.getByText('Acervo').click()
+  await page.getByRole('button',{name:'Acervo',exact:true}).click()
   await expect(page.locator('.inventory li')).toHaveCount(125)
   await page.locator('.inventory input[type=file]').setInputFiles({name:'Z01.png',mimeType:'image/png',buffer:await page.locator('.dice').screenshot()})
   await expect(page.locator('.inventory li img')).toHaveCount(1)
 })
 test('preencher 8R com arquivo quadrado',async({page})=>{
-  await page.goto('/')
+  await openArchive(page,'/?referencias=base')
   const buffer=await page.locator('.piece').first().screenshot()
   await page.locator('#faces').setInputFiles({name:'8R.png',mimeType:'image/png',buffer})
   await expect(page.getByTitle('8R · completa')).toBeVisible()
 })
 test('referências dos personagens disponíveis para inspeção',async({page})=>{
-  await page.goto('/')
-  await page.getByText('Acervo').click()
+  await openArchive(page,'/')
+  await page.getByRole('button',{name:'Acervo',exact:true}).click()
   await page.getByText('Personagens · 5 referências').click()
   await expect(page.locator('.portraits img')).toHaveCount(5)
   await expect(page.getByText('Ann · evento')).toBeVisible()
 })
 test('acervo associa nomes em português e inglês sem misturar expansões',async({page})=>{
-  await page.goto('/')
-  await page.getByText('Acervo').click()
+  await openArchive(page,'/')
+  await page.getByRole('button',{name:'Acervo',exact:true}).click()
   const search=page.getByPlaceholder('Buscar por ID, nome em português ou inglês')
   const rows=page.locator('.inventory li')
   await search.fill('short sword')

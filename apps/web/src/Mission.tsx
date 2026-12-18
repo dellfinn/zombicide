@@ -27,6 +27,7 @@ const size=1200
 export default function Mission({index,extras,add}:{index:number,extras:Record<string,string>,add:(files:Record<string,string>)=>void}){
   const sources={...original,...extras}
   const status=(id:string)=>!sources[id]?'ausente':'completa'
+  const credit=(id:string)=>extras[id]?'Imagem importada nesta aba':'Arte oficial de Black Plague (500×500)'
   const mission=missions[index]??missions[0]
   const {tiles,angles,name}=mission
   const cols=mission.cols??2
@@ -127,7 +128,7 @@ export default function Mission({index,extras,add}:{index:number,extras:Record<s
     <dialog className="inspect" ref={dialog}>
       <button onClick={()=>dialog.current?.close()}>Fechar</button>
       <h2>{id} · {status(id)}</h2>
-      {sources[id]?<><p>Arquivo original · giro na mesa de {angles[focus]}°</p><img alt={id} src={sources[id]}/></>:<p>Falta a imagem desta face.</p>}
+      {sources[id]?<><p>{credit(id)} · giro na mesa de {angles[focus]}°</p><img alt={id} src={sources[id]}/></>:<p>Falta a imagem desta face.</p>}
     </dialog>
   </div>
 }

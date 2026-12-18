@@ -139,6 +139,21 @@ export const SURVIVOR_MODEL_PRESETS: Readonly<Record<string, SurvivorModelSpec>>
       cloak: '#2a2c30',
     },
   },
+  silas: {
+    modelId: 'preset-silas',
+    archetype: 'ranger',
+    weapon: 'bow',
+    baseRadius: DEFAULT_MINIATURE_BASE_RADIUS,
+    modelScale: 1.01,
+    palette: {
+      primary: '#a48353',
+      secondary: '#51443a',
+      accent: '#cfad70',
+      metal: '#a69a8b',
+      skin: '#d7a480',
+      cloak: '#6d562e',
+    },
+  },
   ranger: {
     modelId: 'preset-ranger',
     archetype: 'ranger',
