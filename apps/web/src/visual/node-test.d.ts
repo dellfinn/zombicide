@@ -1,0 +1,29 @@
+declare module 'node:test' {
+  export function describe(name: string, fn: () => void | Promise<void>): void
+  export function it(name: string, fn: () => void | Promise<void>): void
+  export function test(name: string, fn: () => void | Promise<void>): void
+  export default test
+}
+
+declare module 'node:assert/strict' {
+  export function equal<T>(actual: unknown, expected: T, message?: string | Error): asserts actual is T
+  export function notEqual(actual: unknown, expected: unknown, message?: string | Error): void
+  export function deepEqual<T>(actual: unknown, expected: T, message?: string | Error): asserts actual is T
+  export function notDeepEqual(actual: unknown, expected: unknown, message?: string | Error): void
+  export function ok(value: unknown, message?: string | Error): asserts value
+  export function match(value: string, regExp: RegExp, message?: string | Error): void
+  export function throws(fn: () => unknown, error?: RegExp | Error | string | ((err: unknown) => boolean), message?: string | Error): void
+
+  interface AssertStrict {
+    equal: typeof equal
+    notEqual: typeof notEqual
+    deepEqual: typeof deepEqual
+    notDeepEqual: typeof notDeepEqual
+    ok: typeof ok
+    match: typeof match
+    throws: typeof throws
+  }
+
+  const assert: AssertStrict
+  export default assert
+}
