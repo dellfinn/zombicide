@@ -15,6 +15,9 @@ Com Deno:
 deno test --no-config --allow-read --allow-write --allow-env \
   packages/engine/engine.test.ts \
   packages/engine/navigation/tests/ \
+  packages/engine/board/tests/ \
+  packages/engine/view/tests/ \
+  packages/engine/benchmark/tests/ \
   packages/engine/inventory/tests/ \
   packages/engine/combat/tests/ \
   packages/engine/enemies/tests/ \
@@ -31,6 +34,9 @@ deno test --no-config --allow-read --allow-write --allow-env \
 | Módulo | Cartão | Responsabilidade |
 |---|---|---|
 | `engine.ts` | Entrega A (`C05/C06`) | Estado principal da partida (`createGame`, `join`, `leave`, `act`, `snapshot`), controle de turno, fase, revisão monotônica, idempotência (`commandId`) e integração direta com `navigation/`. |
+| [`board/`](board/README.md) | Entrega C (`C01/C02`) | Montador modular de peças físicas × zonas internas com 4 rotações (`0°/90°/180°/270°`), encaixe de conectores opostos e compilação para `NavigationGraph`. |
+| [`view/`](view/README.md) | Entrega D (`C02/C03`) | Seletores puros de ViewModel (`projectBoardView`, `projectCharacterSheet`, `explainCommandRejection`) com destaque de destinos, contagem de aglomerações e ficha completa. |
+| [`benchmark/`](benchmark/README.md) | `C14` | Gerador sintético de 71 peças e 125 cartas e benchmark de 10 trocas consecutivas de cenário (acompanha `tests/benchmark-c14.spec.ts`). |
 | [`turns/`](turns/README.md) | `C04/C05` | Assentos persistentes (`sessionId`), lobby, prontidão, início único sem redistribuição e máquina de fases (`lobby` → `player_turn` → `enemy_turn` → `round_end` → `ended`). |
 | [`navigation/`](navigation/README.md) | `C06` | Grafo de zonas, conexões, movimentação, portões/paredes, pathfinding (BFS/Dijkstra) e linha de visão. |
 | [`equipment/`](equipment/README.md) | `C07` | Definições estáticas (`ItemDefinition`), exemplares únicos (`ItemInstance`) e baralho imutável com pilha de descarte. |
