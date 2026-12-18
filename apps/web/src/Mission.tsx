@@ -1,25 +1,21 @@
 import {useEffect,useRef,useState} from 'react'
-import one from '../../../references/map/1R_BP.webp'
-import back from '../../../references/map/BP-tile-1V-349x282.webp'
-import two from '../../../references/map/BP-tile-2R-349x282.webp'
-import three from '../../../references/map/85f8061d5d22f9ce47e444469fb684d4.jpg'
-import five from '../../../references/map/5e5e1380faa77fd9c7ccda74223a91ff.jpg'
-import six from '../../../references/map/BP-tile-6R-349x282.webp'
+import {DEFAULT_REFERENCE_TEXTURES,LOCAL_REFERENCE_TEXTURES} from './visual/board/referenceTextures'
 
 // Ordem de leitura. Ângulos horários em relação aos arquivos fornecidos.
 export const missions = [
-  {name:'Dança Macabra',tiles:['9R','4V'],angles:[0,0]},
-  {name:'A Grande Caçada',tiles:['2R','8V','9V','1V'],angles:[270,0,0,90]},
-  {name:'O Livro Negro',tiles:['8R','5R','4V','7V'],angles:[0,90,0,0]},
+  {name:'Dança Macabra',tiles:['9R','4V'],angles:[90,90]},
+  {name:'A Grande Caçada',tiles:['2R','8V','9V','1V'],angles:[270,180,90,90]},
+  {name:'O Livro Negro',tiles:['8R','5R','4V','7V'],angles:[270,90,0,180]},
   {name:'Os Pastores',tiles:['3V','1R','4V','2R','5R','9V'],angles:[0,270,0,270,270,0]},
-  {name:'Fome',tiles:['8R','3R','6R','2R','5R','1R'],angles:[0,0,0,0,180,0]},
+  {name:'Fome',tiles:['8R','3R','6R','2R','5R','1R'],angles:[270,0,0,0,180,0]},
 ]
-const original:Record<string,string>={'1R':one,'1V':back,'2R':two,'3R':three,'5R':five,'6R':six}
 const size=1200
+const partialFaces=new Set(['1V','2R','6R'])
 
 export default function Mission({index,extras,add}:{index:number,extras:Record<string,string>,add:(files:Record<string,string>)=>void}){
-  const sources={...original,...extras}
-  const status=(id:string)=>!sources[id]?'ausente':!extras[id]&&['1V','2R','6R'].includes(id)?'parcial':'completa'
+  const sources={...DEFAULT_REFERENCE_TEXTURES,...extras}
+  const status=(id:string)=>!sources[id]?'ausente':!extras[id]&&!LOCAL_REFERENCE_TEXTURES[id]&&partialFaces.has(id)?'parcial':'completa'
+  const credit=(id:string)=>extras[id]?'Imagem importada nesta aba':LOCAL_REFERENCE_TEXTURES[id]?'Arte oficial de Black Plague · referência local de desenvolvimento':'Arquivo de referência'
   const {tiles,angles,name}=missions[index]
   const ref=useRef<HTMLCanvasElement>(null)
   const dialog=useRef<HTMLDialogElement>(null)
@@ -117,7 +113,7 @@ export default function Mission({index,extras,add}:{index:number,extras:Record<s
     <dialog className="inspect" ref={dialog}>
       <button onClick={()=>dialog.current?.close()}>Fechar</button>
       <h2>{id} · {status(id)}</h2>
-      {sources[id]?<><p>Arquivo original · giro na mesa de {angles[focus]}°</p><img alt={id} src={sources[id]}/></>:<p>Falta a imagem desta face.</p>}
+      {sources[id]?<><p>{credit(id)} · giro na mesa de {angles[focus]}°</p><img alt={id} src={sources[id]}/></>:<p>Falta a imagem desta face.</p>}
     </dialog>
   </div>
 }

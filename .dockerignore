@@ -6,3 +6,5 @@
 **/dist
 !references/map/**
 !references/characters/**
+
+references/map/local-official/**
