@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "tsx --test engine.test.ts navigation/tests/acceptance-c06.test.ts navigation/tests/graph.test.ts navigation/tests/movement.test.ts navigation/tests/doors.test.ts navigation/tests/pathfinding.test.ts navigation/tests/visibility.test.ts navigation/tests/validation.test.ts",
+    "test": "tsx --test engine.test.ts navigation/tests/acceptance-c06.test.ts navigation/tests/graph.test.ts navigation/tests/movement.test.ts navigation/tests/doors.test.ts navigation/tests/pathfinding.test.ts navigation/tests/visibility.test.ts navigation/tests/validation.test.ts inventory/tests/inventory.test.ts combat/tests/combat.test.ts enemies/tests/enemies.test.ts spawning/tests/spawning.test.ts",
     "build": "tsc -p tsconfig.json"
   },
   "devDependencies": {"tsx":"^4.20.5", "@types/node":"^22.15.0"}
