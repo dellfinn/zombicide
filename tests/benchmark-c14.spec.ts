@@ -11,7 +11,8 @@ test('C14: mede tempo de quadro, memória e contagem de elementos após 10 troca
   page.on('pageerror', err => pageErrors.push(err.message))
 
   await page.setViewportSize({ width: 1280, height: 800 })
-  await page.goto('/?sala=bench-c14-' + Date.now())
+  await page.goto('/?sala=bench-c14-' + Date.now(), {waitUntil:'domcontentloaded'})
+  await page.getByRole('button',{name:'Acervo 2D',exact:true}).click()
   await expect(page.locator('canvas')).toBeVisible({ timeout: 20000 })
 
   const readMetrics = async () =>
@@ -46,7 +47,7 @@ test('C14: mede tempo de quadro, memória e contagem de elementos após 10 troca
   const initial = await readMetrics()
 
   // Executa 10 trocas consecutivas de cenário (0..4 em ciclo)
-  const selector = page.getByLabel('Escolher missão')
+  const selector = page.getByLabel('Escolher cenário')
   for (let i = 0; i < 10; i++) {
     const missionIdx = String(i % 5)
     await selector.selectOption(missionIdx)
