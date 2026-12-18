@@ -60,3 +60,7 @@ docker compose -p vigilia up --no-build --wait
 ```
 
 [Montador local de mapas](http://localhost:3030/mapas.html) disponível com Docker. Em desenvolvimento use http://localhost:5173/mapas.html. Consulte o [guia de peças](apps/web/README.md).
+
+## Desenvolvimento em equipe
+
+[Prompt mestre para colaboradores e agentes](docs/MASTER_PROMPT.md)
