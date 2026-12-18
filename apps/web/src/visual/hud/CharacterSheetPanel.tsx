@@ -1,14 +1,13 @@
 import {
-  ChevronDown,
-  ChevronUp,
-  Flame,
-  Shield,
+  ChevronLeft,
+  ChevronRight,
+  Crosshair,
+  Dices,
+  Footprints,
   Skull,
-  Sparkles,
-  Swords,
   Volume2,
-  Wand2,
 } from 'lucide-react'
+import { EquipmentCardArt } from './EquipmentCardArt'
 import { formatCharacterSheet, selectSurvivorSheet } from './formatters'
 import {
   getEquipmentCardStats,
@@ -40,21 +39,6 @@ function getTickZoneClass(tick: number): string {
   return styles.xpTickRed
 }
 
-function renderItemIcon(category: EquippedItemView['category']) {
-  switch (category) {
-    case 'armor':
-      return <Shield size={26} strokeWidth={1.7} aria-hidden="true" />
-    case 'spell':
-      return <Wand2 size={26} strokeWidth={1.7} aria-hidden="true" />
-    case 'utility':
-      return <Flame size={26} strokeWidth={1.7} aria-hidden="true" />
-    case 'consumable':
-      return <Sparkles size={26} strokeWidth={1.7} aria-hidden="true" />
-    default:
-      return <Swords size={26} strokeWidth={1.7} aria-hidden="true" />
-  }
-}
-
 interface EquipmentCardProps {
   readonly item: EquippedItemView | null
   readonly emptyLabel: string
@@ -80,14 +64,20 @@ function EquipmentCard({ item, emptyLabel, compact = false, onClick }: Equipment
       onClick={onClick}
       title={`${item.name} (${stats.categoryLabel})`}
     >
+      {/* Textura de pergaminho rachado + iluminação direcional da mesa */}
+      <span className={styles.cardLightingOverlay} aria-hidden="true" />
+      <span className={styles.cardGrainOverlay} aria-hidden="true" />
+
       <div className={styles.equipHeader}>
-        <span className={styles.equipRivet} aria-hidden="true" />
+        <span className={styles.equipGemBlue} aria-hidden="true" />
         <span className={styles.equipName}>{item.name}</span>
-        <span className={styles.equipRivet} aria-hidden="true" />
+        <span className={styles.equipGemRed} aria-hidden="true" />
       </div>
 
       <div className={styles.equipArt}>
-        <div className={styles.equipIconMedallion}>{renderItemIcon(item.category)}</div>
+        <div className={styles.equipArtFrame}>
+          <EquipmentCardArt item={item} />
+        </div>
         {stats.noisy ? (
           <span className={styles.noisyBadge} title="Arma barulhenta">
             <Volume2 size={10} aria-hidden="true" />
@@ -100,15 +90,19 @@ function EquipmentCard({ item, emptyLabel, compact = false, onClick }: Equipment
       ) : (
         <div className={styles.equipStatsRow} aria-label="Atributos da carta">
           <div className={styles.equipStatCell} title="Alcance">
+            <Footprints size={9} className={styles.statMicroIcon} aria-hidden="true" />
             <span className={styles.equipStatVal}>{stats.range}</span>
           </div>
           <div className={styles.equipStatCell} title="Dados">
+            <Dices size={9} className={styles.statMicroIcon} aria-hidden="true" />
             <span className={styles.equipStatVal}>{stats.dice}</span>
           </div>
           <div className={styles.equipStatCell} title="Precisão">
+            <Crosshair size={9} className={styles.statMicroIcon} aria-hidden="true" />
             <span className={styles.equipStatVal}>{stats.accuracy}</span>
           </div>
           <div className={styles.equipStatCell} title="Dano">
+            <Skull size={9} className={styles.statMicroIcon} aria-hidden="true" />
             <span className={styles.equipStatVal}>{stats.damage}</span>
           </div>
         </div>
@@ -145,52 +139,26 @@ export function CharacterSheetPanel({
 
   if (!isOpen) {
     return (
-      <div
+      <button
+        type="button"
         className={
-          className ? `${styles.collapsedDock} ${className}` : styles.collapsedDock
+          className ? `${styles.collapsedRail} ${className}` : styles.collapsedRail
         }
+        onClick={() => onToggleOpen?.(true)}
+        aria-expanded={false}
+        aria-label="Abrir dashboard do sobrevivente"
       >
-        {sheets.map((sheet, idx) => {
-          const asset = getSurvivorCardAsset(sheet.characterId, idx)
-          const isSelected = sheet.characterId === formatted?.characterId
-          return (
-            <button
-              key={sheet.characterId}
-              type="button"
-              className={
-                isSelected
-                  ? `${styles.switcherTab} ${styles.switcherTabActive}`
-                  : styles.switcherTab
-              }
-              onClick={() => {
-                onSelectCharacter(sheet.characterId)
-                onToggleOpen?.(true)
-              }}
-            >
-              {asset ? (
-                <img
-                  src={asset.portraitUrl}
-                  alt=""
-                  className={styles.tabAvatar}
-                  style={{ borderColor: asset.pegColor }}
-                />
-              ) : null}
-              <span>{sheet.name}</span>
-              {sheet.isActiveTurn ? <span className={styles.turnDot} /> : null}
-            </button>
-          )
-        })}
-        <button
-          type="button"
-          className={styles.toggleBtn}
-          onClick={() => onToggleOpen?.(true)}
-          aria-expanded={false}
-          aria-label="Abrir dashboard do sobrevivente"
-        >
-          <ChevronUp size={15} aria-hidden="true" />
-          <span>Dashboard</span>
-        </button>
-      </div>
+        <ChevronLeft size={16} aria-hidden="true" />
+        {cardAsset ? (
+          <img
+            src={cardAsset.portraitUrl}
+            alt=""
+            className={styles.tabAvatar}
+            style={{ borderColor: cardAsset.pegColor }}
+          />
+        ) : null}
+        <span>{formatted?.name ?? 'Ficha'}</span>
+      </button>
     )
   }
 
@@ -208,11 +176,33 @@ export function CharacterSheetPanel({
 
   return (
     <aside
-      className={className ? `${styles.dockShell} ${className}` : styles.dockShell}
+      className={className ? `${styles.rightDock} ${className}` : styles.rightDock}
       aria-label="Dashboard do sobrevivente"
       style={pegStyle}
     >
-      {/* Barra superior de troca de sobrevivente + recolher */}
+      {/* Filtro SVG global para textura física de pergaminho/plástico granulado */}
+      <svg className={styles.svgDefs} aria-hidden="true">
+        <defs>
+          <filter id="bp-parchment-grain" x="0%" y="0%" width="100%" height="100%">
+            <feTurbulence
+              type="fractalNoise"
+              baseFrequency="0.72"
+              numOctaves="3"
+              seed="14"
+              result="noise"
+            />
+            <feColorMatrix
+              type="matrix"
+              values="0 0 0 0 0.25  0 0 0 0 0.18  0 0 0 0 0.10  0 0 0 0.22 0"
+              in="noise"
+              result="warmNoise"
+            />
+            <feBlend in="SourceGraphic" in2="warmNoise" mode="multiply" />
+          </filter>
+        </defs>
+      </svg>
+
+      {/* Cabeçalho compacto de troca rápida de sobrevivente */}
       <div className={styles.switcherBar}>
         <div className={styles.switcherTabs} role="tablist" aria-label="Alternar sobrevivente">
           {sheets.map((sheet, idx) => {
@@ -253,11 +243,10 @@ export function CharacterSheetPanel({
             type="button"
             className={styles.toggleBtn}
             onClick={() => onToggleOpen(false)}
-            aria-label="Recolher dashboard mantendo o mapa"
+            aria-label="Recolher dashboard"
             title="Recolher dashboard"
           >
-            <ChevronDown size={14} aria-hidden="true" />
-            <span>Recolher</span>
+            <ChevronRight size={15} aria-hidden="true" />
           </button>
         ) : null}
       </div>
@@ -274,11 +263,14 @@ export function CharacterSheetPanel({
           role="tabpanel"
           aria-label={`Dashboard de ${formatted.name}`}
         >
-          {/* Faixa superior do molde plástico: Ferimentos (0-3) + Pinos de Ação + Status */}
+          {/* Faixa superior de pinos físicos: Ferimentos (0–3) + Ações + Zona */}
           <div className={styles.topPegStrip}>
-            <div className={styles.woundsBlock} aria-label={`Ferimentos: ${woundsTaken} de ${formatted.maxHealth}`}>
+            <div
+              className={styles.woundsBlock}
+              aria-label={`Ferimentos: ${woundsTaken} de ${formatted.maxHealth}`}
+            >
               <span className={styles.skullMedallion} title={`Vida: ${formatted.healthText}`}>
-                <Skull size={13} aria-hidden="true" />
+                <Skull size={12} aria-hidden="true" />
               </span>
               <div className={styles.woundHoles}>
                 {WOUND_HOLES.map(hole => {
@@ -286,7 +278,7 @@ export function CharacterSheetPanel({
                   return (
                     <div key={hole} className={styles.woundSlot}>
                       <span
-                        className={hasPeg ? `${styles.pegHole} ${styles.pegActive}` : styles.pegHole}
+                        className={hasPeg ? `${styles.pegHole} ${styles.pegPyramid}` : styles.pegHole}
                         title={
                           hole === 0
                             ? '0 ferimentos (Ileso)'
@@ -303,37 +295,94 @@ export function CharacterSheetPanel({
             </div>
 
             <div className={styles.actionsBlock} aria-label={`Ações restantes: ${formatted.actionsRemaining}`}>
-              <span className={styles.stripLabel}>Ações</span>
+              <span className={styles.stripLabel}>PA</span>
               <div className={styles.actionPegs}>
                 {Array.from({ length: maxActionPegs }, (_, idx) => {
                   const active = idx < formatted.actionsRemaining
                   return (
                     <span
                       key={idx}
-                      className={active ? `${styles.pegHole} ${styles.pegActive}` : styles.pegHole}
+                      className={active ? `${styles.pegHole} ${styles.pegPyramid}` : styles.pegHole}
                     />
                   )
                 })}
               </div>
-              <span className={styles.stripValue}>{formatted.actionsRemaining}</span>
             </div>
 
             <div className={styles.zonePlate}>
-              <span className={styles.zoneTag}>Zona {formatted.zoneId}</span>
+              <span className={styles.zoneTag}>{formatted.zoneId}</span>
               <span className={styles.turnTag}>
-                {formatted.isActiveTurn ? 'Turno ativo' : 'Aguardando'}
+                {formatted.isActiveTurn ? 'Ativo' : 'Espera'}
               </span>
             </div>
           </div>
 
-          {/* Bandeja física 3 colunas idêntica ao bp-dashboard.webp */}
-          <div className={styles.trayGrid}>
-            {/* Coluna Esquerda: Mão Esquerda */}
-            <div className={styles.handColumn}>
+          {/* ID Card Oficial em destaque total + Trilhos laterais de pinos + Slot de Corpo 3D */}
+          <div className={styles.idCardCenter}>
+            <div
+              className={styles.skillPegRailLeft}
+              aria-label="Pinos de habilidade (Azul, Amarelo, Laranja)"
+            >
+              <span
+                className={rank >= 0 ? `${styles.skillHole} ${styles.pegPyramid}` : styles.skillHole}
+                title="Nível Azul"
+              />
+              <span
+                className={rank >= 1 ? `${styles.skillHole} ${styles.pegPyramid}` : styles.skillHole}
+                title="Nível Amarelo (7+ XP)"
+              />
+              <span
+                className={rank >= 2 ? `${styles.skillHole} ${styles.pegPyramid}` : styles.skillHole}
+                title="Nível Laranja (19+ XP)"
+              />
+              <span className={styles.skillHole} title="Opção 2 Laranja" />
+            </div>
+
+            <div className={styles.idCardFrame}>
+              {cardAsset ? (
+                <img
+                  src={cardAsset.idCardUrl}
+                  alt={`ID Card oficial de ${formatted.name}`}
+                  className={styles.idCardImg}
+                  draggable={false}
+                />
+              ) : (
+                <div className={styles.idCardFallback}>{formatted.name}</div>
+              )}
+
+              {/* Vinheta sutil de encaixe físico dentro do molde plástico */}
+              <span className={styles.idCardRecessShadow} aria-hidden="true" />
+
+              {/* Carta de Armadura encaixada com sombra física e textura sobre o slot de Corpo */}
+              {formatted.armor ? (
+                <div className={styles.bodyArmorOverlay}>
+                  <EquipmentCard
+                    item={formatted.armor}
+                    emptyLabel="Corpo"
+                    compact
+                    onClick={() => onSelectItem?.(formatted.characterId, formatted.armor!)}
+                  />
+                </div>
+              ) : null}
+            </div>
+
+            <div className={styles.skillPegRailRight} aria-label="Pinos de habilidade (Vermelho)">
+              <span
+                className={rank >= 3 ? `${styles.skillHole} ${styles.pegPyramid}` : styles.skillHole}
+                title="Nível Vermelho (43+ XP)"
+              />
+              <span className={styles.skillHole} title="Opção 2 Vermelho" />
+              <span className={styles.skillHole} title="Opção 3 Vermelho" />
+            </div>
+          </div>
+
+          {/* Inventário físico abaixo do ID Card: Mão Esquerda + Mão Direita + Mochila */}
+          <div className={styles.inventoryGrid}>
+            <div className={styles.handCol}>
               <span className={styles.bayCaption}>Mão Esquerda</span>
               <EquipmentCard
                 item={leftHandItem}
-                emptyLabel="Mão Esquerda"
+                emptyLabel="Mão Esq."
                 onClick={
                   leftHandItem
                     ? () => onSelectItem?.(formatted.characterId, leftHandItem)
@@ -342,114 +391,62 @@ export function CharacterSheetPanel({
               />
             </div>
 
-            {/* Coluna Central: Pinos Esquerda + ID Card Oficial + Overlay Armadura + Pinos Direita */}
-            <div className={styles.idCardCenter}>
-              <div className={styles.skillPegRailLeft} aria-label="Pinos de habilidade (Azul, Amarelo, Laranja)">
-                <span
-                  className={rank >= 0 ? `${styles.skillHole} ${styles.pegActive}` : styles.skillHole}
-                  title="Nível Azul"
-                />
-                <span
-                  className={rank >= 1 ? `${styles.skillHole} ${styles.pegActive}` : styles.skillHole}
-                  title="Nível Amarelo (7+ XP)"
-                />
-                <span
-                  className={rank >= 2 ? `${styles.skillHole} ${styles.pegActive}` : styles.skillHole}
-                  title="Nível Laranja (19+ XP)"
-                />
-                <span className={styles.skillHole} title="Opção 2 Laranja" />
-              </div>
-
-              <div className={styles.idCardFrame}>
-                {cardAsset ? (
-                  <img
-                    src={cardAsset.idCardUrl}
-                    alt={`ID Card oficial de ${formatted.name}`}
-                    className={styles.idCardImg}
-                    draggable={false}
-                  />
-                ) : (
-                  <div className={styles.idCardFallback}>{formatted.name}</div>
-                )}
-
-                {/* Slot de Corpo / Armadura sobreposto exatamente no canto superior direito do ID Card */}
-                {formatted.armor ? (
-                  <div className={styles.bodyArmorOverlay}>
-                    <EquipmentCard
-                      item={formatted.armor}
-                      emptyLabel="Corpo"
-                      compact
-                      onClick={() => onSelectItem?.(formatted.characterId, formatted.armor!)}
-                    />
-                  </div>
-                ) : null}
-              </div>
-
-              <div className={styles.skillPegRailRight} aria-label="Pinos de habilidade (Vermelho)">
-                <span
-                  className={rank >= 3 ? `${styles.skillHole} ${styles.pegActive}` : styles.skillHole}
-                  title="Nível Vermelho (43+ XP)"
-                />
-                <span className={styles.skillHole} title="Opção 2 Vermelho" />
-                <span className={styles.skillHole} title="Opção 3 Vermelho" />
-              </div>
+            <div className={styles.handCol}>
+              <span className={styles.bayCaption}>Mão Direita</span>
+              <EquipmentCard
+                item={rightHandItem}
+                emptyLabel="Mão Dir."
+                onClick={
+                  rightHandItem
+                    ? () => onSelectItem?.(formatted.characterId, rightHandItem)
+                    : undefined
+                }
+              />
             </div>
 
-            {/* Coluna Direita: Mochila (leque superior) + Mão Direita (inferior) */}
-            <div className={styles.rightColumn}>
-              <div className={styles.backpackBay} aria-label="Mochila">
-                <span className={styles.bayCaption}>
-                  Mochila ({formatted.backpackSummary})
-                </span>
-                <div className={styles.backpackFan}>
-                  {backpackItems.map(slot =>
-                    slot.item ? (
-                      <button
-                        key={slot.item.instanceId}
-                        type="button"
-                        className={styles.backpackCardTab}
-                        onClick={() => onSelectItem?.(formatted.characterId, slot.item!)}
-                        title={slot.item.name}
-                      >
-                        <span className={styles.backpackCardTitle}>{slot.item.name}</span>
-                      </button>
-                    ) : (
-                      <div
-                        key={`bag-slot-${slot.slotIndex}`}
-                        className={styles.backpackSlotEmpty}
-                        title={slot.emptyLabel}
-                      >
-                        <span>Ranhura {slot.slotIndex + 1}</span>
-                      </div>
-                    ),
-                  )}
-                </div>
-              </div>
-
-              <div className={styles.rightHandBay}>
-                <span className={styles.bayCaption}>Mão Direita</span>
-                <EquipmentCard
-                  item={rightHandItem}
-                  emptyLabel="Mão Direita"
-                  onClick={
-                    rightHandItem
-                      ? () => onSelectItem?.(formatted.characterId, rightHandItem)
-                      : undefined
-                  }
-                />
+            <div className={styles.backpackCol} aria-label="Mochila">
+              <span className={styles.bayCaption}>Mochila ({formatted.backpackSummary})</span>
+              <div className={styles.backpackFan}>
+                {backpackItems.map(slot =>
+                  slot.item ? (
+                    <button
+                      key={slot.item.instanceId}
+                      type="button"
+                      className={styles.backpackCardTab}
+                      onClick={() => onSelectItem?.(formatted.characterId, slot.item!)}
+                      title={slot.item.name}
+                    >
+                      <span className={styles.backpackCardTitle}>{slot.item.name}</span>
+                    </button>
+                  ) : (
+                    <div
+                      key={`bag-slot-${slot.slotIndex}`}
+                      className={styles.backpackSlotEmpty}
+                      title={slot.emptyLabel}
+                    >
+                      <span>Ranhura {slot.slotIndex + 1}</span>
+                    </div>
+                  ),
+                )}
               </div>
             </div>
           </div>
 
-          {/* Base inteira: Régua oficial de Experiência 0–43 com chamas e seta deslizante */}
+          {/* Base do Dashboard: Régua oficial de Experiência 0–43 com chamas e seta deslizante */}
           <div
             className={styles.xpTrackSection}
             aria-label={`Experiência: ${formatted.xp} XP (${formatted.danger.label})`}
           >
+            <div className={styles.xpHeaderRow}>
+              <span className={styles.bayCaption}>Trilha de Perigo</span>
+              <span className={styles.xpBadge}>
+                {formatted.xp} XP · {formatted.danger.label}
+              </span>
+            </div>
             <div className={styles.xpGroove}>
               <div
                 className={styles.xpSliderArrow}
-                style={{ left: `calc(${xpPercent}% )` }}
+                style={{ left: `${xpPercent}%` }}
                 title={`${formatted.xp} XP · Nível ${formatted.danger.label}`}
               />
             </div>
@@ -461,7 +458,9 @@ export function CharacterSheetPanel({
                     tick === clampedXp ? styles.xpTickCurrent : ''
                   }`}
                 >
-                  {tick}
+                  {tick === 0 || tick === 6 || tick === 7 || tick === 18 || tick === 19 || tick === 42 || tick === 43 || tick === clampedXp
+                    ? tick
+                    : ''}
                 </span>
               ))}
             </div>
