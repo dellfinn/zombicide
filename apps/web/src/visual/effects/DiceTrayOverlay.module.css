@@ -1,0 +1,230 @@
+.tray {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-width: 260px;
+  max-width: 440px;
+  padding: 0.9rem 1rem;
+  border-radius: 12px;
+  border: 2px solid #8a6434;
+  background:
+    radial-gradient(circle at 50% 0%, rgba(168, 114, 46, 0.22), transparent 65%),
+    linear-gradient(160deg, #271b14 0%, #17100c 60%, #120c09 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 224, 166, 0.25),
+    inset 0 0 24px rgba(0, 0, 0, 0.65),
+    0 14px 32px rgba(0, 0, 0, 0.55);
+  color: #f4e6cc;
+  font-family: 'Georgia', 'Times New Roman', serif;
+}
+
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  border-bottom: 1px solid rgba(196, 150, 82, 0.28);
+  padding-bottom: 0.55rem;
+}
+
+.titleGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.title {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #f3d59c;
+}
+
+.subtitle {
+  margin: 0;
+  font-size: 0.78rem;
+  color: #c5b49b;
+  font-family: system-ui, -apple-system, sans-serif;
+}
+
+.closeButton {
+  appearance: none;
+  border: 1px solid rgba(201, 155, 86, 0.45);
+  background: rgba(36, 25, 18, 0.85);
+  color: #e8cfa0;
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  font-size: 0.9rem;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.closeButton:hover,
+.closeButton:focus-visible {
+  background: rgba(94, 62, 32, 0.75);
+  border-color: #f0c26b;
+  outline: none;
+}
+
+.felt {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.65rem;
+  padding: 0.85rem 0.65rem;
+  border-radius: 8px;
+  border: 1px solid rgba(145, 102, 49, 0.42);
+  background:
+    radial-gradient(circle at 50% 45%, rgba(56, 36, 24, 0.85), rgba(22, 15, 11, 0.96));
+  box-shadow: inset 0 3px 12px rgba(0, 0, 0, 0.7);
+}
+
+.dieSlot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.die {
+  width: 48px;
+  height: 48px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid #725d47;
+  background: linear-gradient(145deg, #efe1c4 0%, #cfb88f 100%);
+  color: #241911;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.6),
+    0 5px 10px rgba(0, 0, 0, 0.45);
+  transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease, opacity 180ms ease;
+}
+
+.dieRolling {
+  animation: diceTumble 220ms linear infinite;
+  border-color: #c99b52;
+}
+
+.dieHit {
+  border-color: #f2be54;
+  background: linear-gradient(145deg, #fff1cb 0%, #e7c275 100%);
+  box-shadow:
+    0 0 12px rgba(242, 190, 84, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    0 5px 10px rgba(0, 0, 0, 0.45);
+}
+
+.dieCritical {
+  border-color: #ffdf73;
+  box-shadow:
+    0 0 16px rgba(255, 195, 66, 0.8),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 6px 12px rgba(0, 0, 0, 0.5);
+}
+
+.dieMiss {
+  border-color: #5b4940;
+  background: linear-gradient(145deg, #776659 0%, #4d4038 100%);
+  color: #1f1713;
+  opacity: 0.78;
+}
+
+.dieSvg {
+  width: 36px;
+  height: 36px;
+  display: block;
+}
+
+.dieBadge {
+  font-family: system-ui, -apple-system, sans-serif;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  padding: 1px 6px;
+  border-radius: 999px;
+}
+
+.dieBadgeHit {
+  background: rgba(236, 179, 64, 0.2);
+  border: 1px solid rgba(242, 190, 84, 0.65);
+  color: #f9d986;
+}
+
+.dieBadgeMiss {
+  background: rgba(96, 76, 68, 0.28);
+  border: 1px solid rgba(132, 110, 99, 0.45);
+  color: #b5a396;
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-family: system-ui, -apple-system, sans-serif;
+  font-size: 0.82rem;
+}
+
+.thresholdTag {
+  padding: 0.2rem 0.55rem;
+  border-radius: 6px;
+  background: rgba(138, 100, 52, 0.22);
+  border: 1px solid rgba(196, 150, 82, 0.45);
+  color: #e8cda0;
+  font-weight: 600;
+}
+
+.summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-weight: 700;
+  color: #f7e9cf;
+}
+
+.hitsCount {
+  color: #f6c453;
+  font-size: 0.95rem;
+}
+
+.emptyState {
+  margin: 0;
+  font-family: system-ui, -apple-system, sans-serif;
+  font-size: 0.82rem;
+  color: #b8a892;
+  text-align: center;
+}
+
+@keyframes diceTumble {
+  0% {
+    transform: rotate(0deg) scale(1);
+  }
+  25% {
+    transform: rotate(10deg) scale(1.05);
+  }
+  50% {
+    transform: rotate(-8deg) scale(0.97);
+  }
+  75% {
+    transform: rotate(6deg) scale(1.03);
+  }
+  100% {
+    transform: rotate(0deg) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dieRolling {
+    animation: none;
+  }
+}
