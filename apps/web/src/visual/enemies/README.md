@@ -90,3 +90,10 @@ npm run build -w @vigilia/web
 
 - **Assets GLB**: não há arquivos `.glb` de inimigos em `references/zombies/` no momento; o módulo utiliza silhuetas procedurais medievais otimizadas e aceita `modelUrl` assim que os modelos 3D forem disponibilizados.
 - **Integração com a cena principal**: aguarda o merge das branches visuais (`visual-board`, `visual-survivors`, `visual-camera`, `visual-enemies`) para conectar `EnemyHordeGroup` ao `<Canvas>` compartilhado recebendo `ZoneWorldBounds` reais do tabuleiro e `occupiedSlotsByZone` dos sobreviventes.
+
+### Zumbis Vinish.Dev
+
+`/preview-zombies.html?tipo=walker`, `runner` e `fatty` são prévias locais com a mesma câmera e posição na mesa real.
+As miniaturas usam os GLBs originais Zombie Woman, Zombie Runner e Bloated Zombie, sob CC BY 4.0 (veja `public/models/enemies/ATTRIBUTION.md`). Só alinhamento, tamanho e reprodução dos clipes mudam. Após uma mudança de zona decidida pelo motor, o Lerdo usa Walk a 0,8×, o Corredor usa Run a 1,2× e o Balofo usa Walk a 0,58×. O visual em repouso congela uma pose do clipe Idle para não manter o render ativo em hordas paradas. Não há alteração de dano, turno, quantidade de ações nem de deslocamento válido.
+
+Os modelos só carregam ao aparecer; uma miniatura procedural cobre a espera e falhas do GLB. Para hordas grandes, o limite de 12 miniaturas detalhadas conserva o custo de renderização; as demais continuam usando as esculturas procedurais. As malhas originais não foram reduzidas nem redesenhadas.

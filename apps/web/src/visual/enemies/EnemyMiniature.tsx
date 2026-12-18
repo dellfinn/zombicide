@@ -9,7 +9,9 @@ import {
 import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import { useGLTF } from '@react-three/drei'
 import * as THREE from 'three'
+import {clone as cloneSkinned} from 'three/addons/utils/SkeletonUtils.js'
 import { sampleEnemyAnimation } from './animation'
+import { getVinishPreset } from './vinishModels'
 import { getEnemyVisualSpec, quarterTurnToRadians } from './archetypes'
 import {
   createEnemyAssetCache,
@@ -69,40 +71,76 @@ class ModelErrorBoundary extends Component<
 interface GltfEnemyModelProps {
   readonly modelUrl: string
   readonly targetHeight: number
+  readonly baseHeight: number
+  readonly targetDiameter: number
+  readonly motionName?: string
+  readonly motionRate: number
+  readonly moveDuration: number
+  readonly elapsed: {readonly current: number}
 }
 
-function GltfEnemyModel({ modelUrl, targetHeight }: GltfEnemyModelProps) {
+function GltfEnemyModel({ modelUrl, targetHeight, baseHeight, targetDiameter, motionName, motionRate, moveDuration, elapsed }: GltfEnemyModelProps) {
   const gltf = useGLTF(modelUrl)
 
-  const normalized = useMemo(() => {
-    const clone = gltf.scene.clone(true)
-    const box = new THREE.Box3().setFromObject(clone)
-    const size = new THREE.Vector3()
-    const center = new THREE.Vector3()
-    box.getSize(size)
-    box.getCenter(center)
-
-    const currentHeight = size.y > 1e-4 ? size.y : 1
-    const scaleFactor = targetHeight / currentHeight
-
-    clone.scale.setScalar(scaleFactor)
-    clone.position.set(
-      -center.x * scaleFactor,
-      -box.min.y * scaleFactor,
-      -center.z * scaleFactor,
-    )
-
-    clone.traverse(node => {
+  const fitted = useMemo(() => {
+    const model = cloneSkinned(gltf.scene)
+    const box = new THREE.Box3().setFromObject(model, true)
+    const size = box.getSize(new THREE.Vector3())
+    const center = box.getCenter(new THREE.Vector3())
+    const diameter = Math.hypot(size.x, size.z)
+    if (box.isEmpty() || !Number.isFinite(diameter) || !Number.isFinite(size.y) || size.y <= 1e-4) {
+      throw new Error('Invalid enemy GLTF bounds')
+    }
+    const scale = Math.min(targetHeight / size.y, targetDiameter / Math.max(diameter, 1e-4))
+    model.traverse(node => {
       if (node instanceof THREE.Mesh) {
-        node.castShadow = true
+        node.castShadow = false
         node.receiveShadow = true
       }
     })
+    return {
+      model,
+      scale,
+      position: [-center.x * scale, baseHeight - box.min.y * scale, -center.z * scale] as const,
+    }
+  }, [gltf.scene, targetHeight, baseHeight, targetDiameter])
 
-    return clone
-  }, [gltf.scene, targetHeight])
-
-  return <primitive object={normalized} />
+  const mixer = useMemo(() => new THREE.AnimationMixer(fitted.model), [fitted])
+  const idle = gltf.animations.find(clip => clip.name === 'Idle')
+  const movement = gltf.animations.find(clip => clip.name === motionName)
+  const current = useRef<THREE.AnimationClip | undefined>(undefined)
+  const invalidate = useThree(state => state.invalidate)
+  useEffect(() => {
+    invalidate()
+    return () => {
+      mixer.stopAllAction()
+      mixer.uncacheRoot(fitted.model)
+      current.current = undefined
+    }
+  }, [mixer, fitted, invalidate])
+  useFrame((_, delta) => {
+    const moving = Boolean(movement && elapsed.current < moveDuration)
+    const clip = moving ? movement : idle
+    if (current.current !== clip) {
+      mixer.stopAllAction()
+      current.current = clip
+      if (clip) {
+        const action = mixer.clipAction(clip).reset().play()
+        action.setEffectiveTimeScale(moving ? motionRate : 0)
+        if (!moving) action.time = Math.min(0.33, clip.duration / 2)
+        mixer.update(0)
+      }
+    }
+    if (moving) {
+      mixer.update(Math.min(delta, 0.05))
+      invalidate()
+    }
+  })
+  return (
+    <group position={fitted.position} scale={fitted.scale}>
+      <primitive object={fitted.model} />
+    </group>
+  )
 }
 
 interface ProceduralSculptProps {
@@ -593,6 +631,7 @@ export function EnemyMiniature({
   const elapsedRef = useRef<number>(0)
 
   const visualState = enemy.transition?.state ?? enemy.visualState ?? 'idle'
+  const importedMotion = enemy.modelUrl && visualState === 'moving' ? getVinishPreset(enemy.typeId)?.motion : undefined
   const isTargeted = Boolean(enemy.isTargeted || visualState === 'targeted')
   const transitionKey = `${visualState}:${enemy.transition?.eventKey ?? ''}:${position[0]},${position[2]}`
 
@@ -626,10 +665,10 @@ export function EnemyMiniature({
     group.visible = sample.visible
     group.position.set(
       position[0] + sample.offsetX,
-      MINIATURE_BASE_Y + sample.offsetY,
+      MINIATURE_BASE_Y + (importedMotion ? 0 : sample.offsetY),
       position[2] + sample.offsetZ,
     )
-    group.rotation.set(sample.tiltX, resolvedFacing, sample.tiltZ)
+    group.rotation.set(importedMotion ? 0 : sample.tiltX, resolvedFacing, importedMotion ? 0 : sample.tiltZ)
     group.scale.setScalar(sample.scale)
 
     const ring = ringRef.current
@@ -706,11 +745,17 @@ export function EnemyMiniature({
       />
 
       {enemy.modelUrl ? (
-        <ModelErrorBoundary fallback={proceduralFallback}>
+        <ModelErrorBoundary key={enemy.modelUrl} fallback={proceduralFallback}>
           <Suspense fallback={proceduralFallback}>
             <GltfEnemyModel
               modelUrl={enemy.modelUrl}
               targetHeight={spec.bodyHeight}
+              targetDiameter={spec.baseRadius * 6}
+              baseHeight={0}
+              motionName={importedMotion?.name}
+              motionRate={importedMotion?.rate ?? 1}
+              moveDuration={enemy.transition?.durationSec ?? 0}
+              elapsed={elapsedRef}
             />
           </Suspense>
         </ModelErrorBoundary>
