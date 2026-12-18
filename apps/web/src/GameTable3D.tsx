@@ -1,5 +1,5 @@
 import { Canvas } from '@react-three/fiber'
-import { useCallback, useMemo, useState } from 'react'
+import { lazy, Suspense, useCallback, useMemo, useState } from 'react'
 import {
   BoardRenderer,
   DEFAULT_REFERENCE_TEXTURES,
@@ -92,6 +92,8 @@ const DEFAULT_PARTICIPANTS = DEFAULT_CHARACTER_CATALOG.slice(0, 3).map((char, id
   characterId: char.id,
   displayName: char.name,
 }))
+
+const CharacterPreview = lazy(()=>import('./visual/survivors/CharacterPreview'))
 
 const PRESET_KEYS = Object.keys(SURVIVOR_MODEL_PRESETS)
 
@@ -811,6 +813,7 @@ export function GameTable3D({ scenarioNumber, roomCode, playerNames, localParty 
           onClick={()=>handleHudAction({type:freeMove?'move':'attack',characterId:activeCharacterId})}>
           {freeMove?'Movimento gratuito':'Ataque mágico gratuito'}
         </button>}
+              <Suspense fallback={null}><CharacterPreview variant={referenceId}/></Suspense>
             </> : undefined}
             isOpen={isSheetOpen}
             onToggleOpen={setIsSheetOpen}

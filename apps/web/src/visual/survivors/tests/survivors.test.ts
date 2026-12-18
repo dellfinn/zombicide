@@ -331,3 +331,32 @@ describe('resolveSurvivorVisualFlags, animações e fallback GLB/GLTF', () => {
     assert.equal(adapted.isDefeated, false)
   })
 })
+
+describe('modelos dos seis sobreviventes de Black Plague',()=>{
+  it('mantém rostos, membros e capas curvos com geometria válida e reciclável',async()=>{
+    const {createProceduralResourcePool}=await import('../proceduralAssets')
+    const pool=createProceduralResourcePool()
+    const {head,arm,leg,cloak,swordBlade,basePlinth}=pool.geometries
+    assert.equal(head.type,'SphereGeometry')
+    assert.equal(arm.type,'CapsuleGeometry')
+    assert.equal(leg.type,'CapsuleGeometry')
+    assert.equal(swordBlade.type,'ExtrudeGeometry')
+    assert.ok(cloak.getAttribute('position').count>150)
+    assert.equal(cloak.getAttribute('position').count,cloak.getAttribute('normal').count)
+    assert.ok(Array.from(cloak.getAttribute('normal').array).every(Number.isFinite))
+    let disposals=0
+    basePlinth.addEventListener('dispose',()=>{disposals++})
+    pool.dispose()
+    pool.dispose()
+    assert.equal(disposals,1)
+  })
+
+  it('associa os seis nomes a silhuetas, paletas e equipamentos distintos',async()=>{
+    const {SURVIVOR_MODEL_PRESETS}=await import('../constants')
+    const roster=['clovis','nelly','samson','ann','baldric','silas']
+    const models=roster.map(key=>SURVIVOR_MODEL_PRESETS[key])
+    assert.deepEqual(models.map(model=>model.archetype),['warrior','duelist','smith','cleric','mage','ranger'])
+    assert.deepEqual(models.map(model=>model.weapon),['shield_sword','dagger','hammer','sword','staff','bow'])
+    assert.equal(new Set(models.map(model=>model.palette.primary)).size,6)
+  })
+})

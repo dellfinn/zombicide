@@ -1,0 +1,6 @@
+.gallery{margin:.55rem 0 1rem;border:1px solid #44545a;border-radius:.72rem;overflow:hidden;background:#131b21;max-width:100%}
+.stage{height:14rem;background:radial-gradient(ellipse at 49% 39%,#39464b 0%,#202c34 58%,#131b21 100%)}
+.controls{display:flex;justify-content:center;flex-wrap:wrap;gap:.35rem;padding:.4rem}
+.controls button{min-width:2.4rem}
+.fallback{height:100%;display:flex;align-items:center;justify-content:center;gap:.4rem;flex-direction:column;padding:.45rem;text-align:center}
+.fallback svg{width:7rem;height:7rem}

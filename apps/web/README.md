@@ -8,7 +8,7 @@
 
 ## Montagem do mapa
 
-As posições nas missões 0 a 4 seguem as matrizes das páginas 39–43 do manual. Cada face ocupa 1200 px de lado na exportação. A nitidez usa convolução leve no navegador. A ampliação não recupera detalhes perdidos. As lacunas ficam transparentes no PNG. Na missão 0 as duas peças estão ausentes. O jogo abre na 4 por ter cinco faces disponíveis. Os marcadores e zonas jogáveis ainda estão pendentes.
+As posições nas missões 0 a 4 seguem as matrizes das páginas 39–43 do manual. Cada face ocupa 1200 px de lado na exportação. A nitidez usa convolução leve no navegador. A ampliação não recupera detalhes perdidos. As lacunas ficam transparentes no PNG. No conjunto versionado, as duas peças da missão 0 estão ausentes e cinco da missão 4 estão disponíveis. O jogo abre na missão 4. Os marcadores e zonas jogáveis ainda estão pendentes.
 
 Importar faces aceita arquivos quadrados JPG, PNG ou WebP como 8R.png. Para uma face ausente, forneça a orientação do diagrama. Para substituir um recorte mantenha a orientação da referência. Os arquivos ficam apenas na aba.
 
@@ -35,3 +35,5 @@ Para o C01, siga o [guia de comparação visual](../../references/map/README.md)
 O acervo também mostra as referências em references/characters para inspeção. As fichas e a imagem de evento ficam separadas dos 125 registros.
 
 A busca de Collection.tsx usa cardNames.json com ID e par de nomes PT e EN. A fonte é docs/cartas.csv (ID, Carta ou categoria, Nome ou categoria em inglês). Mantenha os mesmos 125 IDs ao atualizar a lista. A pesquisa ignora capitalização e acentos. As entradas usam categorias traduzidas. O catálogo de expansões fica separado.
+
+Para completar visualmente as missões 0–4 em desenvolvimento local, use o [acervo opcional](../../references/map/README.md#referências-completas-usadas-apenas-localmente), fora do build e da distribuição. O modo `?referencias=base` mostra somente as referências versionadas e quaisquer arquivos importados naquela aba.
