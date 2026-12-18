@@ -1,5 +1,5 @@
 import { Canvas } from '@react-three/fiber'
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   BoardRenderer,
   DEFAULT_REFERENCE_TEXTURES,
@@ -31,11 +31,13 @@ import {
   GameHudLayout,
   MissionStatusHud,
   type CombatResultView,
+  type EquippedItemView,
   type HudActionIntent,
   type HudLogEntry,
   type MissionStatusView,
 } from './visual/hud'
 import { NavigationLayer } from './visual/navigation'
+import { SoloOutcomeModal } from './visual/singleplayer'
 import {
   DEFAULT_PLAYER_COLORS,
   SURVIVOR_MODEL_PRESETS,
@@ -46,14 +48,19 @@ import {
   DEFAULT_CHARACTER_CATALOG,
   DEFAULT_ITEM_DEFINITIONS,
   TILE_DEFINITIONS,
-  createPlayableMatch,
   getScenarioSpec,
   type ScenarioNumber,
 } from '../../../packages/engine/scenarios'
 import {
+  SOLO_DIFFICULTY_META,
+  createSoloMatch,
+  dispatchSoloCommand,
+  type SoloCommand,
+  type SoloMatchConfig,
+  type SoloMatchState,
+} from '../../../packages/engine/singleplayer'
+import {
   findShortestPath,
-  moveEntity,
-  openDoor,
   type DoorId,
   type ZoneId,
 } from '../../../packages/engine/navigation'
@@ -63,14 +70,24 @@ import {
   projectCharacterSheet,
   type CharacterSheetViewModel,
 } from '../../../packages/engine/view'
-import { activateHorde } from '../../../packages/engine/enemies'
-import { applyMissionCommand } from '../../../packages/engine/missions'
+import {
+  DEFAULT_GAME_SETTINGS,
+  dispatchSoloCommandWithAutoEnd,
+  shouldAutoEndTurn,
+  type GameSettings,
+} from './gameSettings'
 import styles from './GameApp.module.css'
 
 export interface GameTable3DProps {
   readonly scenarioNumber: ScenarioNumber
   readonly roomCode?: string | null
   readonly playerNames?: readonly string[]
+  readonly soloConfig?: SoloMatchConfig | null
+  readonly initialSoloState?: SoloMatchState | null
+  readonly onSoloStateChange?: (state: SoloMatchState) => void
+  readonly onRestartSolo?: () => void
+  readonly onBackToSoloSetup?: () => void
+  readonly settings?: GameSettings
 }
 
 interface ActiveDiceRoll {
@@ -81,37 +98,48 @@ interface ActiveDiceRoll {
   readonly subtitle: string
 }
 
-const DEFAULT_PARTICIPANTS = DEFAULT_CHARACTER_CATALOG.slice(0, 3).map((char, idx) => ({
-  playerId: `p${idx + 1}`,
-  characterId: char.id,
-  displayName: char.name,
-}))
-
+const DEFAULT_SOLO_CHARACTER_IDS = DEFAULT_CHARACTER_CATALOG.slice(0, 3).map(char => char.id)
 const PRESET_KEYS = Object.keys(SURVIVOR_MODEL_PRESETS)
 
-function nextSeededD6(seed: number): { value: number; nextSeed: number } {
-  const nextSeed = (seed * 1664525 + 1013904223) >>> 0
-  return { value: (nextSeed % 6) + 1, nextSeed }
-}
+export function GameTable3D({
+  scenarioNumber,
+  roomCode,
+  playerNames,
+  soloConfig,
+  initialSoloState,
+  onSoloStateChange,
+  onRestartSolo,
+  onBackToSoloSetup,
+  settings = DEFAULT_GAME_SETTINGS,
+}: GameTable3DProps) {
+  const isSinglePlayer = !roomCode
 
-export function GameTable3D({ scenarioNumber, roomCode, playerNames }: GameTable3DProps) {
-  const participants = useMemo(() => {
-    if (!playerNames || playerNames.length === 0) return DEFAULT_PARTICIPANTS
-    return playerNames.slice(0, 4).map((name, idx) => ({
-      playerId: `p${idx + 1}`,
-      characterId: DEFAULT_PARTICIPANTS[idx % DEFAULT_PARTICIPANTS.length].characterId,
-      displayName: name || DEFAULT_PARTICIPANTS[idx % DEFAULT_PARTICIPANTS.length].displayName,
-    }))
-  }, [playerNames])
-
-  const [match, setMatch] = useState(() =>
-    createPlayableMatch({
+  const [soloState, setSoloState] = useState<SoloMatchState>(() => {
+    if (initialSoloState) {
+      return initialSoloState
+    }
+    if (soloConfig) {
+      return createSoloMatch(soloConfig)
+    }
+    const fallbackCount = playerNames && playerNames.length > 0 ? Math.min(6, playerNames.length) : 3
+    const fallbackIds = DEFAULT_CHARACTER_CATALOG.slice(0, fallbackCount).map(c => c.id)
+    return createSoloMatch({
       scenarioId: scenarioNumber,
+      characterIds: fallbackIds.length > 0 ? fallbackIds : DEFAULT_SOLO_CHARACTER_IDS,
+      difficulty: 'normal',
       seed: 2026 + scenarioNumber * 97,
-      participants,
-    }),
-  )
-  const [rngSeed, setRngSeed] = useState(918273 + scenarioNumber * 31)
+    })
+  })
+
+  const match = soloState.match
+  const effectiveScenarioNumber = match.scenarioNumber
+
+  useEffect(() => {
+    if (isSinglePlayer && onSoloStateChange) {
+      onSoloStateChange(soloState)
+    }
+  }, [isSinglePlayer, onSoloStateChange, soloState])
+
   const [selectedZoneId, setSelectedZoneId] = useState<ZoneId | null>(null)
   const [hoveredZoneId, setHoveredZoneId] = useState<ZoneId | null>(null)
   const [selectedCharacterId, setSelectedCharacterId] = useState<string>(
@@ -128,15 +156,26 @@ export function GameTable3D({ scenarioNumber, roomCode, playerNames }: GameTable
       sequence: 1,
       timestamp: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
       category: 'mission',
-      message: `Cenário ${scenarioNumber} iniciado (${match.missionDefinition.name}). Clique em uma zona verde para mover ou use a barra de ações.`,
-      round: 1,
+      message: isSinglePlayer
+        ? `Modo Solo (${SOLO_DIFFICULTY_META[soloState.difficulty].label}) iniciado — ${match.missionDefinition.name} com ${match.participants.length} sobrevivente(s) e ${match.enemies.length} zumbi(s) à espreita.`
+        : `Cenário ${effectiveScenarioNumber} iniciado (${match.missionDefinition.name}).`,
+      round: match.round,
     },
   ])
 
-  const scenarioSpec = useMemo(() => getScenarioSpec(scenarioNumber), [scenarioNumber])
+  const scenarioSpec = useMemo(
+    () => getScenarioSpec(effectiveScenarioNumber),
+    [effectiveScenarioNumber],
+  )
 
   const appendLog = useCallback(
-    (category: HudLogEntry['category'], message: string, actorName?: string, rejectionCode?: string) => {
+    (
+      category: HudLogEntry['category'],
+      message: string,
+      actorName?: string,
+      rejectionCode?: string,
+      roundOverride?: number,
+    ) => {
       setLogs(prev => [
         ...prev,
         {
@@ -147,7 +186,7 @@ export function GameTable3D({ scenarioNumber, roomCode, playerNames }: GameTable
           actorName,
           message,
           rejectionCode,
-          round: match.round,
+          round: roundOverride ?? match.round,
         },
       ])
     },
@@ -185,7 +224,6 @@ export function GameTable3D({ scenarioNumber, roomCode, playerNames }: GameTable
   )
 
   const activeCharacterId = activeParticipant?.characterId ?? selectedCharacterId
-  const activeCharacter = match.characters[activeCharacterId]
 
   const boardView = useMemo(
     () =>
@@ -215,7 +253,8 @@ export function GameTable3D({ scenarioNumber, roomCode, playerNames }: GameTable
         itemDefinitions: DEFAULT_ITEM_DEFINITIONS,
         activePlayerId: match.mission.status === 'in_progress' ? match.activePlayerId : undefined,
         hasAccessibleMoves: isTurn && boardView.accessibleDestinationIds.length > 0,
-        hasAdjacentClosedDoor: isTurn && Object.values(match.navigation.graph.doors).some(d => d.state === 'closed'),
+        hasAdjacentClosedDoor:
+          isTurn && Object.values(match.navigation.graph.doors).some(d => d.state === 'closed'),
         hasValidAttackTarget: isTurn && hasAnyLivingEnemy,
         canSearchDeck: isTurn && match.equipmentDeck.drawPile.length > 0,
       })
@@ -232,9 +271,8 @@ export function GameTable3D({ scenarioNumber, roomCode, playerNames }: GameTable
       const charState = match.characters[participant.characterId]
       const charDef = match.characterDefinitions[participant.characterId]
       const entity = match.navigation.entities[participant.characterId]
-      const preset =
-        SURVIVOR_MODEL_PRESETS[participant.characterId] ??
-        SURVIVOR_MODEL_PRESETS[PRESET_KEYS[idx % PRESET_KEYS.length]]
+      const presetKey = PRESET_KEYS[idx % PRESET_KEYS.length]
+      const preset = SURVIVOR_MODEL_PRESETS[presetKey]
       return {
         state: {
           entityId: participant.characterId,
@@ -302,85 +340,139 @@ export function GameTable3D({ scenarioNumber, roomCode, playerNames }: GameTable
     return list
   }, [match.navigation.graph, zoneBoundsById])
 
+  useEffect(() => {
+    if (!shouldAutoEndTurn(soloState.match, settings)) return
+    const actorName = match.characterDefinitions[activeCharacterId]?.name ?? activeCharacterId
+    const autoEndResult = dispatchSoloCommand(soloState, { type: 'end_turn' })
+    if (!autoEndResult.ok) return
+    setSoloState(autoEndResult.state)
+    const nextActive = autoEndResult.state.match.participants.find(
+      p => p.playerId === autoEndResult.state.match.activePlayerId,
+    )
+    if (nextActive) {
+      setSelectedCharacterId(nextActive.characterId)
+    }
+    appendLog(
+      'system',
+      `Ações esgotadas — turno encerrado automaticamente. ${autoEndResult.message}`,
+      actorName,
+      undefined,
+      autoEndResult.state.match.round,
+    )
+  }, [soloState, settings, match.characterDefinitions, activeCharacterId, appendLog])
+
+  const executeCommand = useCallback(
+    (command: SoloCommand) => {
+      const actorName = match.characterDefinitions[activeCharacterId]?.name ?? activeCharacterId
+      const { result, autoEndResult, finalState } = dispatchSoloCommandWithAutoEnd(
+        soloState,
+        command,
+        settings,
+      )
+
+      if (!result.ok) {
+        const msg = result.errorCode
+          ? explainCommandRejection(result.errorCode, result.message)
+          : result.message
+        appendLog('rejection', msg, actorName, result.errorCode)
+        return
+      }
+
+      setSoloState(finalState)
+
+      if (command.type === 'move') {
+        setSelectedZoneId(command.targetZoneId)
+        appendLog('action', result.message, actorName, undefined, result.state.match.round)
+      } else if (command.type === 'attack' && result.combat) {
+        const c = result.combat
+        setDiceRoll({
+          id: c.attackId,
+          rolls: c.rolls,
+          threshold: c.accuracy,
+          hits: c.hits,
+          subtitle: `${c.attackerName} (${c.weaponName}) → ${c.targetName}`,
+        })
+        setCombatBanner({
+          attackId: c.attackId,
+          attackerId: c.attackerId,
+          attackerName: c.attackerName,
+          weaponName: c.weaponName,
+          targetName: c.targetName,
+          rolls: c.rolls,
+          accuracy: c.accuracy,
+          hits: c.hits,
+          totalDamage: c.totalDamage,
+          eliminatedEnemies: c.enemyDefeated
+            ? [{ id: c.targetEnemyId, name: c.targetName }]
+            : [],
+          xpGained: c.xpGained,
+        })
+        if (c.enemyDefeated && targetedEnemyId === c.targetEnemyId) {
+          setTargetedEnemyId(null)
+        }
+        appendLog('combat', result.message, actorName, undefined, result.state.match.round)
+      } else if (command.type === 'end_turn') {
+        const nextActive = finalState.match.participants.find(
+          p => p.playerId === finalState.match.activePlayerId,
+        )
+        if (nextActive) {
+          setSelectedCharacterId(nextActive.characterId)
+        }
+        appendLog('system', result.message, actorName, undefined, finalState.match.round)
+        return
+      } else if (command.type === 'interact') {
+        appendLog('mission', result.message, actorName, undefined, result.state.match.round)
+      } else {
+        appendLog('action', result.message, actorName, undefined, result.state.match.round)
+      }
+
+      if (autoEndResult) {
+        const nextActive = finalState.match.participants.find(
+          p => p.playerId === finalState.match.activePlayerId,
+        )
+        if (nextActive) {
+          setSelectedCharacterId(nextActive.characterId)
+        }
+        appendLog(
+          'system',
+          `Ações esgotadas — turno encerrado automaticamente. ${autoEndResult.message}`,
+          actorName,
+          undefined,
+          finalState.match.round,
+        )
+      }
+    },
+    [soloState, settings, match.characterDefinitions, activeCharacterId, targetedEnemyId, appendLog],
+  )
+
   const handleRequestMove = useCallback(
     (targetZoneId: ZoneId) => {
-      if (!activeCharacter || match.mission.status !== 'in_progress') return
-      if (activeCharacter.actionsRemaining <= 0) {
-        const msg = explainCommandRejection('INSUFFICIENT_ACTIONS')
-        appendLog('rejection', msg, activeCharacter.characterId, 'INSUFFICIENT_ACTIONS')
-        return
-      }
-      const res = moveEntity(match.navigation, {
-        commandId: `move-${Date.now()}`,
-        entityId: activeCharacterId,
-        playerId: match.activePlayerId,
-        targetZoneId,
-      })
-      if (!res.ok) {
-        const msg = explainCommandRejection(res.errorCode ?? 'INVALID_MOVE', res.errorMessage)
-        appendLog('rejection', msg, match.characterDefinitions[activeCharacterId]?.name, res.errorCode)
-        return
-      }
-      const spent = Math.max(1, res.costApplied)
-      setMatch(prev => ({
-        ...prev,
-        revision: prev.revision + 1,
-        navigation: res.state,
-        characters: {
-          ...prev.characters,
-          [activeCharacterId]: {
-            ...prev.characters[activeCharacterId],
-            actionsRemaining: Math.max(0, prev.characters[activeCharacterId].actionsRemaining - spent),
-          },
-        },
-      }))
-      setSelectedZoneId(targetZoneId)
-      appendLog(
-        'action',
-        `Moveu para ${targetZoneId} (-${spent} ação).`,
-        match.characterDefinitions[activeCharacterId]?.name,
-      )
+      executeCommand({ type: 'move', targetZoneId })
     },
-    [activeCharacter, activeCharacterId, match, appendLog],
+    [executeCommand],
   )
 
   const handleRequestOpenDoor = useCallback(
     (doorId: DoorId) => {
-      if (!activeCharacter || match.mission.status !== 'in_progress') return
-      if (activeCharacter.actionsRemaining <= 0) {
-        appendLog('rejection', explainCommandRejection('INSUFFICIENT_ACTIONS'), undefined, 'INSUFFICIENT_ACTIONS')
-        return
-      }
-      const res = openDoor(match.navigation, {
-        commandId: `door-${Date.now()}`,
-        entityId: activeCharacterId,
-        playerId: match.activePlayerId,
-        doorId,
-      })
-      if (!res.ok) {
-        appendLog(
-          'rejection',
-          explainCommandRejection(res.errorCode ?? 'INVALID_DOOR', res.errorMessage),
-          undefined,
-          res.errorCode,
-        )
-        return
-      }
-      setMatch(prev => ({
-        ...prev,
-        revision: prev.revision + 1,
-        navigation: res.state,
-        characters: {
-          ...prev.characters,
-          [activeCharacterId]: {
-            ...prev.characters[activeCharacterId],
-            actionsRemaining: Math.max(0, prev.characters[activeCharacterId].actionsRemaining - 1),
-          },
-        },
-      }))
-      appendLog('action', `Abriu a porta ${doorId} (-1 ação).`, match.characterDefinitions[activeCharacterId]?.name)
+      executeCommand({ type: 'open_door', doorId })
     },
-    [activeCharacter, activeCharacterId, match, appendLog],
+    [executeCommand],
+  )
+
+  const handleSelectItem = useCallback(
+    (characterId: string, item: EquippedItemView) => {
+      if (characterId !== activeCharacterId) return
+      const inv = match.inventories[characterId]
+      if (!inv) return
+      const isInBackpack = inv.backpack.some(i => i.instanceId === item.instanceId)
+      if (isInBackpack) {
+        const targetSlot = item.category === 'armor' ? 'armor' : 'hands'
+        executeCommand({ type: 'equip', instanceId: item.instanceId, targetSlot })
+      } else {
+        executeCommand({ type: 'unequip', instanceId: item.instanceId })
+      }
+    },
+    [activeCharacterId, match.inventories, executeCommand],
   )
 
   const handleHudAction = useCallback(
@@ -391,7 +483,7 @@ export function GameTable3D({ scenarioNumber, roomCode, playerNames }: GameTable
       if (intent.type === 'move') {
         const firstDest = boardView.accessibleDestinationIds[0]
         if (firstDest) {
-          handleRequestMove(firstDest)
+          executeCommand({ type: 'move', targetZoneId: firstDest })
         } else {
           appendLog('rejection', 'Nenhuma zona adjacente acessível no momento.', actorName)
         }
@@ -401,7 +493,7 @@ export function GameTable3D({ scenarioNumber, roomCode, playerNames }: GameTable
       if (intent.type === 'open_door') {
         const closedDoor = doorPlacements.find(d => d.state === 'closed')
         if (closedDoor) {
-          handleRequestOpenDoor(closedDoor.doorId)
+          executeCommand({ type: 'open_door', doorId: closedDoor.doorId })
         } else {
           appendLog('rejection', 'Não há portas fechadas disponíveis para abrir.', actorName)
         }
@@ -409,216 +501,52 @@ export function GameTable3D({ scenarioNumber, roomCode, playerNames }: GameTable
       }
 
       if (intent.type === 'search') {
-        if (!activeCharacter || activeCharacter.actionsRemaining <= 0) {
-          appendLog('rejection', explainCommandRejection('INSUFFICIENT_ACTIONS'), actorName, 'INSUFFICIENT_ACTIONS')
-          return
+        executeCommand({ type: 'search', preferSlot: 'backpack' })
+        return
+      }
+
+      if (intent.type === 'equip') {
+        const inv = match.inventories[activeCharacterId]
+        const firstBackpack = inv?.backpack[0]
+        if (firstBackpack) {
+          const def = DEFAULT_ITEM_DEFINITIONS[firstBackpack.definitionId]
+          executeCommand({
+            type: 'equip',
+            instanceId: firstBackpack.instanceId,
+            targetSlot: def?.equippableInArmorSlot ? 'armor' : 'hands',
+          })
+        } else {
+          appendLog('rejection', 'Nenhum item na mochila para equipar.', actorName)
         }
-        const drawPile = match.equipmentDeck.drawPile
-        if (drawPile.length === 0) {
-          appendLog('rejection', 'O baralho de equipamentos está esgotado.', actorName, 'DECK_EMPTY')
-          return
-        }
-        const [drawnCard, ...restPile] = drawPile
-        setMatch(prev => ({
-          ...prev,
-          revision: prev.revision + 1,
-          equipmentDeck: {
-            ...prev.equipmentDeck,
-            drawPile: restPile,
-            discardPile: [...prev.equipmentDeck.discardPile, drawnCard],
-          },
-          characters: {
-            ...prev.characters,
-            [activeCharacterId]: {
-              ...prev.characters[activeCharacterId],
-              actionsRemaining: Math.max(0, prev.characters[activeCharacterId].actionsRemaining - 1),
-            },
-          },
-        }))
-        appendLog('action', `Buscou na zona e encontrou ${drawnCard.definitionId} (-1 ação).`, actorName)
         return
       }
 
       if (intent.type === 'attack') {
-        if (!activeCharacter || activeCharacter.actionsRemaining <= 0) {
-          appendLog('rejection', explainCommandRejection('INSUFFICIENT_ACTIONS'), actorName, 'INSUFFICIENT_ACTIONS')
-          return
-        }
-        const livingEnemies = match.enemies.filter(e => e.health > 0)
-        const target =
-          livingEnemies.find(e => e.id === targetedEnemyId) ??
-          livingEnemies.find(e => e.zoneId === match.navigation.entities[activeCharacterId]?.zoneId) ??
-          livingEnemies[0]
-
-        if (!target) {
-          appendLog('rejection', 'Não há inimigos vivos no tabuleiro para atacar.', actorName)
-          return
-        }
-
-        let seedCursor = rngSeed
-        const rolls: number[] = []
-        for (let i = 0; i < 3; i += 1) {
-          const r = nextSeededD6(seedCursor)
-          rolls.push(r.value)
-          seedCursor = r.nextSeed
-        }
-        setRngSeed(seedCursor)
-
-        const threshold = 4
-        const hits = rolls.filter(v => v >= threshold).length
-        const eliminated = hits >= target.health
-        const targetDef = match.enemyDefinitions[target.typeId]
-        const xpGained = eliminated ? (targetDef?.maxHealth ?? 1) : 0
-        const attackId = `atk-${Date.now()}`
-
-        setMatch(prev => ({
-          ...prev,
-          revision: prev.revision + 1,
-          enemies: prev.enemies.map(e =>
-            e.id === target.id ? { ...e, health: Math.max(0, e.health - hits) } : e,
-          ),
-          characters: {
-            ...prev.characters,
-            [activeCharacterId]: {
-              ...prev.characters[activeCharacterId],
-              xp: prev.characters[activeCharacterId].xp + xpGained,
-              actionsRemaining: Math.max(0, prev.characters[activeCharacterId].actionsRemaining - 1),
-            },
-          },
-        }))
-
-        setDiceRoll({
-          id: attackId,
-          rolls,
-          threshold,
-          hits,
-          subtitle: `${actorName} → ${targetDef?.name ?? target.typeId}`,
+        executeCommand({
+          type: 'attack',
+          targetEnemyId: targetedEnemyId ?? undefined,
         })
-        setCombatBanner({
-          attackId,
-          attackerId: activeCharacterId,
-          attackerName: actorName,
-          weaponName: 'Arma Equipada',
-          targetName: targetDef?.name ?? target.typeId,
-          rolls,
-          accuracy: threshold,
-          hits,
-          totalDamage: hits,
-          eliminatedEnemies: eliminated ? [{ id: target.id, name: targetDef?.name ?? target.typeId }] : [],
-          xpGained,
-        })
-        appendLog(
-          'combat',
-          `Atacou ${targetDef?.name ?? target.typeId}: dados [${rolls.join(', ')}] → ${hits} acerto(s)${eliminated ? ' (eliminado!)' : ''}.`,
-          actorName,
-        )
         return
       }
 
       if (intent.type === 'interact') {
-        const currentZone = match.navigation.entities[activeCharacterId]?.zoneId
-        if (!currentZone) return
-        const res = applyMissionCommand(match.missionDefinition, match.mission, {
-          type: 'LIGHT_BEACON',
-          survivorId: activeCharacterId,
-          zoneId: currentZone,
-        })
-        if (!res.ok) {
-          appendLog('rejection', res.errorMessage ?? 'Não foi possível interagir nesta zona.', actorName)
-          return
-        }
-        setMatch(prev => ({
-          ...prev,
-          revision: prev.revision + 1,
-          mission: res.state,
-          characters: {
-            ...prev.characters,
-            [activeCharacterId]: {
-              ...prev.characters[activeCharacterId],
-              actionsRemaining: Math.max(0, prev.characters[activeCharacterId].actionsRemaining - 1),
-            },
-          },
-        }))
-        appendLog('mission', `Farol aceso na zona ${currentZone}!`, actorName)
+        executeCommand({ type: 'interact' })
         return
       }
 
       if (intent.type === 'end_turn') {
-        const currentIdx = match.turnOrder.indexOf(match.activePlayerId)
-        const nextIdx = (currentIdx + 1) % match.turnOrder.length
-        const wrappedRound = nextIdx === 0
-        const nextPlayerId = match.turnOrder[nextIdx]
-        const nextParticipant = match.participants.find(p => p.playerId === nextPlayerId)
-
-        let nextEnemies = match.enemies
-        let hordeSummary = ''
-        if (wrappedRound) {
-          const livingEnemyRecord = Object.fromEntries(
-            match.enemies.filter(e => e.health > 0).map(e => [e.id, e]),
-          )
-          const survivorRecord = Object.fromEntries(
-            match.participants.map(p => [
-              p.characterId,
-              {
-                id: p.characterId,
-                zoneId: match.navigation.entities[p.characterId]?.zoneId ?? scenarioSpec.startZoneId,
-                health: match.characters[p.characterId].health,
-              },
-            ]),
-          )
-          const hordeRes = activateHorde({
-            graph: match.navigation.graph,
-            enemies: livingEnemyRecord,
-            definitions: match.enemyDefinitions,
-            survivors: survivorRecord,
-            litZones: match.mission.litZones,
-          })
-          nextEnemies = Object.values(hordeRes.state.enemies)
-          hordeSummary = ` Horda ativada (${hordeRes.decisions.length} decisão(ões)).`
-        }
-
-        setMatch(prev => {
-          const refreshedCharacters = { ...prev.characters }
-          if (wrappedRound) {
-            for (const p of prev.participants) {
-              const def = prev.characterDefinitions[p.characterId]
-              refreshedCharacters[p.characterId] = {
-                ...refreshedCharacters[p.characterId],
-                actionsRemaining: def?.baseActionsPerTurn ?? 3,
-              }
-            }
-          }
-          return {
-            ...prev,
-            revision: prev.revision + 1,
-            round: wrappedRound ? prev.round + 1 : prev.round,
-            activePlayerId: nextPlayerId,
-            enemies: nextEnemies,
-            characters: refreshedCharacters,
-          }
-        })
-
-        if (nextParticipant) {
-          setSelectedCharacterId(nextParticipant.characterId)
-        }
-        appendLog(
-          'system',
-          `Turno encerrado. Próximo: ${nextParticipant?.displayName ?? nextPlayerId}.${hordeSummary}`,
-          actorName,
-        )
+        executeCommand({ type: 'end_turn' })
       }
     },
     [
-      activeCharacter,
+      match.characterDefinitions,
+      match.mission.status,
+      match.inventories,
       activeCharacterId,
       boardView.accessibleDestinationIds,
       doorPlacements,
-      handleRequestMove,
-      handleRequestOpenDoor,
-      match,
-      rngSeed,
-      scenarioSpec.startZoneId,
       targetedEnemyId,
+      executeCommand,
       appendLog,
     ],
   )
@@ -626,7 +554,9 @@ export function GameTable3D({ scenarioNumber, roomCode, playerNames }: GameTable
   const missionStatusView = useMemo<MissionStatusView>(
     () => ({
       missionId: match.missionDefinition.id,
-      missionName: `${match.missionDefinition.name}${roomCode ? ` · Sala ${roomCode}` : ''}`,
+      missionName: roomCode
+        ? `${match.missionDefinition.name} · Sala ${roomCode}`
+        : `${match.missionDefinition.name} · Solo (${SOLO_DIFFICULTY_META[soloState.difficulty].label})`,
       round: match.round,
       phase: match.mission.status === 'in_progress' ? 'players' : 'ended',
       activePlayerId: match.activePlayerId,
@@ -638,7 +568,7 @@ export function GameTable3D({ scenarioNumber, roomCode, playerNames }: GameTable
       pressureLevel: match.pressure.level,
       outcomeReason: match.mission.outcomeReason,
     }),
-    [match, activeParticipant, roomCode],
+    [match, activeParticipant, roomCode, soloState.difficulty],
   )
 
   return (
@@ -749,6 +679,7 @@ export function GameTable3D({ scenarioNumber, roomCode, playerNames }: GameTable
             sheets={sheets}
             selectedCharacterId={selectedCharacterId}
             onSelectCharacter={setSelectedCharacterId}
+            onSelectItem={handleSelectItem}
             isOpen={isSheetOpen}
             onToggleOpen={setIsSheetOpen}
           />
@@ -786,6 +717,21 @@ export function GameTable3D({ scenarioNumber, roomCode, playerNames }: GameTable
             onClose={() => setDiceRoll(null)}
           />
         </div>
+      ) : null}
+
+      {isSinglePlayer &&
+      (match.mission.status === 'victory' || match.mission.status === 'defeat') &&
+      onRestartSolo &&
+      onBackToSoloSetup ? (
+        <SoloOutcomeModal
+          status={match.mission.status}
+          missionName={match.missionDefinition.name}
+          reason={match.mission.outcomeReason}
+          round={match.round}
+          stats={soloState.stats}
+          onRestart={onRestartSolo}
+          onBackToSetup={onBackToSoloSetup}
+        />
       ) : null}
     </div>
   )

@@ -1,0 +1,244 @@
+import { activateHorde } from '../../../packages/engine/enemies/index.ts'
+import type { ZoneId } from '../../../packages/engine/navigation/index.ts'
+import type {
+  MatchParticipant,
+  PlayableMatchState,
+} from '../../../packages/engine/scenarios/index.ts'
+import {
+  dispatchSoloCommand,
+  type SoloCommand,
+  type SoloCommandResult,
+  type SoloMatchState,
+} from '../../../packages/engine/singleplayer/index.ts'
+
+export interface GameSettings {
+  readonly autoEndTurnWhenOutOfActions: boolean
+}
+
+export const DEFAULT_GAME_SETTINGS: GameSettings = {
+  autoEndTurnWhenOutOfActions: true,
+}
+
+export const GAME_SETTINGS_STORAGE_KEY = 'vigilia:game:settings:v1'
+
+export interface SettingsStorageLike {
+  getItem(key: string): string | null
+  setItem(key: string, value: string): void
+}
+
+function resolveStorage(storage?: SettingsStorageLike | null): SettingsStorageLike | null {
+  if (storage !== undefined) return storage
+  if (typeof globalThis !== 'undefined' && 'localStorage' in globalThis) {
+    try {
+      return globalThis.localStorage
+    } catch {
+      return null
+    }
+  }
+  return null
+}
+
+export function loadGameSettings(storage?: SettingsStorageLike | null): GameSettings {
+  const target = resolveStorage(storage)
+  if (!target) return { ...DEFAULT_GAME_SETTINGS }
+  try {
+    const raw = target.getItem(GAME_SETTINGS_STORAGE_KEY)
+    if (!raw) return { ...DEFAULT_GAME_SETTINGS }
+    const parsed: unknown = JSON.parse(raw)
+    if (!parsed || typeof parsed !== 'object') {
+      return { ...DEFAULT_GAME_SETTINGS }
+    }
+    const candidate = parsed as Partial<Record<keyof GameSettings, unknown>>
+    return {
+      autoEndTurnWhenOutOfActions:
+        typeof candidate.autoEndTurnWhenOutOfActions === 'boolean'
+          ? candidate.autoEndTurnWhenOutOfActions
+          : DEFAULT_GAME_SETTINGS.autoEndTurnWhenOutOfActions,
+    }
+  } catch {
+    return { ...DEFAULT_GAME_SETTINGS }
+  }
+}
+
+export function saveGameSettings(
+  settings: GameSettings,
+  storage?: SettingsStorageLike | null,
+): void {
+  const target = resolveStorage(storage)
+  if (!target) return
+  try {
+    target.setItem(GAME_SETTINGS_STORAGE_KEY, JSON.stringify(settings))
+  } catch {
+    // Ignora falhas de quota/privacidade do navegador sem interromper a partida.
+  }
+}
+
+export function shouldAutoEndTurn(
+  match: PlayableMatchState,
+  settings: GameSettings,
+): boolean {
+  if (!settings.autoEndTurnWhenOutOfActions) return false
+  if (match.mission.status !== 'in_progress') return false
+  const activeParticipant = match.participants.find(p => p.playerId === match.activePlayerId)
+  if (!activeParticipant) return false
+  const activeCharacter = match.characters[activeParticipant.characterId]
+  if (!activeCharacter) return false
+  return activeCharacter.actionsRemaining <= 0
+}
+
+export interface AdvanceTurnResult {
+  readonly match: PlayableMatchState
+  readonly nextParticipant: MatchParticipant | undefined
+  readonly wrappedRound: boolean
+  readonly hordeDecisionsCount: number
+}
+
+export function advancePlayableMatchTurn(
+  match: PlayableMatchState,
+  scenarioStartZoneId: ZoneId,
+): AdvanceTurnResult {
+  const currentIdx = match.turnOrder.indexOf(match.activePlayerId)
+  const nextIdx = currentIdx >= 0 ? (currentIdx + 1) % match.turnOrder.length : 0
+  const wrappedRound = nextIdx === 0
+  const nextPlayerId = match.turnOrder[nextIdx] ?? match.activePlayerId
+  const nextParticipant = match.participants.find(p => p.playerId === nextPlayerId)
+
+  let nextEnemies = match.enemies
+  let hordeDecisionsCount = 0
+  if (wrappedRound) {
+    const livingEnemyRecord = Object.fromEntries(
+      match.enemies.filter(e => e.health > 0).map(e => [e.id, e]),
+    )
+    const survivorRecord = Object.fromEntries(
+      match.participants.map(p => [
+        p.characterId,
+        {
+          id: p.characterId,
+          zoneId: match.navigation.entities[p.characterId]?.zoneId ?? scenarioStartZoneId,
+          health: match.characters[p.characterId].health,
+        },
+      ]),
+    )
+    const hordeRes = activateHorde({
+      graph: match.navigation.graph,
+      enemies: livingEnemyRecord,
+      definitions: match.enemyDefinitions,
+      survivors: survivorRecord,
+      litZones: match.mission.litZones,
+    })
+    nextEnemies = Object.values(hordeRes.state.enemies)
+    hordeDecisionsCount = hordeRes.decisions.length
+  }
+
+  const nextCharacters = { ...match.characters }
+  const nextNavEntities = { ...match.navigation.entities }
+  if (wrappedRound) {
+    for (const p of match.participants) {
+      const def = match.characterDefinitions[p.characterId]
+      const refreshedActions = def?.baseActionsPerTurn ?? 3
+      nextCharacters[p.characterId] = {
+        ...nextCharacters[p.characterId],
+        actionsRemaining: refreshedActions,
+      }
+      if (nextNavEntities[p.characterId]) {
+        nextNavEntities[p.characterId] = {
+          ...nextNavEntities[p.characterId],
+          actionsRemaining: refreshedActions,
+        }
+      }
+    }
+  }
+
+  const nextMatch: PlayableMatchState = {
+    ...match,
+    revision: match.revision + 1,
+    round: wrappedRound ? match.round + 1 : match.round,
+    activePlayerId: nextPlayerId,
+    enemies: nextEnemies,
+    characters: nextCharacters,
+    navigation: {
+      ...match.navigation,
+      activePlayerId: nextPlayerId,
+      entities: nextNavEntities,
+    },
+  }
+
+  return {
+    match: nextMatch,
+    nextParticipant,
+    wrappedRound,
+    hordeDecisionsCount,
+  }
+}
+
+export interface AutoEndCheckResult {
+  readonly match: PlayableMatchState
+  readonly autoEnded: boolean
+  readonly nextParticipant?: MatchParticipant
+  readonly wrappedRound: boolean
+  readonly hordeDecisionsCount: number
+}
+
+export function applyActionWithAutoEnd(
+  matchAfterAction: PlayableMatchState,
+  settings: GameSettings,
+  scenarioStartZoneId: ZoneId,
+): AutoEndCheckResult {
+  if (!shouldAutoEndTurn(matchAfterAction, settings)) {
+    return {
+      match: matchAfterAction,
+      autoEnded: false,
+      wrappedRound: false,
+      hordeDecisionsCount: 0,
+    }
+  }
+  const advanced = advancePlayableMatchTurn(matchAfterAction, scenarioStartZoneId)
+  return {
+    match: advanced.match,
+    autoEnded: true,
+    nextParticipant: advanced.nextParticipant,
+    wrappedRound: advanced.wrappedRound,
+    hordeDecisionsCount: advanced.hordeDecisionsCount,
+  }
+}
+
+export interface SoloCommandWithAutoEndResult {
+  readonly result: SoloCommandResult
+  readonly autoEndResult: SoloCommandResult | null
+  readonly finalState: SoloMatchState
+}
+
+/**
+ * Executa um comando do modo singleplayer e, se a configuração `autoEndTurnWhenOutOfActions`
+ * estiver ativa e as ações do personagem ativo tiverem chegado a 0 com a missão em andamento,
+ * encerra automaticamente o turno via `dispatchSoloCommand(..., { type: 'end_turn' })`.
+ */
+export function dispatchSoloCommandWithAutoEnd(
+  state: SoloMatchState,
+  command: SoloCommand,
+  settings: GameSettings,
+): SoloCommandWithAutoEndResult {
+  const result = dispatchSoloCommand(state, command)
+  if (!result.ok) {
+    return {
+      result,
+      autoEndResult: null,
+      finalState: result.state,
+    }
+  }
+
+  if (command.type === 'end_turn' || !shouldAutoEndTurn(result.state.match, settings)) {
+    return {
+      result,
+      autoEndResult: null,
+      finalState: result.state,
+    }
+  }
+
+  const autoEndResult = dispatchSoloCommand(result.state, { type: 'end_turn' })
+  return {
+    result,
+    autoEndResult: autoEndResult.ok ? autoEndResult : null,
+    finalState: autoEndResult.ok ? autoEndResult.state : result.state,
+  }
+}
