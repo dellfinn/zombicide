@@ -1,0 +1,120 @@
+.container {
+  pointer-events: auto;
+  width: min(100%, 760px);
+  padding: 10px 12px;
+  border-radius: 6px;
+  background: linear-gradient(180deg, rgba(31, 24, 19, 0.95), rgba(14, 18, 19, 0.97));
+  border: 1px solid rgba(196, 160, 102, 0.45);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.65);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.button {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 8px 10px;
+  border-radius: 5px;
+  border: 1px solid rgba(183, 163, 118, 0.34);
+  background: linear-gradient(180deg, rgba(34, 38, 39, 0.94), rgba(20, 24, 25, 0.96));
+  color: #efe6d0;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 13px;
+  transition: background-color 140ms ease, border-color 140ms ease, transform 120ms ease;
+}
+
+.button:hover:not(:disabled) {
+  border-color: #e6be79;
+  background: linear-gradient(180deg, rgba(66, 54, 35, 0.96), rgba(38, 31, 21, 0.98));
+  color: #fff3d6;
+}
+
+.button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.button:focus-visible {
+  outline: 2px solid #f0c97e;
+  outline-offset: 2px;
+}
+
+.button:disabled {
+  cursor: not-allowed;
+  opacity: 0.48;
+  color: #9e9686;
+  border-color: rgba(140, 130, 112, 0.22);
+}
+
+.primary:not(:disabled) {
+  background: linear-gradient(180deg, #753028, #4d1d18);
+  border-color: #d97a66;
+  color: #ffe9e3;
+}
+
+.primary:hover:not(:disabled) {
+  background: linear-gradient(180deg, #8e3b31, #5f241e);
+  border-color: #f29d8a;
+}
+
+.endTurn:not(:disabled) {
+  background: linear-gradient(180deg, #917036, #5f471e);
+  border-color: #e6be79;
+  color: #fff6df;
+}
+
+.endTurn:hover:not(:disabled) {
+  background: linear-gradient(180deg, #aa8542, #735726);
+}
+
+.buttonLabel {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.shortcut {
+  font-family: system-ui, sans-serif;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 3px;
+  background: rgba(0, 0, 0, 0.36);
+  border: 1px solid rgba(230, 190, 121, 0.28);
+  color: #d6c39c;
+  flex-shrink: 0;
+}
+
+.reasonBar {
+  min-height: 18px;
+  font-size: 12px;
+  color: #d9c9a8;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-wrap: anywhere;
+}
+
+.reasonMuted {
+  color: #9b927f;
+}
+
+@media (max-width: 720px) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .shortcut {
+    display: none;
+  }
+}
