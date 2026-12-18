@@ -52,6 +52,7 @@ test('Entrega A (C05/C06): integra navigation ao motor com turno, controlador, c
     graph,
     startZoneId: 'A',
     actionsPerTurn: 3,
+    autoEndTurnWhenOutOfActions: false,
   })
   join(g, 'p1')
   join(g, 'p2')
@@ -124,4 +125,79 @@ test('Entrega A (C05/C06): integra navigation ao motor com turno, controlador, c
   act(g, 'p2', { type: 'move', to: 'C', revision: g.revision })
   act(g, 'p2', { type: 'move', to: 'B', revision: g.revision })
   assert.equal(getPlayerZoneId(g, 'p2'), 'B')
+})
+
+test('configuração autoEndTurnWhenOutOfActions vem ativada por padrão e encerra o turno ao zerar ações', () => {
+  const graph = createGraph(createSimpleMapInput())
+  const g = createGame(() => 0.5, {
+    graph,
+    startZoneId: 'A',
+    actionsPerTurn: 2,
+  })
+  assert.equal(g.settings.autoEndTurnWhenOutOfActions, true)
+
+  join(g, 'p1')
+  join(g, 'p2')
+
+  const revBeforeFirstMove = g.revision
+  act(g, 'p1', { type: 'move', to: 'B', revision: revBeforeFirstMove })
+  assert.equal(g.active, 'p1')
+  assert.equal(getPlayerActionsRemaining(g, 'p1'), 1)
+  assert.equal(g.revision, revBeforeFirstMove + 1)
+
+  const revBeforeLastAction = g.revision
+  act(g, 'p1', { type: 'open_door', doorId: 'door-bc', revision: revBeforeLastAction })
+  assert.equal(g.active, 'p2')
+  assert.equal(getPlayerActionsRemaining(g, 'p2'), 2)
+  assert.equal(g.revision, revBeforeLastAction + 1)
+  assert.equal(g.enemies.reduce((a, b) => a + b, 0) + g.reserve, supply)
+
+  const lastEvent = g.events.at(-1)
+  assert.equal(lastEvent?.type, 'TURN_FINISHED')
+  if (lastEvent?.type === 'TURN_FINISHED') {
+    assert.equal(lastEvent.playerId, 'p1')
+    assert.equal(lastEvent.nextPlayerId, 'p2')
+    assert.equal(lastEvent.reason, 'auto_out_of_actions')
+  }
+})
+
+test('configuração autoEndTurnWhenOutOfActions pode ser alternada em tempo de execução', () => {
+  const graph = createGraph(createSimpleMapInput())
+  const g = createGame(() => 0.5, {
+    graph,
+    startZoneId: 'A',
+    actionsPerTurn: 1,
+  })
+  join(g, 'p1')
+  join(g, 'p2')
+
+  const rev0 = g.revision
+  act(g, 'p1', {
+    type: 'update_settings',
+    settings: { autoEndTurnWhenOutOfActions: false },
+    revision: rev0,
+    commandId: 'cfg-off',
+  })
+  assert.equal(g.settings.autoEndTurnWhenOutOfActions, false)
+  assert.equal(g.revision, rev0 + 1)
+  assert.equal(g.events.at(-1)?.type, 'SETTINGS_UPDATED')
+
+  act(g, 'p1', { type: 'move', to: 'B', revision: g.revision })
+  assert.equal(g.active, 'p1')
+  assert.equal(getPlayerActionsRemaining(g, 'p1'), 0)
+
+  act(g, 'p1', { type: 'end', revision: g.revision })
+  assert.equal(g.active, 'p2')
+  assert.equal(getPlayerActionsRemaining(g, 'p2'), 1)
+
+  act(g, 'p2', {
+    type: 'update_settings',
+    settings: { autoEndTurnWhenOutOfActions: true },
+    revision: g.revision,
+  })
+  assert.equal(g.settings.autoEndTurnWhenOutOfActions, true)
+
+  act(g, 'p2', { type: 'move', to: 'B', revision: g.revision })
+  assert.equal(g.active, 'p1')
+  assert.equal(getPlayerActionsRemaining(g, 'p1'), 1)
 })
