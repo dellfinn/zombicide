@@ -135,3 +135,13 @@
   overflow-y: auto;
   padding: 16px;
 }
+
+.partySetup {
+  position:absolute; z-index:42; top:5rem; left:50%; transform:translateX(-50%);
+  width:min(36rem,calc(100% - 1rem)); max-height:calc(100dvh - 6rem); overflow:auto;
+  box-sizing:border-box; border:1px solid #a9854d; border-radius:1rem; padding:1rem;
+  background:#1a1511; box-shadow:0 1rem 4rem #050403b5; color:#efe4cf;
+}
+.partyGrid {display:grid; grid-template-columns:repeat(auto-fit,minmax(9rem,1fr)); gap:.6rem; margin:.75rem 0}
+.partyGrid label {display:grid; gap:.3rem}
+.partySetup > button {margin:.2rem .4rem .2rem 0}

@@ -5,11 +5,16 @@ import tile3R from '../../../../../references/map/85f8061d5d22f9ce47e444469fb684
 import tile5R from '../../../../../references/map/5e5e1380faa77fd9c7ccda74223a91ff.jpg'
 import tile6R from '../../../../../references/map/BP-tile-6R-349x282.webp'
 
-/**
- * URLs resolvidas pelo Vite para as 6 faces realmente presentes em `references/map/`.
- * Faces sem referência (`4V`, `7V`, `8R`, `8V`, `9R`, `9V`, etc.) permanecem ausentes (`null`)
- * até que o usuário forneça suas próprias imagens.
- */
+declare const __VIGILIA_LOCAL_TILE_IDS__: readonly string[]
+
+export const LOCAL_REFERENCE_TEXTURES: Readonly<Record<string, string>> =
+  import.meta.env.DEV &&
+  typeof __VIGILIA_LOCAL_TILE_IDS__!=='undefined' &&
+  typeof location!=='undefined' &&
+  new URLSearchParams(location.search).get('referencias')!=='base'
+    ? Object.fromEntries(__VIGILIA_LOCAL_TILE_IDS__.map(id=>[id,'/__local-map-faces/'+id+'.webp']))
+    : {}
+
 export const DEFAULT_REFERENCE_TEXTURES: Readonly<Record<string, string>> = {
   '1R': tile1R,
   '1V': tile1V,
@@ -17,6 +22,7 @@ export const DEFAULT_REFERENCE_TEXTURES: Readonly<Record<string, string>> = {
   '3R': tile3R,
   '5R': tile5R,
   '6R': tile6R,
+  ...LOCAL_REFERENCE_TEXTURES,
 }
 
 /**

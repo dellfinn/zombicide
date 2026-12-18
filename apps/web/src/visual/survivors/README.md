@@ -101,3 +101,9 @@ npm run build -w @vigilia/web
 - Atualmente não há arquivos `.glb`/`.gltf` versionados no repositório; todas as miniaturas usam o fallback procedural estilizado até que assets 3D externos sejam adicionados e referenciados em `SurvivorModelSpec.modelUrl`.
 - A integração dentro do `<Canvas>` unificado da mesa (`apps/web/src/Board.tsx` / cena principal) será feita na fase de merge entre os módulos `visual/board`, `visual/camera`, `visual/survivors` e `visual/navigation`, ligando `ZoneWorldBounds` do tabuleiro e `CharacterSheetViewModel` do motor ao `SurvivorsLayer`.
 - O pulso visual de turno ativo usa estado estático leve compatível com `frameloop="demand"` (sem loop infinito de frames em repouso), evitando consumo contínuo de GPU quando a cena está parada.
+
+## Direção de arte · Black Plague
+
+Os seis presets selecionáveis são `clovis`, `nelly`, `samson`, `ann`, `baldric` e `silas` (mantém-se também o antigo preset genérico `ranger` para compatibilidade). As referências locais orientaram armadura de placas com bordô, mangas de linho e cabelo cobre, barba clara e ombreiras pesadas, capuz com gola marfim e manto com barba clara, respectivamente. Para Silas, o [cartão do fabricante](https://cdn.svc.asmodee.net/production-zombicide/uploads/image-converter/2015/12/Zomb-Fan-ID-CARDS-3-6-Silas.webp) confirma cabelo cobre comprido, orelhas pontudas e roupa ocre. Os retratos SVG e a malha 3D são recriações estilizadas, não artes ou digitalizações oficiais.
+
+As formas procedurais usam membros em cápsula, botas volumétricas, torso de perfil revolvido, capas abertas com dobras e feições arredondadas. O anel continua representando a cor do jogador, não a roupa. O equipamento na malha identifica visualmente o arquétipo: não representa o inventário real da partida. `CharacterPreview` permite inspecionar e girar a miniatura fora da mesa, com câmera fixa, demanda de frames e retrato de fallback se faltar WebGL.

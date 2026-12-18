@@ -11,17 +11,20 @@ export interface ProceduralGeometryLibrary {
   readonly selectionRing: THREE.RingGeometry
   readonly activeTurnRing: THREE.RingGeometry
   readonly activeBeacon: THREE.OctahedronGeometry
-  readonly leg: THREE.BoxGeometry
-  readonly torso: THREE.CylinderGeometry
+  readonly leg: THREE.CapsuleGeometry
+  readonly boot: THREE.SphereGeometry
+  readonly detail: THREE.SphereGeometry
+  readonly pin: THREE.CylinderGeometry
+  readonly strap: THREE.BoxGeometry
+  readonly torso: THREE.LatheGeometry
   readonly belt: THREE.CylinderGeometry
-  readonly shoulder: THREE.DodecahedronGeometry
-  readonly cloak: THREE.ConeGeometry
-  readonly arm: THREE.BoxGeometry
-  readonly head: THREE.DodecahedronGeometry
-  readonly hood: THREE.ConeGeometry
-  readonly helmetCrest: THREE.BoxGeometry
-  readonly visor: THREE.BoxGeometry
-  readonly swordBlade: THREE.BoxGeometry
+  readonly shoulder: THREE.SphereGeometry
+  readonly cloak: THREE.BufferGeometry
+  readonly arm: THREE.CapsuleGeometry
+  readonly head: THREE.SphereGeometry
+  readonly hood: THREE.SphereGeometry
+  readonly fold: THREE.CapsuleGeometry
+  readonly swordBlade: THREE.BufferGeometry
   readonly swordGuard: THREE.BoxGeometry
   readonly swordHilt: THREE.CylinderGeometry
   readonly daggerBlade: THREE.ConeGeometry
@@ -45,6 +48,38 @@ export interface ProceduralResourcePool {
  *
  * Todas as dimensões de base garantem apoio exato em Y = 0.
  */
+/** Shoulder-to-hem flared cloth, open at the face with five folds. */
+function createCloak(): THREE.BufferGeometry {
+  const rows = 9, columns = 20
+  const points: number[] = [], indices: number[] = []
+  for (let y=0;y<=rows;y++) {
+    const t=y/rows
+    for (let x=0;x<=columns;x++) {
+      const u=x/columns, angle=(u-.5)*Math.PI*1.18
+      const flare=.168+.15*t
+      const ripple=.023*Math.sin(u*Math.PI*9)*t
+      points.push(Math.sin(angle)*(flare+ripple),.33-.66*t+.075*t*(2*u-1),-Math.cos(angle)*(.18+.07*t+ripple)-.065*t)
+      if(y>0&&x>0){
+        const a=y*(columns+1)+x,b=a-1,c=a-columns-1,d=c-1
+        indices.push(a,b,c,b,d,c)
+      }
+    }
+  }
+  const geometry=new THREE.BufferGeometry()
+  geometry.setAttribute('position',new THREE.Float32BufferAttribute(points,3))
+  geometry.setIndex(indices)
+  geometry.computeVertexNormals()
+  return geometry
+}
+
+function createSwordBlade(): THREE.ExtrudeGeometry {
+  const outline=new THREE.Shape()
+  outline.moveTo(-.028,0); outline.lineTo(.028,0); outline.lineTo(.020,.54)
+  outline.lineTo(0,.69); outline.lineTo(-.020,.54); outline.closePath()
+  return new THREE.ExtrudeGeometry(outline,{depth:.014,bevelEnabled:true,
+    bevelSize:.006,bevelThickness:.004,bevelSegments:1})
+}
+
 export function createProceduralResourcePool(
   baseRadius: number = DEFAULT_MINIATURE_BASE_RADIUS,
 ): ProceduralResourcePool {
@@ -65,19 +100,24 @@ export function createProceduralResourcePool(
     activeBeacon: new THREE.OctahedronGeometry(0.11, 0),
 
     // Corpo estilizado medieval (proporção compatível com DEFAULT_TILE_SIZE = 5)
-    leg: new THREE.BoxGeometry(0.13, 0.36, 0.16),
-    torso: new THREE.CylinderGeometry(0.21, 0.24, 0.48, 10),
-    belt: new THREE.CylinderGeometry(0.235, 0.235, 0.08, 12),
-    shoulder: new THREE.DodecahedronGeometry(0.14, 0),
-    cloak: new THREE.ConeGeometry(0.28, 0.62, 8, 1, true),
-    arm: new THREE.BoxGeometry(0.11, 0.34, 0.12),
-    head: new THREE.DodecahedronGeometry(0.16, 1),
-    hood: new THREE.ConeGeometry(0.2, 0.28, 8),
-    helmetCrest: new THREE.BoxGeometry(0.06, 0.16, 0.26),
-    visor: new THREE.BoxGeometry(0.22, 0.07, 0.06),
+    leg: new THREE.CapsuleGeometry(.058,.16,5,10),
+    boot: new THREE.SphereGeometry(1,12,8),
+    detail: new THREE.SphereGeometry(1,12,10),
+    pin: new THREE.CylinderGeometry(.022,.022,.022,10),
+    strap: new THREE.BoxGeometry(.055,.33,.018),
+    torso: new THREE.LatheGeometry([
+       [0,-.22],[.14,-.22],[.145,-.155],[.153,-.08],[.171,.03],[.198,.12],[.178,.19],[.098,.225],[0,.225],
+    ].map(([r,y])=>new THREE.Vector2(r,y)),20),
+    belt: new THREE.CylinderGeometry(.151,.147,.055,20),
+    shoulder: new THREE.SphereGeometry(1,16,10,0,Math.PI*2,0,Math.PI*.67),
+    cloak: createCloak(),
+    arm: new THREE.CapsuleGeometry(.053,.09,5,10),
+    head: new THREE.SphereGeometry(.125,18,14),
+    hood: new THREE.SphereGeometry(.152,20,16,Math.PI*.83,Math.PI*1.34,0,Math.PI*.86),
+    fold: new THREE.CapsuleGeometry(.021,.19,4,8),
 
     // Armas medievais
-    swordBlade: new THREE.BoxGeometry(0.06, 0.72, 0.025),
+    swordBlade: createSwordBlade(),
     swordGuard: new THREE.BoxGeometry(0.24, 0.05, 0.06),
     swordHilt: new THREE.CylinderGeometry(0.025, 0.025, 0.18, 8),
     daggerBlade: new THREE.ConeGeometry(0.04, 0.36, 4),

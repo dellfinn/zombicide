@@ -29,6 +29,8 @@ interface SurvivorMaterialSet {
   readonly metal: THREE.MeshStandardMaterial
   readonly skin: THREE.MeshStandardMaterial
   readonly cloak: THREE.MeshStandardMaterial
+  readonly hair: THREE.MeshStandardMaterial
+  readonly linen: THREE.MeshStandardMaterial
   readonly wood: THREE.MeshStandardMaterial
   readonly dispose: () => void
 }
@@ -70,13 +72,11 @@ function createMaterialSet(
     color: tint(model.palette.primary),
     roughness: 0.65,
     metalness: 0.28,
-    flatShading: true,
   })
   const secondary = new THREE.MeshStandardMaterial({
     color: tint(model.palette.secondary),
     roughness: 0.82,
     metalness: 0.08,
-    flatShading: true,
   })
   const accent = new THREE.MeshStandardMaterial({
     color: tint(model.palette.accent),
@@ -84,35 +84,34 @@ function createMaterialSet(
     emissiveIntensity: 0.08,
     roughness: 0.5,
     metalness: 0.2,
-    flatShading: true,
   })
   const metal = new THREE.MeshStandardMaterial({
     color: tint(model.palette.metal),
     roughness: 0.35,
-    metalness: 0.75,
-    flatShading: true,
+    metalness: 0.52,
   })
   const skin = new THREE.MeshStandardMaterial({
     color: tint(model.palette.skin),
     roughness: 0.78,
     metalness: 0.04,
-    flatShading: true,
   })
   const cloak = new THREE.MeshStandardMaterial({
     color: tint(model.palette.cloak ?? model.palette.accent),
     roughness: 0.88,
     metalness: 0.05,
     side: THREE.DoubleSide,
-    flatShading: true,
   })
   const wood = new THREE.MeshStandardMaterial({
     color: tint('#583a27'),
     roughness: 0.85,
     metalness: 0.06,
-    flatShading: true,
   })
 
-  const all = [
+  const hairColor=model.archetype==='smith'||model.archetype==='mage'?'#b8ab98':
+    model.archetype==='duelist'||model.archetype==='ranger'?'#9b4d36':'#533328'
+  const hair=new THREE.MeshStandardMaterial({color:tint(hairColor),roughness:.91})
+  const linen=new THREE.MeshStandardMaterial({color:tint('#d8c8a8'),roughness:.94})
+  const all = [hair, linen,
     plinth,
     baseRing,
     baseCap,
@@ -136,6 +135,8 @@ function createMaterialSet(
     skin,
     cloak,
     wood,
+    hair,
+    linen,
     dispose: () => {
       for (const mat of all) mat.dispose()
     },
@@ -195,7 +196,8 @@ export function ProceduralSurvivorMesh({
   const bodyBaseY = MINIATURE_BASE_Y + DEFAULT_MINIATURE_BASE_HEIGHT
 
   const isHeavy = model.archetype === 'warrior' || model.archetype === 'smith'
-  const hasHood = model.archetype === 'cleric' || model.archetype === 'ranger'
+  const isSilas = model.modelId === 'preset-silas'
+  const hasHood = model.archetype === 'cleric' || (model.archetype === 'ranger' && !isSilas)
   const hasCloak =
     model.archetype === 'mage' ||
     model.archetype === 'warrior' ||
@@ -230,130 +232,77 @@ export function ProceduralSurvivorMesh({
 
       {!baseOnly && (
         <group position={[0, bodyBaseY, 0]} scale={[model.modelScale ?? 1, model.modelScale ?? 1, model.modelScale ?? 1]}>
-          {/* Pernas */}
-          <mesh
-            geometry={g.leg}
-            material={materials.secondary}
-            position={[-0.1, 0.18, 0]}
-            castShadow
-            receiveShadow
-          />
-          <mesh
-            geometry={g.leg}
-            material={materials.secondary}
-            position={[0.1, 0.18, 0]}
-            castShadow
-            receiveShadow
-          />
+          {/* Contrapposto: botas, canelas e coxas em volumes sobrepostos. */}
+          {[-1,1].map(side=>{
+            const x=side*.118, z=side*.055
+            return <group key={side} position={[x,0,z]} rotation={[side*.09,side*.19,side*.09]}>
+              <mesh geometry={g.boot} material={materials.wood} position={[0,.056,.036]} scale={[.076,.055,.135]} castShadow/>
+              <mesh geometry={g.leg} material={materials.secondary} position={[0,.246,-.022]} scale={[1,1.22,.98]} castShadow/>
+              <mesh geometry={g.leg} material={isHeavy?materials.metal:materials.wood} position={[0,.142,.02]} scale={[1.18,.62,1.07]} castShadow/>
+              {isHeavy && <mesh geometry={g.detail} material={materials.metal} position={[0,.245,.055]} scale={[.067,.055,.03]} castShadow/>}
+            </group>
+          })}
+          {hasCloak && <mesh geometry={g.cloak} material={materials.cloak} position={[.014,.47,-.045]}
+            scale={[torsoScaleX,1,1]} rotation={[.09,.10,-.055]} castShadow receiveShadow/>}
 
-          {/* Torso e cinto */}
-          <mesh
-            geometry={g.torso}
-            material={materials.primary}
-            position={[0, 0.56, 0]}
-            scale={[torsoScaleX, 1, 0.92]}
-            castShadow
-            receiveShadow
-          />
-          <mesh
-            geometry={g.belt}
-            material={materials.wood}
-            position={[0, 0.42, 0]}
-            scale={[torsoScaleX, 1, 0.94]}
-            castShadow
-            receiveShadow
-          />
+          {/* Peito modelado, cinturão utilitário e tiras de couro. */}
+          <mesh geometry={g.torso} material={materials.primary} position={[0,.565,0]} scale={[torsoScaleX,1,.81]} castShadow receiveShadow/>
+          <mesh geometry={g.belt} material={materials.wood} position={[0,.427,0]} scale={[torsoScaleX,1,.84]} castShadow/>
+          <mesh geometry={g.pin} material={materials.accent} position={[0,.43,.135]} rotation={[Math.PI/2,0,0]}/>
+          <mesh geometry={g.detail} material={materials.wood} position={[.122*torsoScaleX,.393,.086]} scale={[.048,.059,.036]} castShadow/>
+          {isHeavy && [.50,.55,.60].map(y=><mesh key={y} geometry={g.detail} material={materials.metal}
+            position={[0,y,.095]} scale={[.15*torsoScaleX,.052,.061]} castShadow/>)}
+          <mesh geometry={g.strap} material={materials.wood} position={[0,.585,.148]} rotation={[0,0,-.55]} castShadow/>
+          {(model.archetype==='duelist'||model.archetype==='cleric') && [-1,1].map(side=><mesh key={side}
+            geometry={g.detail} material={model.archetype==='duelist'?materials.linen:materials.cloak}
+            position={[side*.104,.357,.088]} rotation={[0,0,side*.38]} scale={[.077,.14,.055]} castShadow/>)}
+          {(model.archetype==='cleric'||model.archetype==='mage') && [-1,1].map(side=><mesh key={side}
+            geometry={g.detail} material={materials.linen} position={[side*.07,.77,.088]}
+            rotation={[0,0,side*.46]} scale={[.105,.035,.067]} castShadow/>)}
 
-          {/* Capa / Manto */}
-          {hasCloak && (
-            <mesh
-              geometry={g.cloak}
-              material={materials.cloak}
-              position={[0, 0.52, -0.09]}
-              rotation={[0.14, 0, 0]}
-              castShadow
-              receiveShadow
-            />
-          )}
+          {/* Braços articulados em poses diferentes. Punhos alinham-se aos acessórios. */}
+          {[-1,1].map(side=>{
+            const x=side*.193*torsoScaleX
+            const sleeve=model.archetype==='duelist'?materials.linen:
+              model.archetype==='smith'?materials.skin:materials.primary
+            return <group key={side} position={[x,.722,.01]}>
+              <mesh geometry={g.shoulder} material={isHeavy?materials.metal:sleeve}
+                position={[side*.014,.014,.005]} scale={isHeavy?[.102,.077,.098]:[.073,.056,.071]} rotation={[0,side*.14,-side*.24]} castShadow/>
+              {isHeavy && <mesh geometry={g.shoulder} material={materials.primary}
+                position={[side*.038,-.034,.002]} scale={[.084,.064,.085]} rotation={[0,0,-side*.24]} castShadow/>}
+              <mesh geometry={g.arm} material={sleeve} position={[side*.043,-.098,.031]} rotation={[-.23,0,side*.22]} castShadow/>
+              <mesh geometry={g.arm} material={isHeavy?materials.metal:materials.wood} position={[side*.072,-.174,.12]}
+                rotation={[-.94,0,side*.18]} scale={[.84,.88,.93]} castShadow/>
+              <mesh geometry={g.detail} material={materials.skin} position={[side*.076,-.212,.192]} scale={[.046,.045,.048]} castShadow/>
+            </group>
+          })}
 
-          {/* Ombreiras */}
-          <mesh
-            geometry={g.shoulder}
-            material={isHeavy ? materials.metal : materials.accent}
-            position={[-0.24 * torsoScaleX, 0.74, 0]}
-            scale={isHeavy ? [1.2, 1.1, 1.1] : [0.85, 0.85, 0.85]}
-            castShadow
-            receiveShadow
-          />
-          <mesh
-            geometry={g.shoulder}
-            material={isHeavy ? materials.metal : materials.accent}
-            position={[0.24 * torsoScaleX, 0.74, 0]}
-            scale={isHeavy ? [1.2, 1.1, 1.1] : [0.85, 0.85, 0.85]}
-            castShadow
-            receiveShadow
-          />
-
-          {/* Braços */}
-          <mesh
-            geometry={g.arm}
-            material={materials.primary}
-            position={[-0.27 * torsoScaleX, 0.58, 0.08]}
-            rotation={[0.35, 0, 0.12]}
-            castShadow
-            receiveShadow
-          />
-          <mesh
-            geometry={g.arm}
-            material={materials.primary}
-            position={[0.27 * torsoScaleX, 0.58, 0.12]}
-            rotation={[0.55, 0, -0.12]}
-            castShadow
-            receiveShadow
-          />
-
-          {/* Cabeça */}
-          <mesh
-            geometry={g.head}
-            material={materials.skin}
-            position={[0, 0.98, 0.02]}
-            castShadow
-            receiveShadow
-          />
-
-          {/* Capuz ou Elmo */}
-          {hasHood && (
-            <mesh
-              geometry={g.hood}
-              material={materials.cloak}
-              position={[0, 1.07, -0.03]}
-              rotation={[-0.22, 0, 0]}
-              castShadow
-              receiveShadow
-            />
-          )}
-          {model.archetype === 'warrior' && (
-            <>
-              <mesh
-                geometry={g.visor}
-                material={materials.metal}
-                position={[0, 0.99, 0.14]}
-                castShadow
-                receiveShadow
-              />
-              <mesh
-                geometry={g.helmetCrest}
-                material={materials.accent}
-                position={[0, 1.16, -0.02]}
-                castShadow
-                receiveShadow
-              />
-            </>
-          )}
+          {/* Rosto oval com nariz, olhos e volumes de cabelo / barba. */}
+          <mesh geometry={g.head} material={materials.skin} position={[0,.921,.018]} scale={[.83,1.08,.81]} castShadow/>
+          <mesh geometry={g.detail} material={materials.skin} position={[0,.917,.12]} scale={[.025,.035,.027]} castShadow/>
+          {[-1,1].map(side=><mesh key={side} geometry={g.detail} material={materials.wood}
+            position={[side*.036,.951,.111]} scale={[.016,.007,.009]}/>)}
+          {hasHood
+            ? <mesh geometry={g.hood} material={materials.cloak} position={[0,.967,-.019]} scale={[.91,1.11,.91]} castShadow/>
+            : <mesh geometry={g.head} material={materials.hair} position={[0,.972,-.031]} scale={[.93,.86,1.01]} castShadow/>}
+          {!hasHood && model.archetype!=='smith' &&
+            <mesh geometry={g.detail} material={materials.hair} position={[-.027,1.028,.072]}
+              rotation={[0,-.22,.31]} scale={[.088,.036,.052]} castShadow/>}
+          {!hasHood && model.archetype!=='smith' && [-1,1].map(side=><mesh key={side} geometry={g.fold}
+            material={materials.hair} position={[side*.078,.925,-.005]} rotation={[.22,0,side*.18]}
+            scale={[1.25,(model.archetype==='duelist'||isSilas)?.93:.60,1.25]} castShadow/>)}
+          {isSilas && [-1,1].map(side=><mesh key={side} geometry={g.detail} material={materials.skin}
+            position={[side*.097,.954,.004]} rotation={[0,0,-side*.77]} scale={[.015,.046,.019]} castShadow/>)}
+          {(model.archetype==='smith'||model.archetype==='mage') && <mesh geometry={g.detail}
+            material={materials.hair} position={[0,.831,.107]} rotation={[-.21,0,-.09]}
+            scale={[.075,model.archetype==='mage'?.104:.079,.038]} castShadow/>}
+          {(model.archetype==='smith'||model.archetype==='mage') && [-1,0,1].map(side=><mesh key={side}
+            geometry={g.fold} material={materials.hair} position={[side*.039,.821+(side? .031:0),.126]}
+            rotation={[.26,0,side*.18]} scale={[.78,side?.4:.67,.88]} castShadow/>)}
 
           {/* Equipamento / Arma visual */}
           {(model.weapon === 'sword' || model.weapon === 'shield_sword') && (
-            <group position={[0.33 * torsoScaleX, 0.62, 0.24]} rotation={[0.22, 0, -0.12]}>
+            <group position={[0.193 * torsoScaleX + .076, .54, .202]} rotation={[0.13, 0, -.29]}>
               <mesh
                 geometry={g.swordHilt}
                 material={materials.wood}
@@ -369,14 +318,14 @@ export function ProceduralSurvivorMesh({
               <mesh
                 geometry={g.swordBlade}
                 material={materials.metal}
-                position={[0, 0.42, 0]}
+                position={[0, 0.057, 0]}
                 castShadow
               />
             </group>
           )}
 
           {model.weapon === 'shield_sword' && (
-            <group position={[-0.34 * torsoScaleX, 0.56, 0.22]} rotation={[Math.PI / 2, 0, 0.35]}>
+            <group position={[-0.193 * torsoScaleX - .102, .50, .222]} rotation={[Math.PI / 2, 0, .23]}>
               <mesh
                 geometry={g.shieldBody}
                 material={materials.wood}
@@ -397,14 +346,14 @@ export function ProceduralSurvivorMesh({
               <mesh
                 geometry={g.daggerBlade}
                 material={materials.metal}
-                position={[0.31, 0.64, 0.24]}
+                position={[.280,.558,.207]}
                 rotation={[0.7, 0, -0.15]}
                 castShadow
               />
               <mesh
                 geometry={g.daggerBlade}
                 material={materials.metal}
-                position={[-0.3, 0.62, 0.22]}
+                position={[-.276,.56,.20]}
                 rotation={[0.65, 0, 0.2]}
                 castShadow
               />
@@ -412,46 +361,57 @@ export function ProceduralSurvivorMesh({
           )}
 
           {model.weapon === 'staff' && (
-            <group position={[0.34, 0.64, 0.22]} rotation={[0.12, 0, -0.08]}>
+            <group position={[.270,.512,.207]} rotation={[.035,0,-.17]}>
               <mesh
                 geometry={g.staffShaft}
                 material={materials.wood}
+                position={[0,.113,0]}
                 castShadow
               />
               <mesh
                 geometry={g.staffCrystal}
                 material={materials.accent}
-                position={[0, 0.72, 0]}
+                position={[0,.781,0]}
                 castShadow
               />
             </group>
           )}
 
           {model.weapon === 'hammer' && (
-            <group position={[0.36 * torsoScaleX, 0.62, 0.22]} rotation={[0.25, 0, -0.16]}>
+            <group position={[.193*torsoScaleX+.075,.516,.208]} rotation={[.25,0,-.27]}>
               <mesh
                 geometry={g.staffShaft}
                 material={materials.wood}
-                scale={[1.1, 0.68, 1.1]}
+                position={[0,.15,0]}
+                scale={[1.1,.72,1.1]}
                 castShadow
               />
               <mesh
                 geometry={g.hammerHead}
                 material={materials.metal}
-                position={[0, 0.46, 0]}
+                position={[0,.605,0]}
+                rotation={[0,.18,.045]}
                 castShadow
               />
             </group>
           )}
 
           {model.weapon === 'bow' && (
-            <mesh
-              geometry={g.bowArc}
-              material={materials.wood}
-              position={[-0.31, 0.64, 0.24]}
-              rotation={[0, Math.PI / 2, -Math.PI * 0.58]}
-              castShadow
-            />
+            <>
+              <group position={[-.27,.55,.22]} rotation={[0,-.19,.22]}>
+                <mesh geometry={g.bowArc} material={materials.wood} position={[-.076,0,0]}
+                  rotation={[0,0,-Math.PI*.575]} castShadow/>
+                <mesh geometry={g.swordHilt} material={materials.linen} position={[-.148,0,0]}
+                  scale={[.12,3.42,.12]} castShadow/>
+                <mesh geometry={g.swordHilt} material={materials.accent} position={[.245,0,0]}
+                  scale={[.92,.44,.92]} castShadow/>
+              </group>
+              <group position={[.14,.68,-.154]} rotation={[0,-.35,-.35]}>
+                <mesh geometry={g.staffShaft} material={materials.wood} scale={[1.73,.34,1.73]} castShadow/>
+                {[-.027,.012,.029].map((x,i)=><mesh key={x} geometry={g.swordHilt} material={materials.linen}
+                  position={[x,.18+i*.018,0]} scale={[.21,1.36,.21]} castShadow/>)}
+              </group>
+            </>
           )}
         </group>
       )}

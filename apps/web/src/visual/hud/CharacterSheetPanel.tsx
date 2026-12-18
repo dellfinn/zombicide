@@ -35,6 +35,7 @@ export function CharacterSheetPanel({
   onToggleOpen,
   onSelectItem,
   className,
+  referenceNote,
 }: CharacterSheetPanelProps) {
   const activeSheet = selectSurvivorSheet(sheets, selectedCharacterId)
   const formatted = activeSheet ? formatCharacterSheet(activeSheet) : null
@@ -136,6 +137,7 @@ export function CharacterSheetPanel({
             </span>
           </div>
 
+          {referenceNote && <div className={styles.skillDesc}>{referenceNote}</div>}
           <div className={styles.statsGrid}>
             <div className={styles.statCard}>
               <span className={styles.statLabel}>

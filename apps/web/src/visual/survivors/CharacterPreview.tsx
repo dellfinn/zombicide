@@ -1,0 +1,59 @@
+import React, {Component, useEffect, useMemo, useState, type ReactNode} from 'react'
+import {Canvas} from '@react-three/fiber'
+import Portrait, {type PortraitVariant} from '../../Portrait'
+import {SURVIVOR_MODEL_PRESETS} from './constants'
+import {ProceduralSurvivorMesh} from './ProceduralSurvivorMesh'
+import {createProceduralResourcePool} from './proceduralAssets'
+import {resolveSurvivorVisualFlags} from './visualState'
+import styles from './characterPreview.module.css'
+
+
+function Showcase({variant,angle}:{variant:PortraitVariant;angle:number}){
+  const model=SURVIVOR_MODEL_PRESETS[variant]
+  const pool=useMemo(()=>createProceduralResourcePool(model.baseRadius),[model.baseRadius])
+  useEffect(()=>()=>pool.dispose(),[pool])
+  const flags=useMemo(()=>resolveSurvivorVisualFlags({
+    entityId:variant,name:variant,controllerId:'preview',zoneId:'preview',
+    playerColor:model.palette.accent,health:4,maxHealth:4,actionsRemaining:3,
+    isActiveTurn:false,isSelected:false,
+  },model),[model,variant])
+  return <>
+    <hemisphereLight args={['#eee1cb','#4d5262',2.7]}/>
+    <directionalLight args={['#ffdcab',3.0]} position={[3,4,3]}/>
+    <directionalLight args={['#a4c2e4',1.65]} position={[-3,2,-2]}/>
+    <group position={[0,-.70,0]} rotation={[0,angle,0]}>
+      <ProceduralSurvivorMesh model={model} flags={flags} pool={pool} damageFlash={0}/>
+    </group>
+  </>
+}
+
+class CanvasBoundary extends Component<{children:ReactNode;fallback:ReactNode},{failed:boolean}>{
+  state={failed:false}
+  static getDerivedStateFromError(){return {failed:true}}
+  render(){return this.state.failed ? this.props.fallback : this.props.children}
+}
+
+export default function CharacterPreview({variant}:{variant:PortraitVariant}){
+  const [open,setOpen]=useState(false)
+  const [angle,setAngle]=useState(-.22)
+  const fallback=<div className={styles.fallback}>
+    <Portrait variant={variant}/>
+    <span>Visualização 3D indisponível neste dispositivo.</span>
+  </div>
+  if(!open) return <button type="button" onClick={()=>setOpen(true)}>Ver miniatura 3D</button>
+  return <section className={styles.gallery} aria-label="Miniatura do personagem em 3D">
+    <div className={styles.stage}>
+      <CanvasBoundary key={variant} fallback={fallback}>
+        <Canvas orthographic camera={{position:[.13,.35,4],zoom:135,near:.1,far:20}}
+          frameloop="demand" dpr={[1,1.5]} gl={{antialias:true,alpha:true}} fallback={fallback}>
+          <Showcase variant={variant} angle={angle}/>
+        </Canvas>
+      </CanvasBoundary>
+    </div>
+    <div className={styles.controls}>
+      <button type="button" onClick={()=>setAngle(a=>a+Math.PI/6)} aria-label="Girar miniatura para a esquerda">↶</button>
+      <button type="button" onClick={()=>setAngle(a=>a-Math.PI/6)} aria-label="Girar miniatura para a direita">↷</button>
+      <button type="button" onClick={()=>{setOpen(false);setAngle(-.22)}}>Fechar 3D</button>
+    </div>
+  </section>
+}

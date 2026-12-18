@@ -12,3 +12,6 @@ playwright-report/
 /*.bundle
 .cache/
 .worktrees/
+
+# Offline development references (unlicensed for redistribution)
+/references/map/local-official/

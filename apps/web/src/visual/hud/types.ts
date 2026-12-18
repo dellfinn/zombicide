@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import type { DangerLevel } from '../../../../../packages/engine/characters/types'
 import type {
   MissionObjective,
@@ -237,6 +238,7 @@ export interface GameHudLayoutProps {
 }
 
 export interface CharacterSheetPanelProps {
+  readonly referenceNote?: ReactNode
   readonly sheets: readonly CharacterSheetViewModel[]
   readonly selectedCharacterId: string | null
   readonly onSelectCharacter: (characterId: string) => void
