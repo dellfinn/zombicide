@@ -87,7 +87,7 @@ describe('Single Player Engine (@vigilia/engine/singleplayer)', () => {
     assert.equal(poolCheck.valid, true, poolCheck.violations.join(' | '))
   })
 
-  it('preserva conservação de cartas em busca, equipar, desequipar e descartar', () => {
+  it('preserva conservação de cartas em busca dentro de edifício, equipar, desequipar e descartar', () => {
     let state = createSoloMatch({
       scenarioId: 0,
       characterIds: ['nelly'],
@@ -95,12 +95,45 @@ describe('Single Player Engine (@vigilia/engine/singleplayer)', () => {
       seed: 55,
     })
 
+    // Na rua, busca deve ser rejeitada conforme manual oficial do Black Plague
+    const streetSearch = dispatchSoloCommand(state, { type: 'search', preferSlot: 'backpack' })
+    assert.equal(streetSearch.ok, false)
+    assert.equal(streetSearch.errorCode, 'SEARCH_NOT_IN_BUILDING')
+    assert.equal(streetSearch.state.match.revision, 0)
+
+    // Posiciona Nelly em uma zona interna de edifício sem zumbis
+    const buildingZoneId = Object.values(state.match.navigation.graph.zones).find(
+      z => z.category === 'building' && !state.match.enemies.some(e => e.zoneId === z.id),
+    )!.id
+    state = {
+      ...state,
+      match: {
+        ...state.match,
+        characters: {
+          ...state.match.characters,
+          nelly: { ...state.match.characters.nelly, zoneId: buildingZoneId },
+        },
+        navigation: {
+          ...state.match.navigation,
+          entities: {
+            ...state.match.navigation.entities,
+            nelly: { ...state.match.navigation.entities.nelly, zoneId: buildingZoneId },
+          },
+        },
+      },
+    }
+
     const searchRes = dispatchSoloCommand(state, { type: 'search', preferSlot: 'backpack' })
     assert.equal(searchRes.ok, true)
     assert.equal(searchRes.state.match.revision, 1)
     assert.equal(searchRes.state.stats.searchesPerformed, 1)
     assert.equal(searchRes.state.match.characters.nelly.actionsRemaining, 2)
     state = searchRes.state
+
+    // Segunda busca no mesmo turno deve ser rejeitada
+    const secondSearch = dispatchSoloCommand(state, { type: 'search', preferSlot: 'backpack' })
+    assert.equal(secondSearch.ok, false)
+    assert.equal(secondSearch.errorCode, 'SEARCH_ALREADY_USED')
 
     const cardCheckAfterSearch = checkInventoryConservation(
       state.match.equipmentDeck,
@@ -243,13 +276,17 @@ describe('Single Player Engine (@vigilia/engine/singleplayer)', () => {
       difficulty: 'nightmare',
       seed: 31415,
     })
-    const afterSearch = dispatchSoloCommand(solo, { type: 'search' })
-    assert.equal(afterSearch.ok, true)
+    const accessible = getAccessibleZones(
+      solo.match.navigation.graph,
+      solo.match.navigation.entities.clovis.zoneId,
+    )
+    const afterMove = dispatchSoloCommand(solo, { type: 'move', targetZoneId: accessible[0] })
+    assert.equal(afterMove.ok, true)
 
-    const json = serializeSoloMatch(afterSearch.state, '2026-12-18T12:00:00.000Z')
+    const json = serializeSoloMatch(afterMove.state, '2026-12-18T12:00:00.000Z')
     const restored = deserializeSoloMatch(json)
 
-    assert.deepEqual(restored, afterSearch.state)
+    assert.deepEqual(restored, afterMove.state)
     assert.throws(() => deserializeSoloMatch('{invalid'))
     assert.throws(() => deserializeSoloMatch(JSON.stringify({ schemaVersion: 99, state: {} })))
   })

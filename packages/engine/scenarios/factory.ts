@@ -339,5 +339,13 @@ export function createPlayableMatch(input: CreatePlayableMatchInput): PlayableMa
       expectedEquipmentCards,
       expectedMiniaturesByType: { ...spec.initialResources },
     },
+    noiseByZone: {},
+    revealedZones: Object.values(assembled.graph.zones)
+      .filter(z => (z.category !== 'building' && z.category !== 'vault') || z.id === spec.startZoneId)
+      .map(z => z.id)
+      .sort(compareIds),
+    completedTurnPlayerIds: [],
+    searchedThisTurnByChar: {},
+    freeMoveUsedByChar: {},
   }
 }

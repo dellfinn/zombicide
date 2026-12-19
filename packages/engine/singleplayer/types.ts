@@ -34,6 +34,28 @@ export interface SoloCombatSummary {
   readonly totalDamage: number
   readonly enemyDefeated: boolean
   readonly xpGained: number
+  readonly eliminatedEnemies?: readonly { readonly id: string; readonly name: string }[]
+  readonly armorBlocked?: boolean
+  readonly friendlyFireHits?: number
+  readonly noisy?: boolean
+  readonly noiseZoneId?: ZoneId | null
+}
+
+export interface SoloDoorAttemptSummary {
+  readonly attemptId: string
+  readonly actorId: string
+  readonly actorName: string
+  readonly doorId: DoorId
+  readonly itemId: string
+  readonly itemName: string
+  readonly mode: 'auto' | 'roll'
+  readonly rolls: readonly number[]
+  readonly accuracy: number | null
+  readonly opened: boolean
+  readonly noisy: boolean
+  readonly noiseZoneId: ZoneId | null
+  readonly revealedZones: readonly ZoneId[]
+  readonly spawnedEnemies: readonly SoloSpawnedEnemySummary[]
 }
 
 export interface SoloEnemyAttackRecord {
@@ -42,6 +64,9 @@ export interface SoloEnemyAttackRecord {
   readonly zoneId: ZoneId
   readonly damageApplied: number
   readonly remainingHealth: number
+  readonly armorRolls?: readonly number[]
+  readonly armorThreshold?: number | null
+  readonly blockedByArmor?: boolean
 }
 
 export interface SoloSpawnedEnemySummary {
@@ -57,6 +82,7 @@ export interface SoloRoundResolution {
   readonly enemyAttacks: readonly SoloEnemyAttackRecord[]
   readonly extinguishedLights: readonly ZoneId[]
   readonly spawnedEnemies: readonly SoloSpawnedEnemySummary[]
+  readonly extraActivations?: readonly string[]
   readonly pressureLevel: number
   readonly missionStatus: 'in_progress' | 'victory' | 'defeat'
 }
@@ -76,6 +102,7 @@ export interface SoloMatchState {
   readonly rngCallsConsumed: number
   readonly stats: SoloStats
   readonly lastCombat: SoloCombatSummary | null
+  readonly lastDoorAttempt?: SoloDoorAttemptSummary | null
   readonly lastRoundResolution: SoloRoundResolution | null
 }
 
@@ -96,6 +123,7 @@ export interface SoloCommandResult {
   readonly message: string
   readonly errorCode?: string
   readonly combat?: SoloCombatSummary
+  readonly doorAttempt?: SoloDoorAttemptSummary
   readonly roundResolution?: SoloRoundResolution
 }
 

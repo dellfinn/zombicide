@@ -7,6 +7,7 @@ export interface EnemyDefinition {
   readonly damage: number
   readonly armor: number
   readonly maxHealth: number
+  readonly rewardXp?: number
 }
 
 export interface EnemyState {
@@ -28,6 +29,8 @@ export interface HordeState {
   readonly enemies: Readonly<Record<string, EnemyState>>
   readonly survivors: Readonly<Record<string, SurvivorTarget>>
   readonly litZones: readonly ZoneId[]
+  readonly noiseByZone?: Readonly<Record<ZoneId, number>>
+  readonly spawnZones?: readonly ZoneId[]
 }
 
 export type EnemyAction =

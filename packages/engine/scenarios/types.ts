@@ -133,4 +133,14 @@ export interface PlayableMatchState {
   readonly spawning: SpawnState
   readonly enemies: readonly EnemyState[]
   readonly conservation: MatchConservationManifest
+  /** Fichas de barulho acumuladas por zona nesta rodada (limpas ao fim da fase dos zumbis). */
+  readonly noiseByZone?: Readonly<Record<ZoneId, number>>
+  /** Zonas já reveladas (ruas, zonas iniciais e prédios cujas portas foram abertas). */
+  readonly revealedZones?: readonly ZoneId[]
+  /** Jogadores que já concluíram sua ativação na rodada atual. */
+  readonly completedTurnPlayerIds?: readonly string[]
+  /** Sobreviventes que já realizaram a ação de busca neste turno. */
+  readonly searchedThisTurnByChar?: Readonly<Record<string, boolean>>
+  /** Sobreviventes que já utilizaram movimento gratuito (habilidade) neste turno. */
+  readonly freeMoveUsedByChar?: Readonly<Record<string, boolean>>
 }

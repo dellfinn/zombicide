@@ -31,6 +31,7 @@ export interface NavigationLayerProps {
   readonly dragThresholdPx?: number
   readonly showInlineBadges?: boolean
   readonly showDoorOverlays?: boolean
+  readonly allowMoveOnClick?: boolean
   readonly onHoverZone?: (zoneId: ZoneId | null) => void
   readonly onSelectZone?: (zoneId: ZoneId) => void
   readonly onRequestMove?: (targetZoneId: ZoneId) => void
@@ -56,6 +57,7 @@ export function NavigationLayer({
   dragThresholdPx,
   showInlineBadges = true,
   showDoorOverlays = true,
+  allowMoveOnClick = true,
   onHoverZone,
   onSelectZone,
   onRequestMove,
@@ -118,6 +120,7 @@ export function NavigationLayer({
         dragThresholdPx={dragThresholdPx}
         showInlineBadges={showInlineBadges}
         pathDestinationZoneId={pathDestinationZoneId}
+        allowMoveOnClick={allowMoveOnClick}
         onHoverZone={onHoverZone}
         onSelectZone={onSelectZone}
         onRequestMove={onRequestMove}

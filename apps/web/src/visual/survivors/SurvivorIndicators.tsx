@@ -130,7 +130,7 @@ export function SurvivorIndicators({
         <Html
           position={[0, labelHeight, 0]}
           center={false}
-          zIndexRange={[10, 0]}
+          zIndexRange={state.isActiveTurn ? [24, 15] : [10, 0]}
           className={styles.labelAnchor}
         >
           <div className={nameplateClass} title={state.name}>
@@ -139,7 +139,10 @@ export function SurvivorIndicators({
                 className={styles.playerDot}
                 style={{ backgroundColor: flags.baseRingColor }}
               />
-              <span className={styles.shortTag}>{flags.shortTag}</span>
+              <span className={styles.shortTag}>{state.name}</span>
+              {state.isActiveTurn && !flags.isDefeated && (
+                <span className={styles.activeBadge}>VEZ</span>
+              )}
               {flags.isDefeated && (
                 <span className={styles.defeatedTag}>KO</span>
               )}

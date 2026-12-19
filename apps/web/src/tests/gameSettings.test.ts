@@ -189,11 +189,12 @@ describe('GameSettings e encerramento automático de turno', () => {
 
   it('dispatchSoloCommandWithAutoEnd encerra turno automaticamente ao gastar a última ação no modo solo', async () => {
     const { createSoloMatch } = await import('../../../../packages/engine/singleplayer/index.ts')
+    const { getAccessibleZones } = await import('../../../../packages/engine/navigation/index.ts')
     const { dispatchSoloCommandWithAutoEnd } = await import('../gameSettings.ts')
 
     const initial = createSoloMatch({
       scenarioId: 4,
-      characterIds: ['clovis', 'nelly', 'baldric'],
+      characterIds: ['clovis', 'baldric', 'silas'],
       difficulty: 'normal',
       seed: 2026,
     })
@@ -201,9 +202,12 @@ describe('GameSettings e encerramento automático de turno', () => {
     const firstPlayerId = initial.match.activePlayerId
     const secondPlayerId = initial.match.turnOrder[1]
 
+    const nextZoneFor = (state: typeof initial, charId: string) =>
+      getAccessibleZones(state.match.navigation.graph, state.match.navigation.entities[charId].zoneId)[0]
+
     const s1 = dispatchSoloCommandWithAutoEnd(
       initial,
-      { type: 'search', preferSlot: 'backpack' },
+      { type: 'move', targetZoneId: nextZoneFor(initial, 'clovis') },
       DEFAULT_GAME_SETTINGS,
     )
     assert.equal(s1.result.ok, true)
@@ -212,7 +216,7 @@ describe('GameSettings e encerramento automático de turno', () => {
 
     const s2 = dispatchSoloCommandWithAutoEnd(
       s1.finalState,
-      { type: 'search', preferSlot: 'backpack' },
+      { type: 'move', targetZoneId: nextZoneFor(s1.finalState, 'clovis') },
       DEFAULT_GAME_SETTINGS,
     )
     assert.equal(s2.result.ok, true)
@@ -221,7 +225,7 @@ describe('GameSettings e encerramento automático de turno', () => {
 
     const s3 = dispatchSoloCommandWithAutoEnd(
       s2.finalState,
-      { type: 'search', preferSlot: 'backpack' },
+      { type: 'move', targetZoneId: nextZoneFor(s2.finalState, 'clovis') },
       DEFAULT_GAME_SETTINGS,
     )
     assert.equal(s3.result.ok, true)
@@ -231,17 +235,17 @@ describe('GameSettings e encerramento automático de turno', () => {
     const disabledSettings = { autoEndTurnWhenOutOfActions: false }
     const d1 = dispatchSoloCommandWithAutoEnd(
       s3.finalState,
-      { type: 'search', preferSlot: 'backpack' },
+      { type: 'move', targetZoneId: nextZoneFor(s3.finalState, 'baldric') },
       disabledSettings,
     )
     const d2 = dispatchSoloCommandWithAutoEnd(
       d1.finalState,
-      { type: 'search', preferSlot: 'backpack' },
+      { type: 'move', targetZoneId: nextZoneFor(d1.finalState, 'baldric') },
       disabledSettings,
     )
     const d3 = dispatchSoloCommandWithAutoEnd(
       d2.finalState,
-      { type: 'search', preferSlot: 'backpack' },
+      { type: 'move', targetZoneId: nextZoneFor(d2.finalState, 'baldric') },
       disabledSettings,
     )
     assert.equal(d3.result.ok, true)

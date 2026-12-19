@@ -92,6 +92,7 @@ const PORTRAIT_CROP_FOCUS: Readonly<
 export function PartyTurnRail({
   sheets,
   selectedCharacterId,
+  completedTurnPlayerIds,
   onSelectCharacter,
   className,
 }: PartyTurnRailProps) {
@@ -108,7 +109,11 @@ export function PartyTurnRail({
         const asset = getSurvivorCardAsset(sheet.characterId, idx)
         const isSelected = sheet.characterId === selectedCharacterId
         const isDefeated = sheet.health <= 0
-        const hasActed = !isDefeated && !sheet.isActiveTurn && sheet.actionsRemaining <= 0
+        const hasActed =
+          !isDefeated &&
+          !sheet.isActiveTurn &&
+          (sheet.actionsRemaining <= 0 ||
+            Boolean(completedTurnPlayerIds?.includes(sheet.controllerId)))
         const dangerLevel = resolveDangerLevelFromXp(sheet.xp)
         const dangerMeta = DANGER_META[dangerLevel]
         const maxActions = Math.max(3, sheet.actionsRemaining, sheet.xp >= 7 ? 4 : 3)
@@ -117,9 +122,9 @@ export function PartyTurnRail({
         const stateLabel = isDefeated
           ? 'Derrotado'
           : sheet.isActiveTurn
-            ? `Turno ativo · ${sheet.actionsRemaining} PA`
+            ? `VEZ ATIVA · ${sheet.actionsRemaining} PA`
             : hasActed
-              ? 'Já agiu neste turno'
+              ? 'Ativação concluída ✓'
               : `Aguardando · ${sheet.actionsRemaining} PA`
 
         const rowClass = [
@@ -195,7 +200,10 @@ export function PartyTurnRail({
               </span>
 
               <span className={styles.memberInfo}>
-                <span className={styles.memberName}>{sheet.name}</span>
+                <span className={styles.memberName}>
+                  {sheet.name}
+                  {sheet.isActiveTurn && !isDefeated ? ' ★' : hasActed ? ' ✓' : ''}
+                </span>
 
                 <span className={styles.pipsRow}>
                   <HealthPips current={sheet.health} max={sheet.maxHealth} />

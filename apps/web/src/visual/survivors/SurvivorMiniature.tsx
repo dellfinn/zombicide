@@ -28,6 +28,8 @@ import {
 export interface SurvivorMiniatureInternalProps extends SurvivorMiniatureProps {
   /** Pool compartilhado opcional fornecido por SurvivorGroup para reutilização de geometrias. */
   readonly resourcePool?: ProceduralResourcePool
+  /** Altura da placa de nome (escalonada em zonas com múltiplos sobreviventes). */
+  readonly labelHeight?: number
 }
 
 interface AnimationRuntime {
@@ -57,6 +59,7 @@ export function SurvivorMiniature({
   onHoverChange,
   onModelStatusChange,
   resourcePool,
+  labelHeight,
 }: SurvivorMiniatureInternalProps) {
   const invalidate = useThree((threeState) => threeState.invalidate)
 
@@ -377,6 +380,7 @@ export function SurvivorMiniature({
         pool={activePool}
         labelMode={labelMode}
         pulseFactor={pulseFactor}
+        labelHeight={labelHeight}
       />
     </group>
   )
