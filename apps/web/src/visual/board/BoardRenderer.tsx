@@ -77,7 +77,7 @@ export function BoardRenderer({
   floorManifest,
   textureCache: externalTextureCache,
   lighting,
-  showTableFrame = true,
+  showTableFrame = false,
   receiveShadow = true,
   castShadow = true,
   onBoundsChange,

@@ -146,7 +146,7 @@ describe('outskirtsLayout', () => {
   })
 
   it('defines all 10 dark medieval themed materials (no white fallback) and aligns models to ground plane', () => {
-    assert.equal(OUTSKIRTS_GROUND_Y, -0.41)
+    assert.equal(OUTSKIRTS_GROUND_Y, -0.165)
     const expected = [
       'Mat_Outskirts_StoneDark',
       'Mat_Outskirts_StoneMid',

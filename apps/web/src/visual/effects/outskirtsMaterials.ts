@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 
-export const OUTSKIRTS_GROUND_Y = -0.41
+export const OUTSKIRTS_GROUND_Y = -0.165
 
 export interface OutskirtsMaterialTheme {
   readonly color: string
@@ -174,6 +174,32 @@ export function applyOutskirtsThemeMaterials(root: THREE.Object3D): void {
       } else {
         std.emissive.set('#000000')
         std.emissiveIntensity = 0
+        // Ground height-fog blending so the base of ruins/houses merges into the rolling mist
+        std.onBeforeCompile = (shader) => {
+          shader.vertexShader = shader.vertexShader
+            .replace(
+              '#include <common>',
+              '#include <common>\nvarying vec3 vOutskirtsWorldPos;',
+            )
+            .replace(
+              '#include <worldpos_vertex>',
+              '#include <worldpos_vertex>\nvOutskirtsWorldPos = (modelMatrix * vec4(transformed, 1.0)).xyz;',
+            )
+          shader.fragmentShader = shader.fragmentShader
+            .replace(
+              '#include <common>',
+              '#include <common>\nvarying vec3 vOutskirtsWorldPos;',
+            )
+            .replace(
+              '#include <dithering_fragment>',
+              `#include <dithering_fragment>
+               float _outskirtsH = clamp((vOutskirtsWorldPos.y - (${OUTSKIRTS_GROUND_Y.toFixed(3)})) / 2.2, 0.0, 1.0);
+               float _groundMist = pow(1.0 - _outskirtsH, 1.8) * 0.48;
+               vec3 _mistTint = vec3(0.055, 0.088, 0.112);
+               gl_FragColor.rgb = mix(gl_FragColor.rgb, _mistTint, _groundMist);`,
+            )
+        }
+        std.customProgramCacheKey = () => 'outskirts-height-fog-v1'
       }
 
       std.needsUpdate = true

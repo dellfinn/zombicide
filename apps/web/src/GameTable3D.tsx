@@ -793,7 +793,7 @@ export function GameTable3D({
               floorPlan={floorPlan}
               floorManifest={floorManifest}
               lighting={{ preset: 'twilight' }}
-              showTableFrame
+              showTableFrame={false}
             >
               <Scenery tiles={boardTiles} tileSize={DEFAULT_TILE_SIZE} />
               <RoomShadows tiles={boardTiles} dark={darkInteriors(match)} tileSize={DEFAULT_TILE_SIZE} />
