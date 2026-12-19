@@ -8,6 +8,10 @@ import {
   extractOutskirtsLights,
   type OutskirtsPlacement,
 } from './outskirtsLayout'
+import {
+  OUTSKIRTS_GROUND_Y,
+  applyOutskirtsThemeMaterials,
+} from './outskirtsMaterials'
 
 export interface OutskirtsRingProps {
   readonly bounds: BoardBounds
@@ -51,6 +55,7 @@ function cloneForPlacement(template: THREE.Group): THREE.Group {
       }
     }
   })
+  applyOutskirtsThemeMaterials(cloned)
   return cloned
 }
 
@@ -136,7 +141,7 @@ function OutskirtsAssetInstance({ placement }: { readonly placement: OutskirtsPl
   return (
     <group
       name={`outskirts-${placement.id}`}
-      position={[placement.position[0], placement.position[1], placement.position[2]]}
+      position={[placement.position[0], placement.position[1] + OUTSKIRTS_GROUND_Y, placement.position[2]]}
       rotation={[0, placement.rotationY, 0]}
       scale={placement.scale}
     >
@@ -188,7 +193,7 @@ export function OutskirtsRing({
           ref={(el) => {
             lightRefs.current[index] = el
           }}
-          position={[light.position[0], light.position[1], light.position[2]]}
+          position={[light.position[0], light.position[1] + OUTSKIRTS_GROUND_Y, light.position[2]]}
           color={light.color}
           intensity={light.intensity}
           distance={light.distance}

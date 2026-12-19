@@ -142,8 +142,8 @@ void main() {
   vec3 moonRefl = mix(vec3(0.015, 0.022, 0.031), vec3(0.045, 0.062, 0.082), smoothstep(0.30, 0.76, skyCloud * 0.8 + ripple * 0.2));
   ground = mix(ground, moonRefl, puddleMask * 0.78);
 
-  // Smooth contact ambient occlusion hugging the board frame
-  float boardAO = mix(0.20, 1.0, smoothstep(-0.12, 1.45, dist));
+  // Smooth contact ambient occlusion hugging the board frame without hiding the gold trim
+  float boardAO = mix(0.45, 1.0, smoothstep(-0.10, 1.35, dist));
   ground *= boardAO;
 
   // Tighter, focused warm amber torch/brazier pools (#ff8b38 in linear space)

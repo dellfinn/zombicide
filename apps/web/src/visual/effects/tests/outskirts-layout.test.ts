@@ -11,6 +11,10 @@ import {
   extractOutskirtsLights,
   fnv1a32,
 } from '../outskirtsLayout.ts'
+import {
+  OUTSKIRTS_GROUND_Y,
+  OUTSKIRTS_MATERIAL_PALETTE,
+} from '../outskirtsMaterials.ts'
 
 function makeBounds(
   cols: number,
@@ -139,5 +143,26 @@ describe('outskirtsLayout', () => {
     assert.ok(categories.has('wall'))
     assert.ok(categories.has('prop'))
     assert.ok(categories.has('light'))
+  })
+
+  it('defines all 10 dark medieval themed materials (no white fallback) and aligns models to ground plane', () => {
+    assert.equal(OUTSKIRTS_GROUND_Y, -0.41)
+    const expected = [
+      'Mat_Outskirts_StoneDark',
+      'Mat_Outskirts_StoneMid',
+      'Mat_Outskirts_StoneMoss',
+      'Mat_Outskirts_PlasterAged',
+      'Mat_Outskirts_WoodDark',
+      'Mat_Outskirts_WoodCharred',
+      'Mat_Outskirts_RoofSlate',
+      'Mat_Outskirts_IronDark',
+      'Mat_Outskirts_BarkDead',
+      'Mat_Outskirts_Ember',
+    ]
+    for (const name of expected) {
+      const theme = OUTSKIRTS_MATERIAL_PALETTE[name]
+      assert.ok(theme, `missing material theme for ${name}`)
+      assert.notEqual(theme.color.toLowerCase(), '#ffffff')
+    }
   })
 })

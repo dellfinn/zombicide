@@ -58,8 +58,8 @@ export interface BoardRendererProps {
   readonly children?: ReactNode
 }
 
-const FRAME_MARGIN = 0.36
-const FRAME_THICKNESS = 0.24
+const FRAME_MARGIN = 0.42
+const FRAME_THICKNESS = 0.25
 
 /**
  * Renderizador tridimensional modular do tabuleiro em React Three Fiber.
@@ -111,14 +111,16 @@ export function BoardRenderer({
       metalness: 0.08,
     })
     const frameMaterial = new THREE.MeshStandardMaterial({
-      color: '#3a271c',
-      roughness: 0.85,
-      metalness: 0.14,
+      color: '#332319',
+      roughness: 0.82,
+      metalness: 0.18,
     })
     const trimMaterial = new THREE.MeshStandardMaterial({
-      color: '#8f6c38',
-      roughness: 0.45,
-      metalness: 0.65,
+      color: '#b88d48',
+      roughness: 0.36,
+      metalness: 0.72,
+      emissive: '#3b290d',
+      emissiveIntensity: 0.45,
     })
     return {
       unitPlane,
@@ -206,12 +208,12 @@ export function BoardRenderer({
             scale={[frameWidth, FRAME_THICKNESS, frameDepth]}
             receiveShadow={receiveShadow}
           />
-          {/* Friso metálico envelhecido externo */}
+          {/* Friso metálico dourado envelhecido nas bordas (estritamente em Y <= -0.02) */}
           <mesh
             geometry={sharedResources.unitBox}
             material={sharedResources.trimMaterial}
-            position={[0, -tileThickness - 0.03, 0]}
-            scale={[frameWidth + 0.08, 0.04, frameDepth + 0.08]}
+            position={[0, -tileThickness * 0.45, 0]}
+            scale={[frameWidth + 0.09, 0.055, frameDepth + 0.09]}
             receiveShadow={receiveShadow}
           />
         </group>

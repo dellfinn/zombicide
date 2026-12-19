@@ -220,14 +220,33 @@ def export_glb(asset: bpy.types.Object, output_path: str) -> None:
     bpy.ops.object.select_all(action="DESELECT")
     asset.select_set(True)
     bpy.context.view_layer.objects.active = asset
-    bpy.ops.export_scene.gltf(
-        filepath=output_path,
-        use_selection=True,
-        export_format="GLB",
-        export_yup=True,
-        export_apply=True,
-        export_materials="EXPORT",
-    )
+
+    # Temporarily unlink procedural Base Color nodes so Blender glTF exporter writes
+    # the exact Principled BSDF baseColorFactor instead of falling back to white [1,1,1,1].
+    removed_links: list[tuple[bpy.types.NodeTree, bpy.types.NodeSocket, bpy.types.NodeSocket]] = []
+    for slot in asset.material_slots:
+        mat = slot.material
+        if not mat or not mat.use_nodes:
+            continue
+        nt = mat.node_tree
+        bsdf = nt.nodes.get("Principled BSDF")
+        if bsdf and bsdf.inputs["Base Color"].is_linked:
+            for link in list(bsdf.inputs["Base Color"].links):
+                removed_links.append((nt, link.from_socket, link.to_socket))
+                nt.links.remove(link)
+
+    try:
+        bpy.ops.export_scene.gltf(
+            filepath=output_path,
+            use_selection=True,
+            export_format="GLB",
+            export_yup=True,
+            export_apply=True,
+            export_materials="EXPORT",
+        )
+    finally:
+        for nt, from_sock, to_sock in removed_links:
+            nt.links.new(from_sock, to_sock)
 
 
 def save_blend(blend_path: str) -> None:
