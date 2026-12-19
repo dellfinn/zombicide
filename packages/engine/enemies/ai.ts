@@ -1,4 +1,4 @@
-import { compareIds, findShortestPath } from '../navigation/index.ts'
+import { compareIds, findShortestPath, hasLineOfSight } from '../navigation/index.ts'
 import type { ZoneId } from '../navigation/types.ts'
 import type {
   EnemyAction,
@@ -26,6 +26,29 @@ function selectGoalPath(
   for (const survivor of Object.values(state.survivors)) {
     if (survivor.health > 0 && survivor.zoneId !== fromZoneId) {
       goalZoneSet.add(survivor.zoneId)
+    }
+  }
+
+  // C09 solo: uma ficha por sobrevivente, somada às fichas geradas pelas ações.
+  if (state.noiseByZone) {
+    const volume = { ...state.noiseByZone }
+    const visible = new Set<ZoneId>()
+    for (const survivor of Object.values(state.survivors)) {
+      if (survivor.health <= 0) continue
+      const id = survivor.zoneId
+      volume[id] = (volume[id] ?? 0) + 1
+      if (hasLineOfSight(state.graph, fromZoneId, id, {
+        requireStraightDirection: true,
+        maxRange: state.graph.zones[fromZoneId].category === 'building' ? 1 : undefined,
+      })) visible.add(id)
+    }
+    const targets = visible.size ? [...visible] : Object.keys(volume)
+    if (targets.length) {
+      const loudest = Math.max(...targets.map(id => volume[id]))
+      goalZoneSet.clear()
+      for (const id of targets) {
+        if (volume[id] === loudest && id !== fromZoneId) goalZoneSet.add(id)
+      }
     }
   }
 
@@ -92,7 +115,7 @@ function decideSingleStep(
 
   // 3. Caso contrário, busca o caminho aberto mais curto até uma luz acesa ou sobrevivente
   const hasAnyGoal =
-    state.litZones.length > 0 ||
+    state.litZones.length > 0 || Object.keys(state.noiseByZone ?? {}).length > 0 ||
     Object.values(state.survivors).some(s => s.health > 0)
   if (!hasAnyGoal) {
     return {
@@ -149,8 +172,7 @@ export function activateHorde(initialState: HordeState): HordeActivationResult {
 
     for (let step = 1; step <= steps; step++) {
       const workingState: HordeState = {
-        graph: initialState.graph,
-        definitions: initialState.definitions,
+        ...initialState,
         enemies,
         survivors,
         litZones,
@@ -181,8 +203,7 @@ export function activateHorde(initialState: HordeState): HordeActivationResult {
 
   return {
     state: {
-      graph: initialState.graph,
-      definitions: initialState.definitions,
+      ...initialState,
       enemies,
       survivors,
       litZones,

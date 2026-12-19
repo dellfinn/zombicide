@@ -29,13 +29,13 @@ const shade = `
     gl_FragColor = vec4(cool,darkness*(.76+.09*wisp));
   }`
 
-function Shadow({ face, dark, reduced, tileSize }: { face: string; dark: boolean; reduced: boolean; tileSize: number }) {
+function Shadow({ face, zone, dark, reduced, tileSize }: { zone: string; face: string; dark: boolean; reduced: boolean; tileSize: number }) {
   const material = useRef<ShaderMaterial>(null)
   const shapes = useMemo(() => {
     const spec = TILE_ARCHITECTURE[face]
     if (!spec || spec.buildingZones.length === 0) return []
     const inset = WALL_EDGE_INSET_UV
-    return spec.buildingZones.map(quadrant => {
+    return spec.buildingZones.filter(id => id === zone).map(quadrant => {
       const rect = spec.zoneRegions[quadrant]
       const u0 = Math.max(inset, rect.u0)
       const v0 = Math.max(inset, rect.v0)
@@ -55,7 +55,7 @@ function Shadow({ face, dark, reduced, tileSize }: { face: string; dark: boolean
       shape.closePath()
       return shape
     })
-  }, [face, tileSize])
+  }, [face, zone, tileSize])
   const amount = useRef(dark ? 1 : 0)
   const uniforms = useMemo(() => ({ darkness: { value: 0 }, time: { value: 0 } }), [])
   useFrame(({ clock }, dt) => {
@@ -103,12 +103,16 @@ export function RoomShadows({
             position={tileCoordToWorldCenter(tile.coord, grid)}
             rotation={[0, quarterTurnToRadians(tile.orientation), 0]}
           >
-            <Shadow
-              face={tile.face}
-              dark={dark.has(tile.id)}
-              reduced={reduced}
-              tileSize={tile.size ?? tile.dimension ?? grid.tileSize}
-            />
+            {spec.buildingZones.map(zone => (
+              <Shadow
+                key={zone}
+                zone={zone}
+                face={tile.face}
+                dark={dark.has(`${tile.id}:${zone}`)}
+                reduced={reduced}
+                tileSize={tile.size ?? tile.dimension ?? grid.tileSize}
+              />
+            ))}
           </group>
         )
       })}

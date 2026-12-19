@@ -27,6 +27,7 @@ export interface HordeState {
   readonly definitions: Readonly<Record<string, EnemyDefinition>>
   readonly enemies: Readonly<Record<string, EnemyState>>
   readonly survivors: Readonly<Record<string, SurvivorTarget>>
+  readonly noiseByZone?: Readonly<Record<ZoneId, number>>
   readonly litZones: readonly ZoneId[]
 }
 

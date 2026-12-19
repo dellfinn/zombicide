@@ -25,3 +25,5 @@ Executar a ativação determinística dos inimigos ao fim da rodada dos jogadore
 ```sh
 deno test --no-config packages/engine/enemies/tests/
 ```
+
+Com `noiseByZone` informado pelo solo, o deslocamento prioriza grupos visíveis e, na ausência deles, as zonas mais barulhentas. Cada sobrevivente vivo acrescenta uma unidade ao barulho. Empates continuam determinísticos por distância e ID. Sem esse campo, preserva-se a busca por luzes e sobreviventes do cenário.

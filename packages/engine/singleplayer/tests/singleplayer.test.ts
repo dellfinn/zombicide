@@ -95,7 +95,7 @@ describe('Single Player Engine (@vigilia/engine/singleplayer)', () => {
       seed: 55,
     })
 
-    const searchRes = dispatchSoloCommand(state, { type: 'search', preferSlot: 'backpack' })
+    const searchRes = dispatchSoloCommand(inRoom(state), { type: 'search', preferSlot: 'backpack' })
     assert.equal(searchRes.ok, true)
     assert.equal(searchRes.state.match.revision, 1)
     assert.equal(searchRes.state.stats.searchesPerformed, 1)
@@ -243,7 +243,7 @@ describe('Single Player Engine (@vigilia/engine/singleplayer)', () => {
       difficulty: 'nightmare',
       seed: 31415,
     })
-    const afterSearch = dispatchSoloCommand(solo, { type: 'search' })
+    const afterSearch = dispatchSoloCommand(inRoom(solo), { type: 'search' })
     assert.equal(afterSearch.ok, true)
 
     const json = serializeSoloMatch(afterSearch.state, '2026-12-18T12:00:00.000Z')
@@ -254,3 +254,71 @@ describe('Single Player Engine (@vigilia/engine/singleplayer)', () => {
     assert.throws(() => deserializeSoloMatch(JSON.stringify({ schemaVersion: 99, state: {} })))
   })
 })
+
+describe('Ações solo no tabuleiro', () => {
+  const start = (seed = 4242) => createSoloMatch({ scenarioId: 1, characterIds: ['clovis'], seed })
+  const door = { type: 'open_door', doorId: 't0:door:d2' } as const
+
+  it('rola os dados da espada, gasta ação e gera barulho mesmo se falhar', () => {
+    const outcomes = new Set<boolean>()
+    for (let seed = 1; seed <= 12; seed++) {
+      const initial = start(seed)
+      const result = dispatchSoloCommand(initial, door)
+      assert.ok(result.ok && result.doorAttempt)
+      const { rolls, opened } = result.doorAttempt
+      outcomes.add(opened)
+      assert.equal(rolls.length, 1)
+      assert.equal(opened, rolls[0] >= 4)
+      assert.equal(result.state.match.navigation.graph.doors[door.doorId].state, opened ? 'open' : 'closed')
+      assert.equal(result.state.stats.doorsOpened, Number(opened))
+      assert.equal(result.state.match.characters.clovis.actionsRemaining, 2)
+      assert.equal(result.state.match.navigation.entities.clovis.actionsRemaining, 2)
+      assert.equal(result.state.noiseByZone?.['t0:w'], 1)
+      const next = dispatchSoloCommand(result.state, { type: 'end_turn' }).state
+      assert.deepEqual(next.noiseByZone, {})
+      assert.equal(next.match.navigation.entities.clovis.actionsRemaining, 3)
+    }
+    assert.equal(outcomes.size, 2)
+  })
+
+  it('vasculha uma vez por turno no interior livre de zumbis', () => {
+    const search = { type: 'search' } as const
+    const initial = start()
+    assert.equal(dispatchSoloCommand(initial, search).ok, false)
+    const room = inRoom(initial)
+    const enemy = { ...room.match.enemies[0], zoneId: room.match.navigation.entities.clovis.zoneId }
+    assert.equal(dispatchSoloCommand({ ...room, match: { ...room.match, enemies: [enemy] } }, search).ok, false)
+    const result = dispatchSoloCommand(room, search)
+    assert.ok(result.ok)
+    assert.equal(dispatchSoloCommand(result.state, search).state, result.state)
+  })
+
+  it('atacar fora do alcance não move e a horda fere o sobrevivente na mesma zona', () => {
+    const state = start()
+    const { match } = state
+    const enemy = match.enemies[0]
+    const attack = { type: 'attack', targetEnemyId: enemy.id } as const
+    const denied = dispatchSoloCommand(state, attack)
+    assert.equal(denied.ok, false)
+    assert.equal(denied.state, state)
+    const near = { ...state, match: { ...match, enemies: [{ ...enemy, zoneId: 't0:w' }, ...match.enemies.slice(1)] } }
+    const hit = dispatchSoloCommand(near, attack)
+    assert.ok(hit.combat?.rolls.length)
+    assert.equal(hit.state.match.navigation.entities.clovis.zoneId, 't0:w')
+    const next = dispatchSoloCommand(near, { type: 'end_turn' }).state
+    assert.ok(next.lastRoundResolution?.enemyAttacks.length)
+    assert.ok(next.match.characters.clovis.health < match.characters.clovis.health)
+  })
+})
+
+function inRoom(state: ReturnType<typeof createSoloMatch>) {
+  const { match } = state
+  const id = match.participants[0].characterId
+  const nav = match.navigation
+  const zoneId = Object.values(nav.graph.zones).find(z =>
+    z.category === 'building' && !match.enemies.some(e => e.zoneId === z.id))!.id
+  return { ...state, match: { ...match,
+    characters: { ...match.characters, [id]: { ...match.characters[id], zoneId } },
+    navigation: { ...nav, entities: { ...nav.entities, [id]: { ...nav.entities[id], zoneId } } },
+  } }
+}

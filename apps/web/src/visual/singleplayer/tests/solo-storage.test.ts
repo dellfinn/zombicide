@@ -32,7 +32,7 @@ describe('Single Player UI Storage & Selection Helpers', () => {
       difficulty: 'veteran',
       seed: 2026,
     })
-    const moved = dispatchSoloCommand(solo, { type: 'search' })
+    const moved = dispatchSoloCommand(solo, { type: 'end_turn' })
     assert.equal(moved.ok, true)
 
     assert.equal(saveSoloMatch(moved.state, storage, '2026-12-18T12:00:00.000Z'), true)

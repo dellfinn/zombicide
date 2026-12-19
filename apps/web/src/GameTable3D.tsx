@@ -35,6 +35,7 @@ import {
   BoardToken3D,
   computeEdgeMidpoint,
   DiceTrayOverlay,
+  NoiseToken3D,
   DoorMarker3D,
   ObjectiveBeacon3D,
   resolveBoardDoorPlacement,
@@ -232,6 +233,8 @@ export function GameTable3D({
   const [selectedCharacterId, setSelectedCharacterId] = useState<string>(
     () => match.participants[0]?.characterId ?? DEFAULT_CHARACTER_CATALOG[0].id,
   )
+  const [intentMode, setIntentMode] = useState<'move' | 'attack' | 'door' | null>(null)
+  const [feedback, setFeedback] = useState('')
   const [targetedEnemyId, setTargetedEnemyId] = useState<string | null>(null)
   const [isDraggingBoard, setIsDraggingBoard] = useState(false)
   const [combatBanner, setCombatBanner] = useState<CombatResultView | null>(null)
@@ -369,7 +372,8 @@ export function GameTable3D({
         activePlayerId: match.mission.status === 'in_progress' ? match.activePlayerId : 'closed:match',
         hasAccessibleMoves: isTurn && boardView.accessibleDestinationIds.length > 0,
         hasAdjacentClosedDoor:
-          isTurn && Object.values(match.navigation.graph.doors).some(d => d.state === 'closed'),
+          isTurn && Object.values(match.navigation.graph.doors).some(d =>
+            d.state === 'closed' && d.zones.includes(match.navigation.entities[participant.characterId]?.zoneId)),
         hasValidAttackTarget: isTurn && hasAnyLivingEnemy,
         canSearchDeck: isTurn && match.equipmentDeck.drawPile.length > 0,
       })
@@ -377,8 +381,8 @@ export function GameTable3D({
   }, [match, boardView.accessibleDestinationIds.length])
 
   const selectedSheet = useMemo(
-    () => sheets.find(s => s.characterId === selectedCharacterId) ?? sheets[0] ?? null,
-    [sheets, selectedCharacterId],
+    () => sheets.find(s => s.characterId === activeCharacterId) ?? sheets[0] ?? null,
+    [sheets, activeCharacterId],
   )
 
   const survivorEntries = useMemo<readonly SurvivorVisualEntry[]>(() => {
@@ -551,7 +555,11 @@ export function GameTable3D({
         settings,
       )
 
+      setIntentMode(null)
+      setDiceRoll(null)
+      setCombatBanner(null)
       if (!result.ok) {
+        setFeedback(result.message)
         const msg = result.errorCode
           ? explainCommandRejection(result.errorCode, result.message)
           : result.message
@@ -568,6 +576,26 @@ export function GameTable3D({
         setEnemyMovements(moves)
       }
       setSoloState(finalState)
+      const changedRound = finalState.lastRoundResolution !== soloState.lastRoundResolution
+      const attacks = changedRound ? finalState.lastRoundResolution?.enemyAttacks ?? [] : []
+      const damage = new Map<string, number>()
+      for (const hit of attacks) {
+        damage.set(hit.targetSurvivorId, (damage.get(hit.targetSurvivorId) ?? 0) + hit.damageApplied)
+      }
+      const report = [...damage].map(([id, points]) =>
+        `${match.characterDefinitions[id]?.name ?? id} −${points} PV`).join(' • ')
+      setFeedback(report ? `Ataque da horda • ${report}` : result.message)
+      if (finalState.match.activePlayerId !== soloState.match.activePlayerId || changedRound) {
+        setTargetedEnemyId(null)
+      }
+      const attempt = result.doorAttempt
+      if (attempt?.rolls.length) {
+        setDiceRoll({
+          id: `door-${result.state.match.revision}`,
+          rolls: attempt.rolls, threshold: attempt.accuracy, hits: attempt.hits,
+          subtitle: `${actorName} • ${attempt.weaponName} • Porta ${attempt.opened ? 'aberta' : 'fechada'}`,
+        })
+      }
 
       if (command.type === 'move') {
         setSelectedZoneId(command.targetZoneId)
@@ -636,9 +664,9 @@ export function GameTable3D({
 
   const handleRequestMove = useCallback(
     (targetZoneId: ZoneId) => {
-      executeCommand({ type: 'move', targetZoneId })
+      if (intentMode === 'move') executeCommand({ type: 'move', targetZoneId })
     },
-    [executeCommand],
+    [executeCommand, intentMode],
   )
 
   const handleRequestOpenDoor = useCallback(
@@ -670,22 +698,18 @@ export function GameTable3D({
       if (match.mission.status !== 'in_progress') return
 
       if (intent.type === 'move') {
-        const firstDest = boardView.accessibleDestinationIds[0]
-        if (firstDest) {
-          executeCommand({ type: 'move', targetZoneId: firstDest })
-        } else {
-          appendLog('rejection', 'Nenhuma zona adjacente acessível no momento.', actorName)
-        }
+        setIntentMode(intentMode === 'move' ? null : 'move')
+        setFeedback('')
+        setTargetedEnemyId(null)
         return
       }
 
       if (intent.type === 'open_door') {
-        const closedDoor = doorPlacements.find(d => d.state === 'closed')
-        if (closedDoor) {
-          executeCommand({ type: 'open_door', doorId: closedDoor.doorId })
-        } else {
-          appendLog('rejection', 'Não há portas fechadas disponíveis para abrir.', actorName)
-        }
+        const doors = doorPlacements.filter(d => d.state === 'closed' &&
+          (d.fromZoneId === activeZoneId || d.toZoneId === activeZoneId))
+        if (doors.length === 1) executeCommand({ type: 'open_door', doorId: doors[0].doorId })
+        else if (doors.length > 1) setIntentMode('door')
+        else setFeedback('Aproxime-se de uma porta fechada.')
         return
       }
 
@@ -711,10 +735,11 @@ export function GameTable3D({
       }
 
       if (intent.type === 'attack') {
-        executeCommand({
-          type: 'attack',
-          targetEnemyId: targetedEnemyId ?? undefined,
-        })
+        if (targetedEnemyId) executeCommand({ type: 'attack', targetEnemyId: targetedEnemyId })
+        else {
+          setIntentMode(intentMode === 'attack' ? null : 'attack')
+          setFeedback('')
+        }
         return
       }
 
@@ -732,7 +757,8 @@ export function GameTable3D({
       match.mission.status,
       match.inventories,
       activeCharacterId,
-      boardView.accessibleDestinationIds,
+      activeZoneId,
+      intentMode,
       doorPlacements,
       targetedEnemyId,
       executeCommand,
@@ -812,7 +838,14 @@ export function GameTable3D({
                 showDoorOverlays={false}
                 themeOverrides={navigationThemeOverrides}
                 onHoverZone={setHoveredZoneId}
-                onSelectZone={setSelectedZoneId}
+                onSelectZone={zone => {
+                  setSelectedZoneId(zone)
+                  if (intentMode === 'move') return
+                  const target = match.enemies.find(e => e.health > 0 && e.zoneId === zone)
+                  if (intentMode === 'attack' && target) {
+                    executeCommand({ type: 'attack', targetEnemyId: target.id })
+                  } else setTargetedEnemyId(target?.id ?? null)
+                }}
                 onRequestMove={handleRequestMove}
                 onRequestOpenDoor={handleRequestOpenDoor}
               />
@@ -832,10 +865,20 @@ export function GameTable3D({
                 definitions={match.enemyDefinitions}
                 targetedEnemyIds={targetedEnemyId ? [targetedEnemyId] : []}
                 onSelectEnemy={(intent: EnemySelectIntent) => {
-                  setTargetedEnemyId(intent.enemyId)
+                  if (intentMode === 'attack') {
+                    executeCommand({ type: 'attack', targetEnemyId: intent.enemyId })
+                  } else {
+                    setIntentMode(null)
+                    setTargetedEnemyId(intent.enemyId)
+                    setFeedback('Alvo selecionado • use Atacar para rolar os dados.')
+                  }
                   setSelectedZoneId(intent.zoneId)
                 }}
               />
+
+              {Object.entries(soloState.noiseByZone ?? {}).map(([id, count]) =>
+                zoneBoundsById[id] && <NoiseToken3D key={id} zone={zoneBoundsById[id]} count={count} />
+              )}
 
               {doorPlacements.map(door => {
                 const isAdjacentClosed =
@@ -1059,10 +1102,20 @@ export function GameTable3D({
         }
       />
 
+      {isSinglePlayer && match.mission.status === 'in_progress' && (
+        <div className={styles.turnNotice} role="status">
+          <strong>Vez de {match.characterDefinitions[activeCharacterId]?.name} · {match.characters[activeCharacterId].actionsRemaining} {match.characters[activeCharacterId].actionsRemaining === 1 ? 'ação' : 'ações'}</strong>
+          <span>{intentMode === 'move' ? 'Selecione uma zona iluminada para mover.'
+            : intentMode === 'attack' ? 'Selecione o zumbi que deseja atacar.'
+            : intentMode === 'door' ? 'Selecione a porta que deseja abrir.' : feedback}</span>
+        </div>
+      )}
+
       {diceRoll ? (
         <div className={styles.diceDock}>
           <DiceTrayOverlay
             rollId={diceRoll.id}
+            title={diceRoll.id.startsWith("door-") ? "Abrir porta" : "Rolagem de combate"}
             rolls={diceRoll.rolls}
             threshold={diceRoll.threshold}
             hits={diceRoll.hits}

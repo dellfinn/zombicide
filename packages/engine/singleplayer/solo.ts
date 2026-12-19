@@ -1,3 +1,4 @@
+import { rollDice } from '../random/dice.ts'
 import {
   awardCharacterXp,
   getSkillsForTrigger,
@@ -398,6 +399,31 @@ export function dispatchSoloCommand(
   state: SoloMatchState,
   command: SoloCommand,
 ): SoloCommandResult {
+  // Navegação mantém um saldo próprio. Reconciliar também saves anteriores a esta regra.
+  const result = resolveSoloCommand(syncActions(state), command)
+  if (!result.ok) return { ...result, state }
+  return { ...result, state: syncActions(result.state) }
+}
+
+function syncActions(state: SoloMatchState): SoloMatchState {
+  const { match } = state
+  const { navigation } = match
+  const entities = { ...navigation.entities }
+  let changed = false
+  for (const [id, character] of Object.entries(match.characters)) {
+    if (entities[id] && entities[id].actionsRemaining !== character.actionsRemaining) {
+      entities[id] = { ...entities[id], actionsRemaining: character.actionsRemaining }
+      changed = true
+    }
+  }
+  return changed ? { ...state, match: { ...match, navigation: { ...navigation, entities } } } : state
+}
+
+function addNoise(state: SoloMatchState, zone: string) {
+  return { ...state.noiseByZone, [zone]: (state.noiseByZone?.[zone] ?? 0) + 1 }
+}
+
+function resolveSoloCommand(state: SoloMatchState, command: SoloCommand): SoloCommandResult {
   if (state.match.mission.status !== 'in_progress') {
     return {
       ok: false,
@@ -413,6 +439,7 @@ export function dispatchSoloCommand(
   const activeDef = state.match.characterDefinitions[activeCharId]
   const actorName = activeDef?.name ?? activeParticipant.displayName
 
+  const zone = state.match.navigation.entities[activeCharId].zoneId
   if (command.type === 'move') {
     if (activeChar.actionsRemaining <= 0) {
       return {
@@ -503,30 +530,40 @@ export function dispatchSoloCommand(
       }
     }
 
-    const nextState: SoloMatchState = {
-      ...state,
-      match: {
-        ...state.match,
-        revision: state.match.revision + 1,
-        navigation: res.state,
-        characters: {
-          ...state.match.characters,
-          [activeCharId]: {
-            ...activeChar,
-            actionsRemaining: Math.max(0, activeChar.actionsRemaining - 1),
-          },
-        },
-      },
-      stats: {
-        ...state.stats,
-        doorsOpened: state.stats.doorsOpened + 1,
-      },
+    const tools = state.match.inventories[activeCharId].hands
+      .map(item => state.match.equipmentDeck.definitions[item.definitionId] ?? DEFAULT_ITEM_DEFINITIONS[item.definitionId])
+      .filter(item => item?.metadata?.opensDoor)
+    const weapon = tools.find(item => item.metadata?.automaticDoor) ?? tools[0]
+    if (!weapon) {
+      return { ok: false, state, errorCode: 'NO_DOOR_TOOL', message: 'Equipe uma arma capaz de abrir portas.' }
     }
-
+    const rng = createTrackedSeededRandom(state.match.seed, state.rngCallsConsumed)
+    const automatic = weapon.metadata?.automaticDoor === true
+    const accuracy = Number(weapon.metadata?.accuracy)
+    const { rolls, hits } = automatic ? { rolls: [], hits: 0 }
+      : rollDice(Number(weapon.metadata?.dice), rng.next, { accuracy })
+    const opened = automatic || hits > 0
+    const noisy = weapon.metadata?.silentDoor !== true
+    const attempt = automatic ? 'sem rolagem' : `[${rolls.join(', ')}] • precisa de ${accuracy}+`
     return {
       ok: true,
-      state: nextState,
-      message: `${actorName} abriu a porta ${command.doorId} (-1 ação).`,
+      doorAttempt: { weaponName: weapon.name, opened, rolls, hits, accuracy },
+      state: {
+        ...state,
+        rngCallsConsumed: rng.checkpoint().callsConsumed,
+        noiseByZone: noisy ? addNoise(state, zone) : state.noiseByZone,
+        match: {
+          ...state.match,
+          revision: state.match.revision + 1,
+          navigation: opened ? res.state : state.match.navigation,
+          characters: {
+            ...state.match.characters,
+            [activeCharId]: { ...activeChar, actionsRemaining: activeChar.actionsRemaining - 1 },
+          },
+        },
+        stats: { ...state.stats, doorsOpened: state.stats.doorsOpened + Number(opened) },
+      },
+      message: `${actorName} • ${weapon.name} ${attempt} • porta ${opened ? 'aberta' : 'fechada'}${noisy ? ' • +1 barulho' : ''}.`,
     }
   }
 
@@ -538,6 +575,16 @@ export function dispatchSoloCommand(
         errorCode: 'INSUFFICIENT_ACTIONS',
         message: `${actorName} não tem ações restantes neste turno.`,
       }
+    }
+
+    if (state.match.navigation.graph.zones[zone]?.category !== 'building') {
+      return { ok: false, state, errorCode: 'SEARCH_OUTSIDE', message: 'Entre numa construção para vasculhar.' }
+    }
+    if (state.match.enemies.some(e => e.health > 0 && e.zoneId === zone)) {
+      return { ok: false, state, errorCode: 'SEARCH_OCCUPIED', message: 'Elimine os zumbis da zona para vasculhar.' }
+    }
+    if (state.searchedBy?.includes(activeCharId)) {
+      return { ok: false, state, errorCode: 'ALREADY_SEARCHED', message: `${actorName} já vasculhou neste turno.` }
     }
 
     const rng = createTrackedSeededRandom(state.match.seed, state.rngCallsConsumed)
@@ -563,6 +610,7 @@ export function dispatchSoloCommand(
     const nextState: SoloMatchState = {
       ...state,
       rngCallsConsumed: rng.checkpoint().callsConsumed,
+      searchedBy: [...(state.searchedBy ?? []), activeCharId],
       match: {
         ...state.match,
         revision: state.match.revision + 1,
@@ -763,11 +811,9 @@ export function dispatchSoloCommand(
 
     const attackerZone = state.match.navigation.entities[activeCharId]?.zoneId ?? activeChar.zoneId
     const target =
-      (command.targetEnemyId
+      command.targetEnemyId
         ? livingEnemies.find(e => e.id === command.targetEnemyId)
-        : undefined) ??
-      livingEnemies.find(e => e.zoneId === attackerZone) ??
-      livingEnemies[0]
+        : livingEnemies.find(e => e.zoneId === attackerZone) ?? livingEnemies[0]
 
     if (!target) {
       return {
@@ -859,6 +905,7 @@ export function dispatchSoloCommand(
     }
 
     const weaponProfile = weapons[chosenWeaponId]
+    const noisyAttack = (state.match.equipmentDeck.definitions[chosenWeaponId] ?? DEFAULT_ITEM_DEFINITIONS[chosenWeaponId])?.noisy
     const combatSummary: SoloCombatSummary = {
       attackId: `solo-atk-${state.match.revision + 1}`,
       attackerId: activeCharId,
@@ -896,6 +943,7 @@ export function dispatchSoloCommand(
         enemiesEliminated: state.stats.enemiesEliminated + (attackRes.enemyDefeated ? 1 : 0),
         totalXpEarned: state.stats.totalXpEarned + xpGained,
       },
+      noiseByZone: noisyAttack ? addNoise(state, zone) : state.noiseByZone,
       lastCombat: combatSummary,
     }
 
@@ -1031,6 +1079,7 @@ export function dispatchSoloCommand(
     enemies: livingEnemyRecord,
     definitions: state.match.enemyDefinitions,
     survivors: survivorRecord,
+    noiseByZone: state.noiseByZone ?? {},
     litZones: state.match.mission.litZones,
   })
 
@@ -1158,6 +1207,8 @@ export function dispatchSoloCommand(
       ...state.stats,
       roundsCompleted: state.stats.roundsCompleted + 1,
     },
+    searchedBy: [],
+    noiseByZone: {},
     lastRoundResolution: roundResolution,
   }
 

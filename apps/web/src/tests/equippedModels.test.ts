@@ -43,7 +43,11 @@ it('mantém item encontrado na mochila fora dos modelos ativos até ser equipado
   })
   assert.deepEqual(equippedModels(initial.match.inventories.clovis), ['short-sword'])
 
-  const search = dispatchSoloCommand(initial, { type: 'search', preferSlot: 'backpack' })
+  const { match } = initial
+  const nav = match.navigation
+  const search = dispatchSoloCommand({ ...initial, match: { ...match, navigation: { ...nav,
+    entities: { ...nav.entities, clovis: { ...nav.entities.clovis, zoneId: 't0:n' } },
+  } } }, { type: 'search', preferSlot: 'backpack' })
   assert.ok(search.ok)
   const item = search.state.match.inventories.clovis.backpack[0]
   assert.ok(item, 'item encontrado deve ir para a mochila')

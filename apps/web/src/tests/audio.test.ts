@@ -43,7 +43,11 @@ describe('áudio da partida', () => {
   })
 
   it('sinaliza equipamento encontrado apenas quando entra no inventário do sobrevivente', () => {
-    const state = createSoloMatch({scenarioId:1, characterIds:['clovis'], seed:777})
+    const initial = createSoloMatch({scenarioId:1, characterIds:['clovis'], seed:777})
+    const nav = initial.match.navigation
+    const state = {...initial, match: {...initial.match, navigation: {...nav,
+      entities: {...nav.entities, clovis: {...nav.entities.clovis, zoneId: 't0:n'}},
+    }}}
     const command = {type:'search'} as const
     const result = dispatchSoloCommand(state, command)
     assert.equal(result.ok, true)

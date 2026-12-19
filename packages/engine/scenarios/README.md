@@ -40,3 +40,5 @@ node --test packages/engine/scenarios/tests/*.test.ts
 deno test --no-config packages/engine/scenarios/tests/scenarios.test.ts
 npm run build -w @vigilia/engine
 ```
+
+A abertura de portas consulta `metadata.opensDoor`, `dice` e `accuracy`. O machado tem `automaticDoor`. O ruído de arrombamento é independente de `noisy` do combate e só é suprimido com `silentDoor`.

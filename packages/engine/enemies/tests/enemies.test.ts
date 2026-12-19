@@ -110,3 +110,23 @@ test('C09: inimigo ataca sobrevivente na mesma zona e corredor executa duas aç�
   assert.equal(res.state.enemies['r1'].zoneId, 'B')
   assert.equal(res.state.survivors['hero-1'].health, 1)
 })
+
+test('C09: horda prioriza sobreviventes visíveis e segue o maior barulho quando não os vê', () => {
+  const graph = createGraph({
+    zones: ['a','b','c'].map(id => ({ id, category: 'street' as const, tileId: 't0' })),
+    connections: ['a','c'].map((to, i) => ({
+      id: to, from: 'b', to, kind: 'open' as const, bidirectional: true, passage: 'open' as const,
+      visibility: 'clear' as const, direction: i ? 'east' as const : 'west' as const,
+    })),
+  })
+  const state: HordeState = {
+    graph, definitions: { walker: WALKER }, litZones: [],
+    enemies: { z: { id: 'z', zoneId: 'b', typeId: 'walker', health: 1 } },
+    survivors: {}, noiseByZone: { a: 1, c: 2 },
+  }
+  const a = { id: 'foo', zoneId: 'a', health: 1 }
+  const c = { ...a, id: 'bar', zoneId: 'c' }
+  assert.equal(activateHorde(state).state.enemies.z.zoneId, 'c')
+  assert.equal(activateHorde({ ...state, survivors: { foo: a } }).state.enemies.z.zoneId, 'a')
+  assert.equal(activateHorde({ ...state, survivors: { foo: a, bar: c } }).state.enemies.z.zoneId, 'c')
+})

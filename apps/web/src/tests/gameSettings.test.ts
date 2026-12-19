@@ -201,9 +201,16 @@ describe('GameSettings e encerramento automático de turno', () => {
     const firstPlayerId = initial.match.activePlayerId
     const secondPlayerId = initial.match.turnOrder[1]
 
+    function move(state: typeof initial) {
+      const nav = state.match.navigation
+      const id = state.match.participants.find(p => p.playerId === state.match.activePlayerId)!.characterId
+      const zone = nav.entities[id].zoneId
+      const edge = Object.values(nav.graph.connections).find(c => c.passage === 'open' && (c.from === zone || c.to === zone))!
+      return { type: 'move', targetZoneId: edge.from === zone ? edge.to : edge.from } as const
+    }
     const s1 = dispatchSoloCommandWithAutoEnd(
       initial,
-      { type: 'search', preferSlot: 'backpack' },
+      move(initial),
       DEFAULT_GAME_SETTINGS,
     )
     assert.equal(s1.result.ok, true)
@@ -212,7 +219,7 @@ describe('GameSettings e encerramento automático de turno', () => {
 
     const s2 = dispatchSoloCommandWithAutoEnd(
       s1.finalState,
-      { type: 'search', preferSlot: 'backpack' },
+      move(s1.finalState),
       DEFAULT_GAME_SETTINGS,
     )
     assert.equal(s2.result.ok, true)
@@ -221,7 +228,7 @@ describe('GameSettings e encerramento automático de turno', () => {
 
     const s3 = dispatchSoloCommandWithAutoEnd(
       s2.finalState,
-      { type: 'search', preferSlot: 'backpack' },
+      move(s2.finalState),
       DEFAULT_GAME_SETTINGS,
     )
     assert.equal(s3.result.ok, true)
@@ -231,17 +238,17 @@ describe('GameSettings e encerramento automático de turno', () => {
     const disabledSettings = { autoEndTurnWhenOutOfActions: false }
     const d1 = dispatchSoloCommandWithAutoEnd(
       s3.finalState,
-      { type: 'search', preferSlot: 'backpack' },
+      move(s3.finalState),
       disabledSettings,
     )
     const d2 = dispatchSoloCommandWithAutoEnd(
       d1.finalState,
-      { type: 'search', preferSlot: 'backpack' },
+      move(d1.finalState),
       disabledSettings,
     )
     const d3 = dispatchSoloCommandWithAutoEnd(
       d2.finalState,
-      { type: 'search', preferSlot: 'backpack' },
+      move(d2.finalState),
       disabledSettings,
     )
     assert.equal(d3.result.ok, true)

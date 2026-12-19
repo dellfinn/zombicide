@@ -75,6 +75,8 @@ export interface SoloMatchState {
   readonly match: PlayableMatchState
   readonly rngCallsConsumed: number
   readonly stats: SoloStats
+  readonly searchedBy?: readonly string[]
+  readonly noiseByZone?: Readonly<Record<string, number>>
   readonly lastCombat: SoloCombatSummary | null
   readonly lastRoundResolution: SoloRoundResolution | null
 }
@@ -95,6 +97,13 @@ export interface SoloCommandResult {
   readonly state: SoloMatchState
   readonly message: string
   readonly errorCode?: string
+  readonly doorAttempt?: {
+    readonly opened: boolean
+    readonly weaponName: string
+    readonly rolls: readonly number[]
+    readonly accuracy: number
+    readonly hits: number
+  }
   readonly combat?: SoloCombatSummary
   readonly roundResolution?: SoloRoundResolution
 }

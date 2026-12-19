@@ -13,3 +13,9 @@ Controlador puro, determinístico e serializável em JSON para partidas solo (1 
 ```sh
 node --test packages/engine/singleplayer/tests/singleplayer.test.ts
 ```
+
+## Ações locais e retomada
+
+- O saldo de ações de cada personagem rege também a navegação. Uma rejeição mantém partida, revisão e RNG intactos.
+- Uma tentativa válida de porta consome uma ação. `doorAttempt` guarda arma, dados brutos, precisão, acertos e abertura. A falha é uma ação resolvida com `opened: false`. Prioriza a arma de abertura automática nas mãos. Abrir ainda não compra cartas de invasão por cômodo.
+- Busca em construção livre de inimigos vivos compra equipamento sem teste de dado. `searchedBy` impede repetição por sobrevivente. `noiseByZone` acumula as fichas por zona, inclusive em falhas de arrombamento. Os dois campos são opcionais nos saves antigos e reiniciam após a ativação da horda.

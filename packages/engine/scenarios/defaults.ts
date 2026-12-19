@@ -84,6 +84,7 @@ export const DEFAULT_ITEM_DEFINITIONS: Readonly<Record<string, ItemDefinition>> 
       damage: 1,
       dual: true,
       opensDoor: true,
+      automaticDoor: true,
       effectPt: 'Pode abrir portas sem rolar dados.',
     },
   },
