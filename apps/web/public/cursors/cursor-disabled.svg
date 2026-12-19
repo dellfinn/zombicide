@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="sealBronze" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#c49a5d"/>
+      <stop offset="40%" stop-color="#765630"/>
+      <stop offset="80%" stop-color="#453321"/>
+      <stop offset="100%" stop-color="#281f17"/>
+    </linearGradient>
+    <linearGradient id="tarnishedIron" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#8b949e"/>
+      <stop offset="45%" stop-color="#4e555e"/>
+      <stop offset="100%" stop-color="#23272e"/>
+    </linearGradient>
+    <linearGradient id="barBronze" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#5c4024"/>
+      <stop offset="50%" stop-color="#9e7442"/>
+      <stop offset="100%" stop-color="#4a331d"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Crisp dark outer contour -->
+  <circle cx="32" cy="32" r="22.2" fill="none" stroke="#09090d" stroke-width="5.2"/>
+  <path d="M10.5 10.5 L31.2 19.8 L26.2 24.8 L53.4 52 L48 53.4 L24.8 26.2 L19.8 31.2 Z"
+        fill="#09090d" stroke="#09090d" stroke-width="3.6" stroke-linejoin="round"/>
+
+  <!-- Tarnished iron & bronze circular seal ring -->
+  <circle cx="32" cy="32" r="20.4" fill="none" stroke="url(#sealBronze)" stroke-width="5.2"/>
+  <circle cx="32" cy="32" r="22.8" fill="none" stroke="#18120d" stroke-width="1"/>
+  <!-- Muted ember-crimson inner rim -->
+  <circle cx="32" cy="32" r="17.2" fill="none" stroke="#c83223" stroke-width="1.8" opacity="0.92"/>
+  <circle cx="32" cy="32" r="16.2" fill="none" stroke="#f05a3e" stroke-width="0.6" opacity="0.72"/>
+
+  <!-- 8 Gothic pointed studs around the seal ring -->
+  <g fill="url(#sealBronze)" stroke="#18120d" stroke-width="0.85">
+    <polygon points="32,7 34.4,11.2 32,13.2 29.6,11.2"/>
+    <polygon points="32,57 34.4,52.8 32,50.8 29.6,52.8"/>
+    <polygon points="7,32 11.2,29.6 13.2,32 11.2,34.4"/>
+    <polygon points="57,32 52.8,29.6 50.8,32 52.8,34.4"/>
+    <polygon points="49.5,14.5 47.4,18.6 45.4,16.6"/>
+    <polygon points="14.5,49.5 18.6,47.4 16.6,45.4"/>
+  </g>
+
+  <!-- Dark tarnished steel Gothic arrow/spear behind the prohibition bar -->
+  <path d="M11.2 11.2 L30.4 19.8 L25.8 24.4 L52 50.6 L50.6 53.6 L47.6 52.2 L24.4 25.8 L19.8 30.4 Z"
+        fill="url(#tarnishedIron)" stroke="#14161a" stroke-width="1" stroke-linejoin="round"/>
+  <path d="M11.6 11.6 L25 25" stroke="#bcc6d0" stroke-width="0.85" opacity="0.65"/>
+  <!-- Subtle filigree on arrowhead & pommel -->
+  <path d="M18.5 19.5 C20.5 18.8 21.8 20.2 21.2 22.2" fill="none" stroke="#9aa4b0" stroke-width="0.7" opacity="0.7"/>
+  <polygon points="48.6,49.2 51.8,50.6 50.8,53.4 47.8,52.2" fill="#6b7480" stroke="#181b20" stroke-width="0.65"/>
+
+  <!-- Bold metallic bronze diagonal prohibition slash bar -->
+  <path d="M14.8 45.2 L45.2 14.8 L49.2 18.8 L18.8 49.2 Z"
+        fill="url(#barBronze)" stroke="#18120c" stroke-width="1.35" stroke-linejoin="round"/>
+  <!-- Recessed dark channel + crimson scrollwork inside the metallic bar -->
+  <path d="M17.8 46.2 L46.2 17.8" stroke="#281612" stroke-width="2.6" stroke-linecap="round"/>
+  <path d="M19.2 44.8 C21.2 42.8 22.4 43.8 24.4 40.6 C26.4 37.8 27.6 38.8 29.8 35.4 C32 32.2 33.2 33.2 35.4 29.8 C37.6 26.6 38.8 27.6 41 24.2 C42.8 21.4 43.8 22.2 45 19"
+        fill="none" stroke="#e0422e" stroke-width="1.2" stroke-linecap="round"/>
+
+  <!-- Small bronze rivets on ring -->
+  <circle cx="32" cy="11.4" r="0.95" fill="#dfb672"/>
+  <circle cx="32" cy="52.6" r="0.95" fill="#dfb672"/>
+  <circle cx="11.4" cy="32" r="0.95" fill="#dfb672"/>
+  <circle cx="52.6" cy="32" r="0.95" fill="#dfb672"/>
+</svg>

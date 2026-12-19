@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 64 64">
+  <defs>
+    <radialGradient id="crimsonGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#ff2e3d" stop-opacity="0.75"/>
+      <stop offset="45%" stop-color="#b81422" stop-opacity="0.34"/>
+      <stop offset="80%" stop-color="#6b0810" stop-opacity="0.1"/>
+      <stop offset="100%" stop-color="#6b0810" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="bladeBright" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="28%" stop-color="#dce5ee"/>
+      <stop offset="68%" stop-color="#8b96a4"/>
+      <stop offset="100%" stop-color="#4e5662"/>
+    </linearGradient>
+    <linearGradient id="bladeShade" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#aeb9c6"/>
+      <stop offset="48%" stop-color="#606976"/>
+      <stop offset="100%" stop-color="#2c313a"/>
+    </linearGradient>
+    <linearGradient id="bronzeGuard" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f2d28e"/>
+      <stop offset="45%" stop-color="#ad7c3c"/>
+      <stop offset="100%" stop-color="#533717"/>
+    </linearGradient>
+    <linearGradient id="hiltLeather" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#6b4a36"/>
+      <stop offset="100%" stop-color="#291911"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Soft crimson battle aura along blade -->
+  <ellipse cx="23.5" cy="23.5" rx="19" ry="9.5" transform="rotate(45 23.5 23.5)" fill="url(#crimsonGlow)"/>
+  <circle cx="15" cy="21" r="0.8" fill="#ff525e" opacity="0.7"/>
+  <circle cx="29" cy="19" r="0.7" fill="#ff525e" opacity="0.65"/>
+
+  <!-- Crisp dark outer contour -->
+  <path d="M8 8 L22.2 14.2 L39.2 32 L45.6 28.8 L49.4 31.8 L44.4 38.6 L53 47.4 L55.8 49.4 L54.2 54.4 L49.4 55.8 L47.4 53 L38.6 44.4 L31.8 49.4 L28.8 45.6 L32 39.2 L14.2 22.2 Z"
+        fill="#09090d" stroke="#09090d" stroke-width="2.8" stroke-linejoin="round"/>
+
+  <!-- Tapered double-edged medieval blade -->
+  <path d="M8.6 8.6 L21.8 14.8 L38.8 32.2 L35.6 35.6 Z" fill="url(#bladeBright)"/>
+  <path d="M8.6 8.6 L35.6 35.6 L32.2 38.8 L14.8 21.8 Z" fill="url(#bladeShade)"/>
+  <!-- Central fuller + subtle battle notches + etched runes -->
+  <path d="M13.5 13.5 L34.8 34.8" stroke="#2c313a" stroke-width="1.25" stroke-linecap="round"/>
+  <path d="M11.5 11.5 L21.5 15.8" stroke="#ffffff" stroke-width="0.95" opacity="0.88"/>
+  <path d="M19.2 13.8 L18 15.5 M25.2 29.8 L27 28.4" stroke="#141318" stroke-width="1"/>
+  <path d="M23.5 25 L25.2 24.2 M25.8 27.4 L27.5 26.6 M28.2 29.8 L29.8 29" stroke="#363c46" stroke-width="0.8" stroke-linecap="round"/>
+
+  <!-- Subtle crimson rim reflection along blade -->
+  <path d="M9.6 9.6 L15.2 21.4 L31.2 37.4" fill="none" stroke="#ff3848" stroke-width="0.85" opacity="0.72"/>
+
+  <!-- Ornate curved Gothic bronze crossguard -->
+  <path d="M29.6 45.8 C31.8 42.4 34 39.6 35.8 37.8 L37.8 35.8 C39.6 34 42.4 31.8 45.8 29.6 L48.4 32 C46.2 34.4 44.2 36.8 42.8 39.2 L41 41 L39.2 42.8 C36.8 44.2 34.4 46.2 32 48.4 Z"
+        fill="url(#bronzeGuard)" stroke="#221509" stroke-width="1" stroke-linejoin="round"/>
+  <!-- Crossguard central quatrefoil boss -->
+  <polygon points="38.5,35.6 41.4,38.5 38.5,41.4 35.6,38.5" fill="#7c5625" stroke="#f0cf88" stroke-width="0.75"/>
+
+  <!-- Wrapped leather hilt -->
+  <path d="M40.4 43.2 L43.2 40.4 L51.4 48.6 L48.6 51.4 Z" fill="url(#hiltLeather)" stroke="#1b110b" stroke-width="0.95"/>
+  <path d="M42.2 44.8 L44.8 42.2 M44.6 47.2 L47.2 44.6 M47 49.6 L49.6 47" stroke="#966a4c" stroke-width="0.95" stroke-linecap="round"/>
+
+  <!-- Fluted antique bronze pommel -->
+  <path d="M48.8 51.8 L51.8 48.8 L55.2 50.6 L53.8 53.8 L50.6 55.2 Z" fill="url(#bronzeGuard)" stroke="#221509" stroke-width="0.95"/>
+  <path d="M50.5 50.5 L53.5 53.5" stroke="#f5d896" stroke-width="0.7" opacity="0.8"/>
+
+  <!-- Crisp 4-point star glint near blade tip -->
+  <path d="M17.5 10.6 L18.2 14 L21.6 14.7 L18.2 15.4 L17.5 18.8 L16.8 15.4 L13.4 14.7 L16.8 14 Z"
+        fill="#fff8e0" opacity="0.95"/>
+</svg>

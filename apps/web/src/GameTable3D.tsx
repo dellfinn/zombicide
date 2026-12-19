@@ -97,6 +97,7 @@ import {
 } from './gameSettings'
 import styles from './GameApp.module.css'
 import hudLayoutStyles from './visual/hud/GameHudLayout.module.css'
+import { resolveGameCursor } from './visual/ui/cursor'
 import {useGameAudio} from './audio/useGameAudio'
 import {audioForSoloResult} from './audio/soloEvents'
 
@@ -220,6 +221,7 @@ export function GameTable3D({
     () => match.participants[0]?.characterId ?? DEFAULT_CHARACTER_CATALOG[0].id,
   )
   const [targetedEnemyId, setTargetedEnemyId] = useState<string | null>(null)
+  const [isDraggingBoard, setIsDraggingBoard] = useState(false)
   const [combatBanner, setCombatBanner] = useState<CombatResultView | null>(null)
   const [diceRoll, setDiceRoll] = useState<ActiveDiceRoll | null>(null)
   const [isSheetOpen, setIsSheetOpen] = useState(false)
@@ -724,9 +726,21 @@ export function GameTable3D({
     [match, activeParticipant, roomCode, soloState.difficulty],
   )
 
+  const canvasCursor = resolveGameCursor({
+    isDraggingBoard,
+    hasTargetedEnemy: targetedEnemyId !== null,
+  })
+
   return (
     <div className={styles.stage}>
-      <div className={styles.canvasHost}>
+      <div
+        className={styles.canvasHost}
+        data-cursor={canvasCursor}
+        onPointerDown={() => setIsDraggingBoard(true)}
+        onPointerUp={() => setIsDraggingBoard(false)}
+        onPointerCancel={() => setIsDraggingBoard(false)}
+        onPointerLeave={() => setIsDraggingBoard(false)}
+      >
         <CameraProvider>
           <Canvas
             frameloop="demand"

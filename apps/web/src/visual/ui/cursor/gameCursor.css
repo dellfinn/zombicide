@@ -1,0 +1,50 @@
+:root {
+  --game-cursor-default: url('/cursors/cursor-default.svg') 4 3, auto;
+  --game-cursor-pointer: url('/cursors/cursor-pointer.svg') 7 5, pointer;
+  --game-cursor-grab: url('/cursors/cursor-grab.svg') 16 16, grab;
+  --game-cursor-attack: url('/cursors/cursor-attack.svg') 4 4, crosshair;
+  --game-cursor-disabled: url('/cursors/cursor-disabled.svg') 16 16, not-allowed;
+}
+
+html,
+body {
+  cursor: var(--game-cursor-default);
+}
+
+a,
+button:not(:disabled):not([aria-disabled='true']),
+select:not(:disabled),
+summary,
+label[for],
+[role='button']:not([aria-disabled='true']),
+input[type='range']:not(:disabled),
+input[type='checkbox']:not(:disabled),
+input[type='radio']:not(:disabled),
+[data-cursor='pointer'] {
+  cursor: var(--game-cursor-pointer) !important;
+}
+
+button:disabled,
+select:disabled,
+input:disabled,
+[aria-disabled='true'],
+[data-cursor='disabled'] {
+  cursor: var(--game-cursor-disabled) !important;
+}
+
+[data-cursor='grab'],
+[data-cursor='grab'] canvas,
+[data-cursor='grabbing'],
+[data-cursor='grabbing'] canvas {
+  cursor: var(--game-cursor-grab) !important;
+}
+
+[data-cursor='attack'],
+[data-cursor='attack'] canvas {
+  cursor: var(--game-cursor-attack) !important;
+}
+
+[data-cursor='default'],
+[data-cursor='default'] canvas {
+  cursor: var(--game-cursor-default);
+}
