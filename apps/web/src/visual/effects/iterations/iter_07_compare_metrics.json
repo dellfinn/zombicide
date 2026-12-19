@@ -1,0 +1,53 @@
+{
+  "mode": "scene_2panel",
+  "label": "atmosphere | iter 7/10",
+  "output_png": "apps/web/src/visual/effects/iterations/iter_07_compare.png",
+  "panels": [
+    "reference_atmosphere",
+    "live_game_screenshot"
+  ],
+  "outskirts_border_vs_ref": {
+    "ref": {
+      "mean_luma": 0.1211,
+      "std_luma": 0.066,
+      "mean_sat": 0.3007,
+      "mean_r": 0.1132,
+      "mean_g": 0.1225,
+      "mean_b": 0.1305
+    },
+    "candidate": {
+      "mean_luma": 0.1315,
+      "std_luma": 0.0826,
+      "mean_sat": 0.3009,
+      "mean_r": 0.1394,
+      "mean_g": 0.1294,
+      "mean_b": 0.1295
+    },
+    "luma_delta": 0.0104,
+    "sat_delta": 0.0002,
+    "rgb_distance": 0.0271,
+    "palette_status": "PASS"
+  },
+  "full_frame_vs_ref": {
+    "ref": {
+      "mean_luma": 0.1405,
+      "std_luma": 0.095,
+      "mean_sat": 0.2746,
+      "mean_r": 0.1379,
+      "mean_g": 0.1407,
+      "mean_b": 0.1459
+    },
+    "candidate": {
+      "mean_luma": 0.1204,
+      "std_luma": 0.077,
+      "mean_sat": 0.2981,
+      "mean_r": 0.128,
+      "mean_g": 0.1182,
+      "mean_b": 0.1196
+    },
+    "luma_delta": -0.0201,
+    "sat_delta": 0.0235,
+    "rgb_distance": 0.036,
+    "palette_status": "PASS"
+  }
+}

@@ -3,6 +3,12 @@ import { useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import type { BoardBounds } from '../board'
 import mist from './mist.glsl?raw'
+import {
+  OUTSKIRTS_MAX_LIGHTS,
+  computeOutskirtsPlacements,
+  extractOutskirtsLights,
+} from './outskirtsLayout'
+import { OutskirtsRing } from './OutskirtsRing'
 
 export function useReducedMotion() {
   const [media] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)'))
@@ -51,47 +57,85 @@ const veil = `
   uniform highp sampler3D field;
   uniform float time;
   uniform vec2 halfBoard;
+  uniform vec2 boardCenter;
   varying vec3 world;
   void main() {
-    vec2 d = abs(world.xz) - halfBoard;
-    float edge = max(d.x,d.y);
-    float fade = smoothstep(-2.,.26,edge)*(1.-smoothstep(.26,1.5,edge));
+    vec2 d = abs(world.xz - boardCenter) - halfBoard;
+    float edge = max(d.x, d.y);
+    float fade = smoothstep(-1.6, .35, edge) * (1. - smoothstep(.35, 1.85, edge));
     if (fade < .001) discard;
-    vec3 p = world*.033 + vec3(.003*time,.0,.001*time);
-    float w = texture(field,p).r*.65+texture(field,p*2.3).r*.35;
-    gl_FragColor = vec4(.19,.28,.34, fade*(.06+.51*w*w));
+    vec3 p = world * .030 + vec3(.0024 * time, .0, .0010 * time);
+    float w = texture(field, p).r * .62 + texture(field, p * 2.3 - vec3(.0012 * time, .0, .0)).r * .38;
+    float wisp = smoothstep(.38, .80, w);
+    gl_FragColor = vec4(.044, .058, .072, fade * (.025 + .30 * wisp * wisp));
   }`
 
 const dustVertex = `
   uniform vec2 halfBoard;
+  uniform vec2 boardCenter;
   uniform float time;
   varying float visibility;
+  varying float emberMix;
   void main() {
-    float t = fract(position.y + time*.075);
-    vec2 xz = position.xz * (halfBoard+vec2(3.5)) + .22*sin(time*.6+position.z*27.);
-    vec3 p = vec3(xz.x,t*1.94,xz.y);
-    visibility = sin(t*3.14159)*(.5+.38*sin(time*2.+position.x*33.));
-    gl_PointSize = 1.5+visibility*2.;
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(p,1.);
+    float t = fract(position.y + time * .062);
+    vec2 offset = position.xz * (halfBoard + vec2(4.2));
+    vec2 xz = boardCenter + offset + vec2(
+      .26 * sin(time * .52 + position.z * 23.),
+      .18 * cos(time * .44 + position.x * 19.)
+    );
+    vec3 p = vec3(xz.x, t * 2.15, xz.y);
+    float pulse = .52 + .36 * sin(time * 2.1 + position.x * 31.);
+    visibility = sin(t * 3.14159) * pulse;
+    emberMix = step(.58, fract(position.x * 19.7 + position.z * 7.3));
+    gl_PointSize = mix(1.3, 2.2, emberMix) + visibility * 1.65;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.);
   }`
+
 const dustFragment = `
   varying float visibility;
+  varying float emberMix;
   void main() {
-    float f = max(0.,1.-length(gl_PointCoord-.5)*2.);
-    gl_FragColor = vec4(1.,.65,.26,visibility*f);
+    float f = max(0., 1. - length(gl_PointCoord - .5) * 2.);
+    vec3 ash = vec3(.48, .54, .60);
+    vec3 ember = vec3(1.0, .55, .20);
+    vec3 col = mix(ash, ember, emberMix);
+    float alpha = visibility * f * mix(.34, .78, emberMix);
+    gl_FragColor = vec4(col, alpha);
   }`
 
 export function Atmosphere({ bounds }: { bounds: BoardBounds }) {
   const invalidate = useThree(s => s.invalidate)
   const reduced = useReducedMotion()
   const dust = useMemo(() => new THREE.BufferAttribute(
-    Float32Array.from({length: 3*190}, (_,i) => (Math.sin(i*147.22)*45938.25)%1), 3), [])
+    Float32Array.from({ length: 3 * 165 }, (_, i) => (Math.sin(i * 147.22) * 45938.25) % 1), 3), [])
   const field = useMemo(noiseField, [])
   useEffect(() => () => field.dispose(), [field])
+
+  const placements = useMemo(() => computeOutskirtsPlacements(bounds), [bounds])
+  const lights = useMemo(() => extractOutskirtsLights(placements), [placements])
+
+  const torchPositions = useMemo(() => {
+    const arr: THREE.Vector3[] = []
+    for (let i = 0; i < OUTSKIRTS_MAX_LIGHTS; i++) {
+      const lt = lights[i]
+      arr.push(
+        lt
+          ? new THREE.Vector3(lt.position[0], lt.position[1], lt.position[2])
+          : new THREE.Vector3(0, -100, 0),
+      )
+    }
+    return arr
+  }, [lights])
+
   const uniforms = useMemo(() => ({
-    time: { value: 0 }, field: { value: field },
-    halfBoard: { value: new THREE.Vector2(bounds.width/2 + .38, bounds.depth/2 + .38) },
-  }), [field, bounds.width, bounds.depth])
+    time: { value: 0 },
+    field: { value: field },
+    halfBoard: { value: new THREE.Vector2(bounds.width / 2 + 0.38, bounds.depth / 2 + 0.38) },
+    boardCenter: { value: new THREE.Vector2(bounds.center[0], bounds.center[2]) },
+    uTorchPos: { value: torchPositions },
+    uTorchCount: { value: lights.length },
+  }), [field, bounds.width, bounds.depth, bounds.center, torchPositions, lights.length])
+
   // Preserve demand rendering. Only wake the scene at 24 Hz for ambient motion.
   useEffect(() => {
     if (reduced) return
@@ -101,21 +145,23 @@ export function Atmosphere({ bounds }: { bounds: BoardBounds }) {
     return () => window.clearInterval(timer)
   }, [invalidate, reduced])
   const tick = useShaderClock(reduced)
+
   return (
     <group name="twilight">
-    <mesh position={[0,-.41,0]} rotation={[-Math.PI/2,0,0]} renderOrder={10}>
-      <planeGeometry args={[180,180]} />
-      <shaderMaterial onBeforeRender={tick} uniforms={uniforms} vertexShader={worldVertex} fragmentShader={mist} />
-    </mesh>
-    <mesh position={[0,.22,0]} rotation={[-Math.PI/2,0,0]}>
-      <planeGeometry args={[bounds.width+4,bounds.depth+4]} />
-      <shaderMaterial onBeforeRender={tick} transparent depthWrite={false} uniforms={uniforms} vertexShader={worldVertex} fragmentShader={veil} />
-    </mesh>
-    <points frustumCulled={false}>
-      <bufferGeometry><primitive object={dust} attach="attributes-position" /></bufferGeometry>
-      <shaderMaterial onBeforeRender={tick} transparent depthWrite={false} uniforms={uniforms} blending={THREE.AdditiveBlending}
-        vertexShader={dustVertex} fragmentShader={dustFragment} />
-    </points>
+      <mesh position={[bounds.center[0], -0.41, bounds.center[2]]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={10}>
+        <planeGeometry args={[180, 180]} />
+        <shaderMaterial key={mist} onBeforeRender={tick} uniforms={uniforms} vertexShader={worldVertex} fragmentShader={mist} />
+      </mesh>
+      <mesh position={[bounds.center[0], 0.22, bounds.center[2]]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[bounds.width + 4.4, bounds.depth + 4.4]} />
+        <shaderMaterial key={veil} onBeforeRender={tick} transparent depthWrite={false} uniforms={uniforms} vertexShader={worldVertex} fragmentShader={veil} />
+      </mesh>
+      <points frustumCulled={false}>
+        <bufferGeometry><primitive object={dust} attach="attributes-position" /></bufferGeometry>
+        <shaderMaterial key={dustFragment} onBeforeRender={tick} transparent depthWrite={false} uniforms={uniforms} blending={THREE.AdditiveBlending}
+          vertexShader={dustVertex} fragmentShader={dustFragment} />
+      </points>
+      <OutskirtsRing bounds={bounds} placements={placements} reducedMotion={reduced} />
     </group>
   )
 }
