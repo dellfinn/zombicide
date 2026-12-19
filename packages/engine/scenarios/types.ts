@@ -1,9 +1,18 @@
 import type { AssembledZoneLayout, EdgeMismatch, PlacedTile, TileDefinition } from '../board/types.ts'
 import type { CharacterDefinition, CharacterState, PressureState } from '../characters/types.ts'
 import type { EnemyDefinition, EnemyState } from '../enemies/types.ts'
-import type { CreateDeckEntry, EquipmentDeck } from '../equipment/types.ts'
+import type { CreateDeckEntry, EquipmentDeck, ItemInstance } from '../equipment/types.ts'
 import type { InventoryState } from '../inventory/types.ts'
-import type { MissionDefinition, MissionObjective, MissionState } from '../missions/types.ts'
+import type {
+  ColoredDoorDefinition,
+  ColoredSpawnZoneDefinition,
+  MissionDefinition,
+  MissionObjective,
+  MissionState,
+  ObjectiveTokenDefinition,
+  OfficialQuestObjective,
+  VaultDefinition,
+} from '../missions/types.ts'
 import type { DoorId, NavigationState, ZoneId } from '../navigation/types.ts'
 import type { RandomSource } from '../random/dice.ts'
 import type { SpawnState } from '../spawning/types.ts'
@@ -25,10 +34,47 @@ export type ScenarioId =
 
 export type ScenarioKey = ScenarioNumber | ScenarioId
 
+export interface ExtendedEnemyDefinition extends EnemyDefinition {
+  readonly ignoresArmor?: boolean
+  readonly minDamageToKill?: number
+}
+
+export interface StartingEquipmentCard {
+  readonly cardId: string
+  readonly cardCode: string
+  readonly definitionId: string
+}
+
+export interface StartingEquipmentDistributionResult {
+  readonly assignments: Readonly<Record<string, readonly ItemInstance[]>>
+  readonly unassignedPool: readonly ItemInstance[]
+  readonly extraStartingCardsAdded: number
+}
+
+export interface SpawnScalingRule {
+  readonly survivorCount: number
+  readonly additionalSpawnTokens: number
+  readonly necromancerEscapeSpawnLimit: number
+  readonly extraStartingEquipmentCards: number
+}
+
+export interface EquipmentCatalogCard {
+  readonly cardCode: string
+  readonly definitionId: string
+  readonly pool: 'standard' | 'starting' | 'vault'
+  readonly namePt: string
+  readonly nameEn: string
+}
+
 export interface ScenarioBoardSpec {
   readonly cols: number
   readonly rows: number
   readonly placements: readonly PlacedTile[]
+}
+
+export interface ScenarioInitialEnemy {
+  readonly typeId: 'walker' | 'runner' | 'fatty' | 'abomination' | 'necromancer'
+  readonly zoneId: ZoneId
 }
 
 export interface ScenarioSpec {
@@ -48,6 +94,13 @@ export interface ScenarioSpec {
   readonly spawnZones: readonly ZoneId[]
   readonly initialResources: Readonly<Record<string, number>>
   readonly objective: MissionObjective
+  readonly officialQuest: OfficialQuestObjective
+  readonly objectiveTokens?: readonly ObjectiveTokenDefinition[]
+  readonly coloredDoors?: readonly ColoredDoorDefinition[]
+  readonly vaults?: readonly VaultDefinition[]
+  readonly coloredSpawnZones?: readonly ColoredSpawnZoneDefinition[]
+  readonly excludeDeckCardIds?: readonly string[]
+  readonly initialEnemies?: readonly ScenarioInitialEnemy[]
 }
 
 export interface ScenarioSummary {
@@ -80,6 +133,8 @@ export interface CreatePlayableMatchInput {
   readonly characterCatalog?: readonly CharacterDefinition[]
   readonly equipmentEntries?: readonly CreateDeckEntry[]
   readonly tileDefinitions?: Readonly<Record<string, TileDefinition>>
+  /** Distribuição cooperativa de equipamentos iniciais (survivorId/characterId -> cardIds ou definitionIds). */
+  readonly startingEquipmentAssignment?: Readonly<Record<string, readonly string[]>>
 }
 
 export interface MatchParticipant {
@@ -124,12 +179,14 @@ export interface PlayableMatchState {
   readonly inventories: Readonly<Record<string, InventoryState>>
   readonly equipmentDeck: EquipmentDeck
   readonly spawnZones: readonly ZoneId[]
+  /** Regra oficial de escala de spawn e limite de fuga de Necromante para 1..9+ sobreviventes (p. 37). */
+  readonly spawnScalingRule: SpawnScalingRule
   /** Active Necromancer spawn tokens; independent of creature positions. */
   readonly necromancerSpawnZones?: readonly ZoneId[]
   readonly beaconZones: readonly ZoneId[]
   readonly exitZoneId: ZoneId | null
   readonly doorIds: readonly DoorId[]
-  readonly enemyDefinitions: Readonly<Record<string, EnemyDefinition>>
+  readonly enemyDefinitions: Readonly<Record<string, ExtendedEnemyDefinition>>
   readonly spawning: SpawnState
   readonly enemies: readonly EnemyState[]
   readonly conservation: MatchConservationManifest

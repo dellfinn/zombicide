@@ -1,4 +1,8 @@
 export type {
+  ColoredDoorColor,
+  ColoredDoorDefinition,
+  ColoredSpawnZoneDefinition,
+  DoorUnlockCondition,
   MissionCommand,
   MissionCommandResult,
   MissionDefinition,
@@ -8,6 +12,17 @@ export type {
   MissionStatus,
   MissionSurvivor,
   MissionValidationResult,
+  ObjectiveTokenColor,
+  ObjectiveTokenDefinition,
+  ObjectiveTokenState,
+  OfficialQuestObjective,
+  QuestDifficulty,
+  QuestGoalRequirement,
+  QuestNumber,
+  QuestRuleTrigger,
+  VaultColor,
+  VaultDefinition,
+  VaultState,
 } from './types.ts'
 
 export { validateMissionDefinition } from './validation.ts'
