@@ -32,7 +32,7 @@ export function SurvivorIndicators({
   pool,
   labelMode,
   pulseFactor,
-  labelHeight = 1.62,
+  labelHeight = 1.08,
 }: SurvivorIndicatorsProps) {
   const showSelectionRing = state.isSelected || Boolean(state.isHovered)
   const showActiveRing = state.isActiveTurn && !flags.isDefeated
@@ -210,7 +210,7 @@ export function ZoneCrowdBadge({
 
   return (
     <Html
-      position={[anchorPosition[0], 1.85, anchorPosition[2]]}
+      position={[anchorPosition[0], 1.28, anchorPosition[2]]}
       center
       zIndexRange={[15, 0]}
     >

@@ -47,7 +47,7 @@ export function createEffectsResourcePool(): EffectsResourcePool {
     doorHardware: new THREE.BoxGeometry(0.16, 0.06, 0.12),
     doorPadlockBody: new THREE.BoxGeometry(0.18, 0.18, 0.13),
     doorPadlockShackle: new THREE.TorusGeometry(0.068, 0.022, 8, 16, Math.PI),
-    doorHitbox: new THREE.BoxGeometry(1.24, 1.04, 0.44),
+    doorHitbox: new THREE.BoxGeometry(0.82, 0.72, 0.34),
 
     beaconPedestal: new THREE.CylinderGeometry(0.34, 0.44, 0.24, 8),
     beaconBowl: new THREE.CylinderGeometry(0.4, 0.25, 0.22, 8),

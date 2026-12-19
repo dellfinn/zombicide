@@ -93,4 +93,15 @@ describe('visual/assets manifest & deterministic registry', () => {
     )
     assert.equal(ALL_ASSET_MANIFEST_ENTRIES.length, 106)
   })
+
+  it('mantém escalas de heróis, inimigos e portas proporcionais ao tabuleiro (DEFAULT_TILE_SIZE = 5)', () => {
+    for (const hero of Object.values(HERO_MANIFEST)) {
+      assert.ok(hero.scale > 0.35 && hero.scale <= 0.48, `Escala fora da proporção para ${hero.id}: ${hero.scale}`)
+    }
+    for (const enemy of Object.values(ENEMY_MANIFEST)) {
+      assert.ok(enemy.scale > 0.34 && enemy.scale <= 0.46, `Escala fora da proporção para ${enemy.id}: ${enemy.scale}`)
+    }
+    const door = getDoorPieceAsset('neutral', false)
+    assert.ok(door.scale > 0.38 && door.scale <= 0.52, `Escala de porta fora da proporção: ${door.scale}`)
+  })
 })

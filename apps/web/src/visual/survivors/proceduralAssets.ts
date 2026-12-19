@@ -97,7 +97,7 @@ export function createProceduralResourcePool(
     // Anéis de indicação no plano XZ (rotacionados -PI/2 no eixo X ao renderizar)
     selectionRing: new THREE.RingGeometry(r * 1.08, r * 1.24, 32),
     activeTurnRing: new THREE.RingGeometry(r * 1.24, r * 1.44, 32),
-    activeBeacon: new THREE.OctahedronGeometry(0.11, 0),
+    activeBeacon: new THREE.OctahedronGeometry(0.075, 0),
 
     // Corpo estilizado medieval (proporção compatível com DEFAULT_TILE_SIZE = 5)
     leg: new THREE.CapsuleGeometry(.058,.16,5,10),

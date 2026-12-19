@@ -18,11 +18,11 @@ export const DEFAULT_TILE_THICKNESS = 0.16
 /** Cota Y onde a base circular de toda miniatura deve apoiar. */
 export const MINIATURE_BASE_Y = 0
 
-/** Raio padrão da base circular das miniaturas em unidades Three.js. */
-export const DEFAULT_MINIATURE_BASE_RADIUS = 0.42
+/** Raio padrão da base circular das miniaturas em unidades Three.js (calibrado para ~1/3 da zona). */
+export const DEFAULT_MINIATURE_BASE_RADIUS = 0.28
 
 /** Altura física da base circular (pedestal + anel do jogador). */
-export const DEFAULT_MINIATURE_BASE_HEIGHT = 0.14
+export const DEFAULT_MINIATURE_BASE_HEIGHT = 0.08
 
 /** Escala padrão das miniaturas. */
 export const DEFAULT_SURVIVOR_SCALE = 1
