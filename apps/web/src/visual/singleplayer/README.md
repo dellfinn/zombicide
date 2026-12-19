@@ -6,4 +6,4 @@ Interface dedicada para configurar, iniciar, salvar e retomar partidas solo offl
 
 - `SinglePlayerSetup.tsx`: tela de preparação solo (1 a 6 sobreviventes com retratos oficiais, formações rápidas, seleção de cenário 0–4, dificuldade da horda e retomada de partida salva).
 - `SoloOutcomeModal.tsx`: modal de vitória/derrota com estatísticas da partida e ações de reinício ou retorno ao setup.
-- `soloStorage.ts`: persistência local segura via `localStorage` (`vigilia:solo-match:v1`) e helpers puros testáveis em Node.
+- `soloStorage.ts`: persistência local segura via `localStorage` (`vigilia:solo-match:v2`, com limpeza automática da chave legada `v1` e validação estrutural da grade 3×3) e helpers puros testáveis em Node.

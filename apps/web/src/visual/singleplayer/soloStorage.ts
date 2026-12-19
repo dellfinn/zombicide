@@ -4,7 +4,21 @@ import {
   type SoloMatchState,
 } from '../../../../../packages/engine/singleplayer/index.ts'
 
-export const SOLO_STORAGE_KEY = 'vigilia:solo-match:v1'
+export const SOLO_STORAGE_KEY = 'vigilia:solo-match:v2'
+
+export const LEGACY_SOLO_STORAGE_KEYS = ['vigilia:solo-match:v1'] as const
+
+const CANONICAL_3X3_LOCAL_ZONE_IDS = [
+  'nw',
+  'n',
+  'ne',
+  'w',
+  'c',
+  'e',
+  'sw',
+  's',
+  'se',
+] as const
 
 export interface StorageLike {
   getItem(key: string): string | null
@@ -50,6 +64,34 @@ function resolveStorage(explicit?: StorageLike | null): StorageLike | null {
   return null
 }
 
+function clearLegacySoloStorageKeys(store: StorageLike): void {
+  for (const legacyKey of LEGACY_SOLO_STORAGE_KEYS) {
+    try {
+      store.removeItem(legacyKey)
+    } catch {
+      // ignora erros de storage indisponível
+    }
+  }
+}
+
+export function isSoloMatchCompatibleWith3x3Grid(state: SoloMatchState): boolean {
+  const placements = state.match?.board?.placements
+  const zones = state.match?.navigation?.graph?.zones
+  const zonesLayout = state.match?.board?.zonesLayout
+  if (!Array.isArray(placements) || placements.length === 0 || !zones || !zonesLayout) {
+    return false
+  }
+  for (const placed of placements) {
+    for (const localId of CANONICAL_3X3_LOCAL_ZONE_IDS) {
+      const zoneId = `${placed.tileInstanceId}:${localId}`
+      if (!(zoneId in zones) || !(zoneId in zonesLayout)) {
+        return false
+      }
+    }
+  }
+  return true
+}
+
 export function saveSoloMatch(
   state: SoloMatchState,
   storage?: StorageLike | null,
@@ -60,6 +102,7 @@ export function saveSoloMatch(
   try {
     const serialized = serializeSoloMatch(state, savedAt)
     store.setItem(SOLO_STORAGE_KEY, serialized)
+    clearLegacySoloStorageKeys(store)
     return true
   } catch {
     return false
@@ -69,16 +112,26 @@ export function saveSoloMatch(
 export function loadSoloMatch(storage?: StorageLike | null): SavedSoloMatchSummary | null {
   const store = resolveStorage(storage)
   if (!store) return null
+  clearLegacySoloStorageKeys(store)
   try {
     const raw = store.getItem(SOLO_STORAGE_KEY)
     if (!raw) return null
     const parsed = JSON.parse(raw) as { savedAt?: unknown }
     const state = deserializeSoloMatch(raw)
+    if (!isSoloMatchCompatibleWith3x3Grid(state)) {
+      store.removeItem(SOLO_STORAGE_KEY)
+      return null
+    }
     return {
       state,
       savedAt: typeof parsed.savedAt === 'string' ? parsed.savedAt : '',
     }
   } catch {
+    try {
+      store.removeItem(SOLO_STORAGE_KEY)
+    } catch {
+      // ignora erros de storage indisponível
+    }
     return null
   }
 }
@@ -91,6 +144,7 @@ export function clearSoloMatch(storage?: StorageLike | null): void {
   } catch {
     // ignora erros de storage indisponível
   }
+  clearLegacySoloStorageKeys(store)
 }
 
 export function toggleSoloCharacterSelection(
