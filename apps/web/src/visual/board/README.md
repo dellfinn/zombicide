@@ -99,25 +99,49 @@ export function ScenePreview() {
   - `onTileHover(event: BoardTileInteractionEvent | null)` — emite hover/saída de ponteiro.
   - `onTileLoadingStateChange(event: BoardTileLoadingChangeEvent)` — notifica transições `idle | loading | loaded | missing | error`.
 
+## Modo Duplo (`'reference-scan'` vs `'modular-pbr'`)
+
+O `BoardRenderer` suporta dois modos no mesmo espaço coordenado (`BoardBounds`, `BoardLighting` e `children` compartilhados):
+
+- **`'reference-scan'`** (padrão quando `floorPlan` é omitido, garantindo 100% de retrocompatibilidade): renderiza as texturas oficiais digitalizadas via `BoardTile`.
+- **`'modular-pbr'`** (padrão automático quando `floorPlan` é fornecido, ou explícito via `renderMode="modular-pbr"`): delega a superfície para `ModularFloorRenderer` (3 camadas verticais: piso PBR em `Y = 0`, decalques em `Y = 0.004` e transições arquitetônicas em `Y ∈ [0, 0.016]`, estritamente abaixo de `NAVIGATION_OVERLAY_MIN_Y = 0.02`).
+
+Props opcionais adicionadas ao `BoardRenderer`:
+- `renderMode?: FloorRenderMode` (`'modular-pbr' | 'reference-scan'`)
+- `floorPlan?: BoardFloorPlan` (produzido por `resolveBoardFloorPlan`)
+- `floorManifest?: FloorTextureManifest` (manifesto carregado de `/textures/floor/manifest.json`)
+- `onModularTextureStateChange?: (event: ModularTextureStateEvent) => void`
+
+O barrel `apps/web/src/visual/board/index.ts` reexporta diretamente os módulos `./floor` (resolvedor, validador, catálogo e tipos canônicos) e `./modular` (`ModularFloorRenderer`, `layoutMath` e `pbrMaterialPool`).
+
+## Cena de Catálogo / Estresse (`preview-floor-catalog.html`)
+
+Página standalone para inspeção visual e regressão automatizada em `http://localhost:5173/preview-floor-catalog.html`:
+
+- Tabuleiro determinístico `2×2` (`36` zonas) com peças rotacionadas em `0°`, `90°`, `180°` e `270°` exercitando simultaneamente `street ↔ street (open)`, `street ↔ building (door/wall)`, `building ↔ building (open/door/wall)` com coerência de cômodo, `stairs`, `vault`, `corridor`, `spawn` e `exit`.
+- Query params suportados:
+  - `?view=ortho|iso`
+  - `?lighting=neutral-inspection|medieval-warm|twilight`
+  - `?mode=modular-pbr|reference-scan`
+- Expõe `window.__FLOOR_CATALOG_METRICS__` com `{ ready, renderMode, zoneCount, transitionCount, doorExclusionCount, decalCount, validationPassed, loadedTextures, failedTextures }`.
+
 ## Como Testar
 
 ```bash
 export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
-node --test apps/web/src/visual/board/tests/*.test.ts
+node --test apps/web/src/visual/board/floor/tests/*.test.ts apps/web/src/visual/board/modular/tests/*.test.ts apps/web/src/visual/board/tests/*.test.ts
 npm run build -w @vigilia/web
+# Com npm run dev ativo em background:
+npx playwright test tests/floor-visual-regression.spec.ts
 ```
 
 ## Limitações Conhecidas
 
-- Apenas 6 faces (`1R`, `1V`, `2R`, `3R`, `5R`, `6R`) possuem imagem em `references/map/`. Faces sem arquivo (`4V`, `7V`, `8R`, `8V`, `9R`, `9V`) exibem o indicador visual `missing` até que o usuário forneça as imagens via `resolveReferenceTextures(extras)`.
-- As faces `1V`, `2R` e `6R` são recortes parciais (`349×282`). Conforme `references/map/README.md`, suas proporções originais são preservadas e a faixa inferior ausente é sinalizada sem preenchimento inventado.
-- Não possui teste WebGL headless próprio; a renderização WebGL depende de montagem em um `<Canvas>` durante a integração.
+- As 18 faces oficiais (`1R`–`9V`) estão em `references/map/tiles/`; eventuais faces sem textura cadastrada exibem o indicador visual `missing` até serem fornecidas via `resolveReferenceTextures(extras)`.
+- A renderização WebGL depende de montagem em um `<Canvas>` e é auditada pela suíte Playwright (`tests/floor-visual-regression.spec.ts`).
 
 ## Integração Pendente
 
-- Conectar `BoardRenderer` à cena principal em `apps/web/src/main.tsx` (arquivo compartilhado, fora do escopo desta branch) junto com:
-  - `CameraController` (consumindo `BoardBounds` via `onBoundsChange`),
-  - Overlays de navegação (usando `buildBoardZonesWorldBounds` / `ZoneWorldBounds` em `Y ∈ [0.02, 0.06]`),
-  - Miniaturas de sobreviventes e inimigos (apoiadas em `Y = 0` nos centros retornados por `ZoneWorldBounds`).
+- Conectar `renderMode="modular-pbr"` como opção selecionável na cena principal (`apps/web/src/main.tsx` / `apps/web/src/GameTable3D.tsx`, fora do escopo desta branch).
 
 O preset opcional `twilight` combina luz ambiente fria e luz direcional quente. A mesa de jogo acrescenta luz local às primeiras quatro portas da missão e preserva as imagens originais. Outras visualizações mantêm o preset anterior.

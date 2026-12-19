@@ -84,3 +84,52 @@ export {
 export { BoardLighting, type BoardLightingProps } from './BoardLighting'
 export { BoardTile, type BoardTileProps } from './BoardTile'
 export { BoardRenderer, type BoardRendererProps } from './BoardRenderer'
+
+export * from './floor'
+
+export {
+  FLOOR_MANIFEST_PATH,
+  FLOOR_TEXTURES_BASE_PATH,
+  applyZoneUvTransformToPoint,
+  cardinalDirectionToYaw,
+  computeDecalWorldTransform,
+  computeEdgeTransitionTransform,
+  computeZoneUvTransform,
+  computeZoneWorldTransform,
+  createPbrResourcePool,
+  createThreePbrMaterialPool,
+  createThreePbrTextureLoader,
+  globalZoneCoordToWorldXZ,
+  resolveFallbackMaterialStyle,
+  ModularZoneMesh,
+  FloorDecalLayer,
+  EdgeTransitionLayer,
+  ModularFloorRenderer,
+} from './modular'
+
+export type {
+  CardinalDirection,
+  CreatePbrResourcePoolOptions,
+  CreateThreePbrMaterialPoolOptions,
+  DecalWorldTransform,
+  DisposableMaterial,
+  EdgeTransitionLayerProps,
+  EdgeTransitionTransform,
+  FallbackMaterialStyle,
+  FloorDecalLayerProps,
+  FloorDecalManifestEntry,
+  FloorVariantManifestEntry,
+  ModularFloorRendererProps,
+  ModularTextureLoadState,
+  ModularTextureStateEvent,
+  ModularZoneMeshProps,
+  PbrMaterialFactory,
+  PbrResourcePool,
+  PbrResourcePoolStats,
+  PbrTextureChannel,
+  PbrTextureLoaderFn,
+  ReservedFloorDecalId,
+  ReservedFloorVariantId,
+  ZoneUvTransform,
+  ZoneWorldTransform,
+} from './modular'

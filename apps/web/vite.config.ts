@@ -80,6 +80,17 @@ function servePreviewsPlugin(): Plugin {
 
 export default defineConfig({
   plugins: [react(), servePreviewsPlugin()],
+  build: {
+    rollupOptions: {
+      input: {
+        main: path.resolve(path.dirname(fileURLToPath(import.meta.url)), 'index.html'),
+        'preview-floor-catalog': path.resolve(
+          path.dirname(fileURLToPath(import.meta.url)),
+          'preview-floor-catalog.html',
+        ),
+      },
+    },
+  },
   server: {
     host: '0.0.0.0',
     fs: {
