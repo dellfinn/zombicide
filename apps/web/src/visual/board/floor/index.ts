@@ -54,3 +54,10 @@ export {
 } from './resolver.ts'
 
 export { validateFloorPlan } from './validator.ts'
+
+export {
+  DEFAULT_GAME_FLOOR_RENDER_MODE,
+  buildAssembledBoardFromMatch,
+  resolveMatchFloorPlan,
+  type MatchFloorSource,
+} from './matchAdapter.ts'

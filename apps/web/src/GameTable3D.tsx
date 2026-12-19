@@ -10,13 +10,20 @@ import { Menu, Volume2 } from './visual/icons'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   BoardRenderer,
+  DEFAULT_FLOOR_MANIFEST,
+  DEFAULT_GAME_FLOOR_RENDER_MODE,
   DEFAULT_REFERENCE_TEXTURES,
   DEFAULT_TILE_SIZE,
   DEFAULT_TILE_THICKNESS,
+  FLOOR_MANIFEST_PATH,
   buildBoardZonesWorldBounds,
   computeBoardBounds,
   createBoardTilesFromPlacements,
+  parseFloorManifest,
+  resolveMatchFloorPlan,
   type BoardBounds,
+  type FloorRenderMode,
+  type FloorTextureManifest,
   type ZoneWorldBounds,
 } from './visual/board'
 import { CameraController, CameraProvider } from './visual/camera'
@@ -110,6 +117,7 @@ export interface GameTable3DProps {
   readonly onBackToSoloSetup?: () => void
   readonly onOpenSystemMenu?: () => void
   readonly settings?: GameSettings
+  readonly floorRenderMode?: FloorRenderMode
 }
 
 interface ActiveDiceRoll {
@@ -174,6 +182,7 @@ export function GameTable3D({
   onBackToSoloSetup,
   onOpenSystemMenu,
   settings = DEFAULT_GAME_SETTINGS,
+  floorRenderMode = DEFAULT_GAME_FLOOR_RENDER_MODE,
 }: GameTable3DProps) {
   const isSinglePlayer = !roomCode
 
@@ -265,6 +274,25 @@ export function GameTable3D({
     [match.round],
   )
 
+  const [floorManifest, setFloorManifest] = useState<FloorTextureManifest>(DEFAULT_FLOOR_MANIFEST)
+
+  useEffect(() => {
+    let cancelled = false
+    const manifestUrl = `${import.meta.env.BASE_URL}${FLOOR_MANIFEST_PATH.replace(/^\//, '')}`
+    fetch(manifestUrl)
+      .then(res => (res.ok ? res.json() : null))
+      .then(raw => {
+        if (cancelled || !raw) return
+        setFloorManifest(parseFloorManifest(raw))
+      })
+      .catch(() => {
+        // Mantém DEFAULT_FLOOR_MANIFEST como fallback seguro
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
   const boardTiles = useMemo(
     () =>
       createBoardTilesFromPlacements(
@@ -274,6 +302,11 @@ export function GameTable3D({
         { tileSize: DEFAULT_TILE_SIZE },
       ),
     [match.board.placements],
+  )
+
+  const floorPlan = useMemo(
+    () => resolveMatchFloorPlan(match, floorManifest),
+    [match.scenarioId, match.board, match.navigation.graph, floorManifest],
   )
 
   const boardBounds = useMemo<BoardBounds>(
@@ -732,7 +765,14 @@ export function GameTable3D({
             <color attach="background" args={['#110e0c']} />
             <CameraController boardBounds={boardBounds} config={{defaultPolarAngle: .83, defaultAzimuthAngle: -.49, fitPadding: 1.29}} />
             <Atmosphere bounds={boardBounds} />
-            <BoardRenderer tiles={boardTiles} lighting={{preset: "twilight"}} showTableFrame>
+            <BoardRenderer
+              tiles={boardTiles}
+              renderMode={floorRenderMode}
+              floorPlan={floorPlan}
+              floorManifest={floorManifest}
+              lighting={{ preset: 'twilight' }}
+              showTableFrame
+            >
               <Scenery tiles={boardTiles} />
               <RoomShadows tiles={boardTiles} dark={darkInteriors(match)} />
               {cues.map(cue => <EventEffects key={cue.id} cue={cue} finish={finish} />)}
