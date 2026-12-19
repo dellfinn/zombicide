@@ -1,4 +1,4 @@
-import { memo } from 'react'
+import { memo, useMemo } from 'react'
 import {
   computeBoardGridMetrics,
   DEFAULT_TILE_SIZE,
@@ -6,6 +6,7 @@ import {
   tileCoordToWorldCenter,
   type BoardTileData,
 } from '../board'
+import { roomStyles, styledWalls } from './wallStyles'
 import { getEnvironmentAsset } from '../assets'
 import { GltfPieceModel } from './GltfPieceModel'
 import {
@@ -23,6 +24,7 @@ export const Scenery = memo(function Scenery({
   tiles,
   tileSize = DEFAULT_TILE_SIZE,
 }: SceneryProps) {
+  const styles = useMemo(() => roomStyles(tiles.filter(t => !t.isPartialReference)), [tiles])
   const grid = computeBoardGridMetrics(tiles, tileSize)
   return (
     <group name="scenery">
@@ -36,7 +38,7 @@ export const Scenery = memo(function Scenery({
             position={tileCoordToWorldCenter(tile.coord, grid)}
             rotation={[0, quarterTurnToRadians(tile.orientation), 0]}
           >
-            {layout.walls.map((wall, i) => {
+            {styledWalls(layout).map((wall, i) => {
               const resolved = resolveWallSegmentLocal(wall, effectiveSize)
               return (
                 <group
@@ -45,10 +47,19 @@ export const Scenery = memo(function Scenery({
                   rotation={[0, resolved.localRotationY, 0]}
                   scale={resolved.scale}
                 >
-                  <GltfPieceModel
-                    previewPath={getEnvironmentAsset('muralha').path}
-                    fallback={null}
-                  />
+                  {wall.rooms.map((room, side) => {
+                    const style = styles[`${tile.id}:${room}`]
+                    const shared = wall.rooms.length === 2
+                    return (
+                      <group key={room} position-z={shared ? (side ? .07 : -.07) : 0}
+                        scale-z={shared ? .5 : 1}>
+                        <GltfPieceModel
+                          previewPath={`cenario/muralha-${style}.glb`}
+                          fallback={null}
+                        />
+                      </group>
+                    )
+                  })}
                 </group>
               )
             })}
