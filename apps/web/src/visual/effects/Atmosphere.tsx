@@ -151,12 +151,12 @@ export function Atmosphere({ bounds }: { bounds: BoardBounds }) {
     )
 
     const mat = new THREE.MeshStandardMaterial({
-      color: '#6c747e',
+      color: '#9aa4b0',
       map,
       normalMap,
       normalScale: new THREE.Vector2(0.85, 0.85),
       roughnessMap,
-      roughness: 0.92,
+      roughness: 0.90,
       metalness: 0.04,
     })
 
@@ -189,9 +189,9 @@ export function Atmosphere({ bounds }: { bounds: BoardBounds }) {
            // Low-frequency organic tonal variation to break tile repetition
            float _macro = 0.84 + 0.16 * sin(vGroundWorld.x * 0.21 + sin(vGroundWorld.z * 0.17))
                                       * cos(vGroundWorld.z * 0.19 - cos(vGroundWorld.x * 0.13));
-           // Gentle darkening beyond the board + deep horizon vignette
-           float _stepDown = mix(0.92, 0.72, smoothstep(0.0, 2.2, _gDist));
-           float _vig = 1.0 - smoothstep(4.5, 14.5, _gDist);
+           // Gentle darkening beyond the board + wider readable halo before horizon vignette
+           float _stepDown = mix(1.0, 0.86, smoothstep(0.0, 2.4, _gDist));
+           float _vig = 1.0 - smoothstep(6.5, 17.5, _gDist);
            vec3 _horizon = vec3(0.014, 0.020, 0.027);
            gl_FragColor.rgb = mix(_horizon, gl_FragColor.rgb * _macro * _stepDown, _vig);`,
         )
