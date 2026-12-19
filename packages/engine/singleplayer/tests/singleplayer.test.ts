@@ -37,19 +37,21 @@ describe('Single Player Engine (@vigilia/engine/singleplayer)', () => {
     assert.equal(cardCheck.valid, true)
   })
 
-  it('rejeita sobreviventes duplicados ou acima do limite de 6', () => {
+  it('rejeita sobreviventes duplicados e suporta 7+ sobreviventes com escala oficial de spawn', () => {
     assert.throws(() =>
       createSoloMatch({
         scenarioId: 1,
         characterIds: ['clovis', 'clovis'],
       }),
     )
-    assert.throws(() =>
-      createSoloMatch({
-        scenarioId: 1,
-        characterIds: ['clovis', 'nelly', 'baldric', 'ann', 'samson', 'silas', 'extra'],
-      }),
-    )
+    const seven = createSoloMatch({
+      scenarioId: 1,
+      characterIds: ['clovis', 'nelly', 'baldric', 'ann', 'samson', 'silas', 'extra-7'],
+      seed: 7007,
+    })
+    assert.equal(seven.match.participants.length, 7)
+    assert.equal(seven.match.spawnScalingRule.additionalSpawnTokens, 1)
+    assert.equal(seven.match.spawnScalingRule.necromancerEscapeSpawnLimit, 7)
   })
 
   it('suporta 1 a 6 sobreviventes e alterna turnos deterministicamente até a fase da horda', () => {
@@ -72,12 +74,13 @@ describe('Single Player Engine (@vigilia/engine/singleplayer)', () => {
     assert.equal(turn1.state.match.activePlayerId, 'solo-2')
     assert.equal(turn1.roundResolution, undefined)
 
-    // Encerra turno do sobrevivente 2 -> ativa horda, spawna reforços e avança para rodada 2
+    // Encerra turno do sobrevivente 2 -> ativa horda, spawna reforços, rotaciona First Player e avança para rodada 2
     const turn2 = dispatchSoloCommand(turn1.state, { type: 'end_turn' })
     assert.equal(turn2.ok, true)
     assert.equal(turn2.state.match.revision, 2)
     assert.equal(turn2.state.match.round, 2)
-    assert.equal(turn2.state.match.activePlayerId, 'solo-1')
+    assert.equal(turn2.state.match.activePlayerId, 'solo-2')
+    assert.equal(turn2.state.firstPlayerIndex, 1)
     assert.ok(turn2.roundResolution)
     assert.equal(turn2.roundResolution.roundCompleted, 1)
     assert.equal(turn2.roundResolution.nextRound, 2)

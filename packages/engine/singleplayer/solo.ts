@@ -1,23 +1,68 @@
 import {
-  awardCharacterXp,
-  getSkillsForTrigger,
+  awardSurvivorXp,
+  canUseTypedFreeAction,
+  consumeTypedFreeAction,
+  CORE_SURVIVOR_DEFINITIONS,
+  createSurvivorState,
+  getSurvivorCombatModifiers,
+  getSurvivorDefenseModifiers,
+  getSurvivorFreeActions,
+  getSurvivorMovementModifiers,
+  getSurvivorSearchModifiers,
+  isCoreSurvivorId,
   recordLightLost,
+  resolveAfterAttackHook,
+  resolveSpecialSkillAction,
+  selectTierSkill,
+  startSurvivorTurn,
   type CharacterDefinition,
   type CharacterState,
+  type ConcreteActionType,
   type DangerLevel,
 } from '../characters/index.ts'
 import {
+  BLACK_PLAGUE_WEAPON_PROFILES,
+  castEnchantment,
+  placeDragonBileToken,
+  reloadAllWeaponsEndPhase,
+  reloadWeapons,
+  resolveArmorSave,
+  resolveCombatAttack,
+  resolveDragonFireIgnition,
+  type ArmorSaveChoiceMode,
   type AttackKind,
+  type CombatZoneEnemy,
+  type CombatZoneSurvivor,
+  type ReloadableWeaponState,
   type WeaponProfile,
+  type ZombieCategory,
 } from '../combat/index.ts'
-import { activateHorde, type EnemyState } from '../enemies/index.ts'
-import type { ItemDefinition } from '../equipment/index.ts'
+import {
+  BLACK_PLAGUE_ENEMY_DEFINITIONS,
+  resolveZombiesPhase,
+  type EnemyState,
+  type PhaseSpawnToken,
+} from '../enemies/index.ts'
+import {
+  discardEquipmentCard,
+  drawEquipmentCard,
+  type EquipmentDeck,
+  type ItemDefinition,
+  type ItemInstance,
+} from '../equipment/index.ts'
 import {
   checkInventoryConservation,
-  discardItem,
+  clearInventoryToDiscard,
+  consumeFoodForXp,
+  discardItemFree,
   equipItem,
+  getFreeCapacity,
+  reorganizeInventory,
+  resolveSearchLoot,
   searchItem,
+  tradeAndReorganize,
   unequipItem,
+  type BodySlotContext,
   type InventoryState,
 } from '../inventory/index.ts'
 import {
@@ -31,22 +76,30 @@ import {
   hasLineOfSight,
   moveEntity,
   openDoor,
+  traceMultiZoneMove,
   type DoorId,
   type NavigationGraph,
   type NavigationState,
   type ZoneId,
 } from '../navigation/index.ts'
 import { createTrackedSeededRandom } from '../persistence/index.ts'
-import { rollDice } from '../random/index.ts'
+import { createSeededRandom, rollDice } from '../random/index.ts'
 import {
   DEFAULT_CHARACTER_CATALOG,
   DEFAULT_ITEM_DEFINITIONS,
   createPlayableMatch,
 } from '../scenarios/index.ts'
 import {
+  applySevenPlusSurvivorsScaling,
+  BLACK_PLAGUE_ZOMBIE_DECK,
   checkPoolConservation,
+  createZombieDeckState,
+  resolveBuildingSpawn,
+  resolveNecromancerKillReward,
   resolveSpawn,
+  resolveSpawnStep,
   returnSpawnedEnemyToReserve,
+  type BoardSpawnToken,
   type SpawnState,
 } from '../spawning/index.ts'
 import type {
@@ -101,6 +154,7 @@ export interface DoorOpenerCapability {
   readonly itemId: string
   readonly itemName: string
   readonly mode: 'auto' | 'roll'
+  readonly dice: number
   readonly accuracy: number | null
   readonly noisy: boolean
 }
@@ -118,14 +172,7 @@ interface ExtendedWeaponProfile extends WeaponProfile {
 }
 
 const DANGER_ORDER: readonly DangerLevel[] = ['blue', 'yellow', 'orange', 'red']
-
-const RANGED_TARGET_PRIORITY: Readonly<Record<string, number>> = {
-  walker: 0,
-  fatty: 1,
-  abomination: 1,
-  runner: 2,
-  necromancer: 3,
-}
+const FOOD_IDS = new Set(['apples', 'salted-meat', 'water'])
 
 function highestDangerLevel(characters: readonly CharacterState[]): DangerLevel {
   let maxRank = 0
@@ -146,7 +193,21 @@ function resolveItemDef(
   return state.match.equipmentDeck.definitions[definitionId] ?? DEFAULT_ITEM_DEFINITIONS[definitionId]
 }
 
-function toWeaponProfile(itemDef: ItemDefinition): ExtendedWeaponProfile | null {
+function getBodyContextForCharacter(
+  state: SoloMatchState,
+  characterId: string,
+): BodySlotContext {
+  const def = state.match.characterDefinitions[characterId]
+  return {
+    definitions: state.match.equipmentDeck.definitions,
+    ...(def?.bodySlotEquipmentId ? { characterSpecialBodyItemId: def.bodySlotEquipmentId } : {}),
+  }
+}
+
+function toWeaponProfile(
+  itemDef: ItemDefinition,
+  instanceId?: string,
+): ExtendedWeaponProfile | null {
   if (itemDef.category !== 'weapon' && itemDef.category !== 'spell') {
     return null
   }
@@ -154,6 +215,24 @@ function toWeaponProfile(itemDef: ItemDefinition): ExtendedWeaponProfile | null 
   if (meta.enchantment === true) {
     return null
   }
+
+  const canonical = BLACK_PLAGUE_WEAPON_PROFILES[itemDef.id]
+  if (canonical) {
+    return {
+      ...canonical,
+      ...(instanceId ? { instanceId } : {}),
+      cardId: itemDef.id,
+      noisy: Boolean(canonical.noisy ?? itemDef.noisy),
+      dual: Boolean(canonical.dual ?? meta.dual),
+      meleeBonusDice:
+        typeof canonical.meleePartnerDiceBonus === 'number'
+          ? canonical.meleePartnerDiceBonus
+          : typeof meta.meleeBonusDice === 'number'
+            ? meta.meleeBonusDice
+            : 0,
+    }
+  }
+
   const minRange = typeof meta.rangeMin === 'number' ? meta.rangeMin : 0
   const maxRange = typeof meta.rangeMax === 'number' ? meta.rangeMax : 0
   const dice = typeof meta.dice === 'number' ? meta.dice : 1
@@ -161,8 +240,13 @@ function toWeaponProfile(itemDef: ItemDefinition): ExtendedWeaponProfile | null 
   const damage = typeof meta.damage === 'number' ? meta.damage : 1
   const kind: AttackKind =
     itemDef.category === 'spell' ? 'magic' : maxRange > 0 ? 'ranged' : 'melee'
+  const ammoCategory =
+    meta.ammoType === 'bow' ? 'arrows' : meta.ammoType === 'crossbow' ? 'bolts' : undefined
+
   return {
     id: itemDef.id,
+    ...(instanceId ? { instanceId } : {}),
+    cardId: itemDef.id,
     name: itemDef.name,
     kind,
     minRange,
@@ -174,57 +258,80 @@ function toWeaponProfile(itemDef: ItemDefinition): ExtendedWeaponProfile | null 
     requiresLineOfSight: maxRange > 0,
     noisy: Boolean(itemDef.noisy),
     dual: Boolean(meta.dual),
+    reloadRequired: Boolean(meta.reloadRequired),
+    ...(ammoCategory ? { ammoCategory } : {}),
     meleeBonusDice: typeof meta.meleeBonusDice === 'number' ? meta.meleeBonusDice : 0,
+    ...(meta.meleeBonusDice ? { meleePartnerDiceBonus: Number(meta.meleeBonusDice) } : {}),
   }
 }
 
 export function getEquippedWeaponProfiles(
   inventory: InventoryState | undefined,
   definitions: Readonly<Record<string, ItemDefinition>> = DEFAULT_ITEM_DEFINITIONS,
+  bodySlotWeaponId?: string,
 ): readonly ExtendedWeaponProfile[] {
   if (!inventory) return []
   const profiles: ExtendedWeaponProfile[] = []
   const seen = new Set<string>()
-  for (const handItem of inventory.hands) {
-    const def = definitions[handItem.definitionId] ?? DEFAULT_ITEM_DEFINITIONS[handItem.definitionId]
-    if (!def) continue
-    const profile = toWeaponProfile(def)
+
+  const inspect = (item: ItemInstance) => {
+    const def = definitions[item.definitionId] ?? DEFAULT_ITEM_DEFINITIONS[item.definitionId]
+    if (!def) return
+    const profile = toWeaponProfile(def, item.instanceId)
     if (profile && !seen.has(profile.id)) {
       seen.add(profile.id)
       profiles.push(profile)
     }
   }
+
+  for (const handItem of inventory.hands) {
+    inspect(handItem)
+  }
+  // Regra Three Hands: arma especial no slot Body também pode ser usada normalmente
+  if (inventory.armor && bodySlotWeaponId && inventory.armor.definitionId === bodySlotWeaponId) {
+    inspect(inventory.armor)
+  }
+
   return profiles
 }
 
 /**
- * Avalia os equipamentos nas mãos do sobrevivente conforme Zombicide: Black Plague:
+ * Avalia os equipamentos nas mãos (e slot Body Three Hands) do sobrevivente conforme Zombicide: Black Plague:
  * - Machado / Martelo: abertura automática (`auto`), barulhenta.
- * - Espadas / Adaga: exige rolagem de dado 4+ (`roll`), silenciosa na Adaga e barulhenta nas Espadas.
+ * - Espadas / Adaga: exige rolagem de `weapon.dice` dados 4+ (`roll`), silenciosa na Adaga e barulhenta nas Espadas.
  * - Arcos, Bestas, Feitiços e mãos vazias: não abrem portas (`null`).
  */
 export function getBestDoorOpener(
   inventory: InventoryState | undefined,
   definitions: Readonly<Record<string, ItemDefinition>> = DEFAULT_ITEM_DEFINITIONS,
+  bodySlotWeaponId?: string,
 ): DoorOpenerCapability | null {
   if (!inventory) return null
   let best: DoorOpenerCapability | null = null
 
-  for (const handItem of inventory.hands) {
-    const def = definitions[handItem.definitionId] ?? DEFAULT_ITEM_DEFINITIONS[handItem.definitionId]
+  const activeItems: ItemInstance[] = [...inventory.hands]
+  if (inventory.armor && bodySlotWeaponId && inventory.armor.definitionId === bodySlotWeaponId) {
+    activeItems.push(inventory.armor)
+  }
+
+  for (const item of activeItems) {
+    const def = definitions[item.definitionId] ?? DEFAULT_ITEM_DEFINITIONS[item.definitionId]
     if (!def) continue
     const meta = (def.metadata ?? {}) as Record<string, unknown>
     if (meta.opensDoor !== true) continue
 
     const rawMode = meta.doorOpenMode
     const mode: 'auto' | 'roll' = rawMode === 'auto' ? 'auto' : 'roll'
-    const accuracy = mode === 'roll' ? (typeof meta.doorAccuracy === 'number' ? meta.doorAccuracy : 4) : null
+    const accuracy =
+      mode === 'roll' ? (typeof meta.doorAccuracy === 'number' ? meta.doorAccuracy : 4) : null
     const noisy = typeof meta.doorNoisy === 'boolean' ? meta.doorNoisy : true
+    const baseDice = typeof meta.dice === 'number' && meta.dice > 0 ? meta.dice : 1
 
     const candidate: DoorOpenerCapability = {
       itemId: def.id,
       itemName: def.name,
       mode,
+      dice: mode === 'auto' ? 0 : baseDice,
       accuracy,
       noisy,
     }
@@ -232,7 +339,8 @@ export function getBestDoorOpener(
     if (
       best === null ||
       (candidate.mode === 'auto' && best.mode === 'roll') ||
-      (candidate.mode === best.mode && !candidate.noisy && best.noisy)
+      (candidate.mode === 'roll' && best.mode === 'roll' && candidate.dice > best.dice) ||
+      (candidate.mode === best.mode && candidate.dice === best.dice && !candidate.noisy && best.noisy)
     ) {
       best = candidate
     }
@@ -279,16 +387,70 @@ function addNoise(
   return next
 }
 
-function hasFreeMoveAvailable(
-  state: SoloMatchState,
-  characterId: string,
-): boolean {
+function getArmorAndShieldInfo(
+  inventory: InventoryState | undefined,
+  definitions: Readonly<Record<string, ItemDefinition>>,
+  survivor: CharacterState,
+): {
+  readonly armorTarget: number | null
+  readonly shieldTarget: number | null
+  readonly hasShield: boolean
+  readonly ironHideBonus: number
+} {
+  let armorTarget: number | null = null
+  let shieldTarget: number | null = null
+  let hasShield = false
+
+  if (inventory?.armor) {
+    const def = definitions[inventory.armor.definitionId] ?? DEFAULT_ITEM_DEFINITIONS[inventory.armor.definitionId]
+    const meta = (def?.metadata ?? {}) as Record<string, unknown>
+    if (typeof meta.armorRoll === 'number') {
+      if (meta.shieldReroll === true) {
+        hasShield = true
+        shieldTarget = meta.armorRoll
+      } else {
+        armorTarget = meta.armorRoll
+      }
+    }
+  }
+
+  for (const item of inventory?.hands ?? []) {
+    const def = definitions[item.definitionId] ?? DEFAULT_ITEM_DEFINITIONS[item.definitionId]
+    const meta = (def?.metadata ?? {}) as Record<string, unknown>
+    if (meta.shieldReroll === true) {
+      hasShield = true
+      shieldTarget = typeof meta.armorRoll === 'number' ? meta.armorRoll : 4
+    }
+  }
+
+  const defMods = getSurvivorDefenseModifiers(survivor, {
+    hasEquippedArmor: armorTarget !== null,
+    equippedArmorTarget: armorTarget,
+  })
+
+  // Iron Hide (Samson): se sem armadura equipada, fornece 5+; se com armadura equipada, +1 na rolagem (ironHideBonus)
+  const effectiveArmorTarget = armorTarget ?? defMods.baseArmorTarget
+  const ironHideBonus = armorTarget !== null ? defMods.armorRollBonus : 0
+
+  return {
+    armorTarget: effectiveArmorTarget,
+    shieldTarget,
+    hasShield,
+    ironHideBonus,
+  }
+}
+
+function hasFreeMoveAvailable(state: SoloMatchState, characterId: string): boolean {
+  const ch = state.match.characters[characterId]
+  if (!ch) return false
+  if ((state.speedBonusMovesByChar[characterId] ?? 0) > 0) return true
+  if ((ch.pendingHitAndRunMoves ?? 0) > 0 || (ch.pendingBlitzMoves ?? 0) > 0) return true
+  if (canUseTypedFreeAction(getSurvivorFreeActions(ch), 'move')) return true
   if (state.match.freeMoveUsedByChar?.[characterId]) return false
   const def = state.match.characterDefinitions[characterId]
-  const ch = state.match.characters[characterId]
-  if (!def || !ch) return false
-  const skills = getSkillsForTrigger(ch, def, 'before_move')
-  return skills.some(s => s.effect.kind === 'free_move' && s.effect.value > 0)
+  if (!def) return false
+  const mods = getSurvivorMovementModifiers(ch)
+  return mods.freeMoveActions > 0
 }
 
 export function getMovementCostForZone(
@@ -301,20 +463,23 @@ export function getMovementCostForZone(
   readonly usesFreeMove: boolean
   readonly apCost: number
 } {
+  const ch = state.match.characters[characterId]
   const originZone =
     state.match.navigation.entities[characterId]?.zoneId ??
-    state.match.characters[characterId]?.zoneId ??
+    ch?.zoneId ??
     ''
   const zombiesInOrigin = state.match.enemies.filter(
     e => e.health > 0 && e.zoneId === originZone,
   ).length
-  const baseCost = 1 + zombiesInOrigin
+  const mods = ch ? getSurvivorMovementModifiers(ch, { startingZoneZombieCount: zombiesInOrigin }) : null
+  const zombiePenalty = mods?.ignoresZombiesOnExit ? 0 : zombiesInOrigin
+  const baseCost = 1 + zombiePenalty
   const freeAvailable = hasFreeMoveAvailable(state, characterId)
   const usesFreeMove = freeAvailable && targetZoneId !== originZone
   const apCost = usesFreeMove ? Math.max(0, baseCost - 1) : baseCost
   return {
     baseCost,
-    zombiePenalty: zombiesInOrigin,
+    zombiePenalty,
     usesFreeMove,
     apCost,
   }
@@ -347,7 +512,19 @@ export function canSurvivorSearch(
   }
   const zoneId = state.match.navigation.entities[activeId]?.zoneId ?? ch.zoneId
   const zone = state.match.navigation.graph.zones[zoneId]
-  if (!zone || (zone.category !== 'building' && zone.category !== 'vault')) {
+  if (!zone) {
+    return { allowed: false, code: 'INVALID_ZONE', reason: 'Zona inválida.' }
+  }
+  // Regra oficial Black Plague (p. 36): NUNCA é permitido fazer Search dentro de Vault!
+  if (zone.category === 'vault') {
+    return {
+      allowed: false,
+      code: 'SEARCH_NOT_ALLOWED_IN_VAULT',
+      reason: 'Não é possível buscar equipamentos em um Cofre (Vault); use Coletar Artefato.',
+    }
+  }
+  const searchMods = getSurvivorSearchModifiers(ch)
+  if (zone.category !== 'building' && !searchMods.canSearchAnyZone) {
     return {
       allowed: false,
       code: 'SEARCH_NOT_IN_BUILDING',
@@ -389,12 +566,15 @@ export function getValidAttackTargetIds(
 ): readonly string[] {
   const activeId = characterId ?? getActiveParticipant(state).characterId
   const inv = state.match.inventories[activeId]
-  const weapons = getEquippedWeaponProfiles(inv, state.match.equipmentDeck.definitions)
+  const def = state.match.characterDefinitions[activeId]
+  const weapons = getEquippedWeaponProfiles(
+    inv,
+    state.match.equipmentDeck.definitions,
+    def?.bodySlotEquipmentId,
+  )
   if (weapons.length === 0) return []
 
-  const selectedWeapons = weaponId
-    ? weapons.filter(w => w.id === weaponId)
-    : weapons
+  const selectedWeapons = weaponId ? weapons.filter(w => w.id === weaponId) : weapons
   if (selectedWeapons.length === 0) return []
 
   const attackerZone =
@@ -458,215 +638,264 @@ function collectBuildingComponent(
   return [...visited].sort(compareIds)
 }
 
-function computeBonusActions(def: CharacterDefinition, charState: CharacterState): number {
-  const skills = getSkillsForTrigger(charState, def, 'on_turn_start')
-  let bonus = 0
-  for (const skill of skills) {
-    if (skill.effect.kind === 'bonus_actions') {
-      bonus += skill.effect.value
-    }
-  }
-  return bonus
-}
-
-function computeDamageReduction(def: CharacterDefinition, charState: CharacterState): number {
-  const skills = getSkillsForTrigger(charState, def, 'before_damage')
-  let reduction = 0
-  for (const skill of skills) {
-    if (skill.effect.kind === 'damage_reduction') {
-      reduction += skill.effect.value
-    }
-  }
-  return reduction
-}
-
-function computeAttackModifiers(
-  def: CharacterDefinition,
-  charState: CharacterState,
-  weaponKind: AttackKind,
-): {
-  readonly diceBonus: number
-  readonly accuracyModifier: number
-} {
-  const skills = getSkillsForTrigger(charState, def, 'before_attack')
-  let diceBonus = 0
-  let accuracyModifier = 0
-  for (const skill of skills) {
-    const text = `${skill.id} ${skill.name}`.toLowerCase()
-    const meleeOnly = text.includes('melee') || text.includes('corpo a corpo')
-    const rangedOnly = text.includes('ranged') || text.includes('distância') || text.includes('distancia')
-    const magicOnly = text.includes('magic') || text.includes('magia') || text.includes('spell')
-
-    if (meleeOnly && weaponKind !== 'melee') continue
-    if (rangedOnly && weaponKind !== 'ranged') continue
-    if (magicOnly && weaponKind !== 'magic') continue
-
-    if (skill.effect.kind === 'bonus_dice') {
-      diceBonus += skill.effect.value
-    } else if (skill.effect.kind === 'accuracy_modifier') {
-      accuracyModifier += skill.effect.value
-    }
-  }
-  return { diceBonus, accuracyModifier }
-}
-
-function resolveArmorSave(
-  inventory: InventoryState | undefined,
-  definitions: Readonly<Record<string, ItemDefinition>>,
-  rngNext: () => number,
-  ignoresArmor: boolean,
-): {
-  readonly saved: boolean
-  readonly rolls: readonly number[]
-  readonly threshold: number | null
-} {
-  if (ignoresArmor || !inventory) {
-    return { saved: false, rolls: [], threshold: null }
-  }
-
-  let bestThreshold: number | null = null
-  let hasShieldReroll = false
-
-  const checkItem = (defId: string, isArmorSlot: boolean) => {
-    const def = definitions[defId] ?? DEFAULT_ITEM_DEFINITIONS[defId]
-    const meta = (def?.metadata ?? {}) as Record<string, unknown>
-    const armorRoll = typeof meta.armorRoll === 'number' ? meta.armorRoll : null
-    if (armorRoll !== null) {
-      if (bestThreshold === null || armorRoll < bestThreshold) {
-        bestThreshold = armorRoll
+function computeTeamFoodCounts(
+  inventories: Readonly<Record<string, InventoryState>>,
+  characters: Readonly<Record<string, CharacterState>>,
+): Readonly<Record<string, number>> {
+  const counts: Record<string, number> = {}
+  for (const [charId, inv] of Object.entries(inventories)) {
+    if ((characters[charId]?.health ?? 0) <= 0) continue
+    const allItems = [...inv.hands, ...inv.backpack, ...(inv.armor ? [inv.armor] : [])]
+    for (const item of allItems) {
+      if (FOOD_IDS.has(item.definitionId)) {
+        counts[item.definitionId] = (counts[item.definitionId] ?? 0) + 1
       }
     }
-    if (!isArmorSlot && meta.shieldReroll === true) {
-      hasShieldReroll = true
+  }
+  return counts
+}
+
+function computeZombieCountByZone(
+  enemies: readonly EnemyState[],
+): Readonly<Record<ZoneId, number>> {
+  const counts: Record<ZoneId, number> = {}
+  for (const e of enemies) {
+    if (e.health > 0) {
+      counts[e.zoneId] = (counts[e.zoneId] ?? 0) + 1
     }
   }
-
-  if (inventory.armor) {
-    checkItem(inventory.armor.definitionId, true)
-  }
-  for (const item of inventory.hands) {
-    checkItem(item.definitionId, false)
-  }
-
-  if (bestThreshold === null) {
-    return { saved: false, rolls: [], threshold: null }
-  }
-
-  const firstRoll = rollDice(1, rngNext, { sides: 6, accuracy: bestThreshold })
-  if (firstRoll.hits > 0) {
-    return { saved: true, rolls: firstRoll.rolls, threshold: bestThreshold }
-  }
-
-  // Escudo na mão permite rerrolar falha de outra armadura equipada
-  if (hasShieldReroll && inventory.armor) {
-    const reroll = rollDice(1, rngNext, { sides: 6, accuracy: bestThreshold })
-    return {
-      saved: reroll.hits > 0,
-      rolls: [...firstRoll.rolls, ...reroll.rolls],
-      threshold: bestThreshold,
-    }
-  }
-
-  return { saved: false, rolls: firstRoll.rolls, threshold: bestThreshold }
+  return counts
 }
 
 function syncMissionSurvivors(
   mission: MissionState,
   state: SoloMatchState['match'],
+  spawnTokens?: readonly BoardSpawnToken[],
 ): MissionState {
   const nextSurvivors: Record<string, MissionState['survivors'][string]> = {}
   for (const p of state.participants) {
     const ch = state.characters[p.characterId]
     const entity = state.navigation.entities[p.characterId]
+    const prev = mission.survivors[p.characterId]
     nextSurvivors[p.characterId] = {
+      ...(prev ?? {}),
       id: p.characterId,
-      zoneId: entity?.zoneId ?? state.missionDefinition.startZoneId,
+      zoneId: entity?.zoneId ?? ch.zoneId ?? state.missionDefinition.startZoneId,
       alive: ch.health > 0,
+      xp: ch.xp,
     }
   }
+  const activeSpawnZones = spawnTokens
+    ? spawnTokens.filter(t => t.active).map(t => t.zoneId)
+    : mission.activeSpawnZones
+  const activeSpawnTokenCount = spawnTokens
+    ? spawnTokens.filter(t => t.active).length
+    : mission.activeSpawnTokenCount
+
   return {
     ...mission,
     survivors: nextSurvivors,
+    teamFoodCards: computeTeamFoodCounts(state.inventories, state.characters),
+    zombieCountByZone: computeZombieCountByZone(state.enemies),
+    ...(activeSpawnZones ? { activeSpawnZones } : {}),
+    ...(activeSpawnTokenCount !== undefined ? { activeSpawnTokenCount } : {}),
   }
 }
 
-function spawnEnemyWave(params: {
-  readonly spawning: SpawnState
-  readonly existingEnemies: readonly EnemyState[]
-  readonly enemyDefinitions: SoloMatchState['match']['enemyDefinitions']
-  readonly spawnZones: readonly string[]
-  readonly dangerLevel: DangerLevel
-  readonly difficulty: SoloDifficulty
-  readonly rngNext: () => number
+function handleSurvivorDeaths(params: {
+  readonly prevCharacters: Readonly<Record<string, CharacterState>>
+  readonly nextCharacters: Readonly<Record<string, CharacterState>>
+  readonly inventories: Readonly<Record<string, InventoryState>>
+  readonly equipmentDeck: EquipmentDeck
 }): {
-  readonly spawning: SpawnState
-  readonly enemies: readonly EnemyState[]
-  readonly spawned: readonly SoloSpawnedEnemySummary[]
-  readonly exhaustedTypes: readonly string[]
+  readonly inventories: Readonly<Record<string, InventoryState>>
+  readonly equipmentDeck: EquipmentDeck
+  readonly newlyDeadIds: readonly string[]
 } {
-  let spawning = params.spawning
-  const enemies = [...params.existingEnemies]
-  const spawned: SoloSpawnedEnemySummary[] = []
-  const exhaustedTypes: string[] = []
-  const meta = SOLO_DIFFICULTY_META[params.difficulty]
+  let nextDeck = params.equipmentDeck
+  const nextInventories: Record<string, InventoryState> = { ...params.inventories }
+  const newlyDeadIds: string[] = []
 
-  if (params.spawnZones.length === 0) {
-    return { spawning, enemies, spawned, exhaustedTypes }
-  }
-
-  for (const zoneId of params.spawnZones) {
-    const roll = Math.floor(params.rngNext() * 6) + 1
-    let typeId = 'walker'
-    let count = 1 + meta.extraSpawnsPerWave
-
-    if (params.dangerLevel === 'blue') {
-      typeId = roll >= 6 && params.difficulty !== 'normal' ? 'runner' : 'walker'
-      count = Math.max(1, 1 + (meta.extraSpawnsPerWave > 0 && roll >= 5 ? 1 : 0))
-    } else if (params.dangerLevel === 'yellow') {
-      typeId = roll >= 5 ? 'runner' : 'walker'
-      count = 1 + (roll >= 4 ? 1 : 0) + (meta.extraSpawnsPerWave > 0 ? 1 : 0)
-    } else if (params.dangerLevel === 'orange') {
-      typeId = roll === 6 ? 'fatty' : roll >= 4 ? 'runner' : 'walker'
-      count = typeId === 'fatty' ? 1 : 2 + meta.extraSpawnsPerWave
-    } else {
-      typeId = roll === 6 ? 'abomination' : roll >= 5 ? 'fatty' : roll >= 3 ? 'runner' : 'walker'
-      count = typeId === 'abomination' ? 1 : 2 + meta.extraSpawnsPerWave
-    }
-
-    const res = resolveSpawn(spawning, {
-      typeId,
-      zoneId,
-      count,
-      exhaustionPolicy: 'partial_and_extra_activation',
-    })
-    if (res.ok) {
-      spawning = res.state
-      for (const rec of res.spawnedEnemies) {
-        const def = params.enemyDefinitions[rec.typeId]
-        enemies.push({
-          id: rec.id,
-          typeId: rec.typeId,
-          zoneId: rec.zoneId,
-          health: def?.maxHealth ?? 1,
-        })
-        spawned.push({
-          id: rec.id,
-          typeId: rec.typeId,
-          zoneId: rec.zoneId,
-        })
-      }
-      if ((res.shortage > 0 || res.extraActivationTriggered) && !exhaustedTypes.includes(typeId)) {
-        exhaustedTypes.push(typeId)
+  for (const [charId, nextChar] of Object.entries(params.nextCharacters)) {
+    const prevHealth = params.prevCharacters[charId]?.health ?? 0
+    if (prevHealth > 0 && nextChar.health <= 0) {
+      newlyDeadIds.push(charId)
+      const inv = nextInventories[charId]
+      if (inv) {
+        const cleared = clearInventoryToDiscard(inv)
+        nextInventories[charId] = cleared.inventory
+        for (const card of cleared.discardedCards) {
+          nextDeck = discardEquipmentCard(nextDeck, card)
+        }
       }
     }
   }
 
-  return { spawning, enemies, spawned, exhaustedTypes }
+  return {
+    inventories: nextInventories,
+    equipmentDeck: nextDeck,
+    newlyDeadIds,
+  }
+}
+
+function buildReloadableWeaponsList(state: SoloMatchState): ReloadableWeaponState[] {
+  const unloadedSet = new Set(state.unloadedWeaponIds)
+  const list: ReloadableWeaponState[] = []
+  for (const [charId, inv] of Object.entries(state.match.inventories)) {
+    const allItems = [...inv.hands, ...inv.backpack, ...(inv.armor ? [inv.armor] : [])]
+    for (const item of allItems) {
+      const def = resolveItemDef(state, item.definitionId)
+      const meta = (def?.metadata ?? {}) as Record<string, unknown>
+      const canonical = BLACK_PLAGUE_WEAPON_PROFILES[item.definitionId]
+      const reloadRequired = Boolean(canonical?.reloadRequired ?? meta.reloadRequired)
+      if (!reloadRequired && !unloadedSet.has(item.instanceId)) continue
+      list.push({
+        instanceId: item.instanceId,
+        cardId: item.definitionId,
+        name: def?.name ?? item.definitionId,
+        reloadRequired,
+        unloaded: unloadedSet.has(item.instanceId),
+        dual: Boolean(canonical?.dual ?? meta.dual),
+        ownerSurvivorId: charId,
+      })
+    }
+  }
+  return list
+}
+
+function consumeActionOrTypedFree(
+  survivor: CharacterState,
+  actionType: ConcreteActionType,
+  apCost = 1,
+): { readonly ok: boolean; readonly survivor: CharacterState; readonly usedFreeAction: boolean } {
+  if (apCost === 0) {
+    return { ok: true, survivor, usedFreeAction: true }
+  }
+  if (canUseTypedFreeAction(getSurvivorFreeActions(survivor), actionType)) {
+    const freeRes = consumeTypedFreeAction(survivor, actionType)
+    if (freeRes.ok) {
+      return { ok: true, survivor: freeRes.survivor, usedFreeAction: true }
+    }
+  }
+  if (survivor.actionsRemaining < apCost) {
+    return { ok: false, survivor, usedFreeAction: false }
+  }
+  return {
+    ok: true,
+    survivor: {
+      ...survivor,
+      actionsRemaining: Math.max(0, survivor.actionsRemaining - apCost),
+    },
+    usedFreeAction: false,
+  }
+}
+
+function createExtraSurvivorDef(id: string, index: number): CharacterDefinition {
+  return {
+    id,
+    name: `Sobrevivente ${index}`,
+    maxHealth: 3,
+    baseActionsPerTurn: 3,
+    startingItemIds: ['short-sword'],
+    skills: [
+      {
+        id: 'plus_1_die_combat',
+        skillId: 'plus_1_die_combat',
+        name: '+1 dado: Combate',
+        description: 'Adiciona +1 dado em ataques de combate.',
+        trigger: 'before_attack',
+        unlockAt: 'blue',
+        effect: { kind: 'bonus_dice', value: 1 },
+      },
+      {
+        id: 'plus_1_action',
+        skillId: 'plus_1_action',
+        name: '+1 Ação',
+        description: '+1 ação no início do turno.',
+        trigger: 'on_turn_start',
+        unlockAt: 'yellow',
+        effect: { kind: 'bonus_actions', value: 1 },
+      },
+    ],
+  }
+}
+
+function toPhaseSpawnTokens(tokens: readonly BoardSpawnToken[]): readonly PhaseSpawnToken[] {
+  return tokens.map(t => ({
+    id: t.id,
+    zoneId: t.zoneId,
+    kind: t.kind,
+    color: t.color,
+    active: t.active,
+    ...(t.ownerNecromancerId ? { ownerNecromancerId: t.ownerNecromancerId } : {}),
+  }))
+}
+
+function mergePhaseSpawnTokensBack(
+  existing: readonly BoardSpawnToken[],
+  updated: readonly PhaseSpawnToken[],
+): readonly BoardSpawnToken[] {
+  const byId = new Map(updated.map(t => [t.id, t]))
+  return existing.map(token => {
+    const next = byId.get(token.id)
+    if (!next) return token
+    return {
+      ...token,
+      zoneId: next.zoneId,
+      kind: next.kind,
+      color: (next.color as BoardSpawnToken['color']) ?? token.color,
+      active: next.active ?? token.active,
+      ownerNecromancerId: next.ownerNecromancerId,
+    }
+  })
+}
+
+function syncSpawnStateFromPhase(
+  prevSpawning: SpawnState,
+  phaseReserve: Readonly<Record<string, number>>,
+  phaseNextSeq: Readonly<Record<string, number>>,
+  phaseEnemies: Readonly<Record<string, EnemyState>>,
+): SpawnState {
+  const spawnedList = Object.values(phaseEnemies).map(e => ({
+    id: e.id,
+    typeId: e.typeId,
+    zoneId: e.zoneId,
+  }))
+  const onBoardCountByType: Record<string, number> = {}
+  for (const e of spawnedList) {
+    onBoardCountByType[e.typeId] = (onBoardCountByType[e.typeId] ?? 0) + 1
+  }
+  const nextPools: Record<string, SpawnState['pools'][string]> = {}
+  for (const [typeId, pool] of Object.entries(prevSpawning.pools)) {
+    const onBoard = onBoardCountByType[typeId] ?? 0
+    const expectedAvail = Math.max(
+      0,
+      pool.initialTotal - onBoard - pool.specialReserve - pool.permanentlyRemoved,
+    )
+    const availFromPhase = phaseReserve[typeId]
+    const available =
+      availFromPhase !== undefined &&
+      availFromPhase + onBoard + pool.specialReserve + pool.permanentlyRemoved === pool.initialTotal
+        ? availFromPhase
+        : expectedAvail
+    nextPools[typeId] = {
+      ...pool,
+      onBoard,
+      available,
+    }
+  }
+  return {
+    ...prevSpawning,
+    pools: nextPools,
+    enemies: spawnedList,
+    nextSequenceByType: { ...prevSpawning.nextSequenceByType, ...phaseNextSeq },
+  }
 }
 
 /**
  * Cria uma partida Single Player pura, determinística e pronta para jogar,
- * com 1 a 6 sobreviventes controlados pelo mesmo jogador e onda inicial de inimigos.
+ * suportando 1 a 9+ sobreviventes, distribuição cooperativa de equipamento inicial,
+ * baralho oficial de 54 cartas de Zumbi e todas as 10 categorias de regras Black Plague.
  */
 export function createSoloMatch(config: SoloMatchConfig): SoloMatchState {
   const difficulty: SoloDifficulty = config.difficulty ?? 'normal'
@@ -677,8 +906,8 @@ export function createSoloMatch(config: SoloMatchConfig): SoloMatchState {
       ? config.characterIds
       : DEFAULT_CHARACTER_CATALOG.slice(0, 3).map(c => c.id)
 
-  if (requestedIds.length < 1 || requestedIds.length > 6) {
-    throw new Error('Modo single player aceita entre 1 e 6 sobreviventes.')
+  if (requestedIds.length < 1) {
+    throw new Error('Modo single player exige ao menos 1 sobrevivente.')
   }
 
   const uniqueIds = new Set(requestedIds)
@@ -687,6 +916,21 @@ export function createSoloMatch(config: SoloMatchConfig): SoloMatchState {
   }
 
   const seed = Number.isInteger(config.seed) ? (config.seed as number) : 2026
+
+  // Monta catálogo usando as árvores oficiais dos 6 core survivors + extras para 7+ sobreviventes
+  const baseCatalog: CharacterDefinition[] = config.characterCatalog
+    ? [...config.characterCatalog]
+    : Object.values(CORE_SURVIVOR_DEFINITIONS)
+  const catalogIds = new Set(baseCatalog.map(c => c.id))
+  let extraCounter = baseCatalog.length + 1
+  for (const id of requestedIds) {
+    if (!catalogIds.has(id)) {
+      baseCatalog.push(createExtraSurvivorDef(id, extraCounter))
+      catalogIds.add(id)
+      extraCounter += 1
+    }
+  }
+
   const participants = requestedIds.map((characterId, idx) => ({
     playerId: `solo-${idx + 1}`,
     characterId,
@@ -697,50 +941,107 @@ export function createSoloMatch(config: SoloMatchConfig): SoloMatchState {
     seed,
     participants,
     matchId: config.matchId ?? `solo-${String(config.scenarioId)}-${seed}`,
+    characterCatalog: JSON.parse(JSON.stringify(baseCatalog)) as CharacterDefinition[],
+    ...(config.startingEquipmentAssignment
+      ? { startingEquipmentAssignment: config.startingEquipmentAssignment }
+      : {}),
   })
+
+  // Inicializa os sobreviventes core com suas árvores oficiais Black Plague (Blue unlocked + typedFreeActions)
+  const upgradedCharacters: Record<string, CharacterState> = { ...baseMatch.characters }
+  for (const p of baseMatch.participants) {
+    if (isCoreSurvivorId(p.characterId)) {
+      const prev = baseMatch.characters[p.characterId]
+      upgradedCharacters[p.characterId] = createSurvivorState(p.characterId, {
+        controllerId: prev.controllerId,
+        zoneId: prev.zoneId,
+        xp: prev.xp,
+        pressureLevel: prev.pressureLevel,
+      })
+    }
+  }
+
+  // Inicializa baralho oficial de 54 cartas de Zumbi (Z01–Z54), excluindo Necromancer se a Quest mandar (ex.: Quest 0)
+  const excludeNecro = baseMatch.missionDefinition.officialQuest?.excludeNecromancerCards === true
+  const deckCards = excludeNecro
+    ? BLACK_PLAGUE_ZOMBIE_DECK.filter(c => c.category !== 'necromancer')
+    : BLACK_PLAGUE_ZOMBIE_DECK
+  const zombieDeckRng = createSeededRandom(seed ^ 0x5a01b1e)
+  const zombieDeck = createZombieDeckState({
+    cards: deckCards,
+    random: zombieDeckRng,
+    shuffle: true,
+  })
+
+  // Inicializa Spawn Tokens no tabuleiro (padrão + coloridos + escala 7+ sobreviventes)
+  let spawnTokens: BoardSpawnToken[] = baseMatch.spawnZones.map((zoneId, idx) => ({
+    id: `spawn-std-${idx + 1}`,
+    zoneId,
+    kind: 'standard',
+    color: 'red',
+    active: true,
+    clockwiseOrder: idx,
+  }))
+
+  for (const cs of baseMatch.missionDefinition.coloredSpawnZones ?? []) {
+    spawnTokens.push({
+      id: `spawn-colored-${cs.color}-${cs.zoneId}`,
+      zoneId: cs.zoneId,
+      kind: 'colored',
+      color: cs.color,
+      active: cs.initiallyActive,
+      clockwiseOrder: spawnTokens.length,
+    })
+  }
+
+  if (participants.length >= 7) {
+    spawnTokens = [...applySevenPlusSurvivorsScaling(spawnTokens, participants.length)]
+  }
 
   // Spawna onda inicial nas zonas de spawn respeitando o estoque finito
   let spawning = baseMatch.spawning
   const initialEnemies: EnemyState[] = []
-  const activeSpawnZones = baseMatch.spawnZones.slice(0, 2)
 
-  for (const zoneId of activeSpawnZones) {
-    const walkerSpawn = resolveSpawn(spawning, {
-      typeId: 'walker',
-      zoneId,
-      count: meta.initialWalkersPerZone,
-      exhaustionPolicy: 'cap_to_available',
-    })
-    if (walkerSpawn.ok) {
-      spawning = walkerSpawn.state
-      for (const rec of walkerSpawn.spawnedEnemies) {
-        initialEnemies.push({
-          id: rec.id,
-          typeId: rec.typeId,
-          zoneId: rec.zoneId,
-          health: baseMatch.enemyDefinitions[rec.typeId]?.maxHealth ?? 1,
-        })
+  if (!config.skipDifficultyInitialWave) {
+    const activeSpawnZones = baseMatch.spawnZones.slice(0, 2)
+    for (const zoneId of activeSpawnZones) {
+      const walkerSpawn = resolveSpawn(spawning, {
+        typeId: 'walker',
+        zoneId,
+        count: meta.initialWalkersPerZone,
+        exhaustionPolicy: 'cap_to_available',
+      })
+      if (walkerSpawn.ok) {
+        spawning = walkerSpawn.state
+        for (const rec of walkerSpawn.spawnedEnemies) {
+          initialEnemies.push({
+            id: rec.id,
+            typeId: rec.typeId,
+            zoneId: rec.zoneId,
+            health: baseMatch.enemyDefinitions[rec.typeId]?.maxHealth ?? 1,
+          })
+        }
       }
     }
-  }
 
-  if (meta.initialRunners > 0 && baseMatch.spawnZones.length > 0) {
-    const runnerZone = baseMatch.spawnZones[baseMatch.spawnZones.length - 1]
-    const runnerSpawn = resolveSpawn(spawning, {
-      typeId: 'runner',
-      zoneId: runnerZone,
-      count: meta.initialRunners,
-      exhaustionPolicy: 'cap_to_available',
-    })
-    if (runnerSpawn.ok) {
-      spawning = runnerSpawn.state
-      for (const rec of runnerSpawn.spawnedEnemies) {
-        initialEnemies.push({
-          id: rec.id,
-          typeId: rec.typeId,
-          zoneId: rec.zoneId,
-          health: baseMatch.enemyDefinitions[rec.typeId]?.maxHealth ?? 1,
-        })
+    if (meta.initialRunners > 0 && baseMatch.spawnZones.length > 0) {
+      const runnerZone = baseMatch.spawnZones[baseMatch.spawnZones.length - 1]
+      const runnerSpawn = resolveSpawn(spawning, {
+        typeId: 'runner',
+        zoneId: runnerZone,
+        count: meta.initialRunners,
+        exhaustionPolicy: 'cap_to_available',
+      })
+      if (runnerSpawn.ok) {
+        spawning = runnerSpawn.state
+        for (const rec of runnerSpawn.spawnedEnemies) {
+          initialEnemies.push({
+            id: rec.id,
+            typeId: rec.typeId,
+            zoneId: rec.zoneId,
+            health: baseMatch.enemyDefinitions[rec.typeId]?.maxHealth ?? 1,
+          })
+        }
       }
     }
   }
@@ -759,11 +1060,23 @@ export function createSoloMatch(config: SoloMatchConfig): SoloMatchState {
     throw new Error(`Falha de conservação de cartas no setup solo.`)
   }
 
+  const syncedNav = syncNavigationEntities(
+    baseMatch.navigation,
+    upgradedCharacters,
+    baseMatch.activePlayerId,
+  )
+
   return {
     mode: 'singleplayer',
     difficulty,
     match: {
       ...baseMatch,
+      navigation: syncedNav,
+      characters: upgradedCharacters,
+      enemyDefinitions: {
+        ...baseMatch.enemyDefinitions,
+        ...BLACK_PLAGUE_ENEMY_DEFINITIONS,
+      },
       spawning,
       enemies: initialEnemies,
     },
@@ -778,12 +1091,24 @@ export function createSoloMatch(config: SoloMatchConfig): SoloMatchState {
     lastCombat: null,
     lastDoorAttempt: null,
     lastRoundResolution: null,
+    firstPlayerIndex: 0,
+    zombieDeck,
+    spawnTokens,
+    dragonBileTokens: [],
+    unloadedWeaponIds: [],
+    castEnchantmentCopyIdsThisTurn: [],
+    invisibleSurvivorIds: [],
+    speedBonusMovesByChar: {},
+    pendingNecromancerKillRewards: [],
+    pendingSearchLoot: null,
+    freeReorganizeAllowedForCharId: null,
+    activatedPlayerIdsThisRound: [],
   }
 }
 
 /**
  * Despacha um comando no modo Single Player preservando todas as invariantes do motor
- * e as regras oficiais de Zombicide: Black Plague.
+ * e as regras oficiais de Zombicide: Black Plague (Grupos 1–10).
  */
 export function dispatchSoloCommand(
   state: SoloMatchState,
@@ -804,9 +1129,69 @@ export function dispatchSoloCommand(
   const activeDef = state.match.characterDefinitions[activeCharId]
   const actorName = activeDef?.name ?? activeParticipant.displayName
 
-  // --- MOVER ---
+  // --- SELECIONAR SOBREVIVENTE ATIVO (Grupo 1: Ordem livre de ativação na Players' Phase) ---
+  if (command.type === 'select_active_survivor') {
+    const targetParticipant = state.match.participants.find(
+      p =>
+        (command.playerId !== undefined && p.playerId === command.playerId) ||
+        (command.characterId !== undefined && p.characterId === command.characterId),
+    )
+    if (!targetParticipant) {
+      return {
+        ok: false,
+        state,
+        errorCode: 'INVALID_SURVIVOR',
+        message: 'Sobrevivente não encontrado na partida.',
+      }
+    }
+    const targetChar = state.match.characters[targetParticipant.characterId]
+    if (!targetChar || targetChar.health <= 0) {
+      return {
+        ok: false,
+        state,
+        errorCode: 'SURVIVOR_DEAD',
+        message: `${targetParticipant.displayName} já foi eliminado.`,
+      }
+    }
+    if (state.activatedPlayerIdsThisRound.includes(targetParticipant.playerId)) {
+      return {
+        ok: false,
+        state,
+        errorCode: 'ALREADY_ACTIVATED',
+        message: `${targetParticipant.displayName} já concluiu sua ativação nesta rodada.`,
+      }
+    }
+
+    return {
+      ok: true,
+      state: {
+        ...state,
+        freeReorganizeAllowedForCharId: null,
+        match: {
+          ...state.match,
+          revision: state.match.revision + 1,
+          activePlayerId: targetParticipant.playerId,
+          navigation: syncNavigationEntities(
+            state.match.navigation,
+            state.match.characters,
+            targetParticipant.playerId,
+          ),
+        },
+      },
+      message: `Ativação alternada para ${targetParticipant.displayName}.`,
+    }
+  }
+
+  // --- MOVER (Grupo 2: LoS, custo por zumbi na origem, movimento multi-zona parando em zumbis) ---
   if (command.type === 'move') {
+    const originZone = state.match.navigation.entities[activeCharId]?.zoneId ?? activeChar.zoneId
     const moveCost = getMovementCostForZone(state, activeCharId, command.targetZoneId)
+
+    // Verifica se usa Speed bonus move, Hit & Run, Typed Free Move, ou AP normal
+    const hasSpeedBonus = (state.speedBonusMovesByChar[activeCharId] ?? 0) > 0
+    const hasPendingHitRun = (activeChar.pendingHitAndRunMoves ?? 0) > 0
+    const hasTypedFreeMove = canUseTypedFreeAction(getSurvivorFreeActions(activeChar), 'move')
+
     if (activeChar.actionsRemaining < moveCost.apCost) {
       const reason =
         moveCost.zombiePenalty > 0
@@ -820,50 +1205,99 @@ export function dispatchSoloCommand(
       }
     }
 
-    // Garante que navigation.entities esteja 100% sincronizado com characters antes de validar o movimento
     const syncedNav = syncNavigationEntities(
       state.match.navigation,
       state.match.characters,
       state.match.activePlayerId,
     )
 
-    const res = moveEntity(
-      syncedNav,
-      {
-        commandId: `solo-move-${state.match.revision + 1}`,
-        entityId: activeCharId,
-        playerId: state.match.activePlayerId,
-        targetZoneId: command.targetZoneId,
-      },
-      {
-        defaultCost: moveCost.apCost,
-      },
-    )
+    let finalZoneId = command.targetZoneId
+    let stoppedByZombie = false
+    let nextNavBase: NavigationState
 
-    if (!res.ok) {
-      return {
-        ok: false,
-        state,
-        errorCode: res.errorCode ?? 'INVALID_MOVE',
-        message: res.errorMessage ?? 'Movimento inválido.',
+    if (command.pathZoneIds && command.pathZoneIds.length > 0) {
+      const zombieZones = new Set<ZoneId>(
+        state.match.enemies.filter(e => e.health > 0).map(e => e.zoneId),
+      )
+      const trace = traceMultiZoneMove(
+        syncedNav.graph,
+        originZone,
+        command.pathZoneIds,
+        zombieZones,
+      )
+      if (trace.stepsTaken === 0) {
+        return {
+          ok: false,
+          state,
+          errorCode: 'INVALID_MOVE',
+          message: 'Caminho multi-zona inválido ou bloqueado.',
+        }
       }
+      finalZoneId = trace.stoppedZoneId
+      stoppedByZombie = trace.stoppedByZombie
+      nextNavBase = syncedNav
+    } else {
+      const res = moveEntity(
+        syncedNav,
+        {
+          commandId: `solo-move-${state.match.revision + 1}`,
+          entityId: activeCharId,
+          playerId: state.match.activePlayerId,
+          targetZoneId: command.targetZoneId,
+        },
+        {
+          defaultCost: moveCost.apCost,
+        },
+      )
+      if (!res.ok) {
+        return {
+          ok: false,
+          state,
+          errorCode: res.errorCode ?? 'INVALID_MOVE',
+          message: res.errorMessage ?? 'Movimento inválido.',
+        }
+      }
+      nextNavBase = res.state
     }
 
     const spent = Math.max(0, moveCost.apCost)
-    const nextCharacters: Record<string, CharacterState> = {
-      ...state.match.characters,
-      [activeCharId]: {
-        ...activeChar,
-        zoneId: command.targetZoneId,
-        actionsRemaining: Math.max(0, activeChar.actionsRemaining - spent),
-      },
+    let updatedChar: CharacterState = {
+      ...activeChar,
+      zoneId: finalZoneId,
+      actionsRemaining: Math.max(0, activeChar.actionsRemaining - spent),
     }
 
-    const nextNav = syncNavigationEntities(res.state, nextCharacters, state.match.activePlayerId)
-    const nextFreeMoveUsed = moveCost.usesFreeMove
-      ? { ...(state.match.freeMoveUsedByChar ?? {}), [activeCharId]: true }
-      : state.match.freeMoveUsedByChar
+    let nextSpeedBonus = state.speedBonusMovesByChar
+    let nextFreeMoveUsed = state.match.freeMoveUsedByChar
 
+    if (moveCost.usesFreeMove) {
+      if (hasSpeedBonus) {
+        nextSpeedBonus = {
+          ...state.speedBonusMovesByChar,
+          [activeCharId]: Math.max(0, (state.speedBonusMovesByChar[activeCharId] ?? 1) - 1),
+        }
+      } else if (hasPendingHitRun) {
+        updatedChar = {
+          ...updatedChar,
+          pendingHitAndRunMoves: Math.max(0, (updatedChar.pendingHitAndRunMoves ?? 1) - 1),
+        }
+      } else if (hasTypedFreeMove) {
+        const consumed = consumeTypedFreeAction(updatedChar, 'move')
+        if (consumed.ok) {
+          updatedChar = consumed.survivor
+        }
+        nextFreeMoveUsed = { ...(state.match.freeMoveUsedByChar ?? {}), [activeCharId]: true }
+      } else {
+        nextFreeMoveUsed = { ...(state.match.freeMoveUsedByChar ?? {}), [activeCharId]: true }
+      }
+    }
+
+    const nextCharacters: Record<string, CharacterState> = {
+      ...state.match.characters,
+      [activeCharId]: updatedChar,
+    }
+
+    const nextNav = syncNavigationEntities(nextNavBase, nextCharacters, state.match.activePlayerId)
     const nextMatchBase = {
       ...state.match,
       revision: state.match.revision + 1,
@@ -872,33 +1306,35 @@ export function dispatchSoloCommand(
       freeMoveUsedByChar: nextFreeMoveUsed,
     }
 
-    const syncedMission = syncMissionSurvivors(nextMatchBase.mission, nextMatchBase)
+    const syncedMission = syncMissionSurvivors(nextMatchBase.mission, nextMatchBase, state.spawnTokens)
     const outcome = evaluateMissionOutcome(nextMatchBase.missionDefinition, syncedMission, false)
 
     const nextState: SoloMatchState = {
       ...state,
+      speedBonusMovesByChar: nextSpeedBonus,
+      freeReorganizeAllowedForCharId: null,
       match: {
         ...nextMatchBase,
         mission: outcome.state,
       },
     }
 
+    const stopNote = stoppedByZombie ? ' (parou ao entrar em zona com zumbis)' : ''
     const suffix =
       outcome.state.status === 'victory'
         ? ` Vitória: ${outcome.state.outcomeReason ?? 'Missão concluída!'}`
         : ''
-    const costLabel = moveCost.usesFreeMove && spent === 0
-      ? 'movimento gratuito'
-      : `-${spent} ação`
+    const costLabel =
+      moveCost.usesFreeMove && spent === 0 ? 'movimento gratuito' : `-${spent} ação`
 
     return {
       ok: true,
       state: nextState,
-      message: `${actorName} moveu para ${command.targetZoneId} (${costLabel}).${suffix}`,
+      message: `${actorName} moveu para ${finalZoneId}${stopNote} (${costLabel}).${suffix}`,
     }
   }
 
-  // --- ABRIR PORTA (Regras Oficiais Black Plague: equipamento, rolagem/automático, barulho, revelação e spawn) ---
+  // --- ABRIR PORTA (Grupo 4: weapon.dice real, portas coloridas, resolveBuildingSpawn 54 cartas pulando Vault) ---
   if (command.type === 'open_door') {
     if (activeChar.actionsRemaining <= 0) {
       return {
@@ -926,12 +1362,22 @@ export function dispatchSoloCommand(
         message: `A porta "${command.doorId}" já está aberta.`,
       }
     }
-    if (door.state === 'locked') {
+
+    // Verifica portas coloridas da Quest
+    const coloredDoorDef = (state.match.missionDefinition.coloredDoors ?? []).find(
+      d => d.doorId === command.doorId,
+    )
+    const isColoredUnlocked =
+      coloredDoorDef !== undefined &&
+      (coloredDoorDef.unlockCondition.kind === 'always_openable' ||
+        (state.match.mission.unlockedDoorIds ?? []).includes(command.doorId))
+
+    if (door.state === 'locked' && !isColoredUnlocked) {
       return {
         ok: false,
         state,
         errorCode: 'DOOR_LOCKED',
-        message: `A porta "${command.doorId}" está trancada.`,
+        message: `A porta "${command.doorId}" está trancada até cumprir o objetivo correspondente da Quest.`,
       }
     }
 
@@ -946,7 +1392,11 @@ export function dispatchSoloCommand(
     }
 
     const inv = state.match.inventories[activeCharId]
-    const opener = getBestDoorOpener(inv, state.match.equipmentDeck.definitions)
+    const opener = getBestDoorOpener(
+      inv,
+      state.match.equipmentDeck.definitions,
+      activeDef?.bodySlotEquipmentId,
+    )
     if (!opener) {
       return {
         ok: false,
@@ -962,7 +1412,8 @@ export function dispatchSoloCommand(
 
     if (opener.mode === 'roll') {
       const accuracy = opener.accuracy ?? 4
-      const rollRes = rollDice(1, rng.next, { sides: 6, accuracy })
+      // Regra oficial p. 19: rola o número real de dados (`weapon.dice`) da arma!
+      const rollRes = rollDice(Math.max(1, opener.dice), rng.next, { sides: 6, accuracy })
       rolls = rollRes.rolls
       opened = rollRes.hits > 0
     }
@@ -979,7 +1430,6 @@ export function dispatchSoloCommand(
       },
     }
 
-    // Tentativa malsucedida: consome 1 ação, gera barulho (se ruidoso), mas a porta continua fechada
     if (!opened) {
       const syncedNav = syncNavigationEntities(
         state.match.navigation,
@@ -1008,6 +1458,7 @@ export function dispatchSoloCommand(
         state: {
           ...state,
           rngCallsConsumed: rng.checkpoint().callsConsumed,
+          freeReorganizeAllowedForCharId: null,
           match: {
             ...state.match,
             revision: state.match.revision + 1,
@@ -1018,13 +1469,27 @@ export function dispatchSoloCommand(
           lastDoorAttempt: attempt,
         },
         doorAttempt: attempt,
-        message: `${actorName} tentou arrombar a porta com ${opener.itemName} (dado: [${rolls.join(', ')}], precisava ${opener.accuracy}+) e falhou${opener.noisy ? ' — gerou barulho!' : ''} (-1 ação).`,
+        message: `${actorName} tentou arrombar a porta com ${opener.itemName} (dados: [${rolls.join(', ')}], precisava ${opener.accuracy}+) e falhou${opener.noisy ? ' — gerou barulho!' : ''} (-1 ação).`,
       }
     }
 
-    // Abertura bem-sucedida: abre a porta no grafo, revela cômodos do edifício e spawna zumbis nos cômodos recém-revelados
+    // Se era uma porta colorida desbloqueada que ainda estava com state 'locked' no grafo, passa para 'closed' antes de abrir
+    const navForOpen: NavigationState =
+      door.state === 'locked' && isColoredUnlocked
+        ? {
+            ...state.match.navigation,
+            graph: {
+              ...state.match.navigation.graph,
+              doors: {
+                ...state.match.navigation.graph.doors,
+                [command.doorId]: { ...door, state: 'closed' },
+              },
+            },
+          }
+        : state.match.navigation
+
     const syncedBeforeOpen = syncNavigationEntities(
-      state.match.navigation,
+      navForOpen,
       state.match.characters,
       state.match.activePlayerId,
     )
@@ -1050,6 +1515,17 @@ export function dispatchSoloCommand(
       state.match.activePlayerId,
     )
 
+    // Atualiza missão se for porta colorida
+    let nextMission = state.match.mission
+    if (coloredDoorDef) {
+      const mRes = applyMissionCommand(
+        state.match.missionDefinition,
+        syncMissionSurvivors(nextMission, state.match, state.spawnTokens),
+        { type: 'OPEN_COLORED_DOOR', survivorId: activeCharId, doorId: command.doorId },
+      )
+      if (mRes.ok) nextMission = mRes.state
+    }
+
     const buildingZones = collectBuildingComponent(syncedAfterOpen.graph, [
       door.zones[0],
       door.zones[1],
@@ -1059,23 +1535,61 @@ export function dispatchSoloCommand(
     const nextRevealed = [...new Set([...prevRevealed, ...newlyRevealed])].sort(compareIds)
 
     let nextSpawning = state.match.spawning
+    let nextZombieDeck = state.zombieDeck
+    let nextSpawnTokens = state.spawnTokens
     let nextEnemies = state.match.enemies
-    let spawnedInRooms: readonly SoloSpawnedEnemySummary[] = []
+    let spawnedInRooms: SoloSpawnedEnemySummary[] = []
+    let skippedVaultZones: readonly ZoneId[] = []
+    let drawnSpawnCardIds: readonly string[] = []
 
     if (newlyRevealed.length > 0) {
+      const orderedRooms =
+        command.roomOrder && command.roomOrder.length > 0
+          ? [
+              ...command.roomOrder.filter(z => newlyRevealed.includes(z)),
+              ...newlyRevealed.filter(z => !command.roomOrder!.includes(z)),
+            ]
+          : newlyRevealed
+
       const topDanger = highestDangerLevel(Object.values(nextCharacters))
-      const roomSpawnRes = spawnEnemyWave({
-        spawning: nextSpawning,
-        existingEnemies: nextEnemies,
-        enemyDefinitions: state.match.enemyDefinitions,
-        spawnZones: newlyRevealed,
-        dangerLevel: topDanger,
-        difficulty: state.difficulty,
-        rngNext: rng.next,
+      const buildingSpawnRes = resolveBuildingSpawn(
+        {
+          spawnState: nextSpawning,
+          deck: nextZombieDeck,
+          spawnTokens: nextSpawnTokens,
+        },
+        orderedRooms,
+        {
+          dangerLevel: topDanger,
+          random: rng.next,
+          graph: syncedAfterOpen.graph,
+        },
+      )
+
+      nextSpawning = buildingSpawnRes.spawnState
+      nextZombieDeck = buildingSpawnRes.deck
+      nextSpawnTokens = buildingSpawnRes.spawnTokens
+      skippedVaultZones = buildingSpawnRes.skippedVaultZoneIds
+      drawnSpawnCardIds = buildingSpawnRes.drawnCards.map(c => c.cardId)
+
+      const addedEnemies: EnemyState[] = buildingSpawnRes.spawnedEnemies.map(rec => {
+        const def = state.match.enemyDefinitions[rec.typeId]
+        const necroToken =
+          rec.typeId === 'necromancer'
+            ? nextSpawnTokens.find(t => t.ownerNecromancerId === rec.id)
+            : undefined
+        return {
+          id: rec.id,
+          typeId: rec.typeId,
+          zoneId: rec.zoneId,
+          health: def?.maxHealth ?? 1,
+          ...(rec.typeId === 'necromancer' ? { entrySpawnZoneId: rec.zoneId } : {}),
+          ...(necroToken ? { necromancerSpawnTokenId: necroToken.id } : {}),
+        }
       })
-      nextSpawning = roomSpawnRes.spawning
-      nextEnemies = roomSpawnRes.enemies
-      spawnedInRooms = roomSpawnRes.spawned
+
+      nextEnemies = [...nextEnemies, ...addedEnemies]
+      spawnedInRooms = addedEnemies.map(e => ({ id: e.id, typeId: e.typeId, zoneId: e.zoneId }))
     }
 
     const attempt: SoloDoorAttemptSummary = {
@@ -1092,10 +1606,12 @@ export function dispatchSoloCommand(
       noisy: opener.noisy,
       noiseZoneId: opener.noisy ? actorZone : null,
       revealedZones: newlyRevealed,
+      skippedVaultZones,
       spawnedEnemies: spawnedInRooms,
+      drawnSpawnCardIds,
     }
 
-    const rollText = opener.mode === 'roll' ? ` (dado: [${rolls.join(', ')}])` : ' (automático)'
+    const rollText = opener.mode === 'roll' ? ` (dados: [${rolls.join(', ')}])` : ' (automático)'
     const spawnText =
       spawnedInRooms.length > 0
         ? ` ${spawnedInRooms.length} zumbi(s) surgiram nos cômodos revelados!`
@@ -1107,10 +1623,14 @@ export function dispatchSoloCommand(
       state: {
         ...state,
         rngCallsConsumed: rng.checkpoint().callsConsumed,
+        zombieDeck: nextZombieDeck,
+        spawnTokens: nextSpawnTokens,
+        freeReorganizeAllowedForCharId: null,
         match: {
           ...state.match,
           revision: state.match.revision + 1,
           navigation: syncedAfterOpen,
+          mission: nextMission,
           characters: nextCharacters,
           noiseByZone: nextNoise,
           revealedZones: nextRevealed,
@@ -1128,9 +1648,10 @@ export function dispatchSoloCommand(
     }
   }
 
-  // --- BUSCAR EQUIPAMENTOS (sem dados; apenas em cômodo sem zumbis, 1x por turno) ---
+  // --- BUSCAR EQUIPAMENTOS (Grupo 3: bloqueia Vault, reshuffle, Aaahh!! spawna Walker, inventário cheio 8/8, reorg grátis) ---
   if (command.type === 'search') {
-    if (activeChar.actionsRemaining <= 0) {
+    const actionCheck = consumeActionOrTypedFree(activeChar, 'search', 1)
+    if (!actionCheck.ok) {
       return {
         ok: false,
         state,
@@ -1151,49 +1672,153 @@ export function dispatchSoloCommand(
 
     const rng = createTrackedSeededRandom(state.match.seed, state.rngCallsConsumed)
     const inv = state.match.inventories[activeCharId]
+    const actorZone = state.match.navigation.entities[activeCharId]?.zoneId ?? activeChar.zoneId
     const hasTorch = inv.hands.some(item => {
       const def = resolveItemDef(state, item.definitionId)
       return Boolean((def?.metadata as Record<string, unknown> | undefined)?.searchBonusCards)
     })
+    const searchMods = getSurvivorSearchModifiers(activeChar)
+    const drawsTarget = 1 + (hasTorch ? 1 : 0) + searchMods.extraCards
 
-    const drawsTarget = hasTorch ? 2 : 1
     let currentDeck = state.match.equipmentDeck
     let currentInv = inv
+    let nextSpawning = state.match.spawning
+    let nextEnemies = [...state.match.enemies]
+    let pendingLoot: SoloMatchState['pendingSearchLoot'] = null
     const foundNames: string[] = []
+    let ambushCount = 0
 
     for (let i = 0; i < drawsTarget; i++) {
-      const searchRes = searchItem(currentDeck, currentInv, {
-        random: rng.next,
-        preferSlot: command.preferSlot ?? 'backpack',
-      })
-      if (!searchRes.ok || !searchRes.item) {
-        if (i === 0) {
-          return {
-            ok: false,
-            state,
-            errorCode: searchRes.errorCode ?? 'DECK_EXHAUSTED',
-            message: searchRes.errorMessage ?? 'Não foi possível buscar equipamentos nesta zona.',
+      const freeSlots = getFreeCapacity(currentInv)
+      if (freeSlots > 0) {
+        const searchRes = searchItem(currentDeck, currentInv, {
+          random: rng.next,
+          preferSlot: command.preferSlot ?? 'backpack',
+          reshuffleDiscardWhenEmpty: true,
+        })
+        if (!searchRes.ok || !searchRes.item) {
+          if (i === 0) {
+            return {
+              ok: false,
+              state,
+              errorCode: searchRes.errorCode ?? 'DECK_EXHAUSTED',
+              message: searchRes.errorMessage ?? 'Não foi possível buscar equipamentos nesta zona.',
+            }
           }
+          break
         }
-        break
+        currentDeck = searchRes.deck
+        currentInv = searchRes.inventory
+        if (searchRes.ambush) {
+          ambushCount += 1
+          const walkerSpawn = resolveSpawn(nextSpawning, {
+            typeId: 'walker',
+            zoneId: actorZone,
+            count: 1,
+            exhaustionPolicy: 'partial_and_extra_activation',
+          })
+          if (walkerSpawn.ok) {
+            nextSpawning = walkerSpawn.state
+            for (const rec of walkerSpawn.spawnedEnemies) {
+              nextEnemies.push({
+                id: rec.id,
+                typeId: rec.typeId,
+                zoneId: rec.zoneId,
+                health: state.match.enemyDefinitions[rec.typeId]?.maxHealth ?? 1,
+              })
+            }
+          }
+          foundNames.push('Aaahh!! (1 Lerdo surgiu!)')
+        } else {
+          const itemDef = resolveItemDef(state, searchRes.item.definitionId)
+          foundNames.push(itemDef?.name ?? searchRes.item.definitionId)
+        }
+      } else {
+        // Inventário cheio (8/8 ou mãos+mochila cheias): compra a carta e resolve escolha de descarte (p. 19)
+        const drawRes = drawEquipmentCard(currentDeck, {
+          random: rng.next,
+          reshuffleDiscardWhenEmpty: true,
+        })
+        if (!drawRes.ok) {
+          if (i === 0) {
+            return {
+              ok: false,
+              state,
+              errorCode: 'DECK_EXHAUSTED',
+              message: drawRes.errorMessage ?? 'Baralho de equipamentos esgotado.',
+            }
+          }
+          break
+        }
+        currentDeck = drawRes.deck
+        if (drawRes.ambush) {
+          ambushCount += 1
+          const walkerSpawn = resolveSpawn(nextSpawning, {
+            typeId: 'walker',
+            zoneId: actorZone,
+            count: 1,
+            exhaustionPolicy: 'partial_and_extra_activation',
+          })
+          if (walkerSpawn.ok) {
+            nextSpawning = walkerSpawn.state
+            for (const rec of walkerSpawn.spawnedEnemies) {
+              nextEnemies.push({
+                id: rec.id,
+                typeId: rec.typeId,
+                zoneId: rec.zoneId,
+                health: state.match.enemyDefinitions[rec.typeId]?.maxHealth ?? 1,
+              })
+            }
+          }
+          foundNames.push('Aaahh!! (1 Lerdo surgiu!)')
+        } else if (command.discardCardId !== undefined) {
+          const lootRes = resolveSearchLoot(
+            currentInv,
+            drawRes.card,
+            command.discardCardId,
+            {
+              ...getBodyContextForCharacter(state, activeCharId),
+              preferSlot: command.preferSlot ?? 'backpack',
+            },
+          )
+          if (!lootRes.ok) {
+            return {
+              ok: false,
+              state,
+              errorCode: lootRes.errorCode ?? 'INVENTORY_FULL',
+              message: lootRes.errorMessage ?? 'Não foi possível resolver o loot da busca.',
+            }
+          }
+          currentInv = lootRes.inventory
+          if (lootRes.discardedCard) {
+            currentDeck = discardEquipmentCard(currentDeck, lootRes.discardedCard)
+          }
+          const itemDef = resolveItemDef(state, drawRes.card.definitionId)
+          foundNames.push(itemDef?.name ?? drawRes.card.definitionId)
+        } else {
+          // Fica pendente para resolve_search_loot
+          pendingLoot = {
+            survivorId: activeCharId,
+            drawnCard: drawRes.card,
+            remainingDraws: drawsTarget - i - 1,
+          }
+          const itemDef = resolveItemDef(state, drawRes.card.definitionId)
+          foundNames.push(`${itemDef?.name ?? drawRes.card.definitionId} (escolha descarte)`)
+          break
+        }
       }
-      currentDeck = searchRes.deck
-      currentInv = searchRes.inventory
-      const itemDef = resolveItemDef(state, searchRes.item.definitionId)
-      foundNames.push(itemDef?.name ?? searchRes.item.definitionId)
     }
 
     const nextCharacters: Record<string, CharacterState> = {
       ...state.match.characters,
-      [activeCharId]: {
-        ...activeChar,
-        actionsRemaining: Math.max(0, activeChar.actionsRemaining - 1),
-      },
+      [activeCharId]: actionCheck.survivor,
     }
 
     const nextState: SoloMatchState = {
       ...state,
       rngCallsConsumed: rng.checkpoint().callsConsumed,
+      pendingSearchLoot: pendingLoot,
+      freeReorganizeAllowedForCharId: activeCharId,
       match: {
         ...state.match,
         revision: state.match.revision + 1,
@@ -1208,6 +1833,8 @@ export function dispatchSoloCommand(
           [activeCharId]: currentInv,
         },
         characters: nextCharacters,
+        spawning: nextSpawning,
+        enemies: nextEnemies,
         searchedThisTurnByChar: {
           ...(state.match.searchedThisTurnByChar ?? {}),
           [activeCharId]: true,
@@ -1219,16 +1846,71 @@ export function dispatchSoloCommand(
       },
     }
 
+    const costLabel = actionCheck.usedFreeAction ? 'ação gratuita' : '-1 ação'
     return {
       ok: true,
       state: nextState,
-      message: `${actorName} vasculhou o cômodo e encontrou ${foundNames.join(' e ')} (-1 ação).`,
+      message: `${actorName} vasculhou o cômodo e encontrou ${foundNames.join(' e ')}${ambushCount > 0 ? ' [Emboscada!]' : ''} (${costLabel}).`,
     }
   }
 
-  // --- EQUIPAR ---
+  // --- RESOLVER LOOT DE BUSCA COM INVENTÁRIO CHEIO (Grupo 3) ---
+  if (command.type === 'resolve_search_loot') {
+    const pending = state.pendingSearchLoot
+    if (!pending || pending.survivorId !== activeCharId) {
+      return {
+        ok: false,
+        state,
+        errorCode: 'NO_PENDING_SEARCH_LOOT',
+        message: 'Não há carta pendente de busca para resolver.',
+      }
+    }
+    const lootRes = resolveSearchLoot(
+      state.match.inventories[activeCharId],
+      pending.drawnCard,
+      command.discardCardId,
+      {
+        ...getBodyContextForCharacter(state, activeCharId),
+        ...(command.preferSlot ? { preferSlot: command.preferSlot } : {}),
+      },
+    )
+    if (!lootRes.ok) {
+      return {
+        ok: false,
+        state,
+        errorCode: lootRes.errorCode ?? 'INVENTORY_FULL',
+        message: lootRes.errorMessage ?? 'Não foi possível resolver o descarte da busca.',
+      }
+    }
+    let nextDeck = state.match.equipmentDeck
+    if (lootRes.discardedCard) {
+      nextDeck = discardEquipmentCard(nextDeck, lootRes.discardedCard)
+    }
+
+    return {
+      ok: true,
+      state: {
+        ...state,
+        pendingSearchLoot: null,
+        freeReorganizeAllowedForCharId: activeCharId,
+        match: {
+          ...state.match,
+          revision: state.match.revision + 1,
+          equipmentDeck: nextDeck,
+          inventories: {
+            ...state.match.inventories,
+            [activeCharId]: lootRes.inventory,
+          },
+        },
+      },
+      message: `${actorName} resolveu o equipamento encontrado na busca.`,
+    }
+  }
+
+  // --- EQUIPAR (Grupo 3: suporta slot Body / Three Hands) ---
   if (command.type === 'equip') {
-    if (activeChar.actionsRemaining <= 0) {
+    const isFree = state.freeReorganizeAllowedForCharId === activeCharId
+    if (!isFree && activeChar.actionsRemaining <= 0) {
       return {
         ok: false,
         state,
@@ -1241,6 +1923,9 @@ export function dispatchSoloCommand(
       command.instanceId,
       command.targetSlot ?? 'hands',
       state.match.equipmentDeck.definitions,
+      activeDef?.bodySlotEquipmentId
+        ? { characterSpecialBodyItemId: activeDef.bodySlotEquipmentId }
+        : undefined,
     )
     if (!res.ok) {
       return {
@@ -1254,7 +1939,9 @@ export function dispatchSoloCommand(
       ...state.match.characters,
       [activeCharId]: {
         ...activeChar,
-        actionsRemaining: Math.max(0, activeChar.actionsRemaining - 1),
+        actionsRemaining: isFree
+          ? activeChar.actionsRemaining
+          : Math.max(0, activeChar.actionsRemaining - 1),
       },
     }
     return {
@@ -1276,13 +1963,14 @@ export function dispatchSoloCommand(
           characters: nextCharacters,
         },
       },
-      message: `${actorName} equipou um item (-1 ação).`,
+      message: `${actorName} equipou um item (${isFree ? 'reorganização grátis' : '-1 ação'}).`,
     }
   }
 
   // --- DESEQUIPAR ---
   if (command.type === 'unequip') {
-    if (activeChar.actionsRemaining <= 0) {
+    const isFree = state.freeReorganizeAllowedForCharId === activeCharId
+    if (!isFree && activeChar.actionsRemaining <= 0) {
       return {
         ok: false,
         state,
@@ -1303,7 +1991,9 @@ export function dispatchSoloCommand(
       ...state.match.characters,
       [activeCharId]: {
         ...activeChar,
-        actionsRemaining: Math.max(0, activeChar.actionsRemaining - 1),
+        actionsRemaining: isFree
+          ? activeChar.actionsRemaining
+          : Math.max(0, activeChar.actionsRemaining - 1),
       },
     }
     return {
@@ -1325,24 +2015,1159 @@ export function dispatchSoloCommand(
           characters: nextCharacters,
         },
       },
-      message: `${actorName} guardou o item na mochila (-1 ação).`,
+      message: `${actorName} guardou o item na mochila (${isFree ? 'reorganização grátis' : '-1 ação'}).`,
     }
   }
 
-  // --- DESCARTAR ---
-  if (command.type === 'discard') {
-    const res = discardItem(
-      state.match.inventories[activeCharId],
-      state.match.equipmentDeck,
-      command.instanceId,
-    )
-    if (!res.ok) {
+  // --- DESCARTAR ITEM (Grupo 3: 0 AP a qualquer momento, excluindo Vault do discardPile principal) ---
+  if (command.type === 'discard' || command.type === 'discard_item') {
+    const res = discardItemFree(state.match.inventories[activeCharId], command.instanceId)
+    if (!res.ok || !res.discardedCard) {
       return {
         ok: false,
         state,
         errorCode: res.errorCode ?? 'INVALID_DISCARD',
         message: res.errorMessage ?? 'Não foi possível descartar o item.',
       }
+    }
+    const nextDeck = discardEquipmentCard(state.match.equipmentDeck, res.discardedCard)
+    return {
+      ok: true,
+      state: {
+        ...state,
+        match: {
+          ...state.match,
+          revision: state.match.revision + 1,
+          equipmentDeck: nextDeck,
+          inventories: {
+            ...state.match.inventories,
+            [activeCharId]: res.inventory,
+          },
+        },
+      },
+      message: `${actorName} descartou um item (gratuito).`,
+    }
+  }
+
+  // --- REORGANIZAR INVENTÁRIO (Grupo 3: 1 AP ou gratuito pós-Search / pós-Trade) ---
+  if (command.type === 'reorganize') {
+    const isFree =
+      command.free === true || state.freeReorganizeAllowedForCharId === activeCharId
+    if (!isFree && activeChar.actionsRemaining <= 0) {
+      return {
+        ok: false,
+        state,
+        errorCode: 'INSUFFICIENT_ACTIONS',
+        message: `${actorName} não tem ações restantes para reorganizar o inventário.`,
+      }
+    }
+    const reorgRes = reorganizeInventory(
+      state.match.inventories[activeCharId],
+      command.operations,
+      {
+        ...getBodyContextForCharacter(state, activeCharId),
+        free: isFree,
+        reason: isFree ? 'post_search' : 'action',
+      },
+    )
+    if (!reorgRes.ok) {
+      return {
+        ok: false,
+        state,
+        errorCode: reorgRes.errorCode ?? 'INVALID_REORGANIZE',
+        message: reorgRes.errorMessage ?? 'Não foi possível reorganizar o inventário.',
+      }
+    }
+
+    let nextDeck = state.match.equipmentDeck
+    for (const card of reorgRes.discardedCards) {
+      nextDeck = discardEquipmentCard(nextDeck, card)
+    }
+
+    const nextCharacters: Record<string, CharacterState> = {
+      ...state.match.characters,
+      [activeCharId]: {
+        ...activeChar,
+        actionsRemaining: isFree
+          ? activeChar.actionsRemaining
+          : Math.max(0, activeChar.actionsRemaining - 1),
+      },
+    }
+
+    return {
+      ok: true,
+      state: {
+        ...state,
+        freeReorganizeAllowedForCharId: null,
+        match: {
+          ...state.match,
+          revision: state.match.revision + 1,
+          navigation: syncNavigationEntities(
+            state.match.navigation,
+            nextCharacters,
+            state.match.activePlayerId,
+          ),
+          equipmentDeck: nextDeck,
+          inventories: {
+            ...state.match.inventories,
+            [activeCharId]: reorgRes.inventory,
+          },
+          characters: nextCharacters,
+        },
+      },
+      message: `${actorName} reorganizou o inventário (${isFree ? 'gratuito' : '-1 ação'}).`,
+    }
+  }
+
+  // --- TROCA / REORGANIZAÇÃO UNIFICADA (Grupo 3: 1 AP, troca assimétrica + reorganização grátis de ambos) ---
+  if (command.type === 'trade') {
+    if (activeChar.actionsRemaining <= 0) {
+      return {
+        ok: false,
+        state,
+        errorCode: 'INSUFFICIENT_ACTIONS',
+        message: `${actorName} não tem ações restantes para trocar equipamentos.`,
+      }
+    }
+    const targetChar = state.match.characters[command.targetCharacterId]
+    const targetInv = state.match.inventories[command.targetCharacterId]
+    if (!targetChar || !targetInv || targetChar.health <= 0) {
+      return {
+        ok: false,
+        state,
+        errorCode: 'INVALID_TARGET',
+        message: `Sobrevivente alvo "${command.targetCharacterId}" inválido ou eliminado.`,
+      }
+    }
+
+    const actorZone = state.match.navigation.entities[activeCharId]?.zoneId ?? activeChar.zoneId
+    const targetZone =
+      state.match.navigation.entities[command.targetCharacterId]?.zoneId ?? targetChar.zoneId
+
+    const tradeRes = tradeAndReorganize(
+      state.match.inventories[activeCharId],
+      targetInv,
+      {
+        giveToB: command.giveToTarget,
+        giveToA: command.giveToActor,
+        reorganizeA: command.reorganizeActor,
+        reorganizeB: command.reorganizeTarget,
+        requireSameZone: true,
+        zoneIdA: actorZone,
+        zoneIdB: targetZone,
+        definitions: state.match.equipmentDeck.definitions,
+        bodyContextA: getBodyContextForCharacter(state, activeCharId),
+        bodyContextB: getBodyContextForCharacter(state, command.targetCharacterId),
+      },
+    )
+    if (!tradeRes.ok) {
+      return {
+        ok: false,
+        state,
+        errorCode: tradeRes.errorCode ?? 'INVALID_TRADE',
+        message: tradeRes.errorMessage ?? 'Não foi possível concluir a troca de equipamentos.',
+      }
+    }
+
+    let nextDeck = state.match.equipmentDeck
+    for (const card of tradeRes.discardedCards) {
+      nextDeck = discardEquipmentCard(nextDeck, card)
+    }
+
+    const nextCharacters: Record<string, CharacterState> = {
+      ...state.match.characters,
+      [activeCharId]: {
+        ...activeChar,
+        actionsRemaining: Math.max(0, activeChar.actionsRemaining - 1),
+      },
+    }
+
+    const nextMatchBase = {
+      ...state.match,
+      revision: state.match.revision + 1,
+      navigation: syncNavigationEntities(
+        state.match.navigation,
+        nextCharacters,
+        state.match.activePlayerId,
+      ),
+      equipmentDeck: nextDeck,
+      inventories: {
+        ...state.match.inventories,
+        [activeCharId]: tradeRes.invA,
+        [command.targetCharacterId]: tradeRes.invB,
+      },
+      characters: nextCharacters,
+    }
+    const syncedMission = syncMissionSurvivors(nextMatchBase.mission, nextMatchBase, state.spawnTokens)
+    const outcome = evaluateMissionOutcome(nextMatchBase.missionDefinition, syncedMission, false)
+
+    return {
+      ok: true,
+      state: {
+        ...state,
+        freeReorganizeAllowedForCharId: activeCharId,
+        match: {
+          ...nextMatchBase,
+          mission: outcome.state,
+        },
+      },
+      message: `${actorName} trocou e reorganizou equipamentos com ${command.targetCharacterId} (-1 ação).`,
+    }
+  }
+
+  // --- CONSUMIR COMIDA (Grupo 3: 1 AP, descarta comida e ganha +1 XP via awardSurvivorXp) ---
+  if (command.type === 'consume_food') {
+    if (activeChar.actionsRemaining <= 0) {
+      return {
+        ok: false,
+        state,
+        errorCode: 'INSUFFICIENT_ACTIONS',
+        message: `${actorName} não tem ações restantes para consumir provisões.`,
+      }
+    }
+
+    const foodRes = consumeFoodForXp(
+      state.match.inventories[activeCharId],
+      command.instanceId,
+      state.match.equipmentDeck.definitions,
+    )
+    if (!foodRes.ok || !foodRes.discardedCard) {
+      return {
+        ok: false,
+        state,
+        errorCode: foodRes.errorCode ?? 'INVALID_ITEM',
+        message: foodRes.errorMessage ?? 'Item não é uma provisão consumível.',
+      }
+    }
+
+    const nextDeck = discardEquipmentCard(state.match.equipmentDeck, foodRes.discardedCard)
+    const charAfterSpend: CharacterState = {
+      ...activeChar,
+      actionsRemaining: Math.max(0, activeChar.actionsRemaining - 1),
+    }
+    const xpRes = awardSurvivorXp(charAfterSpend, foodRes.xpGained, activeDef?.skillTree)
+
+    const nextCharacters: Record<string, CharacterState> = {
+      ...state.match.characters,
+      [activeCharId]: xpRes.survivor,
+    }
+
+    const nextMatchBase = {
+      ...state.match,
+      revision: state.match.revision + 1,
+      navigation: syncNavigationEntities(
+        state.match.navigation,
+        nextCharacters,
+        state.match.activePlayerId,
+      ),
+      equipmentDeck: nextDeck,
+      inventories: {
+        ...state.match.inventories,
+        [activeCharId]: foodRes.inventory,
+      },
+      characters: nextCharacters,
+    }
+    const syncedMission = syncMissionSurvivors(nextMatchBase.mission, nextMatchBase, state.spawnTokens)
+    const outcome = evaluateMissionOutcome(nextMatchBase.missionDefinition, syncedMission, false)
+
+    return {
+      ok: true,
+      state: {
+        ...state,
+        freeReorganizeAllowedForCharId: null,
+        match: {
+          ...nextMatchBase,
+          mission: outcome.state,
+        },
+        stats: {
+          ...state.stats,
+          totalXpEarned: state.stats.totalXpEarned + foodRes.xpGained,
+        },
+      },
+      message: `${actorName} consumiu provisão e ganhou +${foodRes.xpGained} XP (-1 ação).`,
+    }
+  }
+
+  // --- FAZER BARULHO (Grupo 4: 1 AP, +1 Noise token na zona) ---
+  if (command.type === 'make_noise') {
+    if (activeChar.actionsRemaining <= 0) {
+      return {
+        ok: false,
+        state,
+        errorCode: 'INSUFFICIENT_ACTIONS',
+        message: `${actorName} não tem ações restantes para fazer barulho.`,
+      }
+    }
+    const actorZone = state.match.navigation.entities[activeCharId]?.zoneId ?? activeChar.zoneId
+    const nextCharacters: Record<string, CharacterState> = {
+      ...state.match.characters,
+      [activeCharId]: {
+        ...activeChar,
+        actionsRemaining: Math.max(0, activeChar.actionsRemaining - 1),
+      },
+    }
+    return {
+      ok: true,
+      state: {
+        ...state,
+        freeReorganizeAllowedForCharId: null,
+        match: {
+          ...state.match,
+          revision: state.match.revision + 1,
+          navigation: syncNavigationEntities(
+            state.match.navigation,
+            nextCharacters,
+            state.match.activePlayerId,
+          ),
+          characters: nextCharacters,
+          noiseByZone: addNoise(state.match.noiseByZone, actorZone, 1),
+        },
+      },
+      message: `${actorName} fez barulho na zona ${actorZone} (-1 ação).`,
+    }
+  }
+
+  // --- CONJURAR ENCANTAMENTO (Grupo 4: healing, invisibility, repulse, speed — LoS, 1x/turno/cópia, Free Enchantment) ---
+  if (command.type === 'cast_enchantment') {
+    const inv = state.match.inventories[activeCharId]
+    const handCopy = command.copyInstanceId
+      ? inv.hands.find(i => i.instanceId === command.copyInstanceId)
+      : inv.hands.find(i => i.definitionId === command.enchantmentId)
+
+    const isFreeEnchant = canUseTypedFreeAction(getSurvivorFreeActions(activeChar), 'enchantment')
+    if (!isFreeEnchant && activeChar.actionsRemaining <= 0) {
+      return {
+        ok: false,
+        state,
+        errorCode: 'INSUFFICIENT_ACTIONS',
+        message: `${actorName} não tem ações restantes para conjurar encantamento.`,
+      }
+    }
+
+    const actorZone = state.match.navigation.entities[activeCharId]?.zoneId ?? activeChar.zoneId
+    const targetSurvivorId = command.targetSurvivorId ?? activeCharId
+    const targetChar = state.match.characters[targetSurvivorId]
+    const targetZoneId =
+      command.targetZoneId ??
+      (targetChar
+        ? (state.match.navigation.entities[targetSurvivorId]?.zoneId ?? targetChar.zoneId)
+        : actorZone)
+
+    const distance = getDistance(state.match.navigation.graph, actorZone, targetZoneId) ?? 99
+    const los =
+      actorZone === targetZoneId ||
+      hasLineOfSight(state.match.navigation.graph, actorZone, targetZoneId)
+
+    const zombiesInTarget: CombatZoneEnemy[] = state.match.enemies
+      .filter(e => e.health > 0 && e.zoneId === targetZoneId)
+      .map(e => ({
+        id: e.id,
+        category: e.typeId as ZombieCategory,
+      }))
+
+    const castRes = castEnchantment({
+      enchantmentId: command.enchantmentId,
+      copyInstanceId: handCopy?.instanceId ?? command.copyInstanceId ?? `${command.enchantmentId}-missing`,
+      casterSurvivorId: activeCharId,
+      casterZoneId: actorZone,
+      equippedInHand: Boolean(handCopy),
+      hasLineOfSight: los,
+      distance,
+      castCopyIdsThisTurn: state.castEnchantmentCopyIdsThisTurn,
+      targetSurvivorId,
+      targetSurvivorWounds: targetChar ? Math.max(0, targetChar.maxHealth - targetChar.health) : 0,
+      targetZoneId,
+      zombiesInTargetZone: zombiesInTarget,
+      repulseDestinationZoneId: command.repulseDestinationZoneId,
+      graph: state.match.navigation.graph,
+      isFreeEnchantmentAction: isFreeEnchant,
+    })
+
+    if (!castRes.ok || !castRes.effect) {
+      return {
+        ok: false,
+        state,
+        errorCode: castRes.errorCode ?? 'ENCHANTMENT_FAILED',
+        message: castRes.errorMessage ?? 'Não foi possível conjurar o encantamento.',
+      }
+    }
+
+    const actionRes = consumeActionOrTypedFree(activeChar, 'enchantment', castRes.actionCost)
+    const nextCharacters: Record<string, CharacterState> = {
+      ...state.match.characters,
+      [activeCharId]: actionRes.survivor,
+    }
+    let nextEnemies = state.match.enemies
+    let nextInvisible = state.invisibleSurvivorIds
+    let nextSpeedBonus = state.speedBonusMovesByChar
+
+    if (castRes.effect.type === 'HEALING') {
+      const healedTarget = nextCharacters[castRes.effect.targetSurvivorId]
+      if (healedTarget && healedTarget.health > 0) {
+        nextCharacters[castRes.effect.targetSurvivorId] = {
+          ...healedTarget,
+          health: Math.min(healedTarget.maxHealth, healedTarget.health + castRes.effect.woundsHealed),
+        }
+      }
+    } else if (castRes.effect.type === 'INVISIBILITY') {
+      if (!nextInvisible.includes(castRes.effect.targetSurvivorId)) {
+        nextInvisible = [...nextInvisible, castRes.effect.targetSurvivorId]
+      }
+    } else if (castRes.effect.type === 'REPULSE') {
+      const pushedSet = new Set(castRes.effect.pushedZombieIds)
+      const destZone = castRes.effect.toZoneId
+      nextEnemies = state.match.enemies.map(e =>
+        pushedSet.has(e.id) ? { ...e, zoneId: destZone } : e,
+      )
+    } else if (castRes.effect.type === 'SPEED') {
+      const tId = castRes.effect.targetSurvivorId
+      nextSpeedBonus = {
+        ...nextSpeedBonus,
+        [tId]: (nextSpeedBonus[tId] ?? 0) + castRes.effect.freeMoveActionsGranted,
+      }
+    }
+
+    return {
+      ok: true,
+      state: {
+        ...state,
+        castEnchantmentCopyIdsThisTurn: castRes.nextCastCopyIdsThisTurn,
+        invisibleSurvivorIds: nextInvisible,
+        speedBonusMovesByChar: nextSpeedBonus,
+        freeReorganizeAllowedForCharId: null,
+        match: {
+          ...state.match,
+          revision: state.match.revision + 1,
+          navigation: syncNavigationEntities(
+            state.match.navigation,
+            nextCharacters,
+            state.match.activePlayerId,
+          ),
+          characters: nextCharacters,
+          enemies: nextEnemies,
+        },
+      },
+      message: `${actorName} conjurou ${command.enchantmentId} (${castRes.actionCost === 0 ? 'ação gratuita' : '-1 ação'}).`,
+    }
+  }
+
+  // --- COLETAR OBJETIVO (Grupo 4: 1 AP, +5 XP, revela cor, destrava portas coloridas e ativa spawns coloridos) ---
+  if (command.type === 'pickup_objective') {
+    if (activeChar.actionsRemaining <= 0) {
+      return {
+        ok: false,
+        state,
+        errorCode: 'INSUFFICIENT_ACTIONS',
+        message: `${actorName} não tem ações restantes para coletar o objetivo.`,
+      }
+    }
+    const actorZone = state.match.navigation.entities[activeCharId]?.zoneId ?? activeChar.zoneId
+    const objectiveId =
+      command.objectiveId ??
+      Object.values(state.match.mission.objectiveTokens ?? {}).find(
+        t => !t.taken && t.zoneId === actorZone,
+      )?.id
+
+    if (!objectiveId) {
+      return {
+        ok: false,
+        state,
+        errorCode: 'INVALID_OBJECTIVE',
+        message: `Não há token de objetivo disponível na zona ${actorZone}.`,
+      }
+    }
+
+    const syncedMission = syncMissionSurvivors(state.match.mission, state.match, state.spawnTokens)
+    const missionRes = applyMissionCommand(state.match.missionDefinition, syncedMission, {
+      type: 'TAKE_OBJECTIVE',
+      survivorId: activeCharId,
+      objectiveId,
+    })
+    if (!missionRes.ok) {
+      return {
+        ok: false,
+        state,
+        errorCode: missionRes.errorCode ?? 'INVALID_OBJECTIVE',
+        message: missionRes.errorMessage ?? 'Não foi possível coletar o objetivo.',
+      }
+    }
+
+    const takenEvent = missionRes.events.find(e => e.type === 'OBJECTIVE_TAKEN')
+    const xpAwarded = takenEvent && takenEvent.type === 'OBJECTIVE_TAKEN' ? takenEvent.xpAwarded : 5
+
+    const charAfterSpend: CharacterState = {
+      ...activeChar,
+      actionsRemaining: Math.max(0, activeChar.actionsRemaining - 1),
+    }
+    const xpRes = awardSurvivorXp(charAfterSpend, xpAwarded, activeDef?.skillTree)
+
+    const nextCharacters: Record<string, CharacterState> = {
+      ...state.match.characters,
+      [activeCharId]: xpRes.survivor,
+    }
+
+    // Destrava portas coloridas no grafo se DOOR_UNLOCKED foi emitido
+    const nextDoors = { ...state.match.navigation.graph.doors }
+    for (const ev of missionRes.events) {
+      if (ev.type === 'DOOR_UNLOCKED' && nextDoors[ev.doorId]?.state === 'locked') {
+        nextDoors[ev.doorId] = { ...nextDoors[ev.doorId], state: 'closed' }
+      }
+    }
+
+    // Ativa tokens de spawn coloridos se SPAWN_ZONE_ACTIVATED foi emitido
+    const activatedColors = new Set(missionRes.state.activatedSpawnColors ?? [])
+    const nextSpawnTokens = state.spawnTokens.map(token =>
+      token.kind === 'colored' && activatedColors.has(token.color as 'blue' | 'green')
+        ? { ...token, active: true }
+        : token,
+    )
+
+    const nextNav = syncNavigationEntities(
+      {
+        ...state.match.navigation,
+        graph: { ...state.match.navigation.graph, doors: nextDoors },
+      },
+      nextCharacters,
+      state.match.activePlayerId,
+    )
+
+    return {
+      ok: true,
+      state: {
+        ...state,
+        spawnTokens: nextSpawnTokens,
+        freeReorganizeAllowedForCharId: null,
+        match: {
+          ...state.match,
+          revision: state.match.revision + 1,
+          navigation: nextNav,
+          mission: missionRes.state,
+          characters: nextCharacters,
+        },
+        stats: {
+          ...state.stats,
+          totalXpEarned: state.stats.totalXpEarned + xpAwarded,
+        },
+      },
+      message: `${actorName} coletou o objetivo ${objectiveId} (+${xpAwarded} XP, -1 ação).`,
+    }
+  }
+
+  // --- COLETAR ARTEFATO DE COFRE / VAULT (Grupo 8: 1 AP, dentro de Vault, não conta como Search, repetível) ---
+  if (command.type === 'pickup_vault_artifact') {
+    if (activeChar.actionsRemaining <= 0) {
+      return {
+        ok: false,
+        state,
+        errorCode: 'INSUFFICIENT_ACTIONS',
+        message: `${actorName} não tem ações restantes para coletar artefato do cofre.`,
+      }
+    }
+    const actorZone = state.match.navigation.entities[activeCharId]?.zoneId ?? activeChar.zoneId
+    const vaultState = command.vaultId
+      ? state.match.mission.vaults?.[command.vaultId]
+      : Object.values(state.match.mission.vaults ?? {}).find(v => v.zoneId === actorZone)
+
+    if (!vaultState) {
+      return {
+        ok: false,
+        state,
+        errorCode: 'INVALID_VAULT',
+        message: `Não há Cofre (Vault) na zona ${actorZone}.`,
+      }
+    }
+
+    const syncedMission = syncMissionSurvivors(state.match.mission, state.match, state.spawnTokens)
+    const missionRes = applyMissionCommand(state.match.missionDefinition, syncedMission, {
+      type: 'TAKE_VAULT_ARTIFACT',
+      survivorId: activeCharId,
+      vaultId: vaultState.id,
+      ...(command.artifactId ? { artifactId: command.artifactId } : {}),
+    })
+    if (!missionRes.ok) {
+      return {
+        ok: false,
+        state,
+        errorCode: missionRes.errorCode ?? 'NO_VAULT_ARTIFACTS',
+        message: missionRes.errorMessage ?? 'Não foi possível coletar artefato do cofre.',
+      }
+    }
+
+    const artifactEv = missionRes.events.find(e => e.type === 'VAULT_ARTIFACT_TAKEN')
+    const artifactId =
+      artifactEv && artifactEv.type === 'VAULT_ARTIFACT_TAKEN' ? artifactEv.artifactId : ''
+
+    let nextInv = state.match.inventories[activeCharId]
+    if (artifactId) {
+      const instance: ItemInstance = {
+        instanceId: `vault:${vaultState.id}:${artifactId}#${state.match.revision + 1}`,
+        definitionId: artifactId,
+      }
+      const lootRes = resolveSearchLoot(nextInv, instance, undefined, {
+        ...getBodyContextForCharacter(state, activeCharId),
+        preferSlot: 'backpack',
+      })
+      if (lootRes.ok) {
+        nextInv = lootRes.inventory
+      }
+    }
+
+    const nextCharacters: Record<string, CharacterState> = {
+      ...state.match.characters,
+      [activeCharId]: {
+        ...activeChar,
+        actionsRemaining: Math.max(0, activeChar.actionsRemaining - 1),
+      },
+    }
+
+    return {
+      ok: true,
+      state: {
+        ...state,
+        freeReorganizeAllowedForCharId: activeCharId,
+        match: {
+          ...state.match,
+          revision: state.match.revision + 1,
+          navigation: syncNavigationEntities(
+            state.match.navigation,
+            nextCharacters,
+            state.match.activePlayerId,
+          ),
+          mission: missionRes.state,
+          inventories: {
+            ...state.match.inventories,
+            [activeCharId]: nextInv,
+          },
+          characters: nextCharacters,
+        },
+      },
+      message: `${actorName} coletou o artefato de cofre ${artifactId} (-1 ação, não conta como Procura).`,
+    }
+  }
+
+  // --- RECARREGAR ARMA (Grupo 5: 1 AP ou 0 AP com free_reload; recarrega par Dual de Hand Crossbows junto) ---
+  if (command.type === 'reload_weapon') {
+    const combatMods = getSurvivorCombatModifiers(activeChar, { actionType: 'ranged' })
+    const apCost = combatMods.freeReload ? 0 : 1
+    if (activeChar.actionsRemaining < apCost) {
+      return {
+        ok: false,
+        state,
+        errorCode: 'INSUFFICIENT_ACTIONS',
+        message: `${actorName} não tem ações restantes para recarregar.`,
+      }
+    }
+
+    const reloadables = buildReloadableWeaponsList(state)
+    const targetWeaponId =
+      command.weaponInstanceId ??
+      reloadables.find(w => w.ownerSurvivorId === activeCharId && w.unloaded)?.instanceId
+
+    if (!targetWeaponId) {
+      return {
+        ok: false,
+        state,
+        errorCode: 'WEAPON_ALREADY_LOADED',
+        message: `${actorName} não possui armas descarregadas para recarregar.`,
+      }
+    }
+
+    const primaryTarget = reloadables.find(w => w.instanceId === targetWeaponId)
+    const dualPartner =
+      primaryTarget && primaryTarget.dual
+        ? reloadables.find(
+            w =>
+              w.instanceId !== primaryTarget.instanceId &&
+              w.ownerSurvivorId === activeCharId &&
+              w.cardId === primaryTarget.cardId &&
+              w.dual &&
+              w.unloaded,
+          )
+        : undefined
+    const targetIds = dualPartner
+      ? [targetWeaponId, dualPartner.instanceId]
+      : [targetWeaponId]
+
+    const reloadRes = reloadWeapons(reloadables, targetIds)
+    if (!reloadRes.ok) {
+      return {
+        ok: false,
+        state,
+        errorCode: reloadRes.errorCode ?? 'RELOAD_FAILED',
+        message: reloadRes.errorMessage ?? 'Não foi possível recarregar a arma.',
+      }
+    }
+
+    const reloadedSet = new Set(reloadRes.reloadedWeaponIds)
+    const nextUnloaded = state.unloadedWeaponIds.filter(id => !reloadedSet.has(id))
+    const nextCharacters: Record<string, CharacterState> = {
+      ...state.match.characters,
+      [activeCharId]: {
+        ...activeChar,
+        actionsRemaining: Math.max(0, activeChar.actionsRemaining - apCost),
+      },
+    }
+
+    return {
+      ok: true,
+      state: {
+        ...state,
+        unloadedWeaponIds: nextUnloaded,
+        freeReorganizeAllowedForCharId: null,
+        match: {
+          ...state.match,
+          revision: state.match.revision + 1,
+          navigation: syncNavigationEntities(
+            state.match.navigation,
+            nextCharacters,
+            state.match.activePlayerId,
+          ),
+          characters: nextCharacters,
+        },
+      },
+      message: `${actorName} recarregou ${reloadRes.reloadedWeaponIds.length} arma(s) (${apCost === 0 ? 'gratuito' : '-1 ação'}).`,
+    }
+  }
+
+  // --- LANÇAR BILE DE DRAGÃO (Grupo 5: 1 AP, alcance 0–1, LoS, descarta carta, sem ruído) ---
+  if (command.type === 'throw_dragon_bile') {
+    if (activeChar.actionsRemaining <= 0) {
+      return {
+        ok: false,
+        state,
+        errorCode: 'INSUFFICIENT_ACTIONS',
+        message: `${actorName} não tem ações restantes para lançar Bile de Dragão.`,
+      }
+    }
+    const inv = state.match.inventories[activeCharId]
+    const bileCard = inv.hands.find(i => i.definitionId === 'dragon-bile')
+    const actorZone = state.match.navigation.entities[activeCharId]?.zoneId ?? activeChar.zoneId
+    const distance = getDistance(state.match.navigation.graph, actorZone, command.targetZoneId) ?? 99
+    const los =
+      actorZone === command.targetZoneId ||
+      hasLineOfSight(state.match.navigation.graph, actorZone, command.targetZoneId, { maxRange: 1 })
+
+    const placeRes = placeDragonBileToken(state.dragonBileTokens, command.targetZoneId, 4, {
+      replaceTokenId: command.replaceTokenId,
+      distance,
+      hasLineOfSight: los,
+      hasDragonBileInHand: Boolean(bileCard),
+    })
+    if (!placeRes.ok) {
+      return {
+        ok: false,
+        state,
+        errorCode: placeRes.errorCode ?? 'DRAGON_BILE_FAILED',
+        message: placeRes.errorMessage ?? 'Não foi possível lançar Bile de Dragão.',
+      }
+    }
+
+    let nextInv = inv
+    let nextDeck = state.match.equipmentDeck
+    if (bileCard) {
+      const disc = discardItemFree(inv, bileCard.instanceId)
+      if (disc.ok && disc.discardedCard) {
+        nextInv = disc.inventory
+        nextDeck = discardEquipmentCard(nextDeck, disc.discardedCard)
+      }
+    }
+
+    const nextCharacters: Record<string, CharacterState> = {
+      ...state.match.characters,
+      [activeCharId]: {
+        ...activeChar,
+        actionsRemaining: Math.max(0, activeChar.actionsRemaining - 1),
+      },
+    }
+
+    return {
+      ok: true,
+      state: {
+        ...state,
+        dragonBileTokens: placeRes.tokens,
+        freeReorganizeAllowedForCharId: null,
+        match: {
+          ...state.match,
+          revision: state.match.revision + 1,
+          navigation: syncNavigationEntities(
+            state.match.navigation,
+            nextCharacters,
+            state.match.activePlayerId,
+          ),
+          equipmentDeck: nextDeck,
+          inventories: {
+            ...state.match.inventories,
+            [activeCharId]: nextInv,
+          },
+          characters: nextCharacters,
+        },
+      },
+      message: `${actorName} lançou Bile de Dragão na zona ${command.targetZoneId} (silencioso, -1 ação).`,
+    }
+  }
+
+  // --- ACENDER FOGO DE DRAGÃO (Grupo 5: 1 AP, descarta Tocha, mata TUDO ignorando armadura, sem ruído, XP ao lançador) ---
+  if (command.type === 'ignite_dragon_fire') {
+    if (activeChar.actionsRemaining <= 0) {
+      return {
+        ok: false,
+        state,
+        errorCode: 'INSUFFICIENT_ACTIONS',
+        message: `${actorName} não tem ações restantes para acender Fogo de Dragão.`,
+      }
+    }
+    const inv = state.match.inventories[activeCharId]
+    const torchCard = inv.hands.find(i => i.definitionId === 'torch')
+    const actorZone = state.match.navigation.entities[activeCharId]?.zoneId ?? activeChar.zoneId
+    const distance = getDistance(state.match.navigation.graph, actorZone, command.targetZoneId) ?? 99
+    const los =
+      actorZone === command.targetZoneId ||
+      hasLineOfSight(state.match.navigation.graph, actorZone, command.targetZoneId, { maxRange: 1 })
+
+    const zombiesInZone: CombatZoneEnemy[] = state.match.enemies
+      .filter(e => e.health > 0 && e.zoneId === command.targetZoneId)
+      .map(e => ({
+        id: e.id,
+        category: e.typeId as ZombieCategory,
+        rewardXp: state.match.enemyDefinitions[e.typeId]?.rewardXp,
+      }))
+
+    const survivorsInZone: CombatZoneSurvivor[] = state.match.participants
+      .filter(p => {
+        const ch = state.match.characters[p.characterId]
+        const z = state.match.navigation.entities[p.characterId]?.zoneId ?? ch.zoneId
+        return ch.health > 0 && z === command.targetZoneId
+      })
+      .map(p => ({ id: p.characterId }))
+
+    const fireRes = resolveDragonFireIgnition({
+      targetZoneId: command.targetZoneId,
+      dragonBileTokens: state.dragonBileTokens,
+      zombiesInZone,
+      survivorsInZone,
+      throwerSurvivorId: activeCharId,
+      distance,
+      hasLineOfSight: los,
+      hasTorchInHand: Boolean(torchCard),
+    })
+
+    if (!fireRes.ok) {
+      return {
+        ok: false,
+        state,
+        errorCode: fireRes.errorCode ?? 'DRAGON_FIRE_FAILED',
+        message: fireRes.errorMessage ?? 'Não foi possível acender o Fogo de Dragão.',
+      }
+    }
+
+    let nextInventories: Readonly<Record<string, InventoryState>> = { ...state.match.inventories }
+    let nextDeck = state.match.equipmentDeck
+    if (torchCard) {
+      const disc = discardItemFree(inv, torchCard.instanceId)
+      if (disc.ok && disc.discardedCard) {
+        nextInventories = { ...nextInventories, [activeCharId]: disc.inventory }
+        nextDeck = discardEquipmentCard(nextDeck, disc.discardedCard)
+      }
+    }
+
+    const killedZombieSet = new Set(fireRes.killedZombieIds)
+    const killedSurvivorSet = new Set(fireRes.killedSurvivorIds)
+    let nextSpawning = state.match.spawning
+    const nextPendingNecro = [...state.pendingNecromancerKillRewards]
+
+    for (const enemy of state.match.enemies) {
+      if (killedZombieSet.has(enemy.id)) {
+        nextSpawning = returnSpawnedEnemyToReserve(nextSpawning, enemy.id)
+        if (enemy.typeId === 'necromancer') {
+          nextPendingNecro.push(enemy.id)
+        }
+      }
+    }
+    const nextEnemies = state.match.enemies.filter(e => !killedZombieSet.has(e.id))
+
+    const nextCharacters: Record<string, CharacterState> = { ...state.match.characters }
+    for (const deadId of killedSurvivorSet) {
+      if (nextCharacters[deadId]) {
+        nextCharacters[deadId] = { ...nextCharacters[deadId], health: 0 }
+      }
+    }
+
+    // XP ao lançador da Tocha (mesmo se o lançador também sobreviveu; se sobreviveu aplica +1 AP imediato no Yellow)
+    const throwerAfter = nextCharacters[activeCharId]
+    if (throwerAfter.health > 0) {
+      const spentChar: CharacterState = {
+        ...throwerAfter,
+        actionsRemaining: Math.max(0, throwerAfter.actionsRemaining - 1),
+      }
+      nextCharacters[activeCharId] = awardSurvivorXp(
+        spentChar,
+        fireRes.xpGained,
+        activeDef?.skillTree,
+      ).survivor
+    } else {
+      nextCharacters[activeCharId] = {
+        ...throwerAfter,
+        xp: throwerAfter.xp + fireRes.xpGained,
+        actionsRemaining: 0,
+      }
+    }
+
+    // Limpa inventários de sobreviventes mortos pelo Fogo de Dragão
+    const deaths = handleSurvivorDeaths({
+      prevCharacters: state.match.characters,
+      nextCharacters,
+      inventories: nextInventories,
+      equipmentDeck: nextDeck,
+    })
+
+    // Registra Dragon Fire e kills na Missão
+    const nextMatchBase = {
+      ...state.match,
+      revision: state.match.revision + 1,
+      navigation: syncNavigationEntities(
+        state.match.navigation,
+        nextCharacters,
+        state.match.activePlayerId,
+      ),
+      equipmentDeck: deaths.equipmentDeck,
+      inventories: deaths.inventories,
+      characters: nextCharacters,
+      spawning: nextSpawning,
+      enemies: nextEnemies,
+    }
+    let nextMission = syncMissionSurvivors(nextMatchBase.mission, nextMatchBase, state.spawnTokens)
+    for (const enemy of state.match.enemies) {
+      if (killedZombieSet.has(enemy.id)) {
+        const kRes = applyMissionCommand(state.match.missionDefinition, nextMission, {
+          type: 'RECORD_ENEMY_KILL',
+          survivorId: activeCharId,
+          enemyType: enemy.typeId as 'walker' | 'runner' | 'fatty' | 'abomination' | 'necromancer',
+          xpGained: 0,
+        })
+        if (kRes.ok) nextMission = kRes.state
+      }
+    }
+    const dfMissionRes = applyMissionCommand(state.match.missionDefinition, nextMission, {
+      type: 'TRIGGER_DRAGON_FIRE',
+      survivorId: activeCharId,
+      zoneId: command.targetZoneId,
+    })
+    if (dfMissionRes.ok) nextMission = dfMissionRes.state
+    const outcome = evaluateMissionOutcome(state.match.missionDefinition, nextMission, false)
+
+    return {
+      ok: true,
+      state: {
+        ...state,
+        dragonBileTokens: fireRes.remainingTokens,
+        pendingNecromancerKillRewards: nextPendingNecro,
+        freeReorganizeAllowedForCharId: null,
+        match: {
+          ...nextMatchBase,
+          mission: outcome.state,
+        },
+        stats: {
+          ...state.stats,
+          enemiesEliminated: state.stats.enemiesEliminated + fireRes.killedZombieIds.length,
+          totalXpEarned: state.stats.totalXpEarned + fireRes.xpGained,
+        },
+      },
+      message: `${actorName} acendeu Fogo de Dragão na zona ${command.targetZoneId}: ${fireRes.killedZombieIds.length} zumbi(s) incinerado(s), +${fireRes.xpGained} XP (silencioso, -1 ação).`,
+    }
+  }
+
+  // --- ESCOLHER REMOÇÃO DE SPAWN TOKEN AO MATAR NECROMANTE (Grupo 7) ---
+  if (command.type === 'choose_necromancer_spawn_removal') {
+    const killedNecroId = command.necromancerId ?? state.pendingNecromancerKillRewards[0]
+    const rewardRes = resolveNecromancerKillReward(
+      state.spawnTokens,
+      command.tokenId,
+      killedNecroId,
+    )
+    if (!rewardRes.ok) {
+      return {
+        ok: false,
+        state,
+        errorCode: rewardRes.errorCode ?? 'TOKEN_NOT_FOUND',
+        message: `Não foi possível remover o Spawn Token "${command.tokenId}".`,
+      }
+    }
+
+    const nextPending =
+      killedNecroId !== undefined
+        ? state.pendingNecromancerKillRewards.filter((id, idx) =>
+            idx === state.pendingNecromancerKillRewards.indexOf(killedNecroId) ? false : true,
+          )
+        : state.pendingNecromancerKillRewards.slice(1)
+
+    const nextActiveSpawnZones = rewardRes.spawnTokens.filter(t => t.active).map(t => t.zoneId)
+    let nextMission = syncMissionSurvivors(
+      state.match.mission,
+      state.match,
+      rewardRes.spawnTokens,
+    )
+    const consRes = applyMissionCommand(state.match.missionDefinition, nextMission, {
+      type: 'CONSOLIDATE_SPAWN_ZONES',
+      spawnZones: nextActiveSpawnZones,
+    })
+    if (consRes.ok) nextMission = consRes.state
+
+    return {
+      ok: true,
+      state: {
+        ...state,
+        spawnTokens: rewardRes.spawnTokens,
+        pendingNecromancerKillRewards: nextPending,
+        match: {
+          ...state.match,
+          revision: state.match.revision + 1,
+          spawnZones: nextActiveSpawnZones,
+          mission: nextMission,
+        },
+      },
+      message: `Spawn Token "${command.tokenId}" removido como recompensa pela eliminação do Necromante.`,
+    }
+  }
+
+  // --- ESCOLHER SKILL NO ORANGE (1-de-2) OU RED (1-de-3) (Grupo 9) ---
+  if (command.type === 'choose_skill') {
+    const targetCharId = command.characterId ?? activeCharId
+    const targetChar = state.match.characters[targetCharId]
+    const targetDef = state.match.characterDefinitions[targetCharId]
+    if (!targetChar) {
+      return {
+        ok: false,
+        state,
+        errorCode: 'INVALID_SURVIVOR',
+        message: `Sobrevivente "${targetCharId}" não encontrado.`,
+      }
+    }
+
+    const selectRes = selectTierSkill(
+      targetChar,
+      command.tier,
+      command.skillId,
+      targetDef?.skillTree,
+    )
+    if (!selectRes.ok) {
+      return {
+        ok: false,
+        state,
+        errorCode: selectRes.errorCode,
+        message: selectRes.message,
+      }
+    }
+
+    const nextCharacters: Record<string, CharacterState> = {
+      ...state.match.characters,
+      [targetCharId]: selectRes.survivor,
+    }
+
+    return {
+      ok: true,
+      state: {
+        ...state,
+        match: {
+          ...state.match,
+          revision: state.match.revision + 1,
+          characters: nextCharacters,
+        },
+      },
+      message: `${targetDef?.name ?? targetCharId} escolheu a habilidade "${command.skillId}" no nível ${command.tier}.`,
+    }
+  }
+
+  // --- USAR AÇÃO ESPECIAL DE SKILL (Grupo 9: Bloodlust, Sprint, Charge, Shove, Taunt, Medic, Born Leader, etc.) ---
+  if (command.type === 'use_skill_action') {
+    const res = resolveSpecialSkillAction(activeChar, command.request)
+    if (!res.ok) {
+      return {
+        ok: false,
+        state,
+        errorCode: res.errorCode ?? 'SKILL_ACTION_FAILED',
+        message: res.message ?? 'Não foi possível usar a habilidade especial.',
+      }
+    }
+
+    let updatedActor = res.survivor
+    if (res.movedToZoneId) {
+      updatedActor = { ...updatedActor, zoneId: res.movedToZoneId }
+    }
+    const nextCharacters: Record<string, CharacterState> = {
+      ...state.match.characters,
+      [activeCharId]: updatedActor,
+    }
+
+    if (res.allyGrantedBonusAction && nextCharacters[res.allyGrantedBonusAction]) {
+      const ally = nextCharacters[res.allyGrantedBonusAction]
+      nextCharacters[res.allyGrantedBonusAction] = {
+        ...ally,
+        bornLeaderBonusActions: (ally.bornLeaderBonusActions ?? 0) + 1,
+      }
+    }
+    if (res.healedSurvivorId && res.healedWounds && nextCharacters[res.healedSurvivorId]) {
+      const healed = nextCharacters[res.healedSurvivorId]
+      nextCharacters[res.healedSurvivorId] = {
+        ...healed,
+        health: Math.min(healed.maxHealth, healed.health + res.healedWounds),
+      }
+    }
+
+    const actorZone = state.match.navigation.entities[activeCharId]?.zoneId ?? activeChar.zoneId
+    const nextNoise = res.makesNoise
+      ? addNoise(state.match.noiseByZone, res.loudZoneId ?? actorZone, 1)
+      : (state.match.noiseByZone ?? {})
+
+    return {
+      ok: true,
+      state: {
+        ...state,
+        freeReorganizeAllowedForCharId: null,
+        match: {
+          ...state.match,
+          revision: state.match.revision + 1,
+          navigation: syncNavigationEntities(
+            state.match.navigation,
+            nextCharacters,
+            state.match.activePlayerId,
+          ),
+          characters: nextCharacters,
+          noiseByZone: nextNoise,
+        },
+      },
+      message: `${actorName} ativou a habilidade "${command.request.skillId}".`,
+    }
+  }
+
+  // --- ESCAPAR PELA EXIT ZONE (Grupo 10: saída individual na Exit Zone) ---
+  if (command.type === 'escape_exit') {
+    if (activeChar.actionsRemaining <= 0) {
+      return {
+        ok: false,
+        state,
+        errorCode: 'INSUFFICIENT_ACTIONS',
+        message: `${actorName} não tem ações restantes para escapar.`,
+      }
+    }
+    const syncedMission = syncMissionSurvivors(state.match.mission, state.match, state.spawnTokens)
+    const escRes = applyMissionCommand(state.match.missionDefinition, syncedMission, {
+      type: 'ESCAPE_SURVIVOR',
+      survivorId: activeCharId,
+    })
+    if (!escRes.ok) {
+      return {
+        ok: false,
+        state,
+        errorCode: escRes.errorCode ?? 'ESCAPE_FAILED',
+        message: escRes.errorMessage ?? 'Não foi possível escapar pela Exit Zone.',
+      }
+    }
+    const nextCharacters: Record<string, CharacterState> = {
+      ...state.match.characters,
+      [activeCharId]: {
+        ...activeChar,
+        actionsRemaining: Math.max(0, activeChar.actionsRemaining - 1),
+      },
     }
     return {
       ok: true,
@@ -1351,28 +3176,21 @@ export function dispatchSoloCommand(
         match: {
           ...state.match,
           revision: state.match.revision + 1,
-          equipmentDeck: res.deck ?? state.match.equipmentDeck,
-          inventories: {
-            ...state.match.inventories,
-            [activeCharId]: res.inventory,
-          },
+          navigation: syncNavigationEntities(
+            state.match.navigation,
+            nextCharacters,
+            state.match.activePlayerId,
+          ),
+          mission: escRes.state,
+          characters: nextCharacters,
         },
       },
-      message: `${actorName} descartou um item.`,
+      message: `${actorName} escapou pela Exit Zone!`,
     }
   }
 
-  // --- ATACAR (Corpo a Corpo, À Distância, Mágico, Prioridade de Alvos, Barulho, Multi-Kill, Fogo Amigo) ---
+  // --- ATACAR (Grupo 5: resolveCombatAttack completo — Dual Daggers 4 dados, Prioridade, Friendly Fire, Ammo Reroll, Orcish Crossbow, Reload, XP +1 AP Yellow, Hit & Run) ---
   if (command.type === 'attack') {
-    if (activeChar.actionsRemaining <= 0) {
-      return {
-        ok: false,
-        state,
-        errorCode: 'INSUFFICIENT_ACTIONS',
-        message: `${actorName} não tem ações restantes para atacar.`,
-      }
-    }
-
     const livingEnemies = state.match.enemies.filter(e => e.health > 0)
     if (livingEnemies.length === 0) {
       return {
@@ -1384,8 +3202,22 @@ export function dispatchSoloCommand(
     }
 
     const inv = state.match.inventories[activeCharId]
-    const equippedWeapons = getEquippedWeaponProfiles(inv, state.match.equipmentDeck.definitions)
-    if (equippedWeapons.length === 0) {
+    const activeItems: ItemInstance[] = [...inv.hands]
+    if (inv.armor && activeDef?.bodySlotEquipmentId && inv.armor.definitionId === activeDef.bodySlotEquipmentId) {
+      activeItems.push(inv.armor)
+    }
+
+    const equippedWeaponPairs: Array<{ readonly instance: ItemInstance; readonly profile: ExtendedWeaponProfile }> = []
+    for (const item of activeItems) {
+      const def = resolveItemDef(state, item.definitionId)
+      if (!def) continue
+      const profile = toWeaponProfile(def, item.instanceId)
+      if (profile) {
+        equippedWeaponPairs.push({ instance: item, profile })
+      }
+    }
+
+    if (equippedWeaponPairs.length === 0) {
       return {
         ok: false,
         state,
@@ -1394,29 +3226,65 @@ export function dispatchSoloCommand(
       }
     }
 
-    const attackerZone = state.match.navigation.entities[activeCharId]?.zoneId ?? activeChar.zoneId
-    const chosenWeapon =
+    const primaryEntry =
       (command.weaponId
-        ? equippedWeapons.find(w => w.id === command.weaponId)
-        : undefined) ?? equippedWeapons[0]
+        ? equippedWeaponPairs.find(
+            w => w.profile.id === command.weaponId || w.instance.instanceId === command.weaponId,
+          )
+        : undefined) ?? equippedWeaponPairs[0]
 
-    const target =
-      (command.targetEnemyId
-        ? livingEnemies.find(e => e.id === command.targetEnemyId)
-        : undefined) ??
-      livingEnemies.find(e => {
-        const d = getDistance(state.match.navigation.graph, attackerZone, e.zoneId)
-        if (d === null || d < chosenWeapon.minRange || d > chosenWeapon.maxRange) return false
-        if (chosenWeapon.requiresLineOfSight && d > 0) {
-          return hasLineOfSight(state.match.navigation.graph, attackerZone, e.zoneId, {
-            maxRange: chosenWeapon.maxRange,
-          })
-        }
-        return true
-      }) ??
-      livingEnemies[0]
+    if (!primaryEntry) {
+      return {
+        ok: false,
+        state,
+        errorCode: 'NO_WEAPON_EQUIPPED',
+        message: `Arma "${command.weaponId}" não está equipada nas mãos.`,
+      }
+    }
 
-    if (!target) {
+    const chosenWeapon = primaryEntry.profile
+    const effectiveMode: AttackKind =
+      command.attackMode ??
+      (chosenWeapon.profiles && command.attackMode ? command.attackMode : chosenWeapon.kind)
+    const activeModeProfile = chosenWeapon.profiles?.[effectiveMode]
+
+    const actionCheck = consumeActionOrTypedFree(activeChar, effectiveMode, 1)
+    if (!actionCheck.ok) {
+      return {
+        ok: false,
+        state,
+        errorCode: 'INSUFFICIENT_ACTIONS',
+        message: `${actorName} não tem ações restantes para atacar.`,
+      }
+    }
+
+    const attackerZone = state.match.navigation.entities[activeCharId]?.zoneId ?? activeChar.zoneId
+
+    // Determina zona alvo (por targetZoneId explícito ou a partir do targetEnemyId)
+    let targetEnemy = command.targetEnemyId
+      ? livingEnemies.find(e => e.id === command.targetEnemyId)
+      : undefined
+    let targetZoneId: ZoneId | undefined = command.targetZoneId ?? targetEnemy?.zoneId
+
+    if (!targetZoneId) {
+      const minR = activeModeProfile?.minRange ?? chosenWeapon.minRange
+      const maxR = activeModeProfile?.maxRange ?? chosenWeapon.maxRange
+      const reqLoS = activeModeProfile?.requiresLineOfSight ?? chosenWeapon.requiresLineOfSight
+      targetEnemy =
+        livingEnemies.find(e => {
+          const d = getDistance(state.match.navigation.graph, attackerZone, e.zoneId)
+          if (d === null || d < minR || d > maxR) return false
+          if (reqLoS && d > 0) {
+            return hasLineOfSight(state.match.navigation.graph, attackerZone, e.zoneId, {
+              maxRange: maxR,
+            })
+          }
+          return true
+        }) ?? livingEnemies[0]
+      targetZoneId = targetEnemy?.zoneId
+    }
+
+    if (!targetZoneId) {
       return {
         ok: false,
         state,
@@ -1425,184 +3293,238 @@ export function dispatchSoloCommand(
       }
     }
 
-    // Valida alcance e linha de visão ANTES de consumir RNG ou ações
-    const distance = getDistance(state.match.navigation.graph, attackerZone, target.zoneId)
-    if (
-      distance === null ||
-      !Number.isFinite(distance) ||
-      distance < chosenWeapon.minRange ||
-      distance > chosenWeapon.maxRange
-    ) {
+    const enemiesInTargetZone = livingEnemies.filter(e => e.zoneId === targetZoneId)
+    if (enemiesInTargetZone.length === 0) {
       return {
         ok: false,
         state,
-        errorCode: 'OUT_OF_RANGE',
-        message: `Alvo fora do alcance de ${chosenWeapon.name} (distância ${distance ?? '∞'}, alcance ${chosenWeapon.minRange}–${chosenWeapon.maxRange}).`,
+        errorCode: 'TARGET_NOT_FOUND',
+        message: `Não há inimigos vivos na zona ${targetZoneId}.`,
       }
     }
 
-    if (
-      chosenWeapon.requiresLineOfSight &&
-      distance > 0 &&
-      !hasLineOfSight(state.match.navigation.graph, attackerZone, target.zoneId, {
-        maxRange: chosenWeapon.maxRange,
-      })
-    ) {
-      return {
-        ok: false,
-        state,
-        errorCode: 'NO_LINE_OF_SIGHT',
-        message: `Sem linha de visão até a zona ${target.zoneId}.`,
-      }
-    }
+    // Identifica arma secundária (Dual ou Adaga parceira)
+    let secondaryEntry = command.secondaryWeaponId
+      ? equippedWeaponPairs.find(
+          w =>
+            w.instance.instanceId !== primaryEntry.instance.instanceId &&
+            (w.profile.id === command.secondaryWeaponId ||
+              w.instance.instanceId === command.secondaryWeaponId),
+        )
+      : equippedWeaponPairs.find(
+          w =>
+            w.instance.instanceId !== primaryEntry.instance.instanceId &&
+            ((chosenWeapon.dual && w.profile.id === chosenWeapon.id) ||
+              (effectiveMode === 'melee' && w.profile.id === 'dagger')),
+        )
 
-    // Calcula bônus de dados: Empunhadura Dupla (2 armas idênticas dual), Adaga na outra mão (+1 dado melee), e habilidades
-    const sameWeaponInBothHands =
-      chosenWeapon.dual &&
-      inv.hands.filter(item => item.definitionId === chosenWeapon.id).length >= 2
-    const daggerBonus =
-      chosenWeapon.kind === 'melee' &&
-      chosenWeapon.id !== 'dagger' &&
-      inv.hands.some(item => item.definitionId === 'dagger')
-        ? 1
-        : 0
-
-    const { diceBonus, accuracyModifier } = computeAttackModifiers(
-      activeDef,
-      activeChar,
-      chosenWeapon.kind,
-    )
-    const baseDice = sameWeaponInBothHands ? chosenWeapon.dice * 2 : chosenWeapon.dice
-    const totalDice = Math.max(1, baseDice + daggerBonus + diceBonus)
-
-    const rng = createTrackedSeededRandom(state.match.seed, state.rngCallsConsumed)
-    const roll = rollDice(totalDice, rng.next, {
-      sides: 6,
-      accuracy: chosenWeapon.accuracy,
-      modifier: accuracyModifier,
+    const distance = getDistance(state.match.navigation.graph, attackerZone, targetZoneId)
+    const combatMods = getSurvivorCombatModifiers(activeChar, {
+      actionType: effectiveMode,
+      isDual: Boolean(secondaryEntry && secondaryEntry.profile.id === chosenWeapon.id && chosenWeapon.dual),
+      range: distance ?? 0,
+      baseDice: activeModeProfile?.dice ?? chosenWeapon.dice,
+      baseDamage: activeModeProfile?.damage ?? chosenWeapon.damage,
+      baseMinRange: activeModeProfile?.minRange ?? chosenWeapon.minRange,
+      baseMaxRange: activeModeProfile?.maxRange ?? chosenWeapon.maxRange,
+      targetZoneZombieCount: enemiesInTargetZone.length,
     })
 
-    // Ordena inimigos na zona alvo:
-    // - Corpo a corpo: alvo escolhido primeiro, depois restantes da zona
-    // - À distância / Mágico: Prioridade de Alvos oficial (Lerdo -> Balofo/Abominação -> Corredor -> Necromante)
-    const enemiesInTargetZone = livingEnemies.filter(e => e.zoneId === target.zoneId)
-    const orderedTargets =
-      chosenWeapon.kind === 'melee'
-        ? [
-            target,
-            ...enemiesInTargetZone
-              .filter(e => e.id !== target.id)
-              .sort((a, b) => compareIds(a.id, b.id)),
-          ]
-        : [...enemiesInTargetZone].sort((a, b) => {
-            const pa = RANGED_TARGET_PRIORITY[a.typeId] ?? 99
-            const pb = RANGED_TARGET_PRIORITY[b.typeId] ?? 99
-            if (pa !== pb) return pa - pb
-            return compareIds(a.id, b.id)
-          })
-
-    let hitsRemaining = roll.hits
-    let totalDamage = 0
-    let armorBlocked = false
-    const eliminatedEnemies: Array<{ readonly id: string; readonly name: string; readonly xp: number }> = []
-    const eliminatedIds = new Set<string>()
-
-    for (const enemy of orderedTargets) {
-      if (hitsRemaining <= 0) break
-      const def = state.match.enemyDefinitions[enemy.typeId]
-      const enemyArmor = def?.armor ?? 1
-      if (chosenWeapon.damage < enemyArmor) {
-        // Em Black Plague, acertos com dano insuficiente não ferem Balofo/Abominação e ainda consomem o acerto (bloqueio de prioridade)
-        armorBlocked = true
-        hitsRemaining -= 1
-        continue
-      }
-      hitsRemaining -= 1
-      totalDamage += chosenWeapon.damage
-      eliminatedIds.add(enemy.id)
-      eliminatedEnemies.push({
-        id: enemy.id,
-        name: def?.name ?? enemy.typeId,
-        xp: def?.rewardXp ?? 1,
+    const effectiveMaxRange =
+      (activeModeProfile?.maxRange ?? chosenWeapon.maxRange) + combatMods.maxRangeBonus
+    const los =
+      attackerZone === targetZoneId ||
+      hasLineOfSight(state.match.navigation.graph, attackerZone, targetZoneId, {
+        maxRange: effectiveMaxRange,
       })
+
+    // Verifica ammoReroll SOMENTE na mochila (p. 17: Plenty of Arrows / Plenty of Bolts ativos na mochila!)
+    const ammoCategory = chosenWeapon.ammoCategory
+    const ammoRerollAvailable =
+      (ammoCategory === 'arrows' && inv.backpack.some(i => i.definitionId === 'plenty-of-arrows')) ||
+      (ammoCategory === 'bolts' && inv.backpack.some(i => i.definitionId === 'plenty-of-bolts'))
+
+    const unloadedSet = new Set(state.unloadedWeaponIds)
+    const primaryUnloaded = unloadedSet.has(primaryEntry.instance.instanceId)
+    const secondaryUnloaded = secondaryEntry
+      ? unloadedSet.has(secondaryEntry.instance.instanceId)
+      : false
+
+    // Monta sobreviventes aliados na zona alvo (para Friendly Fire)
+    const survivorsInTargetZone: CombatZoneSurvivor[] = state.match.participants
+      .filter(p => p.characterId !== activeCharId)
+      .filter(p => {
+        const ch = state.match.characters[p.characterId]
+        const z = state.match.navigation.entities[p.characterId]?.zoneId ?? ch.zoneId
+        return ch.health > 0 && z === targetZoneId
+      })
+      .sort((a, b) => compareIds(a.characterId, b.characterId))
+      .map(p => {
+        const ch = state.match.characters[p.characterId]
+        const armorInfo = getArmorAndShieldInfo(
+          state.match.inventories[p.characterId],
+          state.match.equipmentDeck.definitions,
+          ch,
+        )
+        return {
+          id: p.characterId,
+          armorTarget: armorInfo.armorTarget,
+          shieldTarget: armorInfo.shieldTarget,
+          hasShield: armorInfo.hasShield,
+          ironHideBonus: armorInfo.ironHideBonus,
+          armorSaveMode: command.armorSaveModeBySurvivor?.[p.characterId],
+        }
+      })
+
+    const zoneEnemiesInput: CombatZoneEnemy[] = enemiesInTargetZone.map(e => {
+      const def = state.match.enemyDefinitions[e.typeId]
+      return {
+        id: e.id,
+        category: e.typeId as ZombieCategory,
+        minDamageToKill: def?.minDamageToKill ?? def?.armor ?? 1,
+        rewardXp: def?.rewardXp ?? (e.typeId === 'abomination' ? 5 : 1),
+      }
+    })
+
+    const preferredTargetIds =
+      command.preferredTargetIds ??
+      (targetEnemy && effectiveMode === 'melee' ? [targetEnemy.id] : undefined)
+
+    const rng = createTrackedSeededRandom(state.match.seed, state.rngCallsConsumed)
+    const combatRes = resolveCombatAttack({
+      attackerId: activeCharId,
+      attackerZoneId: attackerZone,
+      targetZoneId,
+      enemiesInZone: zoneEnemiesInput,
+      survivorsInZone: combatMods.ignoreFriendlyFire ? [] : survivorsInTargetZone,
+      weapon: {
+        ...chosenWeapon,
+        maxRange: effectiveMaxRange,
+        ...(combatMods.allowRangeZeroOverride ? { minRange: 0 } : {}),
+      },
+      ...(secondaryEntry ? { secondaryWeapon: secondaryEntry.profile } : {}),
+      attackMode: effectiveMode,
+      distance: distance ?? 999,
+      hasLineOfSight: los,
+      preferredTargetIds,
+      fattyAbominationTieBreak: command.fattyAbominationTieBreak,
+      friendlyFireTargetOrder: command.friendlyFireTargetOrder,
+      ammoRerollAvailable,
+      weaponUnloaded: primaryUnloaded,
+      secondaryWeaponUnloaded: secondaryUnloaded,
+      diceBonus: combatMods.extraDice,
+      accuracyModifier: combatMods.diceRollBonus,
+      damageBonus: combatMods.damageBonus,
+      resolveFriendlyFireArmorSaves: true,
+      rng: rng.next,
+    })
+
+    if (!combatRes.ok) {
+      return {
+        ok: false,
+        state,
+        errorCode: combatRes.errorCode ?? 'ATTACK_FAILED',
+        message: combatRes.errorMessage ?? 'Ataque inválido.',
+      }
     }
 
-    // Fogo Amigo oficial: em ataques À Distância ou Mágicos numa zona com outro sobrevivente, cada erro acerta um aliado
-    let friendlyFireHits = 0
-    const nextCharacters: Record<string, CharacterState> = { ...state.match.characters }
-    if (chosenWeapon.kind !== 'melee') {
-      const alliesInZone = state.match.participants
-        .filter(p => p.characterId !== activeCharId)
-        .filter(p => {
-          const ch = nextCharacters[p.characterId]
-          const z = state.match.navigation.entities[p.characterId]?.zoneId ?? ch.zoneId
-          return ch.health > 0 && z === target.zoneId
-        })
-        .sort((a, b) => compareIds(a.characterId, b.characterId))
+    const eliminatedIds = new Set(combatRes.killedEnemyIds)
+    const eliminatedEnemies = combatRes.killedEnemyIds.map(id => {
+      const e = state.match.enemies.find(item => item.id === id)
+      const def = e ? state.match.enemyDefinitions[e.typeId] : undefined
+      return { id, name: def?.name ?? e?.typeId ?? id }
+    })
 
-      const misses = Math.max(0, roll.rolls.length - roll.hits)
-      if (alliesInZone.length > 0 && misses > 0) {
-        for (let m = 0; m < misses; m++) {
-          const victim = alliesInZone[m % alliesInZone.length]
-          const victimChar = nextCharacters[victim.characterId]
-          if (!victimChar || victimChar.health <= 0) continue
-          const save = resolveArmorSave(
-            state.match.inventories[victim.characterId],
-            state.match.equipmentDeck.definitions,
-            rng.next,
-            false,
-          )
-          if (!save.saved) {
-            friendlyFireHits += 1
-            nextCharacters[victim.characterId] = {
-              ...victimChar,
-              health: Math.max(0, victimChar.health - chosenWeapon.damage),
-            }
-          }
+    let nextSpawning = state.match.spawning
+    const nextPendingNecro = [...state.pendingNecromancerKillRewards]
+    for (const id of combatRes.killedEnemyIds) {
+      const e = state.match.enemies.find(item => item.id === id)
+      nextSpawning = returnSpawnedEnemyToReserve(nextSpawning, id)
+      if (e?.typeId === 'necromancer') {
+        nextPendingNecro.push(id)
+      }
+    }
+    const nextEnemies = state.match.enemies.filter(e => !eliminatedIds.has(e.id))
+
+    // Aplica ferimentos de Friendly Fire em aliados
+    const nextCharacters: Record<string, CharacterState> = { ...state.match.characters }
+    let friendlyFireHits = 0
+    for (const ff of combatRes.friendlyFire) {
+      friendlyFireHits += ff.wounds
+      const victim = nextCharacters[ff.survivorId]
+      if (victim && victim.health > 0 && ff.wounds > 0) {
+        nextCharacters[ff.survivorId] = {
+          ...victim,
+          health: Math.max(0, victim.health - ff.wounds),
         }
       }
     }
 
-    const totalXpGained = eliminatedEnemies.reduce((sum, item) => sum + item.xp, 0)
-    const nextAttackerWithXp = awardCharacterXp(activeChar, activeDef, totalXpGained)
-    nextCharacters[activeCharId] = {
-      ...nextAttackerWithXp,
-      actionsRemaining: Math.max(0, nextAttackerWithXp.actionsRemaining - 1),
-    }
+    // Concede XP via awardSurvivorXp (crédito IMEDIATO de +1 AP ao cruzar 7 XP / Yellow!)
+    const xpAwardRes = awardSurvivorXp(actionCheck.survivor, combatRes.xpGained, activeDef?.skillTree)
+    // Hook pós-ataque (Hit & Run, Blitz, Reaper)
+    const afterHook = resolveAfterAttackHook(xpAwardRes.survivor, {
+      actionType: combatRes.attackKind,
+      zombiesKilled: combatRes.killedEnemyIds.length,
+      killedLastZombieInZone:
+        combatRes.killedEnemyIds.length > 0 && combatRes.survivingEnemyIds.length === 0,
+      hitsScored: combatRes.totalHits,
+    })
+    nextCharacters[activeCharId] = afterHook.survivor
 
-    let nextSpawning = state.match.spawning
-    for (const elim of eliminatedEnemies) {
-      nextSpawning = returnSpawnedEnemyToReserve(nextSpawning, elim.id)
-    }
-    const nextEnemies = state.match.enemies.filter(e => !eliminatedIds.has(e.id))
+    // Limpa inventários de aliados eventualmente mortos por Friendly Fire
+    const deaths = handleSurvivorDeaths({
+      prevCharacters: state.match.characters,
+      nextCharacters,
+      inventories: state.match.inventories,
+      equipmentDeck: state.match.equipmentDeck,
+    })
 
-    const nextNoise = chosenWeapon.noisy
+    // Atualiza armas descarregadas (se não tiver freeReload)
+    const nextUnloaded = combatMods.freeReload
+      ? state.unloadedWeaponIds
+      : [...new Set([...state.unloadedWeaponIds, ...combatRes.unloadedWeaponIds])]
+
+    const nextNoise = combatRes.noiseGenerated
       ? addNoise(state.match.noiseByZone, attackerZone, 1)
       : (state.match.noiseByZone ?? {})
 
-    const primaryTargetDef = state.match.enemyDefinitions[orderedTargets[0]?.typeId ?? target.typeId]
-    const primaryTargetName = primaryTargetDef?.name ?? target.typeId
-    const primaryEliminated = eliminatedEnemies.length > 0
+    const primaryTargetEnemy =
+      state.match.enemies.find(e => e.id === combatRes.hitsApplied[0]?.enemyId) ??
+      targetEnemy ??
+      enemiesInTargetZone[0]
+    const primaryTargetDef = state.match.enemyDefinitions[primaryTargetEnemy.typeId]
+    const primaryTargetName = primaryTargetDef?.name ?? primaryTargetEnemy.typeId
+    const armorBlocked = combatRes.hitsApplied.some(h => h.wasted)
+    const totalDamage = combatRes.hitsApplied.reduce((s, h) => s + (h.wasted ? 0 : h.damageDealt), 0)
 
     const combatSummary: SoloCombatSummary = {
       attackId: `solo-atk-${state.match.revision + 1}`,
       attackerId: activeCharId,
       attackerName: actorName,
       weaponId: chosenWeapon.id,
-      weaponName: sameWeaponInBothHands ? `${chosenWeapon.name} (Dupla)` : chosenWeapon.name,
-      targetEnemyId: orderedTargets[0]?.id ?? target.id,
+      weaponName: combatRes.isDualAttack ? `${chosenWeapon.name} (Dupla)` : chosenWeapon.name,
+      attackKind: combatRes.attackKind,
+      targetZoneId,
+      targetEnemyId: primaryTargetEnemy.id,
       targetName: primaryTargetName,
-      rolls: roll.rolls,
-      accuracy: Math.max(2, chosenWeapon.accuracy - accuracyModifier),
-      hits: roll.hits,
+      rolls: combatRes.ammoRerollUsed ? combatRes.ammoRerollRolls : combatRes.initialRolls,
+      accuracy: Math.max(
+        2,
+        (activeModeProfile?.accuracy ?? chosenWeapon.accuracy) - combatMods.diceRollBonus,
+      ),
+      hits: combatRes.totalHits,
       totalDamage,
-      enemyDefeated: primaryEliminated,
-      xpGained: totalXpGained,
-      eliminatedEnemies: eliminatedEnemies.map(e => ({ id: e.id, name: e.name })),
+      enemyDefeated: combatRes.killedEnemyIds.length > 0,
+      xpGained: combatRes.xpGained,
+      eliminatedEnemies,
       armorBlocked,
       friendlyFireHits,
-      noisy: chosenWeapon.noisy,
-      noiseZoneId: chosenWeapon.noisy ? attackerZone : null,
+      ammoRerollUsed: combatRes.ammoRerollUsed,
+      isDualAttack: combatRes.isDualAttack,
+      unloadedWeaponIds: combatRes.unloadedWeaponIds,
+      noisy: combatRes.noiseGenerated,
+      noiseZoneId: combatRes.noiseGenerated ? attackerZone : null,
     }
 
     const nextNav = syncNavigationEntities(
@@ -1611,34 +3533,61 @@ export function dispatchSoloCommand(
       state.match.activePlayerId,
     )
 
+    const nextMatchBase = {
+      ...state.match,
+      revision: state.match.revision + 1,
+      navigation: nextNav,
+      equipmentDeck: deaths.equipmentDeck,
+      inventories: deaths.inventories,
+      spawning: nextSpawning,
+      enemies: nextEnemies,
+      characters: nextCharacters,
+      noiseByZone: nextNoise,
+    }
+
+    // Registra eliminações na missão (Quests com kill_enemy_type e reach_danger_level)
+    let nextMission = syncMissionSurvivors(nextMatchBase.mission, nextMatchBase, state.spawnTokens)
+    for (const id of combatRes.killedEnemyIds) {
+      const e = state.match.enemies.find(item => item.id === id)
+      if (e) {
+        const kRes = applyMissionCommand(state.match.missionDefinition, nextMission, {
+          type: 'RECORD_ENEMY_KILL',
+          survivorId: activeCharId,
+          enemyType: e.typeId as 'walker' | 'runner' | 'fatty' | 'abomination' | 'necromancer',
+          xpGained: 0,
+        })
+        if (kRes.ok) nextMission = kRes.state
+      }
+    }
+    const outcome = evaluateMissionOutcome(state.match.missionDefinition, nextMission, false)
+
     const nextState: SoloMatchState = {
       ...state,
       rngCallsConsumed: rng.checkpoint().callsConsumed,
+      unloadedWeaponIds: nextUnloaded,
+      pendingNecromancerKillRewards: nextPendingNecro,
+      freeReorganizeAllowedForCharId: null,
       match: {
-        ...state.match,
-        revision: state.match.revision + 1,
-        navigation: nextNav,
-        spawning: nextSpawning,
-        enemies: nextEnemies,
-        characters: nextCharacters,
-        noiseByZone: nextNoise,
+        ...nextMatchBase,
+        mission: outcome.state,
       },
       stats: {
         ...state.stats,
-        enemiesEliminated: state.stats.enemiesEliminated + eliminatedEnemies.length,
-        totalXpEarned: state.stats.totalXpEarned + totalXpGained,
+        enemiesEliminated: state.stats.enemiesEliminated + combatRes.killedEnemyIds.length,
+        totalXpEarned: state.stats.totalXpEarned + combatRes.xpGained,
       },
       lastCombat: combatSummary,
     }
 
     const elimText =
       eliminatedEnemies.length > 0
-        ? ` (${eliminatedEnemies.length} eliminado(s), +${totalXpGained} XP!)`
+        ? ` (${eliminatedEnemies.length} eliminado(s), +${combatRes.xpGained} XP!)`
         : armorBlocked
           ? ' (dano insuficiente contra armadura!)'
           : ''
-    const ffText = friendlyFireHits > 0 ? ` Fogo amigo: ${friendlyFireHits} ferimento(s) em aliado!` : ''
-    const noiseText = chosenWeapon.noisy ? ' [Barulho]' : ''
+    const ffText =
+      friendlyFireHits > 0 ? ` Fogo amigo: ${friendlyFireHits} ferimento(s) em aliado!` : ''
+    const noiseText = combatRes.noiseGenerated ? ' [Barulho]' : ''
 
     return {
       ok: true,
@@ -1648,7 +3597,7 @@ export function dispatchSoloCommand(
     }
   }
 
-  // --- INTERAGIR (Farol / Objetivo) ---
+  // --- INTERAGIR (Farol / Objetivo legado) ---
   if (command.type === 'interact') {
     if (activeChar.actionsRemaining <= 0) {
       return {
@@ -1660,7 +3609,7 @@ export function dispatchSoloCommand(
     }
 
     const currentZone = state.match.navigation.entities[activeCharId]?.zoneId ?? activeChar.zoneId
-    const syncedMission = syncMissionSurvivors(state.match.mission, state.match)
+    const syncedMission = syncMissionSurvivors(state.match.mission, state.match, state.spawnTokens)
     const missionRes = applyMissionCommand(state.match.missionDefinition, syncedMission, {
       type: 'LIGHT_BEACON',
       survivorId: activeCharId,
@@ -1686,6 +3635,7 @@ export function dispatchSoloCommand(
 
     const nextState: SoloMatchState = {
       ...state,
+      freeReorganizeAllowedForCharId: null,
       match: {
         ...state.match,
         revision: state.match.revision + 1,
@@ -1706,7 +3656,7 @@ export function dispatchSoloCommand(
     }
   }
 
-  // --- END TURN (e Fase dos Zumbis + Spawn + Ativação Extra quando a rodada completa) ---
+  // --- END TURN (Grupos 1, 6, 7, 10: Ordem livre, Fase dos Zumbis global com Splitting/Cabals, Spawn 54 cartas, Free Reload, First Player rotativo) ---
   const livingTurnOrder = state.match.turnOrder.filter(playerId => {
     const p = state.match.participants.find(item => item.playerId === playerId)
     return p ? state.match.characters[p.characterId].health > 0 : false
@@ -1715,7 +3665,7 @@ export function dispatchSoloCommand(
   if (livingTurnOrder.length === 0) {
     const defeatedMission = evaluateMissionOutcome(
       state.match.missionDefinition,
-      syncMissionSurvivors(state.match.mission, state.match),
+      syncMissionSurvivors(state.match.mission, state.match, state.spawnTokens),
       true,
     )
     return {
@@ -1732,124 +3682,202 @@ export function dispatchSoloCommand(
     }
   }
 
-  const currentPos = livingTurnOrder.indexOf(state.match.activePlayerId)
-  const nextPos = currentPos === -1 ? 0 : (currentPos + 1) % livingTurnOrder.length
-  const wrappedRound = nextPos === 0
-  const nextPlayerId = livingTurnOrder[nextPos]
-  const nextParticipant = state.match.participants.find(p => p.playerId === nextPlayerId)!
+  const nextActivatedThisRound = [
+    ...new Set([...state.activatedPlayerIdsThisRound, state.match.activePlayerId]),
+  ]
+  const remainingUnactivated = livingTurnOrder.filter(
+    pid => !nextActivatedThisRound.includes(pid),
+  )
 
-  if (!wrappedRound) {
-    const completed = [
-      ...new Set([...(state.match.completedTurnPlayerIds ?? []), state.match.activePlayerId]),
-    ]
-    const nextState: SoloMatchState = {
-      ...state,
-      match: {
-        ...state.match,
-        revision: state.match.revision + 1,
-        activePlayerId: nextPlayerId,
-        completedTurnPlayerIds: completed,
-        navigation: syncNavigationEntities(
-          state.match.navigation,
-          state.match.characters,
-          nextPlayerId,
-        ),
-      },
+  if (remainingUnactivated.length > 0) {
+    // Escolhe próximo sobrevivente vivo em sentido horário a partir do ativo que ainda não ativou
+    const currentPos = livingTurnOrder.indexOf(state.match.activePlayerId)
+    let nextPlayerId = remainingUnactivated[0]
+    if (currentPos !== -1) {
+      for (let offset = 1; offset <= livingTurnOrder.length; offset++) {
+        const candidate = livingTurnOrder[(currentPos + offset) % livingTurnOrder.length]
+        if (remainingUnactivated.includes(candidate)) {
+          nextPlayerId = candidate
+          break
+        }
+      }
     }
+    const nextParticipant = state.match.participants.find(p => p.playerId === nextPlayerId)!
+
     return {
       ok: true,
-      state: nextState,
+      state: {
+        ...state,
+        castEnchantmentCopyIdsThisTurn: [],
+        freeReorganizeAllowedForCharId: null,
+        activatedPlayerIdsThisRound: nextActivatedThisRound,
+        match: {
+          ...state.match,
+          revision: state.match.revision + 1,
+          activePlayerId: nextPlayerId,
+          completedTurnPlayerIds: nextActivatedThisRound,
+          navigation: syncNavigationEntities(
+            state.match.navigation,
+            state.match.characters,
+            nextPlayerId,
+          ),
+        },
+      },
       message: `Turno de ${actorName} encerrado. Próximo sobrevivente: ${nextParticipant.displayName}.`,
     }
   }
 
-  // --- FASE DOS ZUMBIS ---
+  // === TODOS OS SOBREVIVENTES VIVOS ATIVARAM → FASE DOS ZUMBIS + SPAWN 54 CARTAS + END PHASE ===
   const rng = createTrackedSeededRandom(state.match.seed, state.rngCallsConsumed)
-  const allSpawnZones = [
-    ...new Set([...state.match.spawnZones, ...(state.match.necromancerSpawnZones ?? [])]),
-  ]
-
-  const livingEnemyRecord = Object.fromEntries(
-    state.match.enemies.filter(e => e.health > 0).map(e => [e.id, e]),
-  )
-  const survivorRecord = Object.fromEntries(
-    state.match.participants.map(p => [
-      p.characterId,
-      {
-        id: p.characterId,
-        zoneId:
-          state.match.navigation.entities[p.characterId]?.zoneId ??
-          state.match.missionDefinition.startZoneId,
-        health: state.match.characters[p.characterId].health,
-      },
-    ]),
-  )
-
-  const hordeRes = activateHorde({
-    graph: state.match.navigation.graph,
-    enemies: livingEnemyRecord,
-    definitions: state.match.enemyDefinitions,
-    survivors: survivorRecord,
-    litZones: state.match.mission.litZones,
-    noiseByZone: state.match.noiseByZone ?? {},
-    spawnZones: allSpawnZones,
-  })
-
-  const updatedCharacters: Record<string, CharacterState> = { ...state.match.characters }
+  let workingCharacters: Record<string, CharacterState> = { ...state.match.characters }
+  let workingInventories: Readonly<Record<string, InventoryState>> = { ...state.match.inventories }
+  let workingDeck = state.match.equipmentDeck
+  let workingSpawning = state.match.spawning
+  let workingZombieDeck = state.zombieDeck
+  let workingSpawnTokens: readonly BoardSpawnToken[] = state.spawnTokens
   const enemyAttacks: SoloEnemyAttackRecord[] = []
-  const extinguishedLights: string[] = []
+  const extinguishedLights: ZoneId[] = []
+  const escapedNecromancerIds: string[] = []
+  let totalSplits = 0
+  let totalActivatedCount = 0
+  let necromancerDefeatTriggered = false
 
-  const applyHordeDecisions = (
-    decisions: typeof hordeRes.decisions,
-    enemiesMap: Readonly<Record<string, EnemyState>>,
-  ) => {
-    for (const decision of decisions) {
-      if (decision.action.kind === 'attack_survivor') {
-        const targetId = decision.action.targetSurvivorId
-        const targetChar = updatedCharacters[targetId]
-        const targetDef = state.match.characterDefinitions[targetId]
-        const attackingEnemy = enemiesMap[decision.action.enemyId]
-        const ignoresArmor = attackingEnemy?.typeId === 'abomination'
+  const buildSurvivorTargets = () =>
+    Object.fromEntries(
+      state.match.participants.map(p => {
+        const ch = workingCharacters[p.characterId]
+        return [
+          p.characterId,
+          {
+            id: p.characterId,
+            zoneId:
+              state.match.navigation.entities[p.characterId]?.zoneId ??
+              ch.zoneId ??
+              state.match.missionDefinition.startZoneId,
+            health: ch.health,
+            invisible:
+              state.invisibleSurvivorIds.includes(p.characterId) || Boolean(ch.rottenActive),
+          },
+        ]
+      }),
+    )
 
-        if (targetChar && targetChar.health > 0) {
-          const armorSave = resolveArmorSave(
-            state.match.inventories[targetId],
-            state.match.equipmentDeck.definitions,
-            rng.next,
-            ignoresArmor,
-          )
-          const reduction = targetDef ? computeDamageReduction(targetDef, targetChar) : 0
-          const applied = armorSave.saved ? 0 : Math.max(0, decision.action.damage - reduction)
-          const remainingHealth = Math.max(0, targetChar.health - applied)
-          updatedCharacters[targetId] = {
-            ...targetChar,
-            health: remainingHealth,
-          }
-          enemyAttacks.push({
-            enemyId: decision.action.enemyId,
-            targetSurvivorId: targetId,
-            zoneId: decision.action.zoneId,
-            damageApplied: applied,
-            remainingHealth,
-            armorRolls: armorSave.rolls,
-            armorThreshold: armorSave.threshold,
-            blockedByArmor: armorSave.saved,
-          })
-        }
-      } else if (decision.action.kind === 'extinguish_light') {
-        if (!extinguishedLights.includes(decision.action.zoneId)) {
-          extinguishedLights.push(decision.action.zoneId)
-        }
+  const buildReserveByType = (sp: SpawnState): Readonly<Record<string, number>> =>
+    Object.fromEntries(Object.entries(sp.pools).map(([k, v]) => [k, v.available]))
+
+  const applyPhaseAttacks = (attacks: ReturnType<typeof resolveZombiesPhase>['attacks']) => {
+    for (const atk of attacks) {
+      const targetChar = workingCharacters[atk.targetSurvivorId]
+      if (!targetChar || targetChar.health <= 0) continue
+
+      const armorInfo = getArmorAndShieldInfo(
+        workingInventories[atk.targetSurvivorId],
+        workingDeck.definitions,
+        targetChar,
+      )
+      const saveRes = resolveArmorSave({
+        wounds: atk.damage,
+        armorTarget: armorInfo.armorTarget,
+        shieldTarget: armorInfo.shieldTarget,
+        hasShield: armorInfo.hasShield,
+        mode: command.armorSaveModeBySurvivor?.[atk.targetSurvivorId],
+        ignoresArmor: atk.ignoresArmor,
+        ironHideBonus: armorInfo.ironHideBonus,
+        rng: rng.next,
+      })
+
+      const prevCharactersSnapshot = { ...workingCharacters }
+      const applied = saveRes.woundsTaken
+      const remainingHealth = Math.max(0, targetChar.health - applied)
+      workingCharacters[atk.targetSurvivorId] = {
+        ...targetChar,
+        health: remainingHealth,
       }
+
+      if (remainingHealth <= 0) {
+        const deaths = handleSurvivorDeaths({
+          prevCharacters: prevCharactersSnapshot,
+          nextCharacters: workingCharacters,
+          inventories: workingInventories,
+          equipmentDeck: workingDeck,
+        })
+        workingInventories = deaths.inventories
+        workingDeck = deaths.equipmentDeck
+      }
+
+      enemyAttacks.push({
+        enemyId: atk.enemyId,
+        targetSurvivorId: atk.targetSurvivorId,
+        zoneId: atk.zoneId,
+        damageApplied: applied,
+        remainingHealth,
+        armorRolls: [...saveRes.initialRolls, ...saveRes.rerollRolls],
+        armorThreshold: saveRes.targetUsed,
+        blockedByArmor: saveRes.woundsPrevented > 0 && saveRes.woundsTaken === 0,
+        armorIgnored: saveRes.armorIgnored,
+        armorSave: saveRes,
+      })
     }
   }
 
-  applyHordeDecisions(hordeRes.decisions, livingEnemyRecord)
+  // Step 1 — Ativação Global dos Zumbis (Attack -> Move com Splitting -> Runner 2ª ação -> Cabals)
+  const livingEnemyRecord = Object.fromEntries(
+    state.match.enemies.filter(e => e.health > 0).map(e => [e.id, e]),
+  )
+  const activeSpawnZoneIds = workingSpawnTokens.filter(t => t.active).map(t => t.zoneId)
 
-  let nextMission = syncMissionSurvivors(state.match.mission, {
-    ...state.match,
-    characters: updatedCharacters,
+  const phaseRes = resolveZombiesPhase({
+    graph: state.match.navigation.graph,
+    definitions: state.match.enemyDefinitions,
+    enemies: livingEnemyRecord,
+    survivors: buildSurvivorTargets(),
+    litZones: state.match.mission.litZones,
+    noiseByZone: state.match.noiseByZone ?? {},
+    spawnZones: activeSpawnZoneIds,
+    spawnTokens: toPhaseSpawnTokens(workingSpawnTokens),
+    reserveByType: buildReserveByType(workingSpawning),
+    nextSequenceByType: workingSpawning.nextSequenceByType,
+    woundAllocation: command.woundAllocation,
+    tieBreakDirection: command.tieBreakDirection,
+    survivorCount: state.match.participants.length,
   })
+
+  totalActivatedCount += phaseRes.activatedEnemyIds.length
+  totalSplits += phaseRes.splits.length
+  applyPhaseAttacks(phaseRes.attacks)
+
+  for (const ev of phaseRes.events) {
+    if (ev.type === 'LIGHT_EXTINGUISHED' && !extinguishedLights.includes(ev.zoneId)) {
+      extinguishedLights.push(ev.zoneId)
+    }
+  }
+  for (const esc of phaseRes.escapedNecromancers) {
+    escapedNecromancerIds.push(esc.enemyId)
+  }
+  if (phaseRes.defeatTriggered) {
+    necromancerDefeatTriggered = true
+  }
+
+  workingSpawnTokens = mergePhaseSpawnTokensBack(workingSpawnTokens, phaseRes.spawnTokens)
+  workingSpawning = syncSpawnStateFromPhase(
+    workingSpawning,
+    phaseRes.reserveByType,
+    phaseRes.nextSequenceByType,
+    phaseRes.state.enemies,
+  )
+  let currentEnemies: EnemyState[] = Object.values(phaseRes.state.enemies)
+
+  // Atualiza luzes apagadas e pressão na missão
+  let nextMission = syncMissionSurvivors(
+    state.match.mission,
+    {
+      ...state.match,
+      characters: workingCharacters,
+      inventories: workingInventories,
+      enemies: currentEnemies,
+    },
+    workingSpawnTokens,
+  )
   let nextPressure = state.match.pressure
 
   for (const zoneId of extinguishedLights) {
@@ -1859,110 +3887,173 @@ export function dispatchSoloCommand(
     })
     if (extRes.ok) {
       nextMission = extRes.state
-      const pressureRes = recordLightLost(nextPressure, updatedCharacters, 1)
+      const pressureRes = recordLightLost(nextPressure, workingCharacters, 1)
       nextPressure = pressureRes.pressure
       for (const [cid, cstate] of Object.entries(pressureRes.characters)) {
-        updatedCharacters[cid] = cstate
+        workingCharacters[cid] = cstate
       }
     }
   }
 
-  // Spawn de novos inimigos usando RNG rastreável
-  const topDanger = highestDangerLevel(Object.values(updatedCharacters))
-  const waveRes = spawnEnemyWave({
-    spawning: state.match.spawning,
-    existingEnemies: Object.values(hordeRes.state.enemies),
-    enemyDefinitions: state.match.enemyDefinitions,
-    spawnZones: allSpawnZones,
-    dangerLevel: topDanger,
-    difficulty: state.difficulty,
-    rngNext: rng.next,
-  })
-
-  // Regra oficial Black Plague: se o estoque de miniaturas de um tipo se esgotar, todos desse tipo no tabuleiro ganham Ativação Extra!
-  let finalEnemies: readonly EnemyState[] = waveRes.enemies
-  const extraActivations: string[] = []
-  let extraActivatedCount = 0
-
-  for (const exhaustedType of waveRes.exhaustedTypes) {
-    const matchingEnemies = finalEnemies.filter(e => e.health > 0 && e.typeId === exhaustedType)
-    if (matchingEnemies.length === 0) continue
-
-    extraActivations.push(exhaustedType)
-    const matchingRecord = Object.fromEntries(matchingEnemies.map(e => [e.id, e]))
-    const currentSurvivors = Object.fromEntries(
-      state.match.participants.map(p => [
-        p.characterId,
-        {
-          id: p.characterId,
-          zoneId:
-            state.match.navigation.entities[p.characterId]?.zoneId ??
-            state.match.missionDefinition.startZoneId,
-          health: updatedCharacters[p.characterId].health,
-        },
-      ]),
-    )
-    const extraRes = activateHorde({
-      graph: state.match.navigation.graph,
-      enemies: matchingRecord,
-      definitions: state.match.enemyDefinitions,
-      survivors: currentSurvivors,
-      litZones: nextMission.litZones,
-      noiseByZone: state.match.noiseByZone ?? {},
-      spawnZones: allSpawnZones,
+  if (escapedNecromancerIds.length > 0 || necromancerDefeatTriggered) {
+    const escMissionRes = applyMissionCommand(state.match.missionDefinition, nextMission, {
+      type: 'RECORD_NECROMANCER_ESCAPE',
+      totalSpawnTokensOnBoard: workingSpawnTokens.length,
     })
-    extraActivatedCount += extraRes.activatedEnemyIds.length
-    applyHordeDecisions(extraRes.decisions, matchingRecord)
-
-    // Atualiza posições dos zumbis que receberam ativação extra
-    finalEnemies = finalEnemies.map(e => extraRes.state.enemies[e.id] ?? e)
+    if (escMissionRes.ok) nextMission = escMissionRes.state
   }
 
-  // Re-sincroniza sobreviventes após possíveis ataques de ativação extra
-  nextMission = syncMissionSurvivors(nextMission, {
-    ...state.match,
-    characters: updatedCharacters,
-  })
+  // Step 2 — Spawn Step oficial com Baralho 54 cartas (Z01–Z54), Double Spawn encadeado + wrap-around, Necromante, 7+ sobreviventes
+  const topDanger = highestDangerLevel(Object.values(workingCharacters))
+  const spawnStepRes = resolveSpawnStep(
+    {
+      spawnState: workingSpawning,
+      deck: workingZombieDeck,
+      spawnTokens: workingSpawnTokens,
+    },
+    {
+      dangerLevel: topDanger,
+      random: rng.next,
+      unlockedColors: nextMission.activatedSpawnColors,
+      survivorCount: state.match.participants.length,
+    },
+  )
 
-  // Avalia fim da rodada na missão (vitória primeiro, depois derrota)
+  workingSpawning = spawnStepRes.spawnState
+  workingZombieDeck = spawnStepRes.deck
+  workingSpawnTokens = spawnStepRes.spawnTokens
+
+  const spawnedSummaries: SoloSpawnedEnemySummary[] = []
+  for (const rec of spawnStepRes.spawnedEnemies) {
+    const def = state.match.enemyDefinitions[rec.typeId]
+    const necroToken =
+      rec.typeId === 'necromancer'
+        ? workingSpawnTokens.find(t => t.ownerNecromancerId === rec.id)
+        : undefined
+    currentEnemies.push({
+      id: rec.id,
+      typeId: rec.typeId,
+      zoneId: rec.zoneId,
+      health: def?.maxHealth ?? 1,
+      ...(rec.typeId === 'necromancer' ? { entrySpawnZoneId: rec.zoneId } : {}),
+      ...(necroToken ? { necromancerSpawnTokenId: necroToken.id } : {}),
+    })
+    spawnedSummaries.push({ id: rec.id, typeId: rec.typeId, zoneId: rec.zoneId })
+  }
+
+  // Extra Activations (do Splitting esgotado ou de cartas Extra Activation / estoque esgotado / 2ª carta Necromancer)
+  const extraActivationQueue: string[] = [
+    ...phaseRes.extraActivationTypes,
+    ...spawnStepRes.extraActivations.map(ea => ea.enemyTypeId),
+  ]
+  const extraActivationsResolved: string[] = []
+
+  for (const extraType of extraActivationQueue) {
+    const matching = currentEnemies.filter(e => e.health > 0 && e.typeId === extraType)
+    if (matching.length === 0) continue
+
+    extraActivationsResolved.push(extraType)
+    const extraRes = resolveZombiesPhase({
+      graph: state.match.navigation.graph,
+      definitions: state.match.enemyDefinitions,
+      enemies: Object.fromEntries(currentEnemies.filter(e => e.health > 0).map(e => [e.id, e])),
+      survivors: buildSurvivorTargets(),
+      litZones: nextMission.litZones,
+      noiseByZone: state.match.noiseByZone ?? {},
+      spawnZones: workingSpawnTokens.filter(t => t.active).map(t => t.zoneId),
+      spawnTokens: toPhaseSpawnTokens(workingSpawnTokens),
+      reserveByType: buildReserveByType(workingSpawning),
+      nextSequenceByType: workingSpawning.nextSequenceByType,
+      woundAllocation: command.woundAllocation,
+      tieBreakDirection: command.tieBreakDirection,
+      survivorCount: state.match.participants.length,
+      filterTypeId: extraType,
+      skipCabals: true,
+    })
+
+    totalActivatedCount += extraRes.activatedEnemyIds.length
+    applyPhaseAttacks(extraRes.attacks)
+    for (const esc of extraRes.escapedNecromancers) {
+      escapedNecromancerIds.push(esc.enemyId)
+    }
+    if (extraRes.defeatTriggered) {
+      necromancerDefeatTriggered = true
+    }
+    workingSpawnTokens = mergePhaseSpawnTokensBack(workingSpawnTokens, extraRes.spawnTokens)
+    workingSpawning = syncSpawnStateFromPhase(
+      workingSpawning,
+      extraRes.reserveByType,
+      extraRes.nextSequenceByType,
+      extraRes.state.enemies,
+    )
+    currentEnemies = Object.values(extraRes.state.enemies)
+  }
+
+  // Re-sincroniza missão e avalia END_ROUND (vitória primeiro, depois derrota)
+  nextMission = syncMissionSurvivors(
+    nextMission,
+    {
+      ...state.match,
+      characters: workingCharacters,
+      inventories: workingInventories,
+      enemies: currentEnemies,
+    },
+    workingSpawnTokens,
+  )
+  if (necromancerDefeatTriggered && nextMission.status === 'in_progress') {
+    const escRes = applyMissionCommand(state.match.missionDefinition, nextMission, {
+      type: 'RECORD_NECROMANCER_ESCAPE',
+      totalSpawnTokensOnBoard: workingSpawnTokens.length,
+    })
+    if (escRes.ok) nextMission = escRes.state
+  }
   const endRoundRes = applyMissionCommand(state.match.missionDefinition, nextMission, {
     type: 'END_ROUND',
   })
   const finalMission = endRoundRes.ok ? endRoundRes.state : nextMission
 
-  // Restaura ações dos sobreviventes vivos para a nova rodada (em characters E navigation.entities!)
+  // Step 3 — End Phase:
+  // 1. Recarga gratuita automática de todas as armas descarregadas
+  const endPhaseReloadRes = reloadAllWeaponsEndPhase(buildReloadableWeaponsList(state))
+
+  // 2. Restaura ações e ações livres tipadas dos sobreviventes vivos para a nova rodada
   for (const p of state.match.participants) {
-    const ch = updatedCharacters[p.characterId]
+    const ch = workingCharacters[p.characterId]
     const def = state.match.characterDefinitions[p.characterId]
     if (ch && ch.health > 0 && def) {
-      updatedCharacters[p.characterId] = {
-        ...ch,
-        actionsRemaining: def.baseActionsPerTurn + computeBonusActions(def, ch),
-      }
+      workingCharacters[p.characterId] = startSurvivorTurn(ch, def.baseActionsPerTurn)
     }
   }
 
-  // Encontra primeiro sobrevivente vivo da nova rodada
-  const nextLivingPlayerId =
-    state.match.turnOrder.find(pid => {
-      const p = state.match.participants.find(item => item.playerId === pid)
-      return p ? updatedCharacters[p.characterId].health > 0 : false
-    }) ?? nextPlayerId
+  // 3. Rotaciona First Player Token em sentido horário entre sobreviventes vivos (Grupo 1)
+  const aliveTurnOrderNext = state.match.turnOrder.filter(pid => {
+    const p = state.match.participants.find(item => item.playerId === pid)
+    return p ? workingCharacters[p.characterId].health > 0 : false
+  })
+  const nextFirstPlayerIndex =
+    aliveTurnOrderNext.length > 0 ? (state.firstPlayerIndex + 1) % aliveTurnOrderNext.length : 0
+  const nextFirstPlayerId =
+    aliveTurnOrderNext[nextFirstPlayerIndex] ?? state.match.turnOrder[0]
 
   const syncedNavNewRound = syncNavigationEntities(
     state.match.navigation,
-    updatedCharacters,
-    nextLivingPlayerId,
+    workingCharacters,
+    nextFirstPlayerId,
   )
 
   const roundResolution: SoloRoundResolution = {
     roundCompleted: state.match.round,
     nextRound: finalMission.round,
-    activatedEnemyCount: hordeRes.activatedEnemyIds.length + extraActivatedCount,
+    activatedEnemyCount: totalActivatedCount,
     enemyAttacks,
     extinguishedLights,
-    spawnedEnemies: waveRes.spawned,
-    extraActivations,
+    spawnedEnemies: spawnedSummaries,
+    drawnSpawnCardIds: spawnStepRes.drawnCards.map(c => c.cardId),
+    extraActivations: extraActivationsResolved,
+    escapedNecromancerIds,
+    splitCount: totalSplits,
+    reloadedWeaponIds: endPhaseReloadRes.reloadedWeaponIds,
+    nextFirstPlayerId,
     pressureLevel: nextPressure.level,
     missionStatus: finalMission.status,
   }
@@ -1970,17 +4061,29 @@ export function dispatchSoloCommand(
   const nextState: SoloMatchState = {
     ...state,
     rngCallsConsumed: rng.checkpoint().callsConsumed,
+    firstPlayerIndex: nextFirstPlayerIndex,
+    zombieDeck: workingZombieDeck,
+    spawnTokens: workingSpawnTokens,
+    unloadedWeaponIds: [],
+    castEnchantmentCopyIdsThisTurn: [],
+    invisibleSurvivorIds: [],
+    speedBonusMovesByChar: {},
+    freeReorganizeAllowedForCharId: null,
+    activatedPlayerIdsThisRound: [],
     match: {
       ...state.match,
       revision: state.match.revision + 1,
       round: finalMission.round,
-      activePlayerId: nextLivingPlayerId,
+      activePlayerId: nextFirstPlayerId,
       navigation: syncedNavNewRound,
       mission: finalMission,
       pressure: nextPressure,
-      characters: updatedCharacters,
-      spawning: waveRes.spawning,
-      enemies: finalEnemies,
+      characters: workingCharacters,
+      inventories: workingInventories,
+      equipmentDeck: workingDeck,
+      spawning: workingSpawning,
+      enemies: currentEnemies,
+      spawnZones: workingSpawnTokens.filter(t => t.active).map(t => t.zoneId),
       noiseByZone: {},
       completedTurnPlayerIds: [],
       searchedThisTurnByChar: {},
@@ -1996,9 +4099,11 @@ export function dispatchSoloCommand(
   const attackSummary =
     enemyAttacks.length > 0 ? ` ${enemyAttacks.length} ataque(s) contra sobreviventes.` : ''
   const spawnSummary =
-    waveRes.spawned.length > 0 ? ` ${waveRes.spawned.length} reforço(s) surgiram.` : ''
+    spawnedSummaries.length > 0 ? ` ${spawnedSummaries.length} reforço(s) surgiram.` : ''
   const extraSummary =
-    extraActivations.length > 0 ? ` Ativação extra: ${extraActivations.join(', ')}!` : ''
+    extraActivationsResolved.length > 0
+      ? ` Ativação extra: ${extraActivationsResolved.join(', ')}!`
+      : ''
 
   return {
     ok: true,

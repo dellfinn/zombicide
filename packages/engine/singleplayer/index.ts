@@ -17,6 +17,7 @@ export {
 } from './solo.ts'
 
 export type {
+  PendingSearchLoot,
   SerializedSoloMatch,
   SoloCombatSummary,
   SoloCommand,
