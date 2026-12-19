@@ -87,7 +87,7 @@ export const OUTSKIRTS_MATERIAL_PALETTE: Readonly<Record<string, OutskirtsMateri
     bumpScale: 0.0,
     grainPattern: 'none',
     emissive: '#ff842e',
-    emissiveIntensity: 2.4,
+    emissiveIntensity: 3.2,
   },
 }
 
@@ -171,6 +171,7 @@ export function applyOutskirtsThemeMaterials(root: THREE.Object3D): void {
       if (theme.emissive) {
         std.emissive.set(theme.emissive)
         std.emissiveIntensity = theme.emissiveIntensity ?? 1.8
+        std.toneMapped = false
       } else {
         std.emissive.set('#000000')
         std.emissiveIntensity = 0

@@ -22,10 +22,10 @@ interface PresetValues {
 
 const PRESETS: Readonly<Record<BoardLightingPreset, PresetValues>> = {
   twilight: {
-    skyColor: '#a9c3df', groundColor: '#524042', hemiIntensity: 0.64,
-    keyColor: '#ffe1bc', keyIntensity: 0.53,
-    fillColor: '#8ebaff', fillIntensity: 0.41,
-    torchColor: '#ff914a', torchIntensity: 4.5, defaultTorches: false,
+    skyColor: '#c2d8f0', groundColor: '#6b5652', hemiIntensity: 0.98,
+    keyColor: '#ffe4c4', keyIntensity: 1.25,
+    fillColor: '#9ac2ff', fillIntensity: 0.68,
+    torchColor: '#ff9447', torchIntensity: 8.5, defaultTorches: false,
   },
   'medieval-warm': {
     skyColor: '#f5e4cb',

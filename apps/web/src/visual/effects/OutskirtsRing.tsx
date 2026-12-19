@@ -197,7 +197,7 @@ export function OutskirtsRing({
           color={light.color}
           intensity={light.intensity}
           distance={light.distance}
-          decay={2}
+          decay={1.6}
         />
       ))}
     </group>

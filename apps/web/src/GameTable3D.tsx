@@ -4,6 +4,7 @@ import { Scenery } from './visual/effects/Scenery'
 import { EventEffects, useBoardEffects } from './visual/effects/EventEffects'
 import { equippedModels } from './visual/assets/assetRegistry'
 import { Atmosphere } from './visual/effects/Atmosphere'
+import { SceneEnvironmentAndPost } from './visual/effects/SceneEnvironmentAndPost'
 import { Canvas } from '@react-three/fiber'
 import * as THREE from 'three'
 import { Menu, Volume2 } from './visual/icons'
@@ -781,10 +782,11 @@ export function GameTable3D({
             orthographic
             shadows
             dpr={[1, 2]}
-            gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 0.96 }}
+            gl={{ antialias: true, toneMapping: THREE.AgXToneMapping, toneMappingExposure: 1.28 }}
             camera={{ position: [8, 22, 16], near: 0.1, far: 150 }}
           >
             <color attach="background" args={['#110e0c']} />
+            <SceneEnvironmentAndPost />
             <CameraController boardBounds={boardBounds} config={{ defaultPolarAngle: .83, defaultAzimuthAngle: -.49, fitPadding: 1.29 }} />
             <Atmosphere bounds={boardBounds} />
             <BoardRenderer
@@ -801,7 +803,7 @@ export function GameTable3D({
               {doorPlacements.slice(0, 4).map(door => (
                 <pointLight key={door.doorId}
                   position={[door.placement.position[0], 1.05, door.placement.position[2]]}
-                  color="#ff9e50" intensity={door.state === 'open' ? 3.3 : 1.9} distance={2.8} />
+                  color="#ff9e50" intensity={door.state === 'open' ? 7.5 : 4.2} distance={4.8} decay={1.6} />
               ))}
               <NavigationLayer
                 boardView={boardView}
