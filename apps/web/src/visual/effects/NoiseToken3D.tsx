@@ -106,7 +106,7 @@ export function NoiseToken3D({
       )}
 
       {showBadge && (
-        <Html position={[0, 0.32, 0]} center distanceFactor={14} style={{ pointerEvents: 'none' }}>
+        <Html position={[0, 0.32, 0]} center zIndexRange={[20, 0]} style={{ pointerEvents: 'none' }}>
           <div
             aria-label={`Ruído: ${visual.count}`}
             style={{

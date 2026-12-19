@@ -170,7 +170,7 @@ export function ObjectiveBeacon3D({
       )}
 
       {showLabel && (
-        <Html position={[0, 1.32, 0]} center distanceFactor={14} style={{ pointerEvents: 'none' }}>
+        <Html position={[0, 1.32, 0]} center zIndexRange={[20, 0]} style={{ pointerEvents: 'none' }}>
           <div
             style={{
               padding: '2px 7px',

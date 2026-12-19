@@ -192,7 +192,7 @@ export function DoorMarker3D({
       />
 
       {(showSymbolBadge || hovered) && (
-        <Html position={[0, 0.86, 0]} center distanceFactor={14} style={{ pointerEvents: 'none' }}>
+        <Html position={[0, 0.86, 0]} center zIndexRange={[20, 0]} style={{ pointerEvents: 'none' }}>
           <div
             aria-label={visual.label}
             style={{

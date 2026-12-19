@@ -145,7 +145,7 @@ export function CryptMarker3D({
       />
 
       {showLabel && (
-        <Html position={[0, 0.45, 0]} center distanceFactor={14} style={{ pointerEvents: 'none' }}>
+        <Html position={[0, 0.45, 0]} center zIndexRange={[20, 0]} style={{ pointerEvents: 'none' }}>
           <div
             style={{
               padding: '2px 6px',

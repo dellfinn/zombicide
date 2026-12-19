@@ -5,6 +5,7 @@ import { EventEffects, useBoardEffects } from './visual/effects/EventEffects'
 import { equippedModels } from './visual/assets/assetRegistry'
 import { Atmosphere } from './visual/effects/Atmosphere'
 import { Canvas } from '@react-three/fiber'
+import * as THREE from 'three'
 import { Menu, Volume2 } from './visual/icons'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
@@ -724,7 +725,8 @@ export function GameTable3D({
             frameloop="demand"
             orthographic
             shadows
-            dpr={[1, 1.5]}
+            dpr={[1, 2]}
+            gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 0.96 }}
             camera={{ position: [8, 22, 16], near: 0.1, far: 150 }}
           >
             <color attach="background" args={['#110e0c']} />
