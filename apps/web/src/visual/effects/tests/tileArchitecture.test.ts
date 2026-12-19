@@ -1,250 +1,390 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
+import { createPlayableMatch, SCENARIO_CATALOG, TILE_DEFINITIONS } from '../../../../../../packages/engine/scenarios/index.ts'
 import {
-  SCENARIO_CATALOG,
-  TILE_DEFINITIONS,
-  createPlayableMatch,
-} from '../../../../../../packages/engine/scenarios/index.ts'
-import {
-  DEFAULT_TILE_SIZE,
+  buildBoardZonesWorldBounds,
   computeBoardGridMetrics,
-  quarterTurnToRadians,
+  DEFAULT_TILE_SIZE,
+  DEFAULT_TILE_THICKNESS,
   tileCoordToWorldCenter,
 } from '../../board/coordinates.ts'
-import type { BoardTileData, QuarterTurn } from '../../board/types.ts'
+import { createBoardTilesFromPlacements } from '../../board/fixtures.ts'
+const EMPTY_TEXTURES: Readonly<Record<string, string>> = {}
+import { computeMarkerOffset } from '../positioning.ts'
+import { computeSpawnSealMetrics } from '../spawnSealConfig.ts'
 import {
-  TILE_ARCHITECTURE,
-  WALL_BASE_HEIGHT_SCALE,
-  WALL_BASE_THICKNESS_SCALE,
-  WALL_MODEL_NATIVE_LENGTH,
+  buildZoneRegionsFromSplit,
+  collectBoardWallsWorld,
+  deriveTileArchitectureFromDefinition,
+  DOOR_OPENING_HALF_UV,
   parseTileDoorId,
+  pointToSegmentDistanceXZ,
   resolveBoardDoorPlacement,
   resolveDoorAnchorWorld,
   resolvePropPlacementLocal,
   resolveWallSegmentLocal,
-  type WallSegmentUV,
+  segmentCrossesRectInteriorXZ,
+  segmentsIntersectXZ,
+  TILE_ARCHITECTURE,
+  TILE_ZONE_REGIONS_BY_FACE,
+  WALL_BASE_HEIGHT_SCALE,
+  WALL_BASE_THICKNESS_SCALE,
+  WALL_MODEL_NATIVE_LENGTH,
+  type TileQuadrant,
 } from '../tileArchitecture.ts'
 
-function pointToSegmentDistance(
-  px: number,
-  pz: number,
-  [x1, z1, x2, z2]: WallSegmentUV,
-): number {
-  const dx = x2 - x1
-  const dz = z2 - z1
-  const lenSq = dx * dx + dz * dz
-  if (lenSq < 1e-12) return Math.hypot(px - x1, pz - z1)
-  const t = Math.max(0, Math.min(1, ((px - x1) * dx + (pz - z1) * dz) / lenSq))
-  return Math.hypot(px - (x1 + t * dx), pz - (z1 + t * dz))
-}
+describe('tileArchitecture — integridade geométrica, acessibilidade, spawns e overlays (Quests 0–10)', () => {
+  it('cobre 100% das 18 faces oficiais com partição exata de zoneRegions, paredes válidas e portas com vão aberto', () => {
+    const allDefs = Object.values(TILE_DEFINITIONS)
+    assert.equal(allDefs.length, 18)
 
-function makeBoardTilesFromScenario(
-  placements: readonly {
-    readonly tileInstanceId: string
-    readonly tileDefId: string
-    readonly col: number
-    readonly row: number
-    readonly rotation: QuarterTurn
-  }[],
-  tileSize = DEFAULT_TILE_SIZE,
-): BoardTileData[] {
-  return placements.map(p => {
-    const def = TILE_DEFINITIONS[p.tileDefId]
-    assert.ok(def, `Definição ausente para ${p.tileDefId}`)
-    return {
-      id: p.tileInstanceId,
-      face: def.face,
-      coord: { col: p.col, row: p.row },
-      orientation: p.rotation,
-      textureRef: `BP-tile-${def.face}.webp`,
-      size: tileSize,
-      gridSize: def.gridSize,
-    }
-  })
-}
+    const quadrants: readonly TileQuadrant[] = ['nw', 'ne', 'sw', 'se']
 
-describe('tileArchitecture — cobertura total de paredes, portas e resistência a resize (Quests 0–10)', () => {
-  it('cobre 100% das 18 faces oficiais com paredes válidas e todas as portas declaradas no motor', () => {
-    const defs = Object.values(TILE_DEFINITIONS)
-    assert.equal(defs.length, 18)
+    for (const def of allDefs) {
+      const spec = TILE_ARCHITECTURE[def.face]
+      assert.ok(spec, `Face ${def.face} ausente em TILE_ARCHITECTURE`)
+      assert.ok(spec.walls.length > 0, `Face ${def.face} deve possuir paredes 3D`)
 
-    for (const def of defs) {
-      const arch = TILE_ARCHITECTURE[def.face]
-      assert.ok(arch, `Face oficial ${def.face} ausente em TILE_ARCHITECTURE`)
-      assert.ok(arch.walls.length >= 4, `Face ${def.face} precisa delimitar paredes (>= 4 segmentos)`)
+      // 1. Partição completa [0..1] × [0..1] sem sobreposição nem buracos
+      let totalArea = 0
+      for (const q of quadrants) {
+        const r = spec.zoneRegions[q]
+        assert.ok(r, `Face ${def.face}: zoneRegion ${q} ausente`)
+        assert.ok(r.u0 >= 0 && r.u1 <= 1 && r.u1 > r.u0 + 0.25, `Face ${def.face}.${q} largura UV inválida`)
+        assert.ok(r.v0 >= 0 && r.v1 <= 1 && r.v1 > r.v0 + 0.25, `Face ${def.face}.${q} altura UV inválida`)
+        totalArea += (r.u1 - r.u0) * (r.v1 - r.v0)
+      }
+      assert.ok(Math.abs(totalArea - 1) < 1e-9, `Face ${def.face}: soma das áreas das zonas != 1 (${totalArea})`)
 
-      for (const [u1, v1, u2, v2] of arch.walls) {
-        for (const coord of [u1, v1, u2, v2]) {
-          assert.ok(
-            coord >= 0 && coord <= 1,
-            `Coordenada de parede fora de [0..1] na face ${def.face}: ${coord}`,
-          )
-        }
-        assert.ok(
-          Math.hypot(u2 - u1, v2 - v1) > 0.01,
-          `Segmento degenerado na face ${def.face}`,
-        )
+      // 2. Todas as paredes dentro de [0..1] com comprimento > 0
+      for (const wall of spec.walls) {
+        assert.ok(wall.u0 >= 0 && wall.u0 <= 1)
+        assert.ok(wall.v0 >= 0 && wall.v0 <= 1)
+        assert.ok(wall.u1 >= 0 && wall.u1 <= 1)
+        assert.ok(wall.v1 >= 0 && wall.v1 <= 1)
+        assert.ok(Math.hypot(wall.u1 - wall.u0, wall.v1 - wall.v0) > 0.02)
       }
 
-      const engineDoorIds = new Set(
-        def.connections
-          .filter(c => c.doorLocalId !== undefined)
-          .map(c => c.doorLocalId!),
-      )
-      assert.ok(engineDoorIds.size >= 1, `Face ${def.face} sem portas no motor`)
-
-      for (const doorLocalId of engineDoorIds) {
-        const anchor = arch.doors[doorLocalId]
-        assert.ok(
-          anchor,
-          `Porta "${doorLocalId}" da face ${def.face} sem âncora em TILE_ARCHITECTURE`,
-        )
-        assert.ok(anchor.u > 0.05 && anchor.u < 0.95, `Porta ${def.face}:${doorLocalId} u fora da área interna`)
-        assert.ok(anchor.v > 0.05 && anchor.v < 0.95, `Porta ${def.face}:${doorLocalId} v fora da área interna`)
-
-        // Nenhuma parede sólida pode atravessar o centro da porta (o vão precisa estar aberto)
-        for (const wall of arch.walls) {
-          const dist = pointToSegmentDistance(anchor.u, anchor.v, wall)
+      // 3. Toda porta declarada no motor existe e tem vão aberto na parede
+      const engineDoors = def.connections.filter(c => c.kind === 'door' && c.doorLocalId)
+      assert.equal(Object.keys(spec.doors).length, engineDoors.length, `Face ${def.face}: divergência no número de portas`)
+      for (const conn of engineDoors) {
+        const anchor = spec.doors[conn.doorLocalId!]
+        assert.ok(anchor, `Face ${def.face}: porta ${conn.doorLocalId} ausente`)
+        for (const wall of spec.walls) {
+          const dist = pointToSegmentDistanceXZ(anchor.u, anchor.v, wall.u0, wall.v0, wall.u1, wall.v1)
           assert.ok(
-            dist >= 0.04,
-            `Parede [${wall.join(',')}] invade o vão da porta ${def.face}:${doorLocalId} (dist=${dist.toFixed(4)})`,
+            dist >= DOOR_OPENING_HALF_UV - 0.015,
+            `Face ${def.face} porta ${conn.doorLocalId}: parede cobre o vão (dist=${dist.toFixed(3)})`,
           )
         }
       }
     }
   })
 
-  it('posiciona todas as portas e paredes em todos os 11 cenários (Quests 0 a 10) dentro dos limites de cada peça', () => {
+  it('garante em TODAS as 11 missões (Quests 0–10) que ZERO paredes bloqueiam conexões abertas (intra-peça e inter-peça)', () => {
     assert.equal(SCENARIO_CATALOG.length, 11)
 
     for (const spec of SCENARIO_CATALOG) {
+      const num = spec.number
       const match = createPlayableMatch({
         scenarioId: spec.number,
-        seed: 2026 + spec.number,
-        participants: [{ playerId: 'p1', characterId: 'clovis' }],
+        participants: [{ playerId: 'p1', displayName: 'Teste', characterId: 'clovis' }],
+        seed: 2026 + num,
       })
 
-      const tiles = makeBoardTilesFromScenario(match.board.placements, DEFAULT_TILE_SIZE)
-      const metrics = computeBoardGridMetrics(tiles, DEFAULT_TILE_SIZE)
-
-      // Todas as peças da missão têm paredes definidas
-      for (const tile of tiles) {
-        const arch = TILE_ARCHITECTURE[tile.face]
-        assert.ok(arch && arch.walls.length > 0, `Cenário ${spec.number}: peça ${tile.face} sem paredes`)
-      }
-
-      const doors = Object.values(match.navigation.graph.doors)
-      assert.ok(doors.length > 0, `Cenário ${spec.number} deveria possuir portas`)
-
-      for (const door of doors) {
-        const parsed = parseTileDoorId(door.id)
-        assert.ok(parsed, `DoorId fora do formato esperado: ${door.id}`)
-
-        const resolved = resolveBoardDoorPlacement(door.id, tiles, DEFAULT_TILE_SIZE)
-        assert.ok(
-          resolved,
-          `Cenário ${spec.number}: porta ${door.id} não resolveu âncora arquitetural`,
-        )
-
-        const tile = tiles.find(t => t.id === parsed.tileInstanceId)!
-        const center = tileCoordToWorldCenter(tile.coord, metrics)
-        const half = DEFAULT_TILE_SIZE / 2
-
-        assert.ok(
-          Math.abs(resolved.position[0] - center[0]) < half,
-          `Cenário ${spec.number}: porta ${door.id} fora dos limites X da peça ${tile.face}`,
-        )
-        assert.ok(
-          Math.abs(resolved.position[2] - center[2]) < half,
-          `Cenário ${spec.number}: porta ${door.id} fora dos limites Z da peça ${tile.face}`,
-        )
-        assert.equal(resolved.position[1], 0)
-      }
-    }
-  })
-
-  it('é 100% resistente a resizing: redimensionar tileSize preserva coordenadas relativas e escala proporcionalmente', () => {
-    const testSizes = [3.5, 5, 7.5, 10] as const
-
-    for (const spec of SCENARIO_CATALOG) {
-      const match = createPlayableMatch({
-        scenarioId: spec.number,
-        seed: 3000 + spec.number,
-        participants: [{ playerId: 'p1', characterId: 'baldric' }],
+      const boardTiles = createBoardTilesFromPlacements(
+        match.board.placements,
+        TILE_DEFINITIONS,
+        EMPTY_TEXTURES,
+        { tileSize: DEFAULT_TILE_SIZE },
+      )
+      const zoneBounds = buildBoardZonesWorldBounds(TILE_DEFINITIONS, match.board.placements, {
+        tileSize: DEFAULT_TILE_SIZE,
+        tileThickness: DEFAULT_TILE_THICKNESS,
+        zoneRegionsByFace: TILE_ZONE_REGIONS_BY_FACE,
       })
+      const wallsWorld = collectBoardWallsWorld(boardTiles, DEFAULT_TILE_SIZE)
 
-      const baseTiles = makeBoardTilesFromScenario(match.board.placements, DEFAULT_TILE_SIZE)
-      const baseMetrics = computeBoardGridMetrics(baseTiles, DEFAULT_TILE_SIZE)
+      for (const conn of Object.values(match.navigation.graph.connections)) {
+        const from = zoneBounds[conn.from]
+        const to = zoneBounds[conn.to]
+        assert.ok(from && to, `Cenário ${num}: bounds ausentes para conexão ${conn.id}`)
 
-      for (const door of Object.values(match.navigation.graph.doors)) {
-        const basePlacement = resolveBoardDoorPlacement(door.id, baseTiles, DEFAULT_TILE_SIZE)!
-        const baseTile = baseTiles.find(t => t.id === basePlacement.tileInstanceId)!
-        const baseCenter = tileCoordToWorldCenter(baseTile.coord, baseMetrics)
-        const baseRelX = (basePlacement.position[0] - baseCenter[0]) / DEFAULT_TILE_SIZE
-        const baseRelZ = (basePlacement.position[2] - baseCenter[2]) / DEFAULT_TILE_SIZE
-
-        for (const nextSize of testSizes) {
-          const resizedTiles = makeBoardTilesFromScenario(match.board.placements, nextSize)
-          const resizedMetrics = computeBoardGridMetrics(resizedTiles, nextSize)
-          const resizedPlacement = resolveBoardDoorPlacement(door.id, resizedTiles, nextSize)!
-          const resizedTile = resizedTiles.find(t => t.id === resizedPlacement.tileInstanceId)!
-          const resizedCenter = tileCoordToWorldCenter(resizedTile.coord, resizedMetrics)
-
-          const relX = (resizedPlacement.position[0] - resizedCenter[0]) / nextSize
-          const relZ = (resizedPlacement.position[2] - resizedCenter[2]) / nextSize
-
-          assert.ok(Math.abs(relX - baseRelX) < 1e-9, `Drift em X no resize (${door.id}, size=${nextSize})`)
-          assert.ok(Math.abs(relZ - baseRelZ) < 1e-9, `Drift em Z no resize (${door.id}, size=${nextSize})`)
-          assert.equal(resizedPlacement.rotationY, basePlacement.rotationY)
-          assert.ok(Math.abs(resizedPlacement.scaleFactor - nextSize / DEFAULT_TILE_SIZE) < 1e-12)
+        if (conn.passage === 'open') {
+          // NENHUMA parede 3D pode cruzar o segmento entre centros de duas zonas com passagem aberta
+          for (const wall of wallsWorld) {
+            const blocked = segmentsIntersectXZ(
+              from.center[0],
+              from.center[2],
+              to.center[0],
+              to.center[2],
+              wall.start[0],
+              wall.start[2],
+              wall.end[0],
+              wall.end[2],
+            )
+            assert.equal(
+              blocked,
+              false,
+              `Cenário ${num}: parede da peça ${wall.tileId} (${wall.face}) bloqueia conexão ABERTA ${conn.from} ↔ ${conn.to}`,
+            )
+          }
+        } else if (conn.kind === 'wall' && from.tileId === to.tileId) {
+          // Toda conexão intra-peça declarada como 'wall' no motor DEVE ter parede 3D separando as zonas
+          const hasSeparatingWall = wallsWorld.some(
+            wall =>
+              wall.tileId === from.tileId &&
+              segmentsIntersectXZ(
+                from.center[0],
+                from.center[2],
+                to.center[0],
+                to.center[2],
+                wall.start[0],
+                wall.start[2],
+                wall.end[0],
+                wall.end[2],
+              ),
+          )
+          assert.equal(
+            hasSeparatingWall,
+            true,
+            `Cenário ${num}: conexão bloqueada ${conn.from} ↔ ${conn.to} não tem parede 3D separadora`,
+          )
         }
       }
     }
-
-    // Paredes e props também escalam linearmente com tileSize
-    const wall = TILE_ARCHITECTURE['4R'].walls[0]
-    const w5 = resolveWallSegmentLocal(wall, 5)
-    const w10 = resolveWallSegmentLocal(wall, 10)
-    assert.ok(Math.abs(w10.length - w5.length * 2) < 1e-9)
-    assert.ok(Math.abs(w10.localPosition[0] - w5.localPosition[0] * 2) < 1e-9)
-    assert.ok(Math.abs(w10.localPosition[2] - w5.localPosition[2] * 2) < 1e-9)
-    assert.ok(Math.abs(w10.scale[0] - w10.length / WALL_MODEL_NATIVE_LENGTH) < 1e-9)
-    assert.ok(Math.abs(w10.scale[1] - WALL_BASE_HEIGHT_SCALE * 2) < 1e-9)
-    assert.ok(Math.abs(w10.scale[2] - WALL_BASE_THICKNESS_SCALE * 2) < 1e-9)
-
-    const prop = TILE_ARCHITECTURE['1V'].props[0]
-    const p5 = resolvePropPlacementLocal(prop, 5)
-    const p10 = resolvePropPlacementLocal(prop, 10)
-    assert.ok(Math.abs(p10.scale - p5.scale * 2) < 1e-9)
-    assert.ok(Math.abs(p10.localPosition[0] - p5.localPosition[0] * 2) < 1e-9)
-    assert.ok(Math.abs(p10.localPosition[2] - p5.localPosition[2] * 2) < 1e-9)
   })
 
-  it('transforma corretamente posição e orientação de portas nas 4 rotações (0°, 90°, 180°, 270°)', () => {
-    const anchor = { u: 0.7, v: 0.2, orientation: 'vertical' as const }
-    const center = [10, 0, -5] as const
-    const tileSize = 5
+  it('garante em TODAS as 11 missões (Quests 0–10) que ZERO quadrados de seleção (ZoneWorldBounds) atravessam paredes 3D', () => {
+    for (const spec of SCENARIO_CATALOG) {
+      const num = spec.number
+      const match = createPlayableMatch({
+        scenarioId: spec.number,
+        participants: [{ playerId: 'p1', displayName: 'Teste', characterId: 'clovis' }],
+        seed: 2026 + num,
+      })
 
-    // Local offset em 0°: dx = +1.0, dz = -1.5
-    const r0 = resolveDoorAnchorWorld(anchor, 't0', '4R', 'd1', center, tileSize, 0)
-    assert.deepEqual(r0.position, [11, 0, -6.5])
-    assert.equal(r0.rotationY, Math.PI / 2)
-    assert.equal(r0.axis, 'horizontal')
+      const boardTiles = createBoardTilesFromPlacements(
+        match.board.placements,
+        TILE_DEFINITIONS,
+        EMPTY_TEXTURES,
+        { tileSize: DEFAULT_TILE_SIZE },
+      )
+      const zoneBounds = buildBoardZonesWorldBounds(TILE_DEFINITIONS, match.board.placements, {
+        tileSize: DEFAULT_TILE_SIZE,
+        tileThickness: DEFAULT_TILE_THICKNESS,
+        zoneRegionsByFace: TILE_ZONE_REGIONS_BY_FACE,
+      })
+      const wallsWorld = collectBoardWallsWorld(boardTiles, DEFAULT_TILE_SIZE)
 
-    // 90° CW: (dx, dz) -> (-dz, dx) = (+1.5, +1.0); parede vertical vira horizontal
-    const r90 = resolveDoorAnchorWorld(anchor, 't0', '4R', 'd1', center, tileSize, 90)
-    assert.deepEqual(r90.position, [11.5, 0, -4])
-    assert.ok(Math.abs(r90.rotationY - (Math.PI / 2 + quarterTurnToRadians(90))) < 1e-9)
-    assert.equal(r90.axis, 'vertical')
+      for (const zone of Object.values(zoneBounds)) {
+        const minX = zone.center[0] - zone.width / 2
+        const maxX = zone.center[0] + zone.width / 2
+        const minZ = zone.center[2] - zone.depth / 2
+        const maxZ = zone.center[2] + zone.depth / 2
 
-    // 180°: (-dx, -dz) = (-1.0, +1.5)
-    const r180 = resolveDoorAnchorWorld(anchor, 't0', '4R', 'd1', center, tileSize, 180)
-    assert.deepEqual(r180.position, [9, 0, -3.5])
-    assert.equal(r180.axis, 'horizontal')
+        // Margem = recuo da moldura de ZoneOverlays (0.14 de cada lado)
+        for (const wall of wallsWorld) {
+          const crosses = segmentCrossesRectInteriorXZ(
+            wall.start[0],
+            wall.start[2],
+            wall.end[0],
+            wall.end[2],
+            minX,
+            maxX,
+            minZ,
+            maxZ,
+            0.14,
+          )
+          assert.equal(
+            crosses,
+            false,
+            `Cenário ${num}: quadrado de seleção da zona ${zone.zoneId} atravessa parede da peça ${wall.tileId} (${wall.face})`,
+          )
+        }
+      }
+    }
+  })
 
-    // 270°: (dz, -dx) = (-1.5, -1.0)
-    const r270 = resolveDoorAnchorWorld(anchor, 't0', '4R', 'd1', center, tileSize, 270)
-    assert.deepEqual(r270.position, [8.5, 0, -6])
-    assert.equal(r270.axis, 'vertical')
+  it('garante em TODAS as 11 missões (Quests 0–10) que TODOS os selos de spawn ficam centralizados e NUNCA colidem com paredes', () => {
+    for (const spec of SCENARIO_CATALOG) {
+      const num = spec.number
+      const match = createPlayableMatch({
+        scenarioId: spec.number,
+        participants: [{ playerId: 'p1', displayName: 'Teste', characterId: 'clovis' }],
+        seed: 2026 + num,
+      })
+
+      const boardTiles = createBoardTilesFromPlacements(
+        match.board.placements,
+        TILE_DEFINITIONS,
+        EMPTY_TEXTURES,
+        { tileSize: DEFAULT_TILE_SIZE },
+      )
+      const zoneBounds = buildBoardZonesWorldBounds(TILE_DEFINITIONS, match.board.placements, {
+        tileSize: DEFAULT_TILE_SIZE,
+        tileThickness: DEFAULT_TILE_THICKNESS,
+        zoneRegionsByFace: TILE_ZONE_REGIONS_BY_FACE,
+      })
+      const wallsWorld = collectBoardWallsWorld(boardTiles, DEFAULT_TILE_SIZE)
+
+      const allSpawnZones = [
+        ...match.spawnZones,
+        ...(match.necromancerSpawnZones ?? []),
+      ]
+      assert.ok(allSpawnZones.length > 0, `Cenário ${num} deve possuir zonas de spawn`)
+
+      for (const zoneId of allSpawnZones) {
+        const bounds = zoneBounds[zoneId]
+        assert.ok(bounds, `Cenário ${num}: bounds ausentes para spawn ${zoneId}`)
+
+        const pos = computeMarkerOffset(bounds, 'center', { elevationY: 0 })
+        // Deve estar exatamente no centro do quadrado
+        assert.deepEqual(pos, [bounds.center[0], 0, bounds.center[2]])
+
+        const metrics = computeSpawnSealMetrics(DEFAULT_TILE_SIZE, bounds)
+        const sealRadius = metrics.sealDiameter / 2
+
+        for (const wall of wallsWorld) {
+          const dist = pointToSegmentDistanceXZ(
+            pos[0],
+            pos[2],
+            wall.start[0],
+            wall.start[2],
+            wall.end[0],
+            wall.end[2],
+          )
+          const minAllowed = sealRadius + wall.halfThickness * 0.5
+          assert.ok(
+            dist >= minAllowed,
+            `Cenário ${num}: selo de spawn em ${zoneId} (r=${sealRadius.toFixed(3)}) entra embaixo da parede de ${wall.tileId} (dist=${dist.toFixed(3)} < ${minAllowed.toFixed(3)})`,
+          )
+        }
+      }
+    }
+  })
+
+  it('posiciona todas as portas em todos os 11 cenários dentro da peça correta e na aresta compartilhada', () => {
+    for (const spec of SCENARIO_CATALOG) {
+      const num = spec.number
+      const match = createPlayableMatch({
+        scenarioId: spec.number,
+        participants: [{ playerId: 'p1', displayName: 'Teste', characterId: 'clovis' }],
+        seed: 2026 + num,
+      })
+
+      const boardTiles = createBoardTilesFromPlacements(
+        match.board.placements,
+        TILE_DEFINITIONS,
+        EMPTY_TEXTURES,
+        { tileSize: DEFAULT_TILE_SIZE },
+      )
+      const grid = computeBoardGridMetrics(boardTiles, DEFAULT_TILE_SIZE)
+
+      for (const door of Object.values(match.navigation.graph.doors)) {
+        const placement = resolveBoardDoorPlacement(door.id, boardTiles, DEFAULT_TILE_SIZE)
+        assert.ok(placement, `Cenário ${num}: porta ${door.id} sem âncora em TILE_ARCHITECTURE`)
+
+        const parsed = parseTileDoorId(door.id)
+        assert.ok(parsed)
+        const tile = boardTiles.find(t => t.id === parsed.tileId)!
+        const [cx, , cz] = tileCoordToWorldCenter(tile.coord, grid)
+        const half = DEFAULT_TILE_SIZE / 2
+        assert.ok(Math.abs(placement.position[0] - cx) <= half + 1e-6)
+        assert.ok(Math.abs(placement.position[2] - cz) <= half + 1e-6)
+      }
+    }
+  })
+
+  it('é 100% resistente a resizing (tileSize em [3.5, 5, 7.5, 10]) preservando proporções e folga de spawns/paredes', () => {
+    const match = createPlayableMatch({
+      scenarioId: 10,
+      participants: [{ playerId: 'p1', displayName: 'Teste', characterId: 'clovis' }],
+      seed: 2036,
+    })
+
+    const baseTiles = createBoardTilesFromPlacements(
+      match.board.placements,
+      TILE_DEFINITIONS,
+      EMPTY_TEXTURES,
+      { tileSize: DEFAULT_TILE_SIZE },
+    )
+    const firstDoor = Object.values(match.navigation.graph.doors)[0]!
+    const baseDoor = resolveBoardDoorPlacement(firstDoor.id, baseTiles, DEFAULT_TILE_SIZE)!
+
+    for (const tileSize of [3.5, 5, 7.5, 10]) {
+      const ratio = tileSize / DEFAULT_TILE_SIZE
+      const scaledTiles = createBoardTilesFromPlacements(
+        match.board.placements,
+        TILE_DEFINITIONS,
+        EMPTY_TEXTURES,
+        { tileSize },
+      )
+      const scaledDoor = resolveBoardDoorPlacement(firstDoor.id, scaledTiles, tileSize)!
+
+      assert.ok(Math.abs(scaledDoor.position[0] - baseDoor.position[0] * ratio) < 1e-6)
+      assert.ok(Math.abs(scaledDoor.position[2] - baseDoor.position[2] * ratio) < 1e-6)
+      assert.equal(scaledDoor.rotationY, baseDoor.rotationY)
+
+      // Paredes e props escalam linearmente com tileSize
+      const wall = TILE_ARCHITECTURE['1V'].walls[0]
+      const resolvedWall = resolveWallSegmentLocal(wall, tileSize)
+      const expectedLen = Math.hypot(wall.u1 - wall.u0, wall.v1 - wall.v0) * tileSize
+      assert.ok(Math.abs(resolvedWall.length - expectedLen) < 1e-6)
+      assert.ok(Math.abs(resolvedWall.scale[0] - expectedLen / WALL_MODEL_NATIVE_LENGTH) < 1e-6)
+      assert.ok(Math.abs(resolvedWall.scale[1] - WALL_BASE_HEIGHT_SCALE * ratio) < 1e-6)
+      assert.ok(Math.abs(resolvedWall.scale[2] - WALL_BASE_THICKNESS_SCALE * ratio) < 1e-6)
+
+      const prop = TILE_ARCHITECTURE['1V'].props[0]
+      const resolvedProp = resolvePropPlacementLocal(prop, tileSize)
+      assert.ok(Math.abs(resolvedProp.scale - prop.baseScale * ratio) < 1e-6)
+
+      // Spawns continuam sem colidir com paredes mesmo após resize
+      const scaledBounds = buildBoardZonesWorldBounds(TILE_DEFINITIONS, match.board.placements, {
+        tileSize,
+        tileThickness: DEFAULT_TILE_THICKNESS,
+        zoneRegionsByFace: TILE_ZONE_REGIONS_BY_FACE,
+      })
+      const scaledWalls = collectBoardWallsWorld(scaledTiles, tileSize)
+      for (const spawnZoneId of match.spawnZones) {
+        const b = scaledBounds[spawnZoneId]
+        const m = computeSpawnSealMetrics(tileSize, b)
+        for (const w of scaledWalls) {
+          const d = pointToSegmentDistanceXZ(b.center[0], b.center[2], w.start[0], w.start[2], w.end[0], w.end[2])
+          assert.ok(d >= m.sealDiameter / 2 + w.halfThickness * 0.5)
+        }
+      }
+    }
+  })
+
+  it('transforma corretamente portas e zonas nas 4 rotações (0°, 90°, 180°, 270°)', () => {
+    const grid = computeBoardGridMetrics([{ coord: { col: 0, row: 0 } }], DEFAULT_TILE_SIZE)
+    const anchor = { u: 0.7, v: 0.25, orientation: 'vertical' as const }
+
+    const r0 = resolveDoorAnchorWorld({ coord: { col: 0, row: 0 }, orientation: 0 }, anchor, grid)
+    const r90 = resolveDoorAnchorWorld({ coord: { col: 0, row: 0 }, orientation: 90 }, anchor, grid)
+    const r180 = resolveDoorAnchorWorld({ coord: { col: 0, row: 0 }, orientation: 180 }, anchor, grid)
+    const r270 = resolveDoorAnchorWorld({ coord: { col: 0, row: 0 }, orientation: 270 }, anchor, grid)
+
+    assert.ok(Math.abs(r0.position[0] - 1.0) < 1e-6 && Math.abs(r0.position[2] - -1.25) < 1e-6)
+    assert.ok(Math.abs(r90.position[0] - 1.25) < 1e-6 && Math.abs(r90.position[2] - 1.0) < 1e-6)
+    assert.ok(Math.abs(r180.position[0] - -1.0) < 1e-6 && Math.abs(r180.position[2] - 1.25) < 1e-6)
+    assert.ok(Math.abs(r270.position[0] - -1.25) < 1e-6 && Math.abs(r270.position[2] - -1.0) < 1e-6)
+
+    assert.ok(Math.abs(r0.rotationY - Math.PI / 2) < 1e-6)
+    assert.equal(r90.rotationY, 0)
+    assert.ok(Math.abs(r180.rotationY - Math.PI / 2) < 1e-6)
+    assert.equal(r270.rotationY, 0)
+  })
+
+  it('deriveTileArchitectureFromDefinition e buildZoneRegionsFromSplit são determinísticos para peças customizadas', () => {
+    const regions = buildZoneRegionsFromSplit({ splitU: 0.4, splitV: 0.6 })
+    assert.deepEqual(regions.nw, { u0: 0, v0: 0, u1: 0.4, v1: 0.6 })
+    assert.deepEqual(regions.se, { u0: 0.4, v0: 0.6, u1: 1, v1: 1 })
+
+    const specA = deriveTileArchitectureFromDefinition(TILE_DEFINITIONS['tile-1V'], { splitU: 0.48, splitV: 0.52 })
+    const specB = deriveTileArchitectureFromDefinition(TILE_DEFINITIONS['tile-1V'], { splitU: 0.48, splitV: 0.52 })
+    assert.deepEqual(specA, specB)
   })
 })

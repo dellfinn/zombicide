@@ -32,6 +32,7 @@ import {
   ObjectiveBeacon3D,
   resolveBoardDoorPlacement,
   SpawnZoneMarker3D,
+  TILE_ZONE_REGIONS_BY_FACE,
   type EdgeMidpointResult,
 } from './visual/effects'
 import {
@@ -290,6 +291,7 @@ export function GameTable3D({
       buildBoardZonesWorldBounds(TILE_DEFINITIONS, match.board.placements, {
         tileSize: DEFAULT_TILE_SIZE,
         tileThickness: DEFAULT_TILE_THICKNESS,
+        zoneRegionsByFace: TILE_ZONE_REGIONS_BY_FACE,
       }),
     [match.board.placements],
   )
@@ -842,7 +844,7 @@ export function GameTable3D({
                     active
                     variant="necromancer"
                     tileSize={DEFAULT_TILE_SIZE}
-                    slot="northeast"
+                    slot="center"
                   />
                 )
               })}

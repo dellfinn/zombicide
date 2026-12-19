@@ -87,9 +87,10 @@ export function ZoneOverlays({
             ? pool.getPatternMaterial(zone.cue.pattern, zone.color, theme.opacity.pattern)
             : null
         const showBorder = zone.selected || zone.hovered || zone.role !== 'neutral'
-        const frameW = Math.max(0.24, zone.bounds.width - 0.2)
-        const frameD = Math.max(0.24, zone.bounds.depth - 0.2)
-        const frameThickness = zone.selected || zone.hovered ? 0.085 : 0.06
+        const wallInset = 0.28
+        const frameW = Math.max(0.24, zone.bounds.width - wallInset)
+        const frameD = Math.max(0.24, zone.bounds.depth - wallInset)
+        const frameThickness = zone.selected || zone.hovered ? 0.08 : 0.055
         const frameGeom = showBorder ? pool.getZoneFrameGeometry(frameW, frameD, frameThickness) : null
         const isPathDestination = pathDestinationZoneId === zone.zoneId
         const hasMeaningfulBadgeText =

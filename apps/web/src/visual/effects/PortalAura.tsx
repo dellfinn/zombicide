@@ -30,6 +30,7 @@ export interface PortalAuraProps {
   readonly color?: SpawnMarkerColor
   readonly active?: boolean
   readonly tileSize?: number
+  readonly zoneBounds?: { readonly width: number; readonly depth: number }
   readonly animate?: boolean
 }
 
@@ -253,6 +254,7 @@ export function PortalAura({
   color = 'red',
   active = true,
   tileSize = DEFAULT_TILE_SIZE,
+  zoneBounds,
   animate = true,
 }: PortalAuraProps) {
   const invalidate = useThree((s) => s.invalidate)
@@ -264,7 +266,10 @@ export function PortalAura({
     () => getSpawnSealPalette(resolvedVariant, color, active),
     [resolvedVariant, color, active],
   )
-  const metrics = useMemo(() => computeSpawnSealMetrics(tileSize), [tileSize])
+  const metrics = useMemo(
+    () => computeSpawnSealMetrics(tileSize, zoneBounds),
+    [tileSize, zoneBounds],
+  )
 
   const [sealMap, setSealMap] = useState<Texture | null>(() => cachedSealTexture)
 

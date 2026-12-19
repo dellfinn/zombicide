@@ -115,23 +115,33 @@ export function getSpawnSealPalette(
 
 export function computeSpawnSealMetrics(
   tileSize: number = DEFAULT_TILE_SIZE,
+  zoneBounds?: { readonly width: number; readonly depth: number },
 ): SpawnSealMetrics {
   const safeTileSize = Number.isFinite(tileSize) && tileSize > 0 ? tileSize : DEFAULT_TILE_SIZE
   const scaleFactor = safeTileSize / DEFAULT_TILE_SIZE
 
+  // Garante folga segura (parede + margem visual) para o selo jamais entrar embaixo de paredes
+  const wallClearance = 0.44 * scaleFactor
+  const maxSafeDiameter =
+    zoneBounds && Number.isFinite(zoneBounds.width) && Number.isFinite(zoneBounds.depth)
+      ? Math.max(0.45 * scaleFactor, Math.min(zoneBounds.width, zoneBounds.depth) - wallClearance)
+      : SPAWN_SEAL_BASE_DIAMETER * scaleFactor
+  const sealDiameter = Math.min(SPAWN_SEAL_BASE_DIAMETER * scaleFactor, maxSafeDiameter)
+  const diameterRatio = sealDiameter / SPAWN_SEAL_BASE_DIAMETER
+
   return {
     scaleFactor,
-    sealDiameter: SPAWN_SEAL_BASE_DIAMETER * scaleFactor,
+    sealDiameter,
     sealElevationY: 0.028,
-    smokeWidth: 1.72 * scaleFactor,
-    smokeHeight: 1.92 * scaleFactor,
-    smokeCenterY: 0.86 * scaleFactor,
-    sparkRadiusMin: 0.12 * scaleFactor,
-    sparkRadiusMax: 0.62 * scaleFactor,
-    sparkRiseHeight: 1.52 * scaleFactor,
+    smokeWidth: 1.72 * diameterRatio,
+    smokeHeight: 1.92 * diameterRatio,
+    smokeCenterY: 0.86 * diameterRatio,
+    sparkRadiusMin: 0.12 * diameterRatio,
+    sparkRadiusMax: 0.54 * diameterRatio,
+    sparkRiseHeight: 1.52 * diameterRatio,
     lightHeight: 0.55 * scaleFactor,
     lightDistance: 2.35 * scaleFactor,
-    hitboxRadius: 0.78 * scaleFactor,
+    hitboxRadius: sealDiameter * 0.46,
   }
 }
 

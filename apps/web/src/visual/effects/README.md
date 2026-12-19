@@ -23,12 +23,9 @@ Implementa os marcadores 3D apoiados sobre o tabuleiro e a bandeja visual de dad
 
 - **Componentes**: `DoorMarker3D`, `ObjectiveBeacon3D`, `NoiseToken3D`, `SpawnZoneMarker3D`, `DiceTrayOverlay`, `Scenery`, `RoomShadows`.
 - **Arquitetura normalizada de peças (`tileArchitecture.ts`)**:
-  - `TILE_ARCHITECTURE`: definição única em coordenadas normalizadas `[0..1]` (`u` → `+X`, `v` → `+Z`) para todas as **18 faces oficiais** (`1R`–`9V`), contendo segmentos sólidos de parede (`WallSegmentUV`), âncoras de porta (`DoorAnchorUV`, indexadas pelo `doorLocalId` do motor `d1`/`d2`, alinhadas aos vãos reais entre salas e ruas) e adereços (`PropPlacementUV`).
-  - `parseTileDoorId(doorId)`: extrai `tileId` e `localId` de identificadores de porta do motor (`t<n>:d<k>`).
-  - `resolveWallSegmentLocal(wall, tileSize)`: resolve posição local, comprimento e rotação Y de um segmento de parede proporcionalmente a `tileSize` (resistente a resize).
-  - `resolvePropPlacementLocal(prop, tileSize)`: resolve posição local e escala de um adereço proporcionalmente a `tileSize`.
-  - `resolveDoorAnchorWorld(tile, anchor, grid, tileSize?)`: projeta uma âncora normalizada de porta para coordenadas de mundo respeitando rotação da peça (`0° | 90° | 180° | 270°`) e `tileSize`.
-  - `resolveBoardDoorPlacement(doorId, tiles, tileSize?)`: resolve posição/rotação/normais de uma porta no tabuleiro completo a partir de `TILE_ARCHITECTURE` (com fallback seguro para `computeEdgeMidpoint` caso o ID não siga o padrão de peça).
+  - `TILE_ARCHITECTURE` e `TILE_ZONE_REGIONS_BY_FACE`: fonte única derivada deterministicamente de `TILE_DEFINITIONS` + `TILE_SPLIT_BY_FACE` em coordenadas normalizadas `[0..1]` (`u` → `+X`, `v` → `+Z`) para todas as **18 faces oficiais** (`1R`–`9V`). Garante por construção que nenhuma parede bloqueia conexões `open` (intra-peça ou inter-peça), toda conexão `wall` tem parede sólida, toda conexão `door` tem vão aberto + porta centralizada, e `zoneRegions` (injetadas via `zoneRegionsByFace` em `buildBoardZonesWorldBounds`) delimitam exatamente os quadrados de seleção (`ZoneOverlays`), sombras (`RoomShadows`) e áreas livres de spawn (`SpawnZoneMarker3D`).
+  - `deriveTileArchitectureFromDefinition(def, split, props?)`, `buildZoneRegionsFromSplit(split)`, `collectBoardWallsWorld(tiles, tileSize?)`, `resolveWallSegmentWorld(...)`, `segmentsIntersectXZ(...)`, `segmentCrossesRectInteriorXZ(...)`, `pointToSegmentDistanceXZ(...)`.
+  - `parseTileDoorId(doorId)`, `resolveWallSegmentLocal(wall, tileSize)`, `resolvePropPlacementLocal(prop, tileSize)`, `resolveDoorAnchorWorld(tile, anchor, grid, tileSize?)`, `resolveBoardDoorPlacement(doorId, tiles, tileSize?)`.
 - **Funções puras**:
   - `computeEdgeMidpoint(fromZone, toZone, elevationY?)`
   - `computeMarkerOffset(zone, slot?, options?)`

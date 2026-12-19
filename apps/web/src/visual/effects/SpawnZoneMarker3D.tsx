@@ -19,7 +19,7 @@ export function SpawnZoneMarker3D({
   variant = 'standard',
   color = 'red',
   tileSize = DEFAULT_TILE_SIZE,
-  slot = 'northwest',
+  slot = 'center',
   offsetOptions,
   label,
   animate = true,
@@ -29,7 +29,7 @@ export function SpawnZoneMarker3D({
   const invalidate = useThree((store) => store.invalidate)
 
   const visual = useMemo(() => getSpawnZoneVisualState(active, variant), [active, variant])
-  const metrics = useMemo(() => computeSpawnSealMetrics(tileSize), [tileSize])
+  const metrics = useMemo(() => computeSpawnSealMetrics(tileSize, zone), [tileSize, zone])
   const position = useMemo(
     () =>
       computeMarkerOffset(zone, slot, {
@@ -61,6 +61,7 @@ export function SpawnZoneMarker3D({
         color={color}
         active={active}
         tileSize={tileSize}
+        zoneBounds={zone}
         animate={animate}
       />
 
