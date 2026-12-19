@@ -782,10 +782,10 @@ export function GameTable3D({
             orthographic
             shadows
             dpr={[1, 2]}
-            gl={{ antialias: true, toneMapping: THREE.AgXToneMapping, toneMappingExposure: 1.28 }}
+            gl={{ antialias: true, toneMapping: THREE.AgXToneMapping, toneMappingExposure: 1.02 }}
             camera={{ position: [8, 22, 16], near: 0.1, far: 150 }}
           >
-            <color attach="background" args={['#110e0c']} />
+            <color attach="background" args={['#0c0a09']} />
             <SceneEnvironmentAndPost />
             <CameraController boardBounds={boardBounds} config={{ defaultPolarAngle: .83, defaultAzimuthAngle: -.49, fitPadding: 1.29 }} />
             <Atmosphere bounds={boardBounds} />
@@ -803,7 +803,7 @@ export function GameTable3D({
               {doorPlacements.slice(0, 4).map(door => (
                 <pointLight key={door.doorId}
                   position={[door.placement.position[0], 1.05, door.placement.position[2]]}
-                  color="#ff9e50" intensity={door.state === 'open' ? 7.5 : 4.2} distance={4.8} decay={1.6} />
+                  color="#ff9340" intensity={door.state === 'open' ? 6.8 : 3.4} distance={4.6} decay={1.65} />
               ))}
               <NavigationLayer
                 boardView={boardView}

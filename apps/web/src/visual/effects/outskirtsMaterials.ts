@@ -195,12 +195,12 @@ export function applyOutskirtsThemeMaterials(root: THREE.Object3D): void {
               '#include <dithering_fragment>',
               `#include <dithering_fragment>
                float _outskirtsH = clamp((vOutskirtsWorldPos.y - (${OUTSKIRTS_GROUND_Y.toFixed(3)})) / 2.2, 0.0, 1.0);
-               float _groundMist = pow(1.0 - _outskirtsH, 1.8) * 0.48;
-               vec3 _mistTint = vec3(0.055, 0.088, 0.112);
+               float _groundMist = pow(1.0 - _outskirtsH, 1.8) * 0.30;
+               vec3 _mistTint = vec3(0.018, 0.028, 0.040);
                gl_FragColor.rgb = mix(gl_FragColor.rgb, _mistTint, _groundMist);`,
             )
         }
-        std.customProgramCacheKey = () => 'outskirts-height-fog-v1'
+        std.customProgramCacheKey = () => 'outskirts-height-fog-v2'
       }
 
       std.needsUpdate = true

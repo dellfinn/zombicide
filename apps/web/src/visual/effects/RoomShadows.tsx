@@ -25,8 +25,8 @@ const shade = `
     vec2 q = floorPos*4.;
     float wisp = .5+.5*sin(q.x+time*.25+sin(q.y*1.4-time*.17));
     float cloud = wisp*(.5+.5*cos(q.y*2.+sin(q.x*2.4)+time*.33));
-    vec3 cool = mix(vec3(.017,.029,.058),vec3(.105,.165,.213),cloud*.72);
-    gl_FragColor = vec4(cool,darkness*(.76+.09*wisp));
+    vec3 cool = mix(vec3(.004,.005,.009),vec3(.020,.028,.040),cloud*.72);
+    gl_FragColor = vec4(cool,darkness*(.82+.08*wisp));
   }`
 
 function Shadow({ face, dark, reduced, tileSize }: { face: string; dark: boolean; reduced: boolean; tileSize: number }) {
@@ -70,6 +70,7 @@ function Shadow({ face, dark, reduced, tileSize }: { face: string; dark: boolean
     <mesh position={[0, 0.012, 0]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={-2}>
       <shapeGeometry args={[shapes]} />
       <shaderMaterial
+        key={shade}
         ref={material}
         uniforms={uniforms}
         transparent
