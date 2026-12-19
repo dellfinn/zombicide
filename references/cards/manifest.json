@@ -1,0 +1,1978 @@
+{
+  "totals": {
+    "tasks": 76,
+    "downloaded": 76,
+    "skipped": 0,
+    "failed": 0
+  },
+  "by_category": {
+    "equipment/base": {
+      "downloaded": 32,
+      "skipped": 0,
+      "failed": 0,
+      "dry-run": 0
+    },
+    "equipment/expansions": {
+      "downloaded": 24,
+      "skipped": 0,
+      "failed": 0,
+      "dry-run": 0
+    },
+    "official-samples": {
+      "downloaded": 5,
+      "skipped": 0,
+      "failed": 0,
+      "dry-run": 0
+    },
+    "spawn": {
+      "downloaded": 2,
+      "skipped": 0,
+      "failed": 0,
+      "dry-run": 0
+    },
+    "zombies": {
+      "downloaded": 13,
+      "skipped": 0,
+      "failed": 0,
+      "dry-run": 0
+    }
+  },
+  "base_deck_coverage": {
+    "equipment_base_cards_total": 71,
+    "equipment_base_cards_covered": 67,
+    "equipment_base_cards_missing": 4,
+    "equipment_variant_check_needed": 10,
+    "spawn_cards_total": 54,
+    "spawn_cards_covered": 2,
+    "spawn_cards_missing": 52
+  },
+  "missing_equipment": [
+    {
+      "id": "E01",
+      "name_pt": "Aaahh!!",
+      "name_en": "Aaahh!!"
+    },
+    {
+      "id": "E02",
+      "name_pt": "Aaahh!!",
+      "name_en": "Aaahh!!"
+    },
+    {
+      "id": "E03",
+      "name_pt": "Aaahh!!",
+      "name_en": "Aaahh!!"
+    },
+    {
+      "id": "E04",
+      "name_pt": "Aaahh!!",
+      "name_en": "Aaahh!!"
+    }
+  ],
+  "variant_check_equipment": [
+    {
+      "id": "E11",
+      "name_pt": "Arco Curto",
+      "name_en": "Short Bow",
+      "image": "references/cards/equipment/base/short-bow.jpg"
+    },
+    {
+      "id": "E12",
+      "name_pt": "Arco Curto inicial",
+      "name_en": "Short Bow (starting equipment)",
+      "image": "references/cards/equipment/base/short-bow.jpg"
+    },
+    {
+      "id": "E40",
+      "name_pt": "Espada Curta",
+      "name_en": "Short Sword",
+      "image": "references/cards/equipment/base/short-sword.jpg"
+    },
+    {
+      "id": "E41",
+      "name_pt": "Espada Curta inicial",
+      "name_en": "Short Sword (starting equipment)",
+      "image": "references/cards/equipment/base/short-sword.jpg"
+    },
+    {
+      "id": "E42",
+      "name_pt": "Espada Curta inicial",
+      "name_en": "Short Sword (starting equipment)",
+      "image": "references/cards/equipment/base/short-sword.jpg"
+    },
+    {
+      "id": "E43",
+      "name_pt": "Espada Curta inicial",
+      "name_en": "Short Sword (starting equipment)",
+      "image": "references/cards/equipment/base/short-sword.jpg"
+    },
+    {
+      "id": "E44",
+      "name_pt": "Explosão de Mana",
+      "name_en": "Mana Blast",
+      "image": "references/cards/equipment/base/mana-blast.jpg"
+    },
+    {
+      "id": "E45",
+      "name_pt": "Explosão de Mana inicial",
+      "name_en": "Mana Blast (starting equipment)",
+      "image": "references/cards/equipment/base/mana-blast.jpg"
+    },
+    {
+      "id": "E54",
+      "name_pt": "Martelo",
+      "name_en": "Hammer",
+      "image": "references/cards/equipment/base/hammer.jpg"
+    },
+    {
+      "id": "E55",
+      "name_pt": "Martelo inicial",
+      "name_en": "Hammer (starting equipment)",
+      "image": "references/cards/equipment/base/hammer.jpg"
+    }
+  ],
+  "missing_spawn_ids": [
+    "Z01",
+    "Z02",
+    "Z03",
+    "Z04",
+    "Z05",
+    "Z06",
+    "Z07",
+    "Z08",
+    "Z09",
+    "Z10",
+    "Z11",
+    "Z12",
+    "Z13",
+    "Z14",
+    "Z15",
+    "Z16",
+    "Z17",
+    "Z18",
+    "Z19",
+    "Z20",
+    "Z21",
+    "Z22",
+    "Z23",
+    "Z24",
+    "Z25",
+    "Z26",
+    "Z27",
+    "Z28",
+    "Z29",
+    "Z30",
+    "Z31",
+    "Z32",
+    "Z33",
+    "Z34",
+    "Z35",
+    "Z36",
+    "Z37",
+    "Z38",
+    "Z39",
+    "Z40",
+    "Z41",
+    "Z43",
+    "Z44",
+    "Z45",
+    "Z46",
+    "Z47",
+    "Z49",
+    "Z50",
+    "Z51",
+    "Z52",
+    "Z53",
+    "Z54"
+  ],
+  "files": [
+    {
+      "status": "downloaded",
+      "category": "equipment/base",
+      "label": "Maçãs (Apples)",
+      "path": "references/cards/equipment/base/apples.jpg",
+      "bytes": 192512,
+      "card_ids": [
+        "E50",
+        "E51"
+      ],
+      "source_url": "https://github.com/patrickgalbraith/zombicide-card-database/blob/gh-pages/img/cards/blackplague/equipment/hires/Apples.jpg"
+    },
+    {
+      "status": "downloaded",
+      "category": "equipment/base",
+      "label": "Machado (Axe)",
+      "path": "references/cards/equipment/base/axe.jpg",
+      "bytes": 117338,
+      "card_ids": [
+        "E52",
+        "E53"
+      ],
+      "source_url": "https://github.com/patrickgalbraith/zombicide-card-database/blob/gh-pages/img/cards/blackplague/equipment/hires/Axe.jpg"
+    },
+    {
+      "status": "downloaded",
+      "category": "equipment/base",
+      "label": "Cota de Malha (Chainmail Armor)",
+      "path": "references/cards/equipment/base/chainmail-armor.jpg",
+      "bytes": 205503,
+      "card_ids": [
+        "E33",
+        "E34"
+      ],
+      "source_url": "https://github.com/patrickgalbraith/zombicide-card-database/blob/gh-pages/img/cards/blackplague/equipment/hires/Chainmail%20Armor.jpg"
+    },
+    {
+      "status": "downloaded",
+      "category": "equipment/base",
+      "label": "Besta (Crossbow)",
+      "path": "references/cards/equipment/base/crossbow.jpg",
+      "bytes": 190142,
+      "card_ids": [
+        "E18",
+        "E19"
+      ],
+      "source_url": "https://github.com/patrickgalbraith/zombicide-card-database/blob/gh-pages/img/cards/blackplague/equipment/hires/Crossbow.jpg"
+    },
+    {
+      "status": "downloaded",
+      "category": "equipment/base",
+      "label": "Adaga (Dagger)",
+      "path": "references/cards/equipment/base/dagger.jpg",
+      "bytes": 196275,
+      "card_ids": [
+        "E05",
+        "E06",
+        "E07",
+        "E08"
+      ],
+      "source_url": "https://github.com/patrickgalbraith/zombicide-card-database/blob/gh-pages/img/cards/blackplague/equipment/hires/Dagger.jpg"
+    },
+    {
+      "status": "downloaded",
+      "category": "equipment/base",
+      "label": "Rajada Fatal (Death Strike)",
+      "path": "references/cards/equipment/base/death-strike.jpg",
+      "bytes": 362697,
+      "card_ids": [
+        "E62",
+        "E63"
+      ],
+      "source_url": "https://github.com/patrickgalbraith/zombicide-card-database/blob/gh-pages/img/cards/blackplague/equipment/hires/Death%20Strike.jpg"
+    },
+    {
+      "status": "downloaded",
+      "category": "equipment/base",
+      "label": "Bílis de Dragão (Dragon Bile)",
+      "path": "references/cards/equipment/base/dragon-bile.jpg",
+      "bytes": 309952,
+      "card_ids": [
+        "E25",
+        "E26",
+        "E27",
+        "E28"
+      ],
+      "source_url": "https://github.com/patrickgalbraith/zombicide-card-database/blob/gh-pages/img/cards/blackplague/equipment/hires/Dragon%20Bile.jpg"
+    },
+    {
+      "status": "downloaded",
+      "category": "equipment/base",
+      "label": "Bola de Fogo (Fireball)",
+      "path": "references/cards/equipment/base/fireball.jpg",
+      "bytes": 220292,
+      "card_ids": [
+        "E29",
+        "E30"
+      ],
+      "source_url": "https://github.com/patrickgalbraith/zombicide-card-database/blob/gh-pages/img/cards/blackplague/equipment/hires/Fireball.jpg"
+    },
+    {
+      "status": "downloaded",
+      "category": "equipment/base",
+      "label": "Espada Longa (Great Sword)",
+      "path": "references/cards/equipment/base/great-sword.jpg",
+      "bytes": 183177,
+      "card_ids": [
+        "E46",
+        "E47"
+      ],
+      "source_url": "https://github.com/patrickgalbraith/zombicide-card-database/blob/gh-pages/img/cards/blackplague/equipment/hires/Great%20Sword.jpg"
+    },
+    {
+      "status": "downloaded",
+      "category": "equipment/base",
+      "label": "Martelo (Hammer)",
+      "path": "references/cards/equipment/base/hammer.jpg",
+      "bytes": 185304,
+      "card_ids": [
+        "E54",
+        "E55"
+      ],
+      "source_url": "https://github.com/patrickgalbraith/zombicide-card-database/blob/gh-pages/img/cards/blackplague/equipment/hires/Hammer.jpg"
+    },
+    {
+      "status": "downloaded",
+      "category": "equipment/base",
+      "label": "Besta de Mão (Hand Crossbow)",
+      "path": "references/cards/equipment/base/hand-crossbow.jpg",
+      "bytes": 204225,
+      "card_ids": [
+        "E20",
+        "E21"
+      ],
+      "source_url": "https://github.com/patrickgalbraith/zombicide-card-database/blob/gh-pages/img/cards/blackplague/equipment/hires/Hand%20Crossbow.jpg"
+    },
+    {
+      "status": "downloaded",
+      "category": "equipment/base",
+      "label": "Cura (Healing)",
+      "path": "references/cards/equipment/base/healing.jpg",
+      "bytes": 216369,
+      "card_ids": [
+        "E35"
+      ],
+      "source_url": "https://github.com/patrickgalbraith/zombicide-card-database/blob/gh-pages/img/cards/blackplague/equipment/hires/Healing.jpg"
+    },
+    {
+      "status": "downloaded",
+      "category": "equipment/base",
+      "label": "Inferno (Inferno)",
+      "path": "references/cards/equipment/base/inferno.jpg",
+      "bytes": 215663,
+      "card_ids": [
+        "E48"
+      ],
+      "source_url": "https://github.com/patrickgalbraith/zombicide-card-database/blob/gh-pages/img/cards/blackplague/equipment/hires/Inferno.jpg"
+    },
+    {
+      "status": "downloaded",
+      "category": "equipment/base",
+      "label": "Invisibilidade (Invisibility)",
+      "path": "references/cards/equipment/base/invisibility.jpg",
+      "bytes": 227876,
+      "card_ids": [
+        "E49"
+      ],
+      "source_url": "https://github.com/patrickgalbraith/zombicide-card-database/blob/gh-pages/img/cards/blackplague/equipment/hires/Invisibility.jpg"
+    },
+    {
+      "status": "downloaded",
+      "category": "equipment/base",
+      "label": "Armadura de Couro (Leather Armor)",
+      "path": "references/cards/equipment/base/leather-armor.jpg",
+      "bytes": 203065,
+      "card_ids": [
+        "E15",
+        "E16"
+      ],
+      "source_url": "https://github.com/patrickgalbraith/zombicide-card-database/blob/gh-pages/img/cards/blackplague/equipment/hires/Leather%20Armor.jpg"
+    },
+    {
+      "status": "downloaded",
+      "category": "equipment/base",
+      "label": "Relâmpago (Lightning Bolt)",
+      "path": "references/cards/equipment/base/lightning-bolt.jpg",
+      "bytes": 220482,
+      "card_ids": [
+        "E65",
+        "E66"
+      ],
+      "source_url": "https://github.com/patrickgalbraith/zombicide-card-database/blob/gh-pages/img/cards/blackplague/equipment/hires/Lightning%20Bolt.jpg"
+    },
+    {
+      "status": "downloaded",
+      "category": "equipment/base",
+      "label": "Arco Longo (Longbow)",
+      "path": "references/cards/equipment/base/longbow.jpg",
+      "bytes": 173229,
+      "card_ids": [
+        "E13",
+        "E14"
+      ],
+      "source_url": "https://github.com/patrickgalbraith/zombicide-card-database/blob/gh-pages/img/cards/blackplague/equipment/hires/Longbow.jpg"
+    },
+    {
+      "status": "downloaded",
+      "category": "equipment/base",
+      "label": "Explosão de Mana (Mana Blast)",
+      "path": "references/cards/equipment/base/mana-blast.jpg",
+      "bytes": 222566,
+      "card_ids": [
+        "E44",
+        "E45"
+      ],
+      "source_url": "https://github.com/patrickgalbraith/zombicide-card-database/blob/gh-pages/img/cards/blackplague/equipment/hires/Mana%20Blast.jpg"
+    },
+    {
+      "status": "downloaded",
+      "category": "equipment/base",
+      "label": "Besta Orc (Orcish Crossbow)",
+      "path": "references/cards/equipment/base/orcish-crossbow.jpg",
+      "bytes": 198337,
+      "card_ids": [
+        "E24"
+      ],
+      "source_url": "https://github.com/patrickgalbraith/zombicide-card-database/blob/gh-pages/img/cards/blackplague/equipment/hires/Orcish%20Crossbow.jpg"
+    },
+    {
+      "status": "downloaded",
+      "category": "equipment/base",
+      "label": "Armadura de Placas (Plate Armor)",
+      "path": "references/cards/equipment/base/plate-armor.jpg",
+      "bytes": 194530,
+      "card_ids": [
+        "E17"
+      ],
+      "source_url": "https://github.com/patrickgalbraith/zombicide-card-database/blob/gh-pages/img/cards/blackplague/equipment/hires/Plate%20Armor.jpg"
+    },
+    {
+      "status": "downloaded",
+      "category": "equipment/base",
+      "label": "Muitas Flechas (Plenty Of Arrows)",
+      "path": "references/cards/equipment/base/plenty-of-arrows.jpg",
+      "bytes": 199788,
+      "card_ids": [
+        "E56",
+        "E57",
+        "E58"
+      ],
+      "source_url": "https://github.com/patrickgalbraith/zombicide-card-database/blob/gh-pages/img/cards/blackplague/equipment/hires/Plenty%20Of%20Arrows.jpg"
+    },
+    {
+      "status": "downloaded",
+      "category": "equipment/base",
+      "label": "Muitos Virotes (Plenty Of Bolts)",
+      "path": "references/cards/equipment/base/plenty-of-bolts.jpg",
+      "bytes": 203222,
+      "card_ids": [
+        "E59",
+        "E60",
+        "E61"
+      ],
+      "source_url": "https://github.com/patrickgalbraith/zombicide-card-database/blob/gh-pages/img/cards/blackplague/equipment/hires/Plenty%20Of%20Bolts.jpg"
+    },
+    {
+      "status": "downloaded",
+      "category": "equipment/base",
+      "label": "Besta de Repetição (Repeating Crossbow)",
+      "path": "references/cards/equipment/base/repeating-crossbow.jpg",
+      "bytes": 193519,
+      "card_ids": [
+        "E22",
+        "E23"
+      ],
+      "source_url": "https://github.com/patrickgalbraith/zombicide-card-database/blob/gh-pages/img/cards/blackplague/equipment/hires/Repeating%20Crossbow.jpg"
+    },
+    {
+      "status": "downloaded",
+      "category": "equipment/base",
+      "label": "Repulsão (Repulse)",
+      "path": "references/cards/equipment/base/repulse.jpg",
+      "bytes": 221976,
+      "card_ids": [
+        "E64"
+      ],
+      "source_url": "https://github.com/patrickgalbraith/zombicide-card-database/blob/gh-pages/img/cards/blackplague/equipment/hires/Repulse.jpg"
+    },
+    {
+      "status": "downloaded",
+      "category": "equipment/base",
+      "label": "Carne Seca (Salted Meat)",
+      "path": "references/cards/equipment/base/salted-meat.jpg",
+      "bytes": 188856,
+      "card_ids": [
+        "E31",
+        "E32"
+      ],
+      "source_url": "https://github.com/patrickgalbraith/zombicide-card-database/blob/gh-pages/img/cards/blackplague/equipment/hires/Salted%20Meat.jpg"
+    },
+    {
+      "status": "downloaded",
+      "category": "equipment/base",
+      "label": "Escudo (Shield)",
+      "path": "references/cards/equipment/base/shield.jpg",
+      "bytes": 189092,
+      "card_ids": [
+        "E36",
+        "E37"
+      ],
+      "source_url": "https://github.com/patrickgalbraith/zombicide-card-database/blob/gh-pages/img/cards/blackplague/equipment/hires/Shield.jpg"
+    },
+    {
+      "status": "downloaded",
+      "category": "equipment/base",
+      "label": "Arco Curto (Short Bow)",
+      "path": "references/cards/equipment/base/short-bow.jpg",
+      "bytes": 175381,
+      "card_ids": [
+        "E11",
+        "E12"
+      ],
+      "source_url": "https://github.com/patrickgalbraith/zombicide-card-database/blob/gh-pages/img/cards/blackplague/equipment/hires/Short%20Bow.jpg"
+    },
+    {
+      "status": "downloaded",
+      "category": "equipment/base",
+      "label": "Espada Curta (Short Sword)",
+      "path": "references/cards/equipment/base/short-sword.jpg",
+      "bytes": 188945,
+      "card_ids": [
+        "E40",
+        "E41",
+        "E42",
+        "E43"
+      ],
+      "source_url": "https://github.com/patrickgalbraith/zombicide-card-database/blob/gh-pages/img/cards/blackplague/equipment/hires/Short%20Sword.jpg"
+    },
+    {
+      "status": "downloaded",
+      "category": "equipment/base",
+      "label": "Velocidade (Speed)",
+      "path": "references/cards/equipment/base/speed.jpg",
+      "bytes": 221369,
+      "card_ids": [
+        "E71"
+      ],
+      "source_url": "https://github.com/patrickgalbraith/zombicide-card-database/blob/gh-pages/img/cards/blackplague/equipment/hires/Speed.jpg"
+    },
+    {
+      "status": "downloaded",
+      "category": "equipment/base",
+      "label": "Espada (Sword)",
+      "path": "references/cards/equipment/base/sword.jpg",
+      "bytes": 185421,
+      "card_ids": [
+        "E38",
+        "E39"
+      ],
+      "source_url": "https://github.com/patrickgalbraith/zombicide-card-database/blob/gh-pages/img/cards/blackplague/equipment/hires/Sword.jpg"
+    },
+    {
+      "status": "downloaded",
+      "category": "equipment/base",
+      "label": "Tocha (Torch)",
+      "path": "references/cards/equipment/base/torch.jpg",
+      "bytes": 297265,
+      "card_ids": [
+        "E67",
+        "E68",
+        "E69",
+        "E70"
+      ],
+      "source_url": "https://github.com/patrickgalbraith/zombicide-card-database/blob/gh-pages/img/cards/blackplague/equipment/hires/Torch.jpg"
+    },
+    {
+      "status": "downloaded",
+      "category": "equipment/base",
+      "label": "Água (Water)",
+      "path": "references/cards/equipment/base/water.jpg",
+      "bytes": 183098,
+      "card_ids": [
+        "E09",
+        "E10"
+      ],
+      "source_url": "https://github.com/patrickgalbraith/zombicide-card-database/blob/gh-pages/img/cards/blackplague/equipment/hires/Water.jpg"
+    },
+    {
+      "status": "downloaded",
+      "category": "equipment/expansions",
+      "label": "Machado da Carnificina (Axe of Carnage)",
+      "path": "references/cards/equipment/expansions/axe-of-carnage.jpg",
+      "bytes": 198125,
+      "card_ids": [],
+      "source_url": "https://github.com/patrickgalbraith/zombicide-card-database/blob/gh-pages/img/cards/blackplague/equipment/hires/Axe%20of%20Carnage.jpg"
+    },
+    {
+      "status": "downloaded",
+      "category": "equipment/expansions",
+      "label": "Cajado Explosivo (Bang Staff)",
+      "path": "references/cards/equipment/expansions/bang-staff.jpg",
+      "bytes": 182157,
+      "card_ids": [],
+      "source_url": "https://github.com/patrickgalbraith/zombicide-card-database/blob/gh-pages/img/cards/blackplague/equipment/hires/Bang%20Staff.jpg"
+    },
+    {
+      "status": "downloaded",
+      "category": "equipment/expansions",
+      "label": "Espada Bastarda (Bastard Sword)",
+      "path": "references/cards/equipment/expansions/bastard-sword.jpg",
+      "bytes": 184893,
+      "card_ids": [],
+      "source_url": "https://github.com/patrickgalbraith/zombicide-card-database/blob/gh-pages/img/cards/blackplague/equipment/hires/Bastard%20Sword.jpg"
+    },
+    {
+      "status": "downloaded",
+      "category": "equipment/expansions",
+      "label": "Relâmpago em Cadeia (Chain Lightning)",
+      "path": "references/cards/equipment/expansions/chain-lightning.jpg",
+      "bytes": 220401,
+      "card_ids": [],
+      "source_url": "https://github.com/patrickgalbraith/zombicide-card-database/blob/gh-pages/img/cards/blackplague/equipment/hires/Chain%20Lightning.jpg"
+    },
+    {
+      "status": "downloaded",
+      "category": "equipment/expansions",
+      "label": "Arco Longo do Caos (Chaos Longbow)",
+      "path": "references/cards/equipment/expansions/chaos-longbow.jpg",
+      "bytes": 187464,
+      "card_ids": [],
+      "source_url": "https://github.com/patrickgalbraith/zombicide-card-database/blob/gh-pages/img/cards/blackplague/equipment/hires/Chaos%20Longbow.jpg"
+    },
+    {
+      "status": "downloaded",
+      "category": "equipment/expansions",
+      "label": "Adaga de Aparar (Deflecting Dagger)",
+      "path": "references/cards/equipment/expansions/deflecting-dagger.jpg",
+      "bytes": 209699,
+      "card_ids": [],
+      "source_url": "https://github.com/patrickgalbraith/zombicide-card-database/blob/gh-pages/img/cards/blackplague/equipment/hires/Deflecting%20Dagger.jpg"
+    },
+    {
+      "status": "downloaded",
+      "category": "equipment/expansions",
+      "label": "Desintegrar (Disintegrate)",
+      "path": "references/cards/equipment/expansions/disintegrate.jpg",
+      "bytes": 224378,
+      "card_ids": [],
+      "source_url": "https://github.com/patrickgalbraith/zombicide-card-database/blob/gh-pages/img/cards/blackplague/equipment/hires/Disintegrate.jpg"
+    },
+    {
+      "status": "downloaded",
+      "category": "equipment/expansions",
+      "label": "Aura do Dragão (Dragon Aura)",
+      "path": "references/cards/equipment/expansions/dragon-aura.jpg",
+      "bytes": 341957,
+      "card_ids": [],
+      "source_url": "https://github.com/patrickgalbraith/zombicide-card-database/blob/gh-pages/img/cards/blackplague/equipment/hires/Dragon%20Aura.jpg"
+    },
+    {
+      "status": "downloaded",
+      "category": "equipment/expansions",
+      "label": "Lâmina de Fogo de Dragão (Dragon Fire Blade)",
+      "path": "references/cards/equipment/expansions/dragon-fire-blade.jpg",
+      "bytes": 196402,
+      "card_ids": [],
+      "source_url": "https://github.com/patrickgalbraith/zombicide-card-database/blob/gh-pages/img/cards/blackplague/equipment/hires/Dragon%20Fire%20Blade.jpg"
+    },
+    {
+      "status": "downloaded",
+      "category": "equipment/expansions",
+      "label": "Escudo Anão (Dwarven Shield)",
+      "path": "references/cards/equipment/expansions/dwarven-shield.jpg",
+      "bytes": 229884,
+      "card_ids": [],
+      "source_url": "https://github.com/patrickgalbraith/zombicide-card-database/blob/gh-pages/img/cards/blackplague/equipment/hires/Dwarven%20Shield.jpg"
+    },
+    {
+      "status": "downloaded",
+      "category": "equipment/expansions",
+      "label": "Martelo Sísmico (Earthquake Hammer)",
+      "path": "references/cards/equipment/expansions/earthquake-hammer.jpg",
+      "bytes": 191035,
+      "card_ids": [],
+      "source_url": "https://github.com/patrickgalbraith/zombicide-card-database/blob/gh-pages/img/cards/blackplague/equipment/hires/Earthquake%20Hammer.jpg"
+    },
+    {
+      "status": "downloaded",
+      "category": "equipment/expansions",
+      "label": "Terremoto (Earthquake)",
+      "path": "references/cards/equipment/expansions/earthquake.jpg",
+      "bytes": 223510,
+      "card_ids": [],
+      "source_url": "https://github.com/patrickgalbraith/zombicide-card-database/blob/gh-pages/img/cards/blackplague/equipment/hires/Earthquake.jpg"
+    },
+    {
+      "status": "downloaded",
+      "category": "equipment/expansions",
+      "label": "Espada Longa Flamejante (Flaming Great Sword)",
+      "path": "references/cards/equipment/expansions/flaming-great-sword.jpg",
+      "bytes": 204089,
+      "card_ids": [],
+      "source_url": "https://github.com/patrickgalbraith/zombicide-card-database/blob/gh-pages/img/cards/blackplague/equipment/hires/Flaming%20Great%20Sword.jpg"
+    },
+    {
+      "status": "downloaded",
+      "category": "equipment/expansions",
+      "label": "Besta Pesada (Heavy Crossbow)",
+      "path": "references/cards/equipment/expansions/heavy-crossbow.jpg",
+      "bytes": 190889,
+      "card_ids": [],
+      "source_url": "https://github.com/patrickgalbraith/zombicide-card-database/blob/gh-pages/img/cards/blackplague/equipment/hires/Heavy%20Crossbow.jpg"
+    },
+    {
+      "status": "downloaded",
+      "category": "equipment/expansions",
+      "label": "Cabra Infernal (Hell Goat)",
+      "path": "references/cards/equipment/expansions/hell-goat.jpg",
+      "bytes": 329519,
+      "card_ids": [],
+      "source_url": "https://github.com/patrickgalbraith/zombicide-card-database/blob/gh-pages/img/cards/blackplague/equipment/hires/Hell%20Goat.jpg"
+    },
+    {
+      "status": "downloaded",
+      "category": "equipment/expansions",
+      "label": "Explosão de Gelo (Ice Blast)",
+      "path": "references/cards/equipment/expansions/ice-blast.jpg",
+      "bytes": 364511,
+      "card_ids": [],
+      "source_url": "https://github.com/patrickgalbraith/zombicide-card-database/blob/gh-pages/img/cards/blackplague/equipment/hires/Ice%20Blast.jpg"
+    },
+    {
+      "status": "downloaded",
+      "category": "equipment/expansions",
+      "label": "Encouraçado – Lobos Zumbis (Ironclad - Zombie Wolfz)",
+      "path": "references/cards/equipment/expansions/ironclad-zombie-wolfz.jpg",
+      "bytes": 225530,
+      "card_ids": [],
+      "source_url": "https://github.com/patrickgalbraith/zombicide-card-database/blob/gh-pages/img/cards/blackplague/equipment/hires/Ironclad%20-%20Zombie%20Wolfz.jpg"
+    },
+    {
+      "status": "downloaded",
+      "category": "equipment/expansions",
+      "label": "Maça do Rei (Kings Mace)",
+      "path": "references/cards/equipment/expansions/kings-mace.jpg",
+      "bytes": 192108,
+      "card_ids": [],
+      "source_url": "https://github.com/patrickgalbraith/zombicide-card-database/blob/gh-pages/img/cards/blackplague/equipment/hires/Kings%20Mace.jpg"
+    },
+    {
+      "status": "downloaded",
+      "category": "equipment/expansions",
+      "label": "Arco Orc (Orcish Bow)",
+      "path": "references/cards/equipment/expansions/orcish-bow.jpg",
+      "bytes": 180937,
+      "card_ids": [],
+      "source_url": "https://github.com/patrickgalbraith/zombicide-card-database/blob/gh-pages/img/cards/blackplague/equipment/hires/Orcish%20Bow.jpg"
+    },
+    {
+      "status": "downloaded",
+      "category": "equipment/expansions",
+      "label": "Espada de Mercúrio (Quicksilver Sword)",
+      "path": "references/cards/equipment/expansions/quicksilver-sword.jpg",
+      "bytes": 193271,
+      "card_ids": [],
+      "source_url": "https://github.com/patrickgalbraith/zombicide-card-database/blob/gh-pages/img/cards/blackplague/equipment/hires/Quicksilver%20Sword.jpg"
+    },
+    {
+      "status": "downloaded",
+      "category": "equipment/expansions",
+      "label": "Escudo das Eras (Shield of Ages)",
+      "path": "references/cards/equipment/expansions/shield-of-ages.jpg",
+      "bytes": 198504,
+      "card_ids": [],
+      "source_url": "https://github.com/patrickgalbraith/zombicide-card-database/blob/gh-pages/img/cards/blackplague/equipment/hires/Shield%20of%20Ages.jpg"
+    },
+    {
+      "status": "downloaded",
+      "category": "equipment/expansions",
+      "label": "Arco da Tempestade (Storm Bow)",
+      "path": "references/cards/equipment/expansions/storm-bow.jpg",
+      "bytes": 178006,
+      "card_ids": [],
+      "source_url": "https://github.com/patrickgalbraith/zombicide-card-database/blob/gh-pages/img/cards/blackplague/equipment/hires/Storm%20Bow.jpg"
+    },
+    {
+      "status": "downloaded",
+      "category": "equipment/expansions",
+      "label": "Transmutação (Transmutation)",
+      "path": "references/cards/equipment/expansions/transmutation.jpg",
+      "bytes": 231207,
+      "card_ids": [],
+      "source_url": "https://github.com/patrickgalbraith/zombicide-card-database/blob/gh-pages/img/cards/blackplague/equipment/hires/Transmutation.jpg"
+    },
+    {
+      "status": "downloaded",
+      "category": "equipment/expansions",
+      "label": "Besta Vampírica (Vampire Crossbow)",
+      "path": "references/cards/equipment/expansions/vampire-crossbow.jpg",
+      "bytes": 211897,
+      "card_ids": [],
+      "source_url": "https://github.com/patrickgalbraith/zombicide-card-database/blob/gh-pages/img/cards/blackplague/equipment/hires/Vampire%20Crossbow.jpg"
+    },
+    {
+      "status": "downloaded",
+      "category": "official-samples",
+      "label": "GUF001-BP-Equipment-Cards-FRONT-28.webp",
+      "path": "references/cards/official-samples/GUF001-BP-Equipment-Cards-FRONT-28.webp",
+      "bytes": 36660,
+      "card_ids": [],
+      "source_url": "https://cdn.svc.asmodee.net/production-zombicide/uploads/image-converter/2015/12/GUF001-BP-Equipment-Cards-FRONT-28.webp"
+    },
+    {
+      "status": "downloaded",
+      "category": "official-samples",
+      "label": "GUF001-BP-Equipment-Cards-FRONT-59.webp",
+      "path": "references/cards/official-samples/GUF001-BP-Equipment-Cards-FRONT-59.webp",
+      "bytes": 38236,
+      "card_ids": [],
+      "source_url": "https://cdn.svc.asmodee.net/production-zombicide/uploads/image-converter/2015/12/GUF001-BP-Equipment-Cards-FRONT-59.webp"
+    },
+    {
+      "status": "downloaded",
+      "category": "official-samples",
+      "label": "GUF001-BP-Equipment-Cards-FRONT-8.webp",
+      "path": "references/cards/official-samples/GUF001-BP-Equipment-Cards-FRONT-8.webp",
+      "bytes": 39992,
+      "card_ids": [],
+      "source_url": "https://cdn.svc.asmodee.net/production-zombicide/uploads/image-converter/2015/12/GUF001-BP-Equipment-Cards-FRONT-8.webp"
+    },
+    {
+      "status": "downloaded",
+      "category": "official-samples",
+      "label": "ZOMB-FAN-Equipment-Cards-8-15.webp",
+      "path": "references/cards/official-samples/ZOMB-FAN-Equipment-Cards-8-15.webp",
+      "bytes": 40184,
+      "card_ids": [],
+      "source_url": "https://cdn.svc.asmodee.net/production-zombicide/uploads/image-converter/2015/12/ZOMB-FAN-Equipment-Cards-8-15.webp"
+    },
+    {
+      "status": "downloaded",
+      "category": "official-samples",
+      "label": "ZOMB-FAN-Equipment-Cards-8-7.webp",
+      "path": "references/cards/official-samples/ZOMB-FAN-Equipment-Cards-8-7.webp",
+      "bytes": 42872,
+      "card_ids": [],
+      "source_url": "https://cdn.svc.asmodee.net/production-zombicide/uploads/image-converter/2015/12/ZOMB-FAN-Equipment-Cards-8-7.webp"
+    },
+    {
+      "status": "downloaded",
+      "category": "spawn",
+      "label": "GUF001-BP-Spawn-Cards-FRONT-42.webp",
+      "path": "references/cards/spawn/Z42-GUF001-BP-Spawn-Cards-FRONT-42.webp",
+      "bytes": 42616,
+      "card_ids": [
+        "Z42"
+      ],
+      "source_url": "https://cdn.svc.asmodee.net/production-zombicide/uploads/image-converter/2015/12/GUF001-BP-Spawn-Cards-FRONT-42.webp"
+    },
+    {
+      "status": "downloaded",
+      "category": "spawn",
+      "label": "GUF001-BP-Spawn-Cards-FRONT-48.webp",
+      "path": "references/cards/spawn/Z48-GUF001-BP-Spawn-Cards-FRONT-48.webp",
+      "bytes": 46496,
+      "card_ids": [
+        "Z48"
+      ],
+      "source_url": "https://cdn.svc.asmodee.net/production-zombicide/uploads/image-converter/2015/12/GUF001-BP-Spawn-Cards-FRONT-48.webp"
+    },
+    {
+      "status": "downloaded",
+      "category": "zombies",
+      "label": "fAbomination-BP.webp",
+      "path": "references/cards/zombies/fAbomination-BP.webp",
+      "bytes": 146344,
+      "card_ids": [],
+      "source_url": "https://cdn.svc.asmodee.net/production-zombicide/uploads/image-converter/2016/04/fAbomination-BP.webp"
+    },
+    {
+      "status": "downloaded",
+      "category": "zombies",
+      "label": "fFatty-BP.webp",
+      "path": "references/cards/zombies/fFatty-BP.webp",
+      "bytes": 140830,
+      "card_ids": [],
+      "source_url": "https://cdn.svc.asmodee.net/production-zombicide/uploads/image-converter/2016/04/fFatty-BP.webp"
+    },
+    {
+      "status": "downloaded",
+      "category": "zombies",
+      "label": "fNecromancer.webp",
+      "path": "references/cards/zombies/fNecromancer.webp",
+      "bytes": 128274,
+      "card_ids": [],
+      "source_url": "https://cdn.svc.asmodee.net/production-zombicide/uploads/image-converter/2016/04/fNecromancer.webp"
+    },
+    {
+      "status": "downloaded",
+      "category": "zombies",
+      "label": "fRunner-BP.webp",
+      "path": "references/cards/zombies/fRunner-BP.webp",
+      "bytes": 110280,
+      "card_ids": [],
+      "source_url": "https://cdn.svc.asmodee.net/production-zombicide/uploads/image-converter/2016/04/fRunner-BP.webp"
+    },
+    {
+      "status": "downloaded",
+      "category": "zombies",
+      "label": "fWalkers-BP.webp",
+      "path": "references/cards/zombies/fWalkers-BP.webp",
+      "bytes": 153534,
+      "card_ids": [],
+      "source_url": "https://cdn.svc.asmodee.net/production-zombicide/uploads/image-converter/2016/04/fWalkers-BP.webp"
+    },
+    {
+      "status": "downloaded",
+      "category": "zombies",
+      "label": "mAbomination-BP.webp",
+      "path": "references/cards/zombies/mAbomination-BP.webp",
+      "bytes": 46422,
+      "card_ids": [],
+      "source_url": "https://cdn.svc.asmodee.net/production-zombicide/uploads/image-converter/2016/04/mAbomination-BP.webp"
+    },
+    {
+      "status": "downloaded",
+      "category": "zombies",
+      "label": "mFatty-BP-2.webp",
+      "path": "references/cards/zombies/mFatty-BP-2.webp",
+      "bytes": 34662,
+      "card_ids": [],
+      "source_url": "https://cdn.svc.asmodee.net/production-zombicide/uploads/image-converter/2016/04/mFatty-BP-2.webp"
+    },
+    {
+      "status": "downloaded",
+      "category": "zombies",
+      "label": "mFatty-BP.webp",
+      "path": "references/cards/zombies/mFatty-BP.webp",
+      "bytes": 38978,
+      "card_ids": [],
+      "source_url": "https://cdn.svc.asmodee.net/production-zombicide/uploads/image-converter/2016/04/mFatty-BP.webp"
+    },
+    {
+      "status": "downloaded",
+      "category": "zombies",
+      "label": "mNecromancer.webp",
+      "path": "references/cards/zombies/mNecromancer.webp",
+      "bytes": 38148,
+      "card_ids": [],
+      "source_url": "https://cdn.svc.asmodee.net/production-zombicide/uploads/image-converter/2016/04/mNecromancer.webp"
+    },
+    {
+      "status": "downloaded",
+      "category": "zombies",
+      "label": "mRunner-BP-2.webp",
+      "path": "references/cards/zombies/mRunner-BP-2.webp",
+      "bytes": 29928,
+      "card_ids": [],
+      "source_url": "https://cdn.svc.asmodee.net/production-zombicide/uploads/image-converter/2016/04/mRunner-BP-2.webp"
+    },
+    {
+      "status": "downloaded",
+      "category": "zombies",
+      "label": "mRunner-BP.webp",
+      "path": "references/cards/zombies/mRunner-BP.webp",
+      "bytes": 31858,
+      "card_ids": [],
+      "source_url": "https://cdn.svc.asmodee.net/production-zombicide/uploads/image-converter/2016/04/mRunner-BP.webp"
+    },
+    {
+      "status": "downloaded",
+      "category": "zombies",
+      "label": "mWalkers-BP-2.webp",
+      "path": "references/cards/zombies/mWalkers-BP-2.webp",
+      "bytes": 60900,
+      "card_ids": [],
+      "source_url": "https://cdn.svc.asmodee.net/production-zombicide/uploads/image-converter/2016/04/mWalkers-BP-2.webp"
+    },
+    {
+      "status": "downloaded",
+      "category": "zombies",
+      "label": "mWalkers-BP.webp",
+      "path": "references/cards/zombies/mWalkers-BP.webp",
+      "bytes": 39996,
+      "card_ids": [],
+      "source_url": "https://cdn.svc.asmodee.net/production-zombicide/uploads/image-converter/2016/04/mWalkers-BP.webp"
+    }
+  ],
+  "cards": [
+    {
+      "id": "E01",
+      "name_pt": "Aaahh!!",
+      "name_en": "Aaahh!!",
+      "image": null,
+      "needs_variant_check": false,
+      "visual_ref": "Sem referência na base consultada"
+    },
+    {
+      "id": "E02",
+      "name_pt": "Aaahh!!",
+      "name_en": "Aaahh!!",
+      "image": null,
+      "needs_variant_check": false,
+      "visual_ref": "Sem referência na base consultada"
+    },
+    {
+      "id": "E03",
+      "name_pt": "Aaahh!!",
+      "name_en": "Aaahh!!",
+      "image": null,
+      "needs_variant_check": false,
+      "visual_ref": "Sem referência na base consultada"
+    },
+    {
+      "id": "E04",
+      "name_pt": "Aaahh!!",
+      "name_en": "Aaahh!!",
+      "image": null,
+      "needs_variant_check": false,
+      "visual_ref": "Sem referência na base consultada"
+    },
+    {
+      "id": "E05",
+      "name_pt": "Adaga",
+      "name_en": "Dagger",
+      "image": "references/cards/equipment/base/dagger.jpg",
+      "needs_variant_check": false,
+      "visual_ref": "Galeria EN · Por nome"
+    },
+    {
+      "id": "E06",
+      "name_pt": "Adaga",
+      "name_en": "Dagger",
+      "image": "references/cards/equipment/base/dagger.jpg",
+      "needs_variant_check": false,
+      "visual_ref": "Galeria EN · Por nome"
+    },
+    {
+      "id": "E07",
+      "name_pt": "Adaga",
+      "name_en": "Dagger",
+      "image": "references/cards/equipment/base/dagger.jpg",
+      "needs_variant_check": false,
+      "visual_ref": "Galeria EN · Por nome"
+    },
+    {
+      "id": "E08",
+      "name_pt": "Adaga",
+      "name_en": "Dagger",
+      "image": "references/cards/equipment/base/dagger.jpg",
+      "needs_variant_check": false,
+      "visual_ref": "Galeria EN · Por nome"
+    },
+    {
+      "id": "E09",
+      "name_pt": "Água",
+      "name_en": "Water",
+      "image": "references/cards/equipment/base/water.jpg",
+      "needs_variant_check": false,
+      "visual_ref": "Galeria EN · Por nome"
+    },
+    {
+      "id": "E10",
+      "name_pt": "Água",
+      "name_en": "Water",
+      "image": "references/cards/equipment/base/water.jpg",
+      "needs_variant_check": false,
+      "visual_ref": "Galeria EN · Por nome"
+    },
+    {
+      "id": "E11",
+      "name_pt": "Arco Curto",
+      "name_en": "Short Bow",
+      "image": "references/cards/equipment/base/short-bow.jpg",
+      "needs_variant_check": true,
+      "visual_ref": "Galeria EN · Verificar variante"
+    },
+    {
+      "id": "E12",
+      "name_pt": "Arco Curto inicial",
+      "name_en": "Short Bow (starting equipment)",
+      "image": "references/cards/equipment/base/short-bow.jpg",
+      "needs_variant_check": true,
+      "visual_ref": "Galeria EN · Verificar variante"
+    },
+    {
+      "id": "E13",
+      "name_pt": "Arco Longo",
+      "name_en": "Longbow",
+      "image": "references/cards/equipment/base/longbow.jpg",
+      "needs_variant_check": false,
+      "visual_ref": "Galeria EN · Por nome"
+    },
+    {
+      "id": "E14",
+      "name_pt": "Arco Longo",
+      "name_en": "Longbow",
+      "image": "references/cards/equipment/base/longbow.jpg",
+      "needs_variant_check": false,
+      "visual_ref": "Galeria EN · Por nome"
+    },
+    {
+      "id": "E15",
+      "name_pt": "Armadura de Couro",
+      "name_en": "Leather Armor",
+      "image": "references/cards/equipment/base/leather-armor.jpg",
+      "needs_variant_check": false,
+      "visual_ref": "Galeria EN · Por nome"
+    },
+    {
+      "id": "E16",
+      "name_pt": "Armadura de Couro",
+      "name_en": "Leather Armor",
+      "image": "references/cards/equipment/base/leather-armor.jpg",
+      "needs_variant_check": false,
+      "visual_ref": "Galeria EN · Por nome"
+    },
+    {
+      "id": "E17",
+      "name_pt": "Armadura de Placas",
+      "name_en": "Plate Armor",
+      "image": "references/cards/equipment/base/plate-armor.jpg",
+      "needs_variant_check": false,
+      "visual_ref": "Galeria EN · Por nome"
+    },
+    {
+      "id": "E18",
+      "name_pt": "Besta",
+      "name_en": "Crossbow",
+      "image": "references/cards/equipment/base/crossbow.jpg",
+      "needs_variant_check": false,
+      "visual_ref": "Galeria EN · Por nome"
+    },
+    {
+      "id": "E19",
+      "name_pt": "Besta",
+      "name_en": "Crossbow",
+      "image": "references/cards/equipment/base/crossbow.jpg",
+      "needs_variant_check": false,
+      "visual_ref": "Galeria EN · Por nome"
+    },
+    {
+      "id": "E20",
+      "name_pt": "Besta de Mão",
+      "name_en": "Hand Crossbow",
+      "image": "references/cards/equipment/base/hand-crossbow.jpg",
+      "needs_variant_check": false,
+      "visual_ref": "Galeria EN · Por nome"
+    },
+    {
+      "id": "E21",
+      "name_pt": "Besta de Mão",
+      "name_en": "Hand Crossbow",
+      "image": "references/cards/equipment/base/hand-crossbow.jpg",
+      "needs_variant_check": false,
+      "visual_ref": "Galeria EN · Por nome"
+    },
+    {
+      "id": "E22",
+      "name_pt": "Besta de Repetição",
+      "name_en": "Repeating Crossbow",
+      "image": "references/cards/equipment/base/repeating-crossbow.jpg",
+      "needs_variant_check": false,
+      "visual_ref": "Galeria EN · Por nome"
+    },
+    {
+      "id": "E23",
+      "name_pt": "Besta de Repetição",
+      "name_en": "Repeating Crossbow",
+      "image": "references/cards/equipment/base/repeating-crossbow.jpg",
+      "needs_variant_check": false,
+      "visual_ref": "Galeria EN · Por nome"
+    },
+    {
+      "id": "E24",
+      "name_pt": "Besta Orc",
+      "name_en": "Orcish Crossbow",
+      "image": "references/cards/equipment/base/orcish-crossbow.jpg",
+      "needs_variant_check": false,
+      "visual_ref": "Galeria EN · Por nome"
+    },
+    {
+      "id": "E25",
+      "name_pt": "Bílis de Dragão",
+      "name_en": "Dragon Bile",
+      "image": "references/cards/equipment/base/dragon-bile.jpg",
+      "needs_variant_check": false,
+      "visual_ref": "Galeria EN · Por nome"
+    },
+    {
+      "id": "E26",
+      "name_pt": "Bílis de Dragão",
+      "name_en": "Dragon Bile",
+      "image": "references/cards/equipment/base/dragon-bile.jpg",
+      "needs_variant_check": false,
+      "visual_ref": "Galeria EN · Por nome"
+    },
+    {
+      "id": "E27",
+      "name_pt": "Bílis de Dragão",
+      "name_en": "Dragon Bile",
+      "image": "references/cards/equipment/base/dragon-bile.jpg",
+      "needs_variant_check": false,
+      "visual_ref": "Galeria EN · Por nome"
+    },
+    {
+      "id": "E28",
+      "name_pt": "Bílis de Dragão",
+      "name_en": "Dragon Bile",
+      "image": "references/cards/equipment/base/dragon-bile.jpg",
+      "needs_variant_check": false,
+      "visual_ref": "Galeria EN · Por nome"
+    },
+    {
+      "id": "E29",
+      "name_pt": "Bola de Fogo",
+      "name_en": "Fireball",
+      "image": "references/cards/equipment/base/fireball.jpg",
+      "needs_variant_check": false,
+      "visual_ref": "Galeria EN · Por nome"
+    },
+    {
+      "id": "E30",
+      "name_pt": "Bola de Fogo",
+      "name_en": "Fireball",
+      "image": "references/cards/equipment/base/fireball.jpg",
+      "needs_variant_check": false,
+      "visual_ref": "Galeria EN · Por nome"
+    },
+    {
+      "id": "E31",
+      "name_pt": "Carne Seca",
+      "name_en": "Salted Meat",
+      "image": "references/cards/equipment/base/salted-meat.jpg",
+      "needs_variant_check": false,
+      "visual_ref": "Galeria EN · Por nome"
+    },
+    {
+      "id": "E32",
+      "name_pt": "Carne Seca",
+      "name_en": "Salted Meat",
+      "image": "references/cards/equipment/base/salted-meat.jpg",
+      "needs_variant_check": false,
+      "visual_ref": "Galeria EN · Por nome"
+    },
+    {
+      "id": "E33",
+      "name_pt": "Cota de Malha",
+      "name_en": "Chainmail Armor",
+      "image": "references/cards/equipment/base/chainmail-armor.jpg",
+      "needs_variant_check": false,
+      "visual_ref": "Galeria EN · Por nome"
+    },
+    {
+      "id": "E34",
+      "name_pt": "Cota de Malha",
+      "name_en": "Chainmail Armor",
+      "image": "references/cards/equipment/base/chainmail-armor.jpg",
+      "needs_variant_check": false,
+      "visual_ref": "Galeria EN · Por nome"
+    },
+    {
+      "id": "E35",
+      "name_pt": "Cura",
+      "name_en": "Healing",
+      "image": "references/cards/equipment/base/healing.jpg",
+      "needs_variant_check": false,
+      "visual_ref": "Galeria EN · Por nome"
+    },
+    {
+      "id": "E36",
+      "name_pt": "Escudo",
+      "name_en": "Shield",
+      "image": "references/cards/equipment/base/shield.jpg",
+      "needs_variant_check": false,
+      "visual_ref": "Galeria EN · Por nome"
+    },
+    {
+      "id": "E37",
+      "name_pt": "Escudo",
+      "name_en": "Shield",
+      "image": "references/cards/equipment/base/shield.jpg",
+      "needs_variant_check": false,
+      "visual_ref": "Galeria EN · Por nome"
+    },
+    {
+      "id": "E38",
+      "name_pt": "Espada",
+      "name_en": "Sword",
+      "image": "references/cards/equipment/base/sword.jpg",
+      "needs_variant_check": false,
+      "visual_ref": "Galeria EN · Por nome"
+    },
+    {
+      "id": "E39",
+      "name_pt": "Espada",
+      "name_en": "Sword",
+      "image": "references/cards/equipment/base/sword.jpg",
+      "needs_variant_check": false,
+      "visual_ref": "Galeria EN · Por nome"
+    },
+    {
+      "id": "E40",
+      "name_pt": "Espada Curta",
+      "name_en": "Short Sword",
+      "image": "references/cards/equipment/base/short-sword.jpg",
+      "needs_variant_check": true,
+      "visual_ref": "Galeria EN · Verificar variante"
+    },
+    {
+      "id": "E41",
+      "name_pt": "Espada Curta inicial",
+      "name_en": "Short Sword (starting equipment)",
+      "image": "references/cards/equipment/base/short-sword.jpg",
+      "needs_variant_check": true,
+      "visual_ref": "Galeria EN · Verificar variante"
+    },
+    {
+      "id": "E42",
+      "name_pt": "Espada Curta inicial",
+      "name_en": "Short Sword (starting equipment)",
+      "image": "references/cards/equipment/base/short-sword.jpg",
+      "needs_variant_check": true,
+      "visual_ref": "Galeria EN · Verificar variante"
+    },
+    {
+      "id": "E43",
+      "name_pt": "Espada Curta inicial",
+      "name_en": "Short Sword (starting equipment)",
+      "image": "references/cards/equipment/base/short-sword.jpg",
+      "needs_variant_check": true,
+      "visual_ref": "Galeria EN · Verificar variante"
+    },
+    {
+      "id": "E44",
+      "name_pt": "Explosão de Mana",
+      "name_en": "Mana Blast",
+      "image": "references/cards/equipment/base/mana-blast.jpg",
+      "needs_variant_check": true,
+      "visual_ref": "Galeria EN · Verificar variante"
+    },
+    {
+      "id": "E45",
+      "name_pt": "Explosão de Mana inicial",
+      "name_en": "Mana Blast (starting equipment)",
+      "image": "references/cards/equipment/base/mana-blast.jpg",
+      "needs_variant_check": true,
+      "visual_ref": "Galeria EN · Verificar variante"
+    },
+    {
+      "id": "E46",
+      "name_pt": "Espada Longa",
+      "name_en": "Great Sword",
+      "image": "references/cards/equipment/base/great-sword.jpg",
+      "needs_variant_check": false,
+      "visual_ref": "Galeria EN · Por nome"
+    },
+    {
+      "id": "E47",
+      "name_pt": "Espada Longa",
+      "name_en": "Great Sword",
+      "image": "references/cards/equipment/base/great-sword.jpg",
+      "needs_variant_check": false,
+      "visual_ref": "Galeria EN · Por nome"
+    },
+    {
+      "id": "E48",
+      "name_pt": "Inferno",
+      "name_en": "Inferno",
+      "image": "references/cards/equipment/base/inferno.jpg",
+      "needs_variant_check": false,
+      "visual_ref": "Galeria EN · Por nome"
+    },
+    {
+      "id": "E49",
+      "name_pt": "Invisibilidade",
+      "name_en": "Invisibility",
+      "image": "references/cards/equipment/base/invisibility.jpg",
+      "needs_variant_check": false,
+      "visual_ref": "Galeria EN · Por nome"
+    },
+    {
+      "id": "E50",
+      "name_pt": "Maçãs",
+      "name_en": "Apples",
+      "image": "references/cards/equipment/base/apples.jpg",
+      "needs_variant_check": false,
+      "visual_ref": "Galeria EN · Por nome"
+    },
+    {
+      "id": "E51",
+      "name_pt": "Maçãs",
+      "name_en": "Apples",
+      "image": "references/cards/equipment/base/apples.jpg",
+      "needs_variant_check": false,
+      "visual_ref": "Galeria EN · Por nome"
+    },
+    {
+      "id": "E52",
+      "name_pt": "Machado",
+      "name_en": "Axe",
+      "image": "references/cards/equipment/base/axe.jpg",
+      "needs_variant_check": false,
+      "visual_ref": "Galeria EN · Por nome"
+    },
+    {
+      "id": "E53",
+      "name_pt": "Machado",
+      "name_en": "Axe",
+      "image": "references/cards/equipment/base/axe.jpg",
+      "needs_variant_check": false,
+      "visual_ref": "Galeria EN · Por nome"
+    },
+    {
+      "id": "E54",
+      "name_pt": "Martelo",
+      "name_en": "Hammer",
+      "image": "references/cards/equipment/base/hammer.jpg",
+      "needs_variant_check": true,
+      "visual_ref": "Galeria EN · Verificar variante"
+    },
+    {
+      "id": "E55",
+      "name_pt": "Martelo inicial",
+      "name_en": "Hammer (starting equipment)",
+      "image": "references/cards/equipment/base/hammer.jpg",
+      "needs_variant_check": true,
+      "visual_ref": "Galeria EN · Verificar variante"
+    },
+    {
+      "id": "E56",
+      "name_pt": "Muitas Flechas",
+      "name_en": "Plenty Of Arrows",
+      "image": "references/cards/equipment/base/plenty-of-arrows.jpg",
+      "needs_variant_check": false,
+      "visual_ref": "Galeria EN · Por nome"
+    },
+    {
+      "id": "E57",
+      "name_pt": "Muitas Flechas",
+      "name_en": "Plenty Of Arrows",
+      "image": "references/cards/equipment/base/plenty-of-arrows.jpg",
+      "needs_variant_check": false,
+      "visual_ref": "Galeria EN · Por nome"
+    },
+    {
+      "id": "E58",
+      "name_pt": "Muitas Flechas",
+      "name_en": "Plenty Of Arrows",
+      "image": "references/cards/equipment/base/plenty-of-arrows.jpg",
+      "needs_variant_check": false,
+      "visual_ref": "Galeria EN · Por nome"
+    },
+    {
+      "id": "E59",
+      "name_pt": "Muitos Virotes",
+      "name_en": "Plenty Of Bolts",
+      "image": "references/cards/equipment/base/plenty-of-bolts.jpg",
+      "needs_variant_check": false,
+      "visual_ref": "Galeria EN · Por nome"
+    },
+    {
+      "id": "E60",
+      "name_pt": "Muitos Virotes",
+      "name_en": "Plenty Of Bolts",
+      "image": "references/cards/equipment/base/plenty-of-bolts.jpg",
+      "needs_variant_check": false,
+      "visual_ref": "Galeria EN · Por nome"
+    },
+    {
+      "id": "E61",
+      "name_pt": "Muitos Virotes",
+      "name_en": "Plenty Of Bolts",
+      "image": "references/cards/equipment/base/plenty-of-bolts.jpg",
+      "needs_variant_check": false,
+      "visual_ref": "Galeria EN · Por nome"
+    },
+    {
+      "id": "E62",
+      "name_pt": "Rajada Fatal",
+      "name_en": "Death Strike",
+      "image": "references/cards/equipment/base/death-strike.jpg",
+      "needs_variant_check": false,
+      "visual_ref": "Galeria EN · Por nome"
+    },
+    {
+      "id": "E63",
+      "name_pt": "Rajada Fatal",
+      "name_en": "Death Strike",
+      "image": "references/cards/equipment/base/death-strike.jpg",
+      "needs_variant_check": false,
+      "visual_ref": "Galeria EN · Por nome"
+    },
+    {
+      "id": "E64",
+      "name_pt": "Repulsão",
+      "name_en": "Repulse",
+      "image": "references/cards/equipment/base/repulse.jpg",
+      "needs_variant_check": false,
+      "visual_ref": "Galeria EN · Por nome"
+    },
+    {
+      "id": "E65",
+      "name_pt": "Relâmpago",
+      "name_en": "Lightning Bolt",
+      "image": "references/cards/equipment/base/lightning-bolt.jpg",
+      "needs_variant_check": false,
+      "visual_ref": "Galeria EN · Por nome"
+    },
+    {
+      "id": "E66",
+      "name_pt": "Relâmpago",
+      "name_en": "Lightning Bolt",
+      "image": "references/cards/equipment/base/lightning-bolt.jpg",
+      "needs_variant_check": false,
+      "visual_ref": "Galeria EN · Por nome"
+    },
+    {
+      "id": "E67",
+      "name_pt": "Tocha",
+      "name_en": "Torch",
+      "image": "references/cards/equipment/base/torch.jpg",
+      "needs_variant_check": false,
+      "visual_ref": "Galeria EN · Por nome"
+    },
+    {
+      "id": "E68",
+      "name_pt": "Tocha",
+      "name_en": "Torch",
+      "image": "references/cards/equipment/base/torch.jpg",
+      "needs_variant_check": false,
+      "visual_ref": "Galeria EN · Por nome"
+    },
+    {
+      "id": "E69",
+      "name_pt": "Tocha",
+      "name_en": "Torch",
+      "image": "references/cards/equipment/base/torch.jpg",
+      "needs_variant_check": false,
+      "visual_ref": "Galeria EN · Por nome"
+    },
+    {
+      "id": "E70",
+      "name_pt": "Tocha",
+      "name_en": "Torch",
+      "image": "references/cards/equipment/base/torch.jpg",
+      "needs_variant_check": false,
+      "visual_ref": "Galeria EN · Por nome"
+    },
+    {
+      "id": "E71",
+      "name_pt": "Velocidade",
+      "name_en": "Speed",
+      "image": "references/cards/equipment/base/speed.jpg",
+      "needs_variant_check": false,
+      "visual_ref": "Galeria EN · Por nome"
+    },
+    {
+      "id": "Z01",
+      "name_pt": "Invasão normal",
+      "name_en": "Standard Zombies Invasion",
+      "image": null,
+      "needs_variant_check": false,
+      "visual_ref": "Manual PT p. 25"
+    },
+    {
+      "id": "Z02",
+      "name_pt": "Invasão normal",
+      "name_en": "Standard Zombies Invasion",
+      "image": null,
+      "needs_variant_check": false,
+      "visual_ref": "Pendente"
+    },
+    {
+      "id": "Z03",
+      "name_pt": "Invasão normal",
+      "name_en": "Standard Zombies Invasion",
+      "image": null,
+      "needs_variant_check": false,
+      "visual_ref": "Pendente"
+    },
+    {
+      "id": "Z04",
+      "name_pt": "Invasão normal",
+      "name_en": "Standard Zombies Invasion",
+      "image": null,
+      "needs_variant_check": false,
+      "visual_ref": "Pendente"
+    },
+    {
+      "id": "Z05",
+      "name_pt": "Invasão normal",
+      "name_en": "Standard Zombies Invasion",
+      "image": null,
+      "needs_variant_check": false,
+      "visual_ref": "Pendente"
+    },
+    {
+      "id": "Z06",
+      "name_pt": "Invasão normal",
+      "name_en": "Standard Zombies Invasion",
+      "image": null,
+      "needs_variant_check": false,
+      "visual_ref": "Pendente"
+    },
+    {
+      "id": "Z07",
+      "name_pt": "Invasão normal",
+      "name_en": "Standard Zombies Invasion",
+      "image": null,
+      "needs_variant_check": false,
+      "visual_ref": "Pendente"
+    },
+    {
+      "id": "Z08",
+      "name_pt": "Invasão normal",
+      "name_en": "Standard Zombies Invasion",
+      "image": null,
+      "needs_variant_check": false,
+      "visual_ref": "Pendente"
+    },
+    {
+      "id": "Z09",
+      "name_pt": "Invasão normal",
+      "name_en": "Standard Zombies Invasion",
+      "image": null,
+      "needs_variant_check": false,
+      "visual_ref": "Pendente"
+    },
+    {
+      "id": "Z10",
+      "name_pt": "Invasão normal",
+      "name_en": "Standard Zombies Invasion",
+      "image": null,
+      "needs_variant_check": false,
+      "visual_ref": "Pendente"
+    },
+    {
+      "id": "Z11",
+      "name_pt": "Invasão normal",
+      "name_en": "Standard Zombies Invasion",
+      "image": null,
+      "needs_variant_check": false,
+      "visual_ref": "Pendente"
+    },
+    {
+      "id": "Z12",
+      "name_pt": "Invasão normal",
+      "name_en": "Standard Zombies Invasion",
+      "image": null,
+      "needs_variant_check": false,
+      "visual_ref": "Pendente"
+    },
+    {
+      "id": "Z13",
+      "name_pt": "Invasão normal",
+      "name_en": "Standard Zombies Invasion",
+      "image": null,
+      "needs_variant_check": false,
+      "visual_ref": "Pendente"
+    },
+    {
+      "id": "Z14",
+      "name_pt": "Invasão normal",
+      "name_en": "Standard Zombies Invasion",
+      "image": null,
+      "needs_variant_check": false,
+      "visual_ref": "Pendente"
+    },
+    {
+      "id": "Z15",
+      "name_pt": "Invasão normal",
+      "name_en": "Standard Zombies Invasion",
+      "image": null,
+      "needs_variant_check": false,
+      "visual_ref": "Pendente"
+    },
+    {
+      "id": "Z16",
+      "name_pt": "Invasão normal",
+      "name_en": "Standard Zombies Invasion",
+      "image": null,
+      "needs_variant_check": false,
+      "visual_ref": "Pendente"
+    },
+    {
+      "id": "Z17",
+      "name_pt": "Invasão normal",
+      "name_en": "Standard Zombies Invasion",
+      "image": null,
+      "needs_variant_check": false,
+      "visual_ref": "Pendente"
+    },
+    {
+      "id": "Z18",
+      "name_pt": "Invasão normal",
+      "name_en": "Standard Zombies Invasion",
+      "image": null,
+      "needs_variant_check": false,
+      "visual_ref": "Pendente"
+    },
+    {
+      "id": "Z19",
+      "name_pt": "Invasão normal",
+      "name_en": "Standard Zombies Invasion",
+      "image": null,
+      "needs_variant_check": false,
+      "visual_ref": "Pendente"
+    },
+    {
+      "id": "Z20",
+      "name_pt": "Invasão normal",
+      "name_en": "Standard Zombies Invasion",
+      "image": null,
+      "needs_variant_check": false,
+      "visual_ref": "Pendente"
+    },
+    {
+      "id": "Z21",
+      "name_pt": "Invasão normal",
+      "name_en": "Standard Zombies Invasion",
+      "image": null,
+      "needs_variant_check": false,
+      "visual_ref": "Pendente"
+    },
+    {
+      "id": "Z22",
+      "name_pt": "Invasão normal",
+      "name_en": "Standard Zombies Invasion",
+      "image": null,
+      "needs_variant_check": false,
+      "visual_ref": "Pendente"
+    },
+    {
+      "id": "Z23",
+      "name_pt": "Invasão normal",
+      "name_en": "Standard Zombies Invasion",
+      "image": null,
+      "needs_variant_check": false,
+      "visual_ref": "Pendente"
+    },
+    {
+      "id": "Z24",
+      "name_pt": "Invasão normal",
+      "name_en": "Standard Zombies Invasion",
+      "image": null,
+      "needs_variant_check": false,
+      "visual_ref": "Pendente"
+    },
+    {
+      "id": "Z25",
+      "name_pt": "Invasão normal",
+      "name_en": "Standard Zombies Invasion",
+      "image": null,
+      "needs_variant_check": false,
+      "visual_ref": "Pendente"
+    },
+    {
+      "id": "Z26",
+      "name_pt": "Invasão normal",
+      "name_en": "Standard Zombies Invasion",
+      "image": null,
+      "needs_variant_check": false,
+      "visual_ref": "Pendente"
+    },
+    {
+      "id": "Z27",
+      "name_pt": "Invasão normal",
+      "name_en": "Standard Zombies Invasion",
+      "image": null,
+      "needs_variant_check": false,
+      "visual_ref": "Pendente"
+    },
+    {
+      "id": "Z28",
+      "name_pt": "Invasão normal",
+      "name_en": "Standard Zombies Invasion",
+      "image": null,
+      "needs_variant_check": false,
+      "visual_ref": "Pendente"
+    },
+    {
+      "id": "Z29",
+      "name_pt": "Invasão normal",
+      "name_en": "Standard Zombies Invasion",
+      "image": null,
+      "needs_variant_check": false,
+      "visual_ref": "Pendente"
+    },
+    {
+      "id": "Z30",
+      "name_pt": "Invasão normal",
+      "name_en": "Standard Zombies Invasion",
+      "image": null,
+      "needs_variant_check": false,
+      "visual_ref": "Pendente"
+    },
+    {
+      "id": "Z31",
+      "name_pt": "Invasão normal",
+      "name_en": "Standard Zombies Invasion",
+      "image": null,
+      "needs_variant_check": false,
+      "visual_ref": "Pendente"
+    },
+    {
+      "id": "Z32",
+      "name_pt": "Invasão normal",
+      "name_en": "Standard Zombies Invasion",
+      "image": null,
+      "needs_variant_check": false,
+      "visual_ref": "Pendente"
+    },
+    {
+      "id": "Z33",
+      "name_pt": "Invasão normal",
+      "name_en": "Standard Zombies Invasion",
+      "image": null,
+      "needs_variant_check": false,
+      "visual_ref": "Pendente"
+    },
+    {
+      "id": "Z34",
+      "name_pt": "Invasão normal",
+      "name_en": "Standard Zombies Invasion",
+      "image": null,
+      "needs_variant_check": false,
+      "visual_ref": "Pendente"
+    },
+    {
+      "id": "Z35",
+      "name_pt": "Invasão normal",
+      "name_en": "Standard Zombies Invasion",
+      "image": null,
+      "needs_variant_check": false,
+      "visual_ref": "Pendente"
+    },
+    {
+      "id": "Z36",
+      "name_pt": "Invasão normal",
+      "name_en": "Standard Zombies Invasion",
+      "image": null,
+      "needs_variant_check": false,
+      "visual_ref": "Pendente"
+    },
+    {
+      "id": "Z37",
+      "name_pt": "Ativação extra",
+      "name_en": "Extra Activation",
+      "image": null,
+      "needs_variant_check": false,
+      "visual_ref": "Pendente"
+    },
+    {
+      "id": "Z38",
+      "name_pt": "Ativação extra",
+      "name_en": "Extra Activation",
+      "image": null,
+      "needs_variant_check": false,
+      "visual_ref": "Manual PT p. 26"
+    },
+    {
+      "id": "Z39",
+      "name_pt": "Ativação extra",
+      "name_en": "Extra Activation",
+      "image": null,
+      "needs_variant_check": false,
+      "visual_ref": "Pendente"
+    },
+    {
+      "id": "Z40",
+      "name_pt": "Ativação extra",
+      "name_en": "Extra Activation",
+      "image": null,
+      "needs_variant_check": false,
+      "visual_ref": "Pendente"
+    },
+    {
+      "id": "Z41",
+      "name_pt": "Necromante",
+      "name_en": "Necromancer",
+      "image": null,
+      "needs_variant_check": false,
+      "visual_ref": "Pendente"
+    },
+    {
+      "id": "Z42",
+      "name_pt": "Necromante",
+      "name_en": "Necromancer",
+      "image": "references/cards/spawn/Z42-GUF001-BP-Spawn-Cards-FRONT-42.webp",
+      "needs_variant_check": false,
+      "visual_ref": "Galeria oficial EN"
+    },
+    {
+      "id": "Z43",
+      "name_pt": "Necromante",
+      "name_en": "Necromancer",
+      "image": null,
+      "needs_variant_check": false,
+      "visual_ref": "Pendente"
+    },
+    {
+      "id": "Z44",
+      "name_pt": "Necromante",
+      "name_en": "Necromancer",
+      "image": null,
+      "needs_variant_check": false,
+      "visual_ref": "Pendente"
+    },
+    {
+      "id": "Z45",
+      "name_pt": "Necromante",
+      "name_en": "Necromancer",
+      "image": null,
+      "needs_variant_check": false,
+      "visual_ref": "Pendente"
+    },
+    {
+      "id": "Z46",
+      "name_pt": "Necromante",
+      "name_en": "Necromancer",
+      "image": null,
+      "needs_variant_check": false,
+      "visual_ref": "Pendente"
+    },
+    {
+      "id": "Z47",
+      "name_pt": "Entrada em dobro",
+      "name_en": "Double Spawn",
+      "image": null,
+      "needs_variant_check": false,
+      "visual_ref": "Pendente"
+    },
+    {
+      "id": "Z48",
+      "name_pt": "Entrada em dobro",
+      "name_en": "Double Spawn",
+      "image": "references/cards/spawn/Z48-GUF001-BP-Spawn-Cards-FRONT-48.webp",
+      "needs_variant_check": false,
+      "visual_ref": "Galeria oficial EN"
+    },
+    {
+      "id": "Z49",
+      "name_pt": "Entrada em dobro",
+      "name_en": "Double Spawn",
+      "image": null,
+      "needs_variant_check": false,
+      "visual_ref": "Pendente"
+    },
+    {
+      "id": "Z50",
+      "name_pt": "Entrada em dobro",
+      "name_en": "Double Spawn",
+      "image": null,
+      "needs_variant_check": false,
+      "visual_ref": "Pendente"
+    },
+    {
+      "id": "Z51",
+      "name_pt": "Entrada em dobro",
+      "name_en": "Double Spawn",
+      "image": null,
+      "needs_variant_check": false,
+      "visual_ref": "Pendente"
+    },
+    {
+      "id": "Z52",
+      "name_pt": "Entrada em dobro",
+      "name_en": "Double Spawn",
+      "image": null,
+      "needs_variant_check": false,
+      "visual_ref": "Manual PT p. 26"
+    },
+    {
+      "id": "Z53",
+      "name_pt": "Entrada em dobro",
+      "name_en": "Double Spawn",
+      "image": null,
+      "needs_variant_check": false,
+      "visual_ref": "Pendente"
+    },
+    {
+      "id": "Z54",
+      "name_pt": "Entrada em dobro",
+      "name_en": "Double Spawn",
+      "image": null,
+      "needs_variant_check": false,
+      "visual_ref": "Pendente"
+    }
+  ]
+}
