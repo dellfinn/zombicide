@@ -131,7 +131,7 @@
 .diceDock {
   position: fixed;
   left: 50%;
-  top: 132px;
+  top: 182px;
   transform: translateX(-50%);
   z-index: 18000000;
   pointer-events: auto;
@@ -458,7 +458,7 @@
 .turnNotice {
   position: absolute;
   z-index: 8;
-  top: clamp(86px, 12vh, 120px);
+  top: 123px;
   left: 50%;
   transform: translateX(-50%);
   pointer-events: none;

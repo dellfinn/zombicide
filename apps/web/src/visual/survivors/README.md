@@ -109,3 +109,5 @@ Os seis presets selecionáveis são `clovis`, `nelly`, `samson`, `ann`, `baldric
 As formas procedurais usam membros em cápsula, botas volumétricas, torso de perfil revolvido, capas abertas com dobras e feições arredondadas. O anel continua representando a cor do jogador, não a roupa. O equipamento na malha identifica visualmente o arquétipo: não representa o inventário real da partida. `CharacterPreview` permite inspecionar e girar a miniatura fora da mesa, com câmera fixa, demanda de frames e retrato de fallback se faltar WebGL.
 
 As etiquetas 3D exibem o nome completo em maiúsculas por padrão. Somente uma substituição explícita em `shortTag` altera o texto.
+
+Em uma zona com várias miniaturas e etiquetas sempre visíveis, os nomes ficam em duas colunas e o sobrevivente ativo recebe destaque dourado.

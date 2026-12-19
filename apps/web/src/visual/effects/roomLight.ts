@@ -12,13 +12,11 @@ export function darkInteriors(match: PlayableMatchState): Set<string> {
     if (zone && match.characters[characterId]?.health > 0) lit.add(zone)
   }
 
-
   for (const door of Object.values(graph.doors)) {
     for (const id of door.zones) {
       const zone = graph.zones[id]
       if (zone?.category !== 'building' && zone?.category !== 'vault') continue
       if (door.state === 'open') lit.add(id)
-
     }
   }
 

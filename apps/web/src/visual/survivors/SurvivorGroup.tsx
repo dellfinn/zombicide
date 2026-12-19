@@ -1,3 +1,5 @@
+import { Html } from '@react-three/drei'
+import styles from './survivors.module.css'
 import { useEffect, useMemo } from 'react'
 import { DEFAULT_MINIATURE_BASE_RADIUS } from './constants'
 import { createProceduralResourcePool } from './proceduralAssets'
@@ -54,6 +56,7 @@ export function SurvivorGroup({
   }, [survivors, zoneBounds, baseRadius, layoutOptions])
 
   if (survivors.length === 0) return null
+  const groupedNames = labelMode === 'always' && survivors.length > 1
 
   return (
     <group name={`survivor-zone-group-${zoneBounds.zoneId}`}>
@@ -69,7 +72,7 @@ export function SurvivorGroup({
             model={entry.model}
             position={slot.worldPosition}
             scale={slot.scaleFactor}
-            labelMode={labelMode}
+            labelMode={groupedNames ? 'none' : labelMode}
             reducedMotion={reducedMotion}
             moveLerpSpeed={moveLerpSpeed}
             resourcePool={pool}
@@ -80,7 +83,23 @@ export function SurvivorGroup({
         )
       })}
 
-      {showCrowdBadge && (
+      {groupedNames && (
+        <Html
+          position={[zoneBounds.center[0], 1.28, zoneBounds.center[2]]}
+          zIndexRange={[15, 0]}
+          style={{ pointerEvents: 'none' }}
+        >
+          <div className={styles.partyNames}>
+            {survivors.map(({ state }) => (
+              <span key={state.entityId} data-turn={state.isActiveTurn} data-ko={state.health <= 0}>
+                <i style={{ backgroundColor: state.playerColor }} />
+                {state.name}{state.health <= 0 ? ' KO' : ''}
+              </span>
+            ))}
+          </div>
+        </Html>
+      )}
+      {showCrowdBadge && (!groupedNames || onInspectZoneCrowd) && (
         <ZoneCrowdBadge
           summary={layout.summary}
           anchorPosition={zoneBounds.center}
