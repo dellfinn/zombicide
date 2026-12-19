@@ -24,10 +24,22 @@ export {
   ObjectiveBeacon3D,
   type ObjectiveBeacon3DExtendedProps,
 } from './ObjectiveBeacon3D'
+export { PortalAura, type PortalAuraProps } from './PortalAura'
 export {
   SpawnZoneMarker3D,
   type SpawnZoneMarker3DExtendedProps,
 } from './SpawnZoneMarker3D'
+export {
+  SPAWN_SEAL_BASE_DIAMETER,
+  SPAWN_SEAL_SPARK_COUNT,
+  SPAWN_SEAL_TEXTURE_URL,
+  computeSpawnSealMetrics,
+  generateSpawnSparkSeeds,
+  getSpawnSealPalette,
+  type SpawnMarkerColor,
+  type SpawnSealMetrics,
+  type SpawnSealPalette,
+} from './spawnSealConfig'
 
 export { computeEdgeMidpoint, computeMarkerOffset } from './positioning'
 export {

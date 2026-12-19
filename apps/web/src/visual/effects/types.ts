@@ -204,6 +204,8 @@ export interface SpawnZoneMarker3DProps {
   readonly zone: ZoneWorldBounds
   readonly active: boolean
   readonly variant?: SpawnZoneVariant
+  /** Tamanho atual da peça para escalar selo, fumaça e partículas proporcionalmente a DEFAULT_TILE_SIZE. */
+  readonly tileSize?: number
   readonly slot?: MarkerSlot
   readonly offsetOptions?: MarkerOffsetOptions
   readonly label?: string

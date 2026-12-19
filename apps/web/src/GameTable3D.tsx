@@ -841,6 +841,7 @@ export function GameTable3D({
                     zone={bounds}
                     active
                     variant="necromancer"
+                    tileSize={DEFAULT_TILE_SIZE}
                     slot="northeast"
                   />
                 )
@@ -855,6 +856,7 @@ export function GameTable3D({
                     id={`spawn-${zoneId}`}
                     zone={bounds}
                     matchSeed={matchSeed}
+                    tileSize={DEFAULT_TILE_SIZE}
                     active
                   />
                 )
