@@ -78,8 +78,57 @@ function servePreviewsPlugin(): Plugin {
   }
 }
 
+function clientLogBridgePlugin(): Plugin {
+  return {
+    name: 'vigilia-client-log-bridge',
+    configureServer(server) {
+      server.middlewares.use('/__dev_log', (req, res, next) => {
+        if (req.method !== 'POST') return next()
+        let raw = ''
+        req.on('data', chunk => {
+          raw += chunk
+          if (raw.length > 64_000) raw = raw.slice(0, 64_000)
+        })
+        req.on('end', () => {
+          try {
+            const payload = JSON.parse(raw) as {
+              level?: string
+              message?: string
+              stack?: string
+              componentStack?: string
+              timestamp?: string
+            }
+            const tag = (payload.level ?? 'info').toUpperCase()
+            const time = payload.timestamp ?? new Date().toLocaleTimeString('pt-BR')
+            const color =
+              tag === 'CRASH' || tag === 'ERROR'
+                ? '\x1b[31m'
+                : tag === 'WARN'
+                  ? '\x1b[33m'
+                  : tag === 'NAV'
+                    ? '\x1b[36m'
+                    : '\x1b[32m'
+            const reset = '\x1b[0m'
+            console.log(`${color}[BROWSER ${tag} ${time}]${reset} ${payload.message ?? ''}`)
+            if (payload.stack) {
+              console.log(`${color}  stack:${reset}\n${payload.stack}`)
+            }
+            if (payload.componentStack) {
+              console.log(`${color}  componentStack:${reset}${payload.componentStack}`)
+            }
+          } catch {
+            // Ignora payload malformado
+          }
+          res.statusCode = 204
+          res.end()
+        })
+      })
+    },
+  }
+}
+
 export default defineConfig({
-  plugins: [react(), servePreviewsPlugin()],
+  plugins: [react(), servePreviewsPlugin(), clientLogBridgePlugin()],
   build: {
     rollupOptions: {
       input: {

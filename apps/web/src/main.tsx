@@ -1,5 +1,7 @@
 import { createRoot } from 'react-dom/client'
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { AppErrorBoundary } from './AppErrorBoundary'
+import { installDevBrowserLogging, sendDevLog } from './devLogger'
 import {
   Castle,
   Compass,
@@ -48,6 +50,8 @@ function detectInitialMode(): ViewMode {
   return 'solo_setup'
 }
 
+installDevBrowserLogging()
+
 function App() {
   const scenarios = useMemo(() => listScenarioSummaries(), [])
   const [mode, setMode] = useState<ViewMode>(() => detectInitialMode())
@@ -60,6 +64,13 @@ function App() {
   const [settings, setSettings] = useState<GameSettings>(() => loadGameSettings())
   const [isSettingsOpen, setIsSettingsOpen] = useState(false)
   const [isSystemMenuOpen, setIsSystemMenuOpen] = useState(false)
+
+  useEffect(() => {
+    sendDevLog({
+      level: 'nav',
+      message: `Tela ativa: mode=${mode} · cenário=${scenarioNumber}`,
+    })
+  }, [mode, scenarioNumber])
 
   const handleUpdateSettings = useCallback((patch: Partial<GameSettings>) => {
     setSettings(prev => {
@@ -460,4 +471,8 @@ function App() {
   )
 }
 
-createRoot(document.getElementById('root')!).render(<App />)
+createRoot(document.getElementById('root')!).render(
+  <AppErrorBoundary contextLabel="Vigília de Cinzas">
+    <App />
+  </AppErrorBoundary>,
+)
