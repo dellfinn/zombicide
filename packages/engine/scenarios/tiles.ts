@@ -7,7 +7,7 @@ import type {
 } from '../board/types.ts'
 import type { ZoneCategory } from '../navigation/types.ts'
 
-type LocalZoneId = 'nw' | 'ne' | 'sw' | 'se'
+export type LocalZoneId = 'nw' | 'n' | 'ne' | 'w' | 'c' | 'e' | 'sw' | 's' | 'se'
 type InternalLinkKind = 'open' | 'door' | 'wall'
 
 interface InternalLinkSpec {
@@ -15,30 +15,51 @@ interface InternalLinkSpec {
   readonly doorLocalId?: string
 }
 
-interface SquareTileBlueprint {
+interface Grid3x3TileBlueprint {
   readonly face: string
   readonly categories: Readonly<Record<LocalZoneId, ZoneCategory>>
+  /**
+   * 12 conexões internas da grade 3×3:
+   * - 6 horizontais (Oeste → Leste): nwToN, nToNe, wToC, cToE, swToS, sToSe
+   * - 6 verticais (Norte → Sul):     nwToW, wToSw, nToC, cToS, neToE, eToSe
+   */
   readonly links: {
-    readonly nwToNe: InternalLinkSpec
-    readonly swToSe: InternalLinkSpec
-    readonly nwToSw: InternalLinkSpec
-    readonly neToSe: InternalLinkSpec
+    readonly nwToN: InternalLinkSpec
+    readonly nToNe: InternalLinkSpec
+    readonly wToC: InternalLinkSpec
+    readonly cToE: InternalLinkSpec
+    readonly swToS: InternalLinkSpec
+    readonly sToSe: InternalLinkSpec
+    readonly nwToW: InternalLinkSpec
+    readonly wToSw: InternalLinkSpec
+    readonly nToC: InternalLinkSpec
+    readonly cToS: InternalLinkSpec
+    readonly neToE: InternalLinkSpec
+    readonly eToSe: InternalLinkSpec
   }
   /**
-   * Define passagem em cada um dos 8 slots de borda (sentido horário em grade 2×2):
-   * - north: [slot0=nw, slot1=ne]
-   * - east:  [slot0=ne, slot1=se]
-   * - south: [slot0=se, slot1=sw]
-   * - west:  [slot0=sw, slot1=nw]
+   * 12 conectores de borda (3 slots por aresta, sentido horário):
+   * - north: [slot0=nw, slot1=n, slot2=ne]
+   * - east:  [slot0=ne, slot1=e, slot2=se]
+   * - south: [slot0=se, slot1=s, slot2=sw]
+   * - west:  [slot0=sw, slot1=w, slot2=nw]
    */
-  readonly edges: Readonly<Record<CardinalEdge, readonly ['open' | 'wall', 'open' | 'wall']>>
+  readonly edges: Readonly<
+    Record<CardinalEdge, readonly ['open' | 'wall', 'open' | 'wall', 'open' | 'wall']>
+  >
 }
 
-const EDGE_SLOT_ZONES: Readonly<Record<CardinalEdge, readonly [LocalZoneId, LocalZoneId]>> = {
-  north: ['nw', 'ne'],
-  east: ['ne', 'se'],
-  south: ['se', 'sw'],
-  west: ['sw', 'nw'],
+const OPEN: InternalLinkSpec = { kind: 'open' }
+const WALL: InternalLinkSpec = { kind: 'wall' }
+const door = (doorLocalId: string): InternalLinkSpec => ({ kind: 'door', doorLocalId })
+
+const EDGE_SLOT_ZONES: Readonly<
+  Record<CardinalEdge, readonly [LocalZoneId, LocalZoneId, LocalZoneId]>
+> = {
+  north: ['nw', 'n', 'ne'],
+  east: ['ne', 'e', 'se'],
+  south: ['se', 's', 'sw'],
+  west: ['sw', 'w', 'nw'],
 }
 
 function makeInternalConnection(
@@ -83,30 +104,45 @@ function makeInternalConnection(
   }
 }
 
-function buildSquareTile(blueprint: SquareTileBlueprint): TileDefinition {
+function buildGrid3x3Tile(blueprint: Grid3x3TileBlueprint): TileDefinition {
   const zones: readonly TileInternalZone[] = [
     { localId: 'nw', category: blueprint.categories.nw, x: 0, y: 0 },
-    { localId: 'ne', category: blueprint.categories.ne, x: 1, y: 0 },
-    { localId: 'sw', category: blueprint.categories.sw, x: 0, y: 1 },
-    { localId: 'se', category: blueprint.categories.se, x: 1, y: 1 },
+    { localId: 'n', category: blueprint.categories.n, x: 1, y: 0 },
+    { localId: 'ne', category: blueprint.categories.ne, x: 2, y: 0 },
+    { localId: 'w', category: blueprint.categories.w, x: 0, y: 1 },
+    { localId: 'c', category: blueprint.categories.c, x: 1, y: 1 },
+    { localId: 'e', category: blueprint.categories.e, x: 2, y: 1 },
+    { localId: 'sw', category: blueprint.categories.sw, x: 0, y: 2 },
+    { localId: 's', category: blueprint.categories.s, x: 1, y: 2 },
+    { localId: 'se', category: blueprint.categories.se, x: 2, y: 2 },
   ]
 
+  const L = blueprint.links
   const connections: readonly TileInternalConnection[] = [
-    makeInternalConnection('nw-ne', 'nw', 'ne', 'east', blueprint.links.nwToNe),
-    makeInternalConnection('sw-se', 'sw', 'se', 'east', blueprint.links.swToSe),
-    makeInternalConnection('nw-sw', 'nw', 'sw', 'south', blueprint.links.nwToSw),
-    makeInternalConnection('ne-se', 'ne', 'se', 'south', blueprint.links.neToSe),
+    makeInternalConnection('nw-n', 'nw', 'n', 'east', L.nwToN),
+    makeInternalConnection('n-ne', 'n', 'ne', 'east', L.nToNe),
+    makeInternalConnection('w-c', 'w', 'c', 'east', L.wToC),
+    makeInternalConnection('c-e', 'c', 'e', 'east', L.cToE),
+    makeInternalConnection('sw-s', 'sw', 's', 'east', L.swToS),
+    makeInternalConnection('s-se', 's', 'se', 'east', L.sToSe),
+    makeInternalConnection('nw-w', 'nw', 'w', 'south', L.nwToW),
+    makeInternalConnection('w-sw', 'w', 'sw', 'south', L.wToSw),
+    makeInternalConnection('n-c', 'n', 'c', 'south', L.nToC),
+    makeInternalConnection('c-s', 'c', 's', 'south', L.cToS),
+    makeInternalConnection('ne-e', 'ne', 'e', 'south', L.neToE),
+    makeInternalConnection('e-se', 'e', 'se', 'south', L.eToSe),
   ]
 
   const edgeConnectors: TileEdgeConnector[] = []
   const cardinals: readonly CardinalEdge[] = ['north', 'east', 'south', 'west']
 
   for (const edge of cardinals) {
-    const [z0, z1] = EDGE_SLOT_ZONES[edge]
-    const [p0, p1] = blueprint.edges[edge]
-    const slotPairs: readonly (readonly [0 | 1, LocalZoneId, 'open' | 'wall'])[] = [
+    const [z0, z1, z2] = EDGE_SLOT_ZONES[edge]
+    const [p0, p1, p2] = blueprint.edges[edge]
+    const slotPairs: readonly (readonly [0 | 1 | 2, LocalZoneId, 'open' | 'wall'])[] = [
       [0, z0, p0],
       [1, z1, p1],
+      [2, z2, p2],
     ]
     for (const [slot, localZoneId, kind] of slotPairs) {
       edgeConnectors.push({
@@ -123,311 +159,422 @@ function buildSquareTile(blueprint: SquareTileBlueprint): TileDefinition {
   return {
     id: `tile-${blueprint.face}`,
     face: blueprint.face,
-    gridSize: 2,
+    gridSize: 3,
     zones,
     connections,
     edgeConnectors,
   }
 }
 
-const BLUEPRINTS: readonly SquareTileBlueprint[] = [
+/**
+ * Topologia oficial 3×3 fiel às 18 faces de Zombicide: Black Plague (`references/map/tiles/BP-tile-*.webp`).
+ */
+const BLUEPRINTS: readonly Grid3x3TileBlueprint[] = [
   {
     face: '1R',
-    categories: { nw: 'street', ne: 'building', sw: 'street', se: 'street' },
+    categories: {
+      nw: 'street', n: 'street', ne: 'building',
+      w: 'building', c: 'street', e: 'building',
+      sw: 'building', s: 'street', se: 'street',
+    },
     links: {
-      nwToNe: { kind: 'door', doorLocalId: 'd1' },
-      swToSe: { kind: 'open' },
-      nwToSw: { kind: 'open' },
-      neToSe: { kind: 'wall' },
+      nwToN: OPEN, nToNe: WALL,
+      wToC: door('d1'), cToE: door('d2'),
+      swToS: WALL, sToSe: OPEN,
+      nwToW: WALL, wToSw: OPEN,
+      nToC: OPEN, cToS: OPEN,
+      neToE: OPEN, eToSe: WALL,
     },
     edges: {
-      north: ['open', 'wall'],
-      east: ['wall', 'open'],
-      south: ['open', 'open'],
-      west: ['open', 'open'],
+      north: ['open', 'open', 'wall'],
+      east: ['wall', 'wall', 'open'],
+      south: ['open', 'open', 'wall'],
+      west: ['wall', 'wall', 'open'],
     },
   },
   {
     face: '1V',
-    categories: { nw: 'building', ne: 'street', sw: 'street', se: 'street' },
+    categories: {
+      nw: 'street', n: 'building', ne: 'building',
+      w: 'street', c: 'building', e: 'building',
+      sw: 'street', s: 'building', se: 'building',
+    },
     links: {
-      nwToNe: { kind: 'door', doorLocalId: 'd1' },
-      swToSe: { kind: 'open' },
-      nwToSw: { kind: 'wall' },
-      neToSe: { kind: 'open' },
+      nwToN: door('d1'), nToNe: OPEN,
+      wToC: door('d2'), cToE: OPEN,
+      swToS: WALL, sToSe: OPEN,
+      nwToW: OPEN, wToSw: OPEN,
+      nToC: OPEN, cToS: OPEN,
+      neToE: OPEN, eToSe: OPEN,
     },
     edges: {
-      north: ['wall', 'open'],
-      east: ['open', 'open'],
-      south: ['open', 'open'],
-      west: ['open', 'wall'],
+      north: ['open', 'wall', 'wall'],
+      east: ['wall', 'wall', 'wall'],
+      south: ['wall', 'wall', 'open'],
+      west: ['open', 'open', 'open'],
     },
   },
   {
     face: '2R',
-    categories: { nw: 'street', ne: 'exit', sw: 'street', se: 'building' },
+    categories: {
+      nw: 'street', n: 'street', ne: 'building',
+      w: 'building', c: 'street', e: 'building',
+      sw: 'building', s: 'street', se: 'street',
+    },
     links: {
-      nwToNe: { kind: 'open' },
-      swToSe: { kind: 'door', doorLocalId: 'd1' },
-      nwToSw: { kind: 'open' },
-      neToSe: { kind: 'wall' },
+      nwToN: OPEN, nToNe: WALL,
+      wToC: door('d1'), cToE: door('d2'),
+      swToS: WALL, sToSe: OPEN,
+      nwToW: WALL, wToSw: OPEN,
+      nToC: OPEN, cToS: OPEN,
+      neToE: OPEN, eToSe: WALL,
     },
     edges: {
-      north: ['open', 'open'],
-      east: ['open', 'wall'],
-      south: ['wall', 'open'],
-      west: ['open', 'open'],
-    },
-  },
-  {
-    face: '3R',
-    categories: { nw: 'street', ne: 'exit', sw: 'street', se: 'street' },
-    links: {
-      nwToNe: { kind: 'open' },
-      swToSe: { kind: 'open' },
-      nwToSw: { kind: 'open' },
-      neToSe: { kind: 'door', doorLocalId: 'd1' },
-    },
-    edges: {
-      north: ['open', 'open'],
-      east: ['open', 'open'],
-      south: ['open', 'open'],
-      west: ['open', 'open'],
-    },
-  },
-  {
-    face: '3V',
-    categories: { nw: 'street', ne: 'street', sw: 'building', se: 'street' },
-    links: {
-      nwToNe: { kind: 'open' },
-      swToSe: { kind: 'door', doorLocalId: 'd1' },
-      nwToSw: { kind: 'wall' },
-      neToSe: { kind: 'open' },
-    },
-    edges: {
-      north: ['open', 'open'],
-      east: ['open', 'open'],
-      south: ['open', 'wall'],
-      west: ['wall', 'open'],
-    },
-  },
-  {
-    face: '4V',
-    categories: { nw: 'street', ne: 'building', sw: 'street', se: 'street' },
-    links: {
-      nwToNe: { kind: 'door', doorLocalId: 'd1' },
-      swToSe: { kind: 'open' },
-      nwToSw: { kind: 'open' },
-      neToSe: { kind: 'wall' },
-    },
-    edges: {
-      north: ['open', 'wall'],
-      east: ['wall', 'open'],
-      south: ['open', 'open'],
-      west: ['open', 'open'],
-    },
-  },
-  {
-    face: '5R',
-    categories: { nw: 'street', ne: 'street', sw: 'street', se: 'building' },
-    links: {
-      nwToNe: { kind: 'open' },
-      swToSe: { kind: 'door', doorLocalId: 'd1' },
-      nwToSw: { kind: 'open' },
-      neToSe: { kind: 'wall' },
-    },
-    edges: {
-      north: ['open', 'open'],
-      east: ['open', 'wall'],
-      south: ['wall', 'open'],
-      west: ['open', 'open'],
-    },
-  },
-  {
-    face: '6R',
-    categories: { nw: 'street', ne: 'street', sw: 'building', se: 'street' },
-    links: {
-      nwToNe: { kind: 'open' },
-      swToSe: { kind: 'door', doorLocalId: 'd1' },
-      nwToSw: { kind: 'wall' },
-      neToSe: { kind: 'open' },
-    },
-    edges: {
-      north: ['open', 'open'],
-      east: ['open', 'open'],
-      south: ['open', 'wall'],
-      west: ['wall', 'open'],
-    },
-  },
-  {
-    face: '7V',
-    categories: { nw: 'street', ne: 'building', sw: 'street', se: 'street' },
-    links: {
-      nwToNe: { kind: 'door', doorLocalId: 'd1' },
-      swToSe: { kind: 'open' },
-      nwToSw: { kind: 'open' },
-      neToSe: { kind: 'wall' },
-    },
-    edges: {
-      north: ['open', 'wall'],
-      east: ['wall', 'open'],
-      south: ['open', 'open'],
-      west: ['open', 'open'],
-    },
-  },
-  {
-    face: '8R',
-    categories: { nw: 'street', ne: 'street', sw: 'street', se: 'exit' },
-    links: {
-      nwToNe: { kind: 'open' },
-      swToSe: { kind: 'open' },
-      nwToSw: { kind: 'open' },
-      neToSe: { kind: 'door', doorLocalId: 'd1' },
-    },
-    edges: {
-      north: ['open', 'open'],
-      east: ['open', 'open'],
-      south: ['open', 'open'],
-      west: ['open', 'open'],
-    },
-  },
-  {
-    face: '8V',
-    categories: { nw: 'street', ne: 'street', sw: 'street', se: 'building' },
-    links: {
-      nwToNe: { kind: 'open' },
-      swToSe: { kind: 'door', doorLocalId: 'd1' },
-      nwToSw: { kind: 'open' },
-      neToSe: { kind: 'wall' },
-    },
-    edges: {
-      north: ['open', 'open'],
-      east: ['open', 'wall'],
-      south: ['wall', 'open'],
-      west: ['open', 'open'],
-    },
-  },
-  {
-    face: '9R',
-    categories: { nw: 'building', ne: 'exit', sw: 'street', se: 'street' },
-    links: {
-      nwToNe: { kind: 'door', doorLocalId: 'd1' },
-      swToSe: { kind: 'open' },
-      nwToSw: { kind: 'door', doorLocalId: 'd2' },
-      neToSe: { kind: 'open' },
-    },
-    edges: {
-      north: ['wall', 'open'],
-      east: ['open', 'open'],
-      south: ['open', 'open'],
-      west: ['open', 'wall'],
-    },
-  },
-  {
-    face: '9V',
-    categories: { nw: 'street', ne: 'street', sw: 'street', se: 'building' },
-    links: {
-      nwToNe: { kind: 'open' },
-      swToSe: { kind: 'door', doorLocalId: 'd1' },
-      nwToSw: { kind: 'open' },
-      neToSe: { kind: 'door', doorLocalId: 'd2' },
-    },
-    edges: {
-      north: ['open', 'open'],
-      east: ['open', 'wall'],
-      south: ['wall', 'open'],
-      west: ['open', 'open'],
+      north: ['open', 'open', 'wall'],
+      east: ['wall', 'wall', 'open'],
+      south: ['open', 'open', 'wall'],
+      west: ['wall', 'wall', 'open'],
     },
   },
   {
     face: '2V',
-    categories: { nw: 'street', ne: 'street', sw: 'building', se: 'street' },
+    categories: {
+      nw: 'building', n: 'street', ne: 'building',
+      w: 'building', c: 'street', e: 'building',
+      sw: 'building', s: 'building', se: 'building',
+    },
     links: {
-      nwToNe: { kind: 'open' },
-      swToSe: { kind: 'door', doorLocalId: 'd1' },
-      nwToSw: { kind: 'door', doorLocalId: 'd2' },
-      neToSe: { kind: 'open' },
+      nwToN: WALL, nToNe: WALL,
+      wToC: door('d1'), cToE: door('d2'),
+      swToS: OPEN, sToSe: OPEN,
+      nwToW: OPEN, wToSw: OPEN,
+      nToC: OPEN, cToS: WALL,
+      neToE: OPEN, eToSe: OPEN,
     },
     edges: {
-      north: ['open', 'open'],
-      east: ['open', 'open'],
-      south: ['open', 'open'],
-      west: ['open', 'open'],
+      north: ['wall', 'open', 'wall'],
+      east: ['wall', 'wall', 'wall'],
+      south: ['wall', 'wall', 'wall'],
+      west: ['wall', 'wall', 'wall'],
+    },
+  },
+  {
+    face: '3R',
+    categories: {
+      nw: 'building', n: 'street', ne: 'building',
+      w: 'building', c: 'street', e: 'building',
+      sw: 'building', s: 'street', se: 'building',
+    },
+    links: {
+      nwToN: WALL, nToNe: WALL,
+      wToC: door('d1'), cToE: door('d2'),
+      swToS: WALL, sToSe: WALL,
+      nwToW: OPEN, wToSw: OPEN,
+      nToC: OPEN, cToS: OPEN,
+      neToE: OPEN, eToSe: OPEN,
+    },
+    edges: {
+      north: ['wall', 'open', 'wall'],
+      east: ['wall', 'wall', 'wall'],
+      south: ['wall', 'open', 'wall'],
+      west: ['wall', 'wall', 'wall'],
+    },
+  },
+  {
+    face: '3V',
+    categories: {
+      nw: 'building', n: 'street', ne: 'street',
+      w: 'building', c: 'street', e: 'building',
+      sw: 'street', s: 'street', se: 'building',
+    },
+    links: {
+      nwToN: WALL, nToNe: OPEN,
+      wToC: door('d1'), cToE: door('d2'),
+      swToS: OPEN, sToSe: WALL,
+      nwToW: OPEN, wToSw: WALL,
+      nToC: OPEN, cToS: OPEN,
+      neToE: WALL, eToSe: OPEN,
+    },
+    edges: {
+      north: ['wall', 'open', 'open'],
+      east: ['open', 'wall', 'wall'],
+      south: ['wall', 'open', 'open'],
+      west: ['open', 'wall', 'wall'],
     },
   },
   {
     face: '4R',
-    categories: { nw: 'street', ne: 'building', sw: 'street', se: 'street' },
+    categories: {
+      nw: 'building', n: 'street', ne: 'building',
+      w: 'building', c: 'street', e: 'building',
+      sw: 'building', s: 'street', se: 'building',
+    },
     links: {
-      nwToNe: { kind: 'door', doorLocalId: 'd1' },
-      swToSe: { kind: 'open' },
-      nwToSw: { kind: 'open' },
-      neToSe: { kind: 'door', doorLocalId: 'd2' },
+      nwToN: door('d1'), nToNe: WALL,
+      wToC: door('d2'), cToE: door('d3'),
+      swToS: WALL, sToSe: WALL,
+      nwToW: WALL, wToSw: OPEN,
+      nToC: OPEN, cToS: OPEN,
+      neToE: OPEN, eToSe: OPEN,
     },
     edges: {
-      north: ['open', 'open'],
-      east: ['open', 'open'],
-      south: ['open', 'open'],
-      west: ['open', 'open'],
+      north: ['wall', 'open', 'wall'],
+      east: ['wall', 'wall', 'wall'],
+      south: ['wall', 'open', 'wall'],
+      west: ['wall', 'wall', 'wall'],
+    },
+  },
+  {
+    face: '4V',
+    categories: {
+      nw: 'building', n: 'street', ne: 'building',
+      w: 'street', c: 'street', e: 'street',
+      sw: 'building', s: 'street', se: 'building',
+    },
+    links: {
+      nwToN: door('d1'), nToNe: door('d2'),
+      wToC: OPEN, cToE: OPEN,
+      swToS: door('d3'), sToSe: door('d4'),
+      nwToW: WALL, wToSw: WALL,
+      nToC: OPEN, cToS: OPEN,
+      neToE: WALL, eToSe: WALL,
+    },
+    edges: {
+      north: ['wall', 'open', 'wall'],
+      east: ['wall', 'open', 'wall'],
+      south: ['wall', 'open', 'wall'],
+      west: ['wall', 'open', 'wall'],
+    },
+  },
+  {
+    face: '5R',
+    categories: {
+      nw: 'building', n: 'building', ne: 'building',
+      w: 'street', c: 'street', e: 'street',
+      sw: 'building', s: 'street', se: 'building',
+    },
+    links: {
+      nwToN: OPEN, nToNe: OPEN,
+      wToC: OPEN, cToE: OPEN,
+      swToS: door('d2'), sToSe: door('d3'),
+      nwToW: WALL, wToSw: WALL,
+      nToC: door('d1'), cToS: OPEN,
+      neToE: WALL, eToSe: WALL,
+    },
+    edges: {
+      north: ['wall', 'wall', 'wall'],
+      east: ['wall', 'open', 'wall'],
+      south: ['wall', 'open', 'wall'],
+      west: ['wall', 'open', 'wall'],
     },
   },
   {
     face: '5V',
-    categories: { nw: 'street', ne: 'exit', sw: 'street', se: 'building' },
+    categories: {
+      nw: 'building', n: 'street', ne: 'building',
+      w: 'building', c: 'building', e: 'building',
+      sw: 'building', s: 'street', se: 'building',
+    },
     links: {
-      nwToNe: { kind: 'open' },
-      swToSe: { kind: 'door', doorLocalId: 'd1' },
-      nwToSw: { kind: 'open' },
-      neToSe: { kind: 'door', doorLocalId: 'd2' },
+      nwToN: WALL, nToNe: WALL,
+      wToC: OPEN, cToE: OPEN,
+      swToS: WALL, sToSe: WALL,
+      nwToW: OPEN, wToSw: OPEN,
+      nToC: door('d1'), cToS: door('d2'),
+      neToE: OPEN, eToSe: OPEN,
     },
     edges: {
-      north: ['open', 'open'],
-      east: ['open', 'open'],
-      south: ['open', 'open'],
-      west: ['open', 'open'],
+      north: ['wall', 'open', 'wall'],
+      east: ['wall', 'wall', 'wall'],
+      south: ['wall', 'open', 'wall'],
+      west: ['wall', 'wall', 'wall'],
+    },
+  },
+  {
+    face: '6R',
+    categories: {
+      nw: 'street', n: 'street', ne: 'street',
+      w: 'street', c: 'building', e: 'street',
+      sw: 'street', s: 'street', se: 'street',
+    },
+    links: {
+      nwToN: OPEN, nToNe: OPEN,
+      wToC: door('d1'), cToE: WALL,
+      swToS: OPEN, sToSe: OPEN,
+      nwToW: OPEN, wToSw: OPEN,
+      nToC: WALL, cToS: WALL,
+      neToE: OPEN, eToSe: OPEN,
+    },
+    edges: {
+      north: ['open', 'open', 'open'],
+      east: ['open', 'open', 'open'],
+      south: ['open', 'open', 'open'],
+      west: ['open', 'open', 'open'],
     },
   },
   {
     face: '6V',
-    categories: { nw: 'street', ne: 'street', sw: 'building', se: 'street' },
+    categories: {
+      nw: 'street', n: 'building', ne: 'building',
+      w: 'street', c: 'street', e: 'street',
+      sw: 'building', s: 'building', se: 'street',
+    },
     links: {
-      nwToNe: { kind: 'open' },
-      swToSe: { kind: 'door', doorLocalId: 'd1' },
-      nwToSw: { kind: 'door', doorLocalId: 'd2' },
-      neToSe: { kind: 'open' },
+      nwToN: WALL, nToNe: OPEN,
+      wToC: OPEN, cToE: OPEN,
+      swToS: OPEN, sToSe: WALL,
+      nwToW: OPEN, wToSw: WALL,
+      nToC: door('d1'), cToS: door('d2'),
+      neToE: WALL, eToSe: OPEN,
     },
     edges: {
-      north: ['open', 'open'],
-      east: ['open', 'open'],
-      south: ['open', 'open'],
-      west: ['open', 'open'],
+      north: ['open', 'wall', 'wall'],
+      east: ['wall', 'open', 'open'],
+      south: ['open', 'wall', 'wall'],
+      west: ['wall', 'open', 'open'],
     },
   },
   {
     face: '7R',
-    categories: { nw: 'street', ne: 'building', sw: 'street', se: 'street' },
+    categories: {
+      nw: 'building', n: 'building', ne: 'building',
+      w: 'building', c: 'street', e: 'street',
+      sw: 'building', s: 'street', se: 'building',
+    },
     links: {
-      nwToNe: { kind: 'door', doorLocalId: 'd1' },
-      swToSe: { kind: 'open' },
-      nwToSw: { kind: 'open' },
-      neToSe: { kind: 'door', doorLocalId: 'd2' },
+      nwToN: OPEN, nToNe: OPEN,
+      wToC: door('d1'), cToE: OPEN,
+      swToS: WALL, sToSe: door('d2'),
+      nwToW: OPEN, wToSw: OPEN,
+      nToC: WALL, cToS: OPEN,
+      neToE: WALL, eToSe: WALL,
     },
     edges: {
-      north: ['open', 'open'],
-      east: ['open', 'open'],
-      south: ['open', 'open'],
-      west: ['open', 'open'],
+      north: ['wall', 'wall', 'wall'],
+      east: ['wall', 'open', 'wall'],
+      south: ['wall', 'open', 'wall'],
+      west: ['wall', 'wall', 'wall'],
+    },
+  },
+  {
+    face: '7V',
+    categories: {
+      nw: 'building', n: 'street', ne: 'building',
+      w: 'street', c: 'street', e: 'street',
+      sw: 'building', s: 'street', se: 'building',
+    },
+    links: {
+      nwToN: door('d1'), nToNe: door('d2'),
+      wToC: OPEN, cToE: OPEN,
+      swToS: door('d3'), sToSe: door('d4'),
+      nwToW: WALL, wToSw: WALL,
+      nToC: OPEN, cToS: OPEN,
+      neToE: WALL, eToSe: WALL,
+    },
+    edges: {
+      north: ['wall', 'open', 'wall'],
+      east: ['wall', 'open', 'wall'],
+      south: ['wall', 'open', 'wall'],
+      west: ['wall', 'open', 'wall'],
+    },
+  },
+  {
+    face: '8R',
+    categories: {
+      nw: 'building', n: 'building', ne: 'building',
+      w: 'street', c: 'street', e: 'street',
+      sw: 'building', s: 'street', se: 'building',
+    },
+    links: {
+      nwToN: OPEN, nToNe: OPEN,
+      wToC: OPEN, cToE: OPEN,
+      swToS: door('d2'), sToSe: door('d3'),
+      nwToW: WALL, wToSw: WALL,
+      nToC: door('d1'), cToS: OPEN,
+      neToE: WALL, eToSe: WALL,
+    },
+    edges: {
+      north: ['wall', 'wall', 'wall'],
+      east: ['wall', 'open', 'wall'],
+      south: ['wall', 'open', 'wall'],
+      west: ['wall', 'open', 'wall'],
+    },
+  },
+  {
+    face: '8V',
+    categories: {
+      nw: 'building', n: 'building', ne: 'building',
+      w: 'building', c: 'building', e: 'street',
+      sw: 'building', s: 'building', se: 'building',
+    },
+    links: {
+      nwToN: OPEN, nToNe: OPEN,
+      wToC: OPEN, cToE: door('d1'),
+      swToS: OPEN, sToSe: OPEN,
+      nwToW: WALL, wToSw: OPEN,
+      nToC: OPEN, cToS: WALL,
+      neToE: WALL, eToSe: door('d2'),
+    },
+    edges: {
+      north: ['wall', 'wall', 'wall'],
+      east: ['wall', 'open', 'wall'],
+      south: ['wall', 'wall', 'wall'],
+      west: ['wall', 'wall', 'wall'],
+    },
+  },
+  {
+    face: '9R',
+    categories: {
+      nw: 'building', n: 'building', ne: 'building',
+      w: 'building', c: 'street', e: 'street',
+      sw: 'building', s: 'street', se: 'building',
+    },
+    links: {
+      nwToN: OPEN, nToNe: OPEN,
+      wToC: WALL, cToE: OPEN,
+      swToS: WALL, sToSe: door('d2'),
+      nwToW: OPEN, wToSw: OPEN,
+      nToC: door('d1'), cToS: OPEN,
+      neToE: WALL, eToSe: WALL,
+    },
+    edges: {
+      north: ['open', 'wall', 'open'],
+      east: ['wall', 'open', 'wall'],
+      south: ['wall', 'open', 'wall'],
+      west: ['wall', 'wall', 'wall'],
+    },
+  },
+  {
+    face: '9V',
+    categories: {
+      nw: 'street', n: 'building', ne: 'building',
+      w: 'street', c: 'street', e: 'street',
+      sw: 'street', s: 'building', se: 'building',
+    },
+    links: {
+      nwToN: WALL, nToNe: OPEN,
+      wToC: OPEN, cToE: OPEN,
+      swToS: WALL, sToSe: OPEN,
+      nwToW: OPEN, wToSw: OPEN,
+      nToC: door('d1'), cToS: door('d2'),
+      neToE: WALL, eToSe: WALL,
+    },
+    edges: {
+      north: ['open', 'wall', 'wall'],
+      east: ['wall', 'open', 'wall'],
+      south: ['wall', 'wall', 'open'],
+      west: ['open', 'open', 'open'],
     },
   },
 ]
 
 const tileRecord: Record<string, TileDefinition> = {}
 for (const bp of BLUEPRINTS) {
-  const def = buildSquareTile(bp)
+  const def = buildGrid3x3Tile(bp)
   tileRecord[def.id] = def
 }
 
 /**
- * Catálogo imutável de definições modulares das 18 faces oficiais (1R–9V) utilizadas nos cenários 0–10.
+ * Catálogo imutável de definições modulares 3×3 das 18 faces oficiais (1R–9V) utilizadas nos cenários 0–10.
  */
 export const TILE_DEFINITIONS: Readonly<Record<string, TileDefinition>> = tileRecord

@@ -45,6 +45,7 @@ export { computeEdgeMidpoint, computeMarkerOffset } from './positioning'
 export {
   DOOR_OPENING_HALF_UV,
   TILE_ARCHITECTURE,
+  TILE_LOCAL_ZONE_IDS,
   TILE_SPLIT_BY_FACE,
   TILE_ZONE_REGIONS_BY_FACE,
   WALL_BASE_HEIGHT_SCALE,
@@ -73,6 +74,8 @@ export {
   type ResolvedWallLocal,
   type ResolvedWallWorld,
   type TileArchitectureSpec,
+  type TileLocalZoneId,
+  type TilePlacementInput,
   type TileQuadrant,
   type TileSplitSpec,
   type WallSegmentUV,
