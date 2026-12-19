@@ -1,11 +1,19 @@
-.banner {
+.bannerShell {
   pointer-events: auto;
-  min-width: 320px;
-  max-width: min(520px, calc(100vw - 32px));
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  animation: combatBannerIn 0.22s ease-out;
+  align-items: center;
+  max-width: min(560px, calc(100vw - 32px));
+  animation: combatBannerIn 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.banner {
+  width: 100%;
+  min-width: 340px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 18px !important;
 }
 
 @keyframes combatBannerIn {
@@ -24,6 +32,8 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid rgba(214, 168, 83, 0.24);
 }
 
 .titleGroup {
@@ -36,10 +46,11 @@
 .headline {
   margin: 0;
   font-family: Georgia, 'Times New Roman', serif;
-  font-size: 14px;
-  letter-spacing: 0.03em;
-  color: #f8ebd0;
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  color: #f5dfb0;
   overflow-wrap: anywhere;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
 }
 
 .dismissButton {
@@ -48,13 +59,14 @@
   height: 24px;
   padding: 0;
   border-radius: 4px;
-  border: 1px solid rgba(214, 168, 83, 0.35);
-  background: rgba(16, 12, 9, 0.8);
+  border: 1px solid rgba(214, 168, 83, 0.38);
+  background: rgba(16, 12, 9, 0.85);
   color: #d4c09d;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
 }
 
 .dismissButton:hover {
@@ -67,87 +79,100 @@
   flex-wrap: wrap;
   justify-content: center;
   align-items: center;
-  gap: 12px;
-  padding: 4px 0;
+  gap: 18px;
+  padding: 6px 8px 2px;
 }
 
 .dieWrap {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
 }
 
 .pillHit,
 .pillMiss {
-  font-size: 9px;
+  font-family: Georgia, serif;
+  font-size: 10px;
   font-weight: 800;
-  letter-spacing: 0.08em;
-  padding: 1px 6px;
-  border-radius: 99px;
+  letter-spacing: 0.1em;
+  padding: 2px 9px;
+  border-radius: 3px;
+  text-transform: uppercase;
 }
 
 .pillHit {
-  background: rgba(214, 168, 83, 0.25);
-  border: 1px solid rgba(245, 217, 150, 0.72);
-  color: #ffe39e;
+  background: linear-gradient(180deg, #b88836 0%, #6e4b15 100%);
+  border: 1px solid #fde68a;
+  color: #fff7d6;
+  box-shadow: 0 0 12px rgba(245, 196, 81, 0.55), 0 2px 6px rgba(0, 0, 0, 0.65);
 }
 
 .pillMiss {
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  color: #a49885;
+  background: linear-gradient(180deg, #3c3630 0%, #231f1b 100%);
+  border: 1px solid rgba(164, 148, 128, 0.42);
+  color: #a89d8e;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.65);
 }
 
-.die {
-  width: 42px;
-  height: 42px;
-  border-radius: 8px;
-  font-family: Georgia, 'Times New Roman', serif;
-  font-size: 20px;
-  font-weight: 800;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+.dieSvg {
+  display: block;
 }
 
 .dieHit {
-  background: radial-gradient(circle at 30% 25%, #fff0c2, #c98f32 72%, #7d5214 100%);
-  border: 2px solid #fff3cf;
-  color: #1c1205;
-  box-shadow: 0 0 18px rgba(245, 195, 91, 0.55);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  filter: drop-shadow(0 0 16px rgba(250, 204, 21, 0.65));
 }
 
 .dieMiss {
-  background: linear-gradient(180deg, #322d27, #1c1916);
-  border: 1.5px solid rgba(176, 160, 138, 0.36);
-  color: #9b8f7e;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0.74;
+  filter: drop-shadow(0 5px 10px rgba(0, 0, 0, 0.7));
 }
 
-.summaryRow {
+/* Fita inferior escura com pontas chanfradas */
+
+.summaryRibbon {
+  position: relative;
+  z-index: 4;
+  margin-top: -12px;
+  padding: 7px 26px;
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   align-items: center;
-  gap: 6px;
-  padding-top: 6px;
-  border-top: 1px solid rgba(214, 168, 83, 0.24);
+  gap: 7px;
+  background: linear-gradient(180deg, #4b3822 0%, #2b1f13 58%, #1d140c 100%);
+  border-top: 1.5px solid #c69a4b;
+  border-bottom: 1.5px solid #8c6327;
+  clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 10px 100%, 0 50%);
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.84);
 }
 
-.threshold {
+.ribbonPrimary {
+  font-family: Georgia, serif;
   font-size: 11px;
-  font-weight: 700;
-  color: #c8b698;
-  margin-right: 4px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: #f5dfb0;
+}
+
+.ribbonDot {
+  color: #b98b3e;
+  font-weight: 800;
 }
 
 .statBadge {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 2px 8px;
-  border-radius: 4px;
-  background: rgba(14, 11, 8, 0.85);
+  padding: 2px 7px;
+  border-radius: 3px;
+  background: rgba(14, 10, 7, 0.82);
   border: 1px solid rgba(214, 168, 83, 0.34);
   font-size: 11px;
   font-weight: 700;
@@ -155,16 +180,16 @@
 }
 
 .armorBadge {
-  border-color: rgba(96, 165, 250, 0.65);
-  color: #93c5fd;
+  border-color: rgba(125, 211, 252, 0.65);
+  color: #bae6fd;
 }
 
 .eliminatedBadge {
-  border-color: rgba(239, 68, 68, 0.65);
-  color: #fca5a5;
+  border-color: rgba(248, 113, 113, 0.65);
+  color: #fecaca;
 }
 
 .xpBadge {
-  border-color: rgba(250, 204, 21, 0.65);
+  border-color: rgba(250, 204, 21, 0.72);
   color: #fde047;
 }

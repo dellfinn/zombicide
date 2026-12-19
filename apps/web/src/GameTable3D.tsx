@@ -1,5 +1,5 @@
 import { Canvas } from '@react-three/fiber'
-import { Menu } from './visual/icons'
+import { Menu, Volume2 } from './visual/icons'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   BoardRenderer,
@@ -86,6 +86,7 @@ import {
   type GameSettings,
 } from './gameSettings'
 import styles from './GameApp.module.css'
+import hudLayoutStyles from './visual/hud/GameHudLayout.module.css'
 import {useGameAudio} from './audio/useGameAudio'
 import {audioForSoloResult} from './audio/soloEvents'
 
@@ -412,10 +413,30 @@ export function GameTable3D({
     return findShortestPath(match.navigation.graph, originZone, hoveredZoneId)
   }, [hoveredZoneId, activeCharacterId, match.navigation])
 
+  const activeZoneId = match.navigation.entities[activeCharacterId]?.zoneId ?? null
+
+  const navigationThemeOverrides = useMemo(
+    () => ({
+      opacity: {
+        zoneFill: 0,
+        zoneFillHover: 0.08,
+        zoneFillSelected: 0.04,
+        pattern: 0.2,
+        border: 0.56,
+        path: 0.82,
+        los: 0.8,
+      },
+      showAccessibilityPatterns: false,
+    }),
+    [],
+  )
+
   const doorPlacements = useMemo(() => {
     const list: Array<{
       doorId: DoorId
       state: 'open' | 'closed' | 'locked'
+      fromZoneId: ZoneId
+      toZoneId: ZoneId
       fromZone: ZoneWorldBounds
       toZone: ZoneWorldBounds
     }> = []
@@ -430,6 +451,8 @@ export function GameTable3D({
       list.push({
         doorId: door.id,
         state,
+        fromZoneId: conn.from,
+        toZoneId: conn.to,
         fromZone: fromBounds,
         toZone: toBounds,
       })
@@ -701,6 +724,8 @@ export function GameTable3D({
                 hoveredZoneId={hoveredZoneId}
                 selectedEntityId={activeCharacterId}
                 pathPreview={pathPreview}
+                showDoorOverlays={false}
+                themeOverrides={navigationThemeOverrides}
                 onHoverZone={setHoveredZoneId}
                 onSelectZone={setSelectedZoneId}
                 onRequestMove={handleRequestMove}
@@ -727,16 +752,23 @@ export function GameTable3D({
                 }}
               />
 
-              {doorPlacements.map(door => (
-                <DoorMarker3D
-                  key={door.doorId}
-                  doorId={door.doorId}
-                  state={door.state}
-                  fromZone={door.fromZone}
-                  toZone={door.toZone}
-                  onOpenDoorIntent={intent => handleRequestOpenDoor(intent.doorId)}
-                />
-              ))}
+              {doorPlacements.map(door => {
+                const isAdjacentClosed =
+                  door.state === 'closed' &&
+                  activeZoneId !== null &&
+                  (door.fromZoneId === activeZoneId || door.toZoneId === activeZoneId)
+                return (
+                  <DoorMarker3D
+                    key={door.doorId}
+                    doorId={door.doorId}
+                    state={door.state}
+                    fromZone={door.fromZone}
+                    toZone={door.toZone}
+                    highlighted={isAdjacentClosed}
+                    onOpenDoorIntent={intent => handleRequestOpenDoor(intent.doorId)}
+                  />
+                )
+              })}
 
               {match.beaconZones.map(zoneId => {
                 const bounds = zoneBoundsById[zoneId]
@@ -813,30 +845,65 @@ export function GameTable3D({
         </CameraProvider>
       </div>
 
-      <div className={styles.audioControls}>
-        <button type="button" className={styles.navButton} onClick={audio.toggle} aria-pressed={audio.enabled}>
-          {audio.enabled ? 'Silenciar áudio' : 'Ativar áudio'}
-        </button>
-        <label> Volume
-          <input aria-label="Volume do áudio" type="range" min="0" max="1" step="0.05"
-            value={audio.volume} onChange={event => audio.changeVolume(Number(event.target.value))} />
-        </label>
-        <a href={`${import.meta.env.BASE_URL}audio/credits.txt`} target="_blank" rel="noreferrer">Créditos</a>
-        {audio.error && <span role="alert">{audio.error}</span>}
-      </div>
       <GameHudLayout
         topLeftSlot={
-          onOpenSystemMenu ? (
-            <button
-              type="button"
-              className={styles.menuTriggerBtn}
-              onClick={onOpenSystemMenu}
-              aria-label="Abrir menu da mesa"
-              title="Menu da Mesa (Cenário, Solo/Multi, 3D/2D, Configurações)"
-            >
-              <Menu size={16} aria-hidden="true" />
-            </button>
-          ) : undefined
+          <>
+            {onOpenSystemMenu ? (
+              <button
+                type="button"
+                className={styles.menuTriggerBtn}
+                onClick={onOpenSystemMenu}
+                aria-label="Abrir menu da mesa"
+                title="Menu da Mesa (Cenário, Solo/Multi, 3D/2D, Configurações)"
+              >
+                <Menu size={16} aria-hidden="true" />
+              </button>
+            ) : null}
+            <div className={hudLayoutStyles.topLeftAudioGroup}>
+              <button
+                type="button"
+                className={`${hudLayoutStyles.topLeftAudioBtn} ${
+                  audio.enabled ? hudLayoutStyles.topLeftAudioBtnActive : ''
+                }`}
+                onClick={audio.toggle}
+                aria-pressed={audio.enabled}
+                aria-label={audio.enabled ? 'Silenciar áudio' : 'Ativar áudio'}
+                title={audio.enabled ? 'Silenciar áudio' : 'Ativar áudio'}
+              >
+                <Volume2 size={15} aria-hidden="true" />
+                {!audio.enabled ? (
+                  <span className={hudLayoutStyles.topLeftAudioMutedSlash} aria-hidden="true" />
+                ) : null}
+              </button>
+              {audio.enabled || audio.error ? (
+                <div className={hudLayoutStyles.topLeftAudioTray}>
+                  <input
+                    aria-label="Volume do áudio"
+                    className={hudLayoutStyles.topLeftAudioSlider}
+                    type="range"
+                    min="0"
+                    max="1"
+                    step="0.05"
+                    value={audio.volume}
+                    onChange={event => audio.changeVolume(Number(event.target.value))}
+                  />
+                  <a
+                    className={hudLayoutStyles.topLeftAudioCredits}
+                    href={`${import.meta.env.BASE_URL}audio/credits.txt`}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Créditos
+                  </a>
+                  {audio.error ? (
+                    <span className={hudLayoutStyles.topLeftAudioError} role="alert">
+                      {audio.error}
+                    </span>
+                  ) : null}
+                </div>
+              ) : null}
+            </div>
+          </>
         }
         topSlot={
           <MissionStatusHud

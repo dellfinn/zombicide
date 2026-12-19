@@ -1,10 +1,13 @@
-import { Flame, ScrollText, ShieldAlert, Skull, Trophy } from '../icons'
+import { Flame, ScrollText, Skull, Trophy } from '../icons'
 import {
   DANGER_META,
-  OrnateButton,
-  OrnateFrame,
   resolveDangerLevelFromXp,
 } from '../ui'
+import activeChevronUrl from '../ui/assets/top/active-turn-chevron.svg'
+import lowerFiligreeUrl from '../ui/assets/top/initiative-lower-filigree.svg'
+import sideWingUrl from '../ui/assets/top/initiative-side-wing.svg'
+import topCrestUrl from '../ui/assets/top/initiative-top-crest.svg'
+import zombieSkullPortrait from '../ui/assets/top/zombie-skull-portrait.webp'
 import { formatMissionStatus } from './formatters'
 import { getSurvivorCardAsset } from './survivorCardAssets'
 import styles from './MissionStatusHud.module.css'
@@ -37,86 +40,157 @@ export function MissionStatusHud({
       <div className={styles.row}>
         {leadingControl ? <div className={styles.leading}>{leadingControl}</div> : null}
 
-        <OrnateFrame
-          variant="bronze"
-          padding="sm"
-          className={styles.initiativeFrame}
+        <div
+          className={styles.heraldicDock}
           title={`${view.missionName} — ${view.objectiveTitle}: ${view.objectiveProgressText}`}
         >
-          {sheets.length > 0 ? (
-            <div className={styles.initiativeStrip} role="list" aria-label="Ordem de iniciativa">
-              {sheets.map((sheet, idx) => {
-                const asset = getSurvivorCardAsset(sheet.characterId, idx)
-                const isDefeated = sheet.health <= 0
-                const isSelected = sheet.characterId === selectedCharacterId
-                const itemClass = [
-                  styles.initTile,
-                  sheet.isActiveTurn ? styles.initTileActive : '',
-                  isSelected ? styles.initTileSelected : '',
-                  isDefeated ? styles.initTileDead : '',
-                ]
-                  .filter(Boolean)
-                  .join(' ')
+          <div className={styles.heraldicUpper}>
+            <img
+              src={topCrestUrl}
+              alt=""
+              aria-hidden="true"
+              className={styles.topCrest}
+              draggable={false}
+            />
+            <img
+              src={sideWingUrl}
+              alt=""
+              aria-hidden="true"
+              className={`${styles.sideWing} ${styles.sideWingLeft}`}
+              draggable={false}
+            />
+            <img
+              src={sideWingUrl}
+              alt=""
+              aria-hidden="true"
+              className={`${styles.sideWing} ${styles.sideWingRight}`}
+              draggable={false}
+            />
 
-                return (
-                  <button
-                    key={sheet.characterId}
-                    type="button"
-                    role="listitem"
-                    className={itemClass}
-                    onClick={() => onSelectCharacter?.(sheet.characterId)}
-                    title={`${sheet.name} (${sheet.actionsRemaining} PA)`}
-                    aria-label={`${sheet.name}${sheet.isActiveTurn ? ' — Turno ativo' : ''}`}
-                  >
-                    {asset ? (
-                      <img
-                        src={asset.portraitUrl}
-                        alt={sheet.name}
-                        className={styles.initPortrait}
-                        draggable={false}
-                      />
-                    ) : (
-                      <span className={styles.initInitial}>
-                        {sheet.name.slice(0, 1).toUpperCase()}
+            {sheets.length > 0 ? (
+              <div className={styles.initiativeStrip} role="list" aria-label="Ordem de iniciativa">
+                {sheets.map((sheet, idx) => {
+                  const asset = getSurvivorCardAsset(sheet.characterId, idx)
+                  const isDefeated = sheet.health <= 0
+                  const isSelected = sheet.characterId === selectedCharacterId
+                  const safeMaxHealth = Math.max(1, sheet.maxHealth)
+                  const healthPct = Math.max(
+                    0,
+                    Math.min(100, Math.round((sheet.health / safeMaxHealth) * 100)),
+                  )
+                  const itemClass = [
+                    styles.initTile,
+                    sheet.isActiveTurn ? styles.initTileActive : '',
+                    isSelected ? styles.initTileSelected : '',
+                    isDefeated ? styles.initTileDead : '',
+                  ]
+                    .filter(Boolean)
+                    .join(' ')
+
+                  return (
+                    <button
+                      key={sheet.characterId}
+                      type="button"
+                      role="listitem"
+                      className={itemClass}
+                      onClick={() => onSelectCharacter?.(sheet.characterId)}
+                      title={`${sheet.name} (${sheet.health}/${sheet.maxHealth} PV · ${sheet.actionsRemaining} PA)`}
+                      aria-label={`${sheet.name}${sheet.isActiveTurn ? ' — Turno ativo' : ''}`}
+                    >
+                      <span className={styles.initPortraitClip}>
+                        {asset ? (
+                          <img
+                            src={asset.portraitUrl}
+                            alt={sheet.name}
+                            className={styles.initPortrait}
+                            data-character={sheet.characterId.toLowerCase()}
+                            draggable={false}
+                          />
+                        ) : (
+                          <span className={styles.initInitial}>
+                            {sheet.name.slice(0, 1).toUpperCase()}
+                          </span>
+                        )}
+                        <span className={styles.initPortraitVignette} aria-hidden="true" />
+                        <span className={styles.initHealthTrack} aria-hidden="true">
+                          <span
+                            className={styles.initHealthFill}
+                            style={{ width: `${healthPct}%` }}
+                          />
+                        </span>
                       </span>
-                    )}
-                    {sheet.isActiveTurn ? (
-                      <span className={styles.activePointer} aria-hidden="true" />
-                    ) : null}
-                  </button>
-                )
-              })}
 
+                      {sheet.isActiveTurn ? (
+                        <img
+                          src={activeChevronUrl}
+                          alt=""
+                          aria-hidden="true"
+                          className={styles.activeChevron}
+                          draggable={false}
+                        />
+                      ) : null}
+                    </button>
+                  )
+                })}
+
+                <div
+                  className={`${styles.initTile} ${styles.initTileZombie}`}
+                  role="listitem"
+                  title="Fase dos Zumbis (Ativação e Spawn)"
+                  aria-label="Turno dos Zumbis"
+                >
+                  <span className={styles.initPortraitClip}>
+                    <img
+                      src={zombieSkullPortrait}
+                      alt=""
+                      aria-hidden="true"
+                      className={styles.initZombiePortrait}
+                      draggable={false}
+                    />
+                    <span className={styles.initHealthTrack} aria-hidden="true">
+                      <span className={styles.initHealthFill} style={{ width: '100%' }} />
+                    </span>
+                  </span>
+                </div>
+              </div>
+            ) : null}
+          </div>
+
+          <div className={styles.heraldicLowerWrap}>
+            <img
+              src={lowerFiligreeUrl}
+              alt=""
+              aria-hidden="true"
+              className={`${styles.lowerFiligree} ${styles.lowerFiligreeLeft}`}
+              draggable={false}
+            />
+            <img
+              src={lowerFiligreeUrl}
+              alt=""
+              aria-hidden="true"
+              className={`${styles.lowerFiligree} ${styles.lowerFiligreeRight}`}
+              draggable={false}
+            />
+            <div className={styles.tableDangerRibbonBorder}>
               <div
-                className={`${styles.initTile} ${styles.initTileZombie}`}
-                role="listitem"
-                title="Fase dos Zumbis (Ativação e Spawn)"
-                aria-label="Turno dos Zumbis"
+                className={styles.tableDangerRibbonInner}
+                aria-label={`Perigo da mesa: ${dangerMeta.label}, ${view.roundLabel}, nível de pressão ${view.pressureLevel}`}
               >
-                <Skull size={18} color="#f5a59b" aria-hidden="true" />
+                <span className={styles.dangerLabel}>PERIGO DA MESA:</span>
+                <span
+                  className={styles.dangerValue}
+                  style={{ color: dangerMeta.colorHex }}
+                >
+                  {dangerMeta.label.toUpperCase()}
+                </span>
+                <span className={styles.sep} aria-hidden="true">•</span>
+                <span className={styles.roundText}>
+                  RODADA {mission.round}
+                </span>
               </div>
             </div>
-          ) : null}
-
-          <div className={styles.tableDangerBar}>
-            <span className={styles.dangerLabel}>PERIGO DA MESA:</span>
-            <span
-              className={styles.dangerValue}
-              style={{ color: dangerMeta.colorHex }}
-            >
-              {dangerMeta.label.toUpperCase()}
-            </span>
-            <span className={styles.sep} aria-hidden="true">•</span>
-            <span className={styles.roundText} aria-label={view.roundLabel}>
-              RODADA {mission.round}
-            </span>
-            <span className={styles.sep} aria-hidden="true">•</span>
-            <span className={styles.pressureTag} aria-label={`Nível de pressão: ${view.pressureLevel}`}>
-              <ShieldAlert size={11} aria-hidden="true" />
-              P{view.pressureLevel}
-            </span>
           </div>
-        </OrnateFrame>
+        </div>
       </div>
 
       {view.outcomeTitle ? (
@@ -171,7 +245,7 @@ export function ObjectiveTrackerHud({
 
   return (
     <aside className={styles.objectiveWrap} aria-label="Objetivo da missão">
-      <div className={styles.objectiveCard}>
+      <div className={styles.objectiveBand}>
         <div className={styles.objectiveHeader}>
           <span className={styles.objectiveBang} aria-hidden="true">!</span>
           <div className={styles.objectiveTitles}>
@@ -180,32 +254,37 @@ export function ObjectiveTrackerHud({
           </div>
         </div>
 
-        <div className={styles.objectiveRule} aria-hidden="true" />
-
         <div className={styles.objectiveChecklist}>
-          <span className={styles.objectiveCheck} aria-hidden="true">
+          <span
+            className={`${styles.objectiveCheck} ${
+              view.status === 'victory' ? styles.objectiveCheckDone : ''
+            }`}
+            aria-hidden="true"
+          >
             {view.status === 'victory' ? '✓' : ''}
           </span>
           <span className={styles.objectiveText}>{view.objectiveProgressText}</span>
         </div>
+      </div>
 
-        <div className={styles.objectiveMeta}>
-          <span className={styles.beaconPill}>
-            <Flame size={12} color="#f5b459" aria-hidden="true" />
-            Faróis {view.beaconsCountText}
-          </span>
-          {onToggleSheet ? (
-            <OrnateButton
-              size="sm"
-              variant="ghost"
-              active={isSheetOpen}
-              icon={<ScrollText size={12} />}
-              onClick={onToggleSheet}
-            >
-              {isSheetOpen ? 'Ocultar Ficha' : 'Ficha'}
-            </OrnateButton>
-          ) : null}
-        </div>
+      <div className={styles.objectiveFooter}>
+        <span className={styles.beaconPill}>
+          <Flame size={11} color="#e8b255" aria-hidden="true" />
+          Faróis {view.beaconsCountText}
+        </span>
+        {onToggleSheet ? (
+          <button
+            type="button"
+            className={`${styles.sheetToggleBtn} ${
+              isSheetOpen ? styles.sheetToggleBtnActive : ''
+            }`}
+            onClick={onToggleSheet}
+            aria-pressed={isSheetOpen}
+          >
+            <ScrollText size={11} aria-hidden="true" />
+            <span>{isSheetOpen ? 'Ocultar Ficha' : 'Ficha'}</span>
+          </button>
+        ) : null}
       </div>
     </aside>
   )

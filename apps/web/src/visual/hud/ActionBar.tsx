@@ -1,38 +1,191 @@
 import { useEffect, useState } from 'react'
 import {
-  ArrowDownUp,
   Backpack,
+  Crosshair,
+  Dices,
   DoorOpen,
   Flame,
-  Footprints,
   Search,
   Shield,
   Swords,
 } from '../icons'
 import { DEFAULT_ITEM_DEFINITIONS } from '../../../../../packages/engine/scenarios'
-import { DangerTrackBar, EndTurnButton, OrnateFrame, OrnatePopover } from '../ui'
+import { EndTurnButton, OrnatePopover } from '../ui'
+import { resolveDangerLevelFromXp } from '../ui/uiKitHelpers'
+import wingLeftUrl from '../ui/assets/bottom/wing-left.svg'
+import wingRightUrl from '../ui/assets/bottom/wing-right.svg'
 import { EquipmentCardArt } from './EquipmentCardArt'
 import { resolveActionShortcut } from './actionShortcuts'
 import { createHudActionIntent, formatCharacterSheet, mapActionBarItems } from './formatters'
 import styles from './ActionBar.module.css'
 import type { ActionBarProps, EquippedItemView, HudActionKind } from './types'
 
-function formatCompactStats(item: EquippedItemView): string {
+interface WeaponStatChips {
+  readonly kind: 'weapon'
+  readonly range: string
+  readonly dice: string
+  readonly accuracy: string
+  readonly damage: string
+}
+
+interface ArmorStatChip {
+  readonly kind: 'armor'
+  readonly text: string
+}
+
+interface FallbackStatChip {
+  readonly kind: 'fallback'
+  readonly text: string
+}
+
+type EquipmentStatDisplay = WeaponStatChips | ArmorStatChip | FallbackStatChip
+
+function resolveEquipmentStats(item: EquippedItemView): EquipmentStatDisplay {
   const def = DEFAULT_ITEM_DEFINITIONS[item.definitionId]
-  const meta = def?.metadata
+  const meta = def?.metadata as Record<string, unknown> | undefined
+
   if (meta) {
-    const armor = meta.armorValue ?? meta.armor ?? meta.saveThreshold
+    const armor = meta.armorRoll ?? meta.armorValue ?? meta.armor ?? meta.saveThreshold
     if (typeof armor === 'number' || typeof armor === 'string') {
-      return `${armor}+ ARMADURA`
+      return { kind: 'armor', text: `${armor}+ ARMADURA` }
     }
-    const parts: string[] = []
-    if (meta.range !== undefined && meta.range !== null) parts.push(`Alc ${meta.range}`)
-    if (meta.dice !== undefined && meta.dice !== null) parts.push(`${meta.dice}D`)
-    if (meta.accuracy !== undefined && meta.accuracy !== null) parts.push(`${meta.accuracy}+`)
-    if (meta.damage !== undefined && meta.damage !== null) parts.push(`D${meta.damage}`)
-    if (parts.length > 0) return parts.join(' · ')
+
+    const rangeMin = meta.rangeMin
+    const rangeMax = meta.rangeMax
+    const rangeSingle = meta.range
+    let rangeText: string | null = null
+    if (typeof rangeMin === 'number' && typeof rangeMax === 'number') {
+      rangeText = rangeMin === rangeMax ? `${rangeMin}` : `${rangeMin}-${rangeMax}`
+    } else if (rangeSingle !== undefined && rangeSingle !== null) {
+      rangeText = String(rangeSingle)
+    }
+
+    const dice = meta.dice
+    const accuracy = meta.accuracy
+    const damage = meta.damage
+
+    if (rangeText !== null || dice !== undefined || accuracy !== undefined || damage !== undefined) {
+      return {
+        kind: 'weapon',
+        range: rangeText ?? '0',
+        dice: dice !== undefined && dice !== null ? String(dice) : '1',
+        accuracy: accuracy !== undefined && accuracy !== null ? `${accuracy}+` : '4+',
+        damage: damage !== undefined && damage !== null ? String(damage) : '1',
+      }
+    }
+
+    if (meta.illuminates) {
+      return { kind: 'fallback', text: 'ILUMINAÇÃO' }
+    }
+    if (typeof meta.heal === 'number') {
+      return { kind: 'fallback', text: `+${meta.heal} VIDA` }
+    }
   }
-  return item.category.toUpperCase()
+
+  return { kind: 'fallback', text: item.category.toUpperCase() }
+}
+
+function formatStatsTooltip(item: EquippedItemView): string {
+  const stats = resolveEquipmentStats(item)
+  if (stats.kind === 'armor') return stats.text
+  if (stats.kind === 'weapon') {
+    return `Alc ${stats.range} · ${stats.dice}D · ${stats.accuracy} · Dano ${stats.damage}`
+  }
+  return stats.text
+}
+
+/**
+ * Mapeia o XP para a posição visual exata sobre os 4 segmentos da trilha
+ * (AZUL 0–6: 0–21%, AMARELO 7–18: 21–45%, LARANJA 19–42: 45–80%, VERMELHO 43+: 80–100%).
+ */
+function computeSegmentedXpPercent(xp: number): number {
+  const safeXp = Math.max(0, xp)
+  if (safeXp <= 6) {
+    return 8 + (safeXp / 6) * 11
+  }
+  if (safeXp <= 18) {
+    return 22.5 + ((safeXp - 7) / 11) * 21
+  }
+  if (safeXp <= 42) {
+    return 46.5 + ((safeXp - 19) / 23) * 31.5
+  }
+  return Math.min(95, 82 + Math.min(safeXp - 43, 20) * 0.65)
+}
+
+function WingedBootIcon() {
+  return (
+    <svg viewBox="0 0 32 32" width={26} height={26} fill="none" aria-hidden="true">
+      <path
+        d="M11 6.5 L18.5 8 L17.5 16.5 L25.5 19.5 C26.8 20 27.5 21.2 27.2 22.6 L26.5 25 L8.2 25 L9.8 14.5 L11 6.5 Z"
+        fill="currentColor"
+      />
+      <path
+        d="M4.5 11.5 L10 12.8 L9.2 14.8 L3.8 13.5 Z M5.5 15.2 L9.6 16.2 L8.9 18 L4.8 17 Z"
+        fill="currentColor"
+        opacity="0.92"
+      />
+      <path d="M8.5 22.2 L26.2 22.2" stroke="#18120c" strokeWidth="1.4" />
+      <path d="M12.2 10.5 L17.8 11.6" stroke="#18120c" strokeWidth="1.2" />
+    </svg>
+  )
+}
+
+function HandshakeIcon() {
+  return (
+    <svg viewBox="0 0 32 32" width={27} height={27} fill="none" aria-hidden="true">
+      <path
+        d="M3.5 13.5 L8.5 9.5 L13.5 11.5 L17.8 9.2 L23.5 10.2 L28.5 13.8 L25.2 19 L21.2 22.8 C20.3 23.6 19 23.6 18.1 22.8 L16.8 21.6 L15.4 22.8 C14.6 23.5 13.4 23.5 12.6 22.8 L8.2 18.8 L6.2 18.2 Z"
+        fill="currentColor"
+      />
+      <path
+        d="M13 11.8 L16.2 14.2 C16.9 14.7 16.8 15.7 16 16.1 L13.2 15.2"
+        stroke="#18120c"
+        strokeWidth="1.4"
+        strokeLinecap="round"
+      />
+      <path
+        d="M17.2 16.8 L20.4 19.6 M15.2 18.4 L18.2 21.1 M13.4 19.8 L15.8 22"
+        stroke="#18120c"
+        strokeWidth="1.35"
+        strokeLinecap="round"
+      />
+    </svg>
+  )
+}
+
+function WarHornIcon() {
+  return (
+    <svg viewBox="0 0 32 32" width={26} height={26} fill="none" aria-hidden="true">
+      <path
+        d="M23.8 6.8 C25.2 7.2 26.2 8.4 26 9.8 C25.4 14.2 22.8 19.2 18.2 22.4 C14.8 24.8 10.6 25.6 6.4 25.2 C5.6 25.1 5.2 24.2 5.6 23.5 L6.4 22.2 C10.4 21.2 13.8 19.4 16.2 16.6 C18.2 14.2 19.6 10.8 20.6 7.4 C21 6.4 22.4 6.4 23.8 6.8 Z"
+        fill="currentColor"
+      />
+      <ellipse
+        cx="23.2"
+        cy="8.6"
+        rx="2.8"
+        ry="1.7"
+        transform="rotate(24 23.2 8.6)"
+        fill="#24190d"
+      />
+      <path d="M16.5 16.2 L19.8 19.2" stroke="#18120c" strokeWidth="1.4" />
+      <path d="M12.2 20.4 L14.4 23.6" stroke="#18120c" strokeWidth="1.3" />
+    </svg>
+  )
+}
+
+function SwapBadgeIcon() {
+  return (
+    <svg viewBox="0 0 16 16" width={11} height={11} fill="none" aria-hidden="true">
+      <path
+        d="M3 5.5 H12.5 M10 3 L12.8 5.5 L10 8 M13 10.5 H3.5 M6 8 L3.2 10.5 L6 13"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  )
 }
 
 export function ActionBar({
@@ -64,6 +217,10 @@ export function ActionBar({
   const backpackSlots = formattedSheet?.backpackSlots ?? []
   const backpackUsed = backpackSlots.filter(s => s.item !== null).length
   const backpackMax = Math.max(3, backpackSlots.length)
+
+  const xp = sheet?.xp ?? 0
+  const dangerLevel = resolveDangerLevelFromXp(xp)
+  const xpMarkerPercent = computeSegmentedXpPercent(xp)
 
   const trigger = (kind: HudActionKind | undefined, enabled: boolean | undefined) => {
     if (!sheet || !kind || !enabled || pendingAction !== null) return
@@ -148,7 +305,7 @@ export function ActionBar({
       label: isBusy('move') ? '...' : 'MOVER',
       shortcut: 'M',
       btn: moveBtn,
-      icon: <Footprints size={19} aria-hidden="true" />,
+      icon: <WingedBootIcon />,
       highlight: false,
     },
     {
@@ -156,7 +313,7 @@ export function ActionBar({
       label: isBusy('attack') ? '...' : 'ATACAR',
       shortcut: 'A',
       btn: attackBtn,
-      icon: <Swords size={19} aria-hidden="true" />,
+      icon: <Swords size={26} aria-hidden="true" />,
       highlight: true,
     },
     {
@@ -164,7 +321,7 @@ export function ActionBar({
       label: isBusy('search') ? '...' : 'BUSCAR',
       shortcut: 'B',
       btn: searchBtn,
-      icon: <Search size={19} aria-hidden="true" />,
+      icon: <Search size={25} aria-hidden="true" />,
       highlight: false,
     },
     {
@@ -172,7 +329,7 @@ export function ActionBar({
       label: isBusy('open_door') ? '...' : 'PORTA',
       shortcut: 'P',
       btn: doorBtn,
-      icon: <DoorOpen size={19} aria-hidden="true" />,
+      icon: <DoorOpen size={26} aria-hidden="true" />,
       highlight: false,
     },
     {
@@ -180,7 +337,7 @@ export function ActionBar({
       label: isBusy('trade') ? '...' : 'TROCAR',
       shortcut: 'T',
       btn: tradeBtn,
-      icon: <ArrowDownUp size={19} aria-hidden="true" />,
+      icon: <HandshakeIcon />,
       highlight: false,
     },
     {
@@ -188,7 +345,7 @@ export function ActionBar({
       label: isBusy('interact') ? '...' : 'FAROL',
       shortcut: 'F',
       btn: interactBtn,
-      icon: <Flame size={19} aria-hidden="true" />,
+      icon: <WarHornIcon />,
       highlight: Boolean(interactBtn?.enabled),
     },
   ]
@@ -206,6 +363,36 @@ export function ActionBar({
     }
   }
 
+  const renderStatBar = (item: EquippedItemView | null, fallbackLabel?: string) => {
+    if (!item) {
+      return <span className={styles.statFallback}>{fallbackLabel ?? '—'}</span>
+    }
+    const stats = resolveEquipmentStats(item)
+    if (stats.kind === 'weapon') {
+      return (
+        <span className={styles.weaponStatsRow}>
+          <span className={styles.statChip} title="Alcance">
+            <Swords size={10} aria-hidden="true" />
+            <span>{stats.range}</span>
+          </span>
+          <span className={styles.statChip} title="Dados">
+            <Dices size={10} aria-hidden="true" />
+            <span>{stats.dice}</span>
+          </span>
+          <span className={styles.statChip} title="Precisão">
+            <Crosshair size={10} aria-hidden="true" />
+            <span>{stats.accuracy}</span>
+          </span>
+          <span className={styles.statChip} title="Dano">
+            <Flame size={10} aria-hidden="true" />
+            <span>{stats.damage}</span>
+          </span>
+        </span>
+      )
+    }
+    return <span className={styles.statSingle}>{stats.text}</span>
+  }
+
   return (
     <nav
       className={className ? `${styles.dock} ${className}` : styles.dock}
@@ -216,7 +403,7 @@ export function ActionBar({
         <div className={styles.backpackAnchor}>
           <OrnatePopover
             title="MOCHILA"
-            badge={`${backpackUsed} / ${backpackMax}`}
+            badge={`${backpackUsed}/${backpackMax}`}
             variant="bronze"
             className={styles.backpackPopover}
           >
@@ -225,24 +412,33 @@ export function ActionBar({
                 const item = slot.item
                 if (!item) {
                   return (
-                    <div key={`empty-${slot.slotIndex}`} className={styles.backpackEmptySlot}>
-                      Vazio
+                    <div key={`empty-${slot.slotIndex}`} className={styles.backpackSlotCol}>
+                      <div className={styles.backpackEmptySlot}>
+                        <span className={styles.swapBadgeMuted} aria-hidden="true">
+                          <SwapBadgeIcon />
+                        </span>
+                      </div>
+                      <span className={styles.backpackEmptyLabel}>VAZIO</span>
                     </div>
                   )
                 }
                 return (
-                  <button
-                    key={item.instanceId}
-                    type="button"
-                    className={styles.backpackItemBtn}
-                    onClick={() => handleEquipClick(item)}
-                    title={`${item.name} — clique para equipar`}
-                  >
-                    <span className={styles.backpackArt}>
-                      <EquipmentCardArt item={item} />
-                    </span>
+                  <div key={item.instanceId} className={styles.backpackSlotCol}>
+                    <button
+                      type="button"
+                      className={styles.backpackItemBtn}
+                      onClick={() => handleEquipClick(item)}
+                      title={`${item.name} (${formatStatsTooltip(item)}) — clique para equipar`}
+                    >
+                      <span className={styles.swapBadge} aria-hidden="true">
+                        <SwapBadgeIcon />
+                      </span>
+                      <span className={styles.backpackArt}>
+                        <EquipmentCardArt item={item} />
+                      </span>
+                    </button>
                     <span className={styles.backpackItemName}>{item.name}</span>
-                  </button>
+                  </div>
                 )
               })}
             </div>
@@ -250,107 +446,247 @@ export function ActionBar({
         </div>
       ) : null}
 
-      <OrnateFrame variant="bronze" padding="sm" className={styles.hotbarFrame}>
-        {/* Left: Left Hand, Right Hand, Body Armor */}
-        <div className={styles.equipGroup} aria-label="Equipamentos ativos">
-          {[
-            { key: 'left', label: 'MÃO ESQ.', item: leftHand, emptyIcon: <Swords size={18} /> },
-            { key: 'right', label: 'MÃO DIR.', item: rightHand, emptyIcon: <Shield size={18} /> },
-            { key: 'armor', label: 'ARMADURA', item: bodyArmor, emptyIcon: <Shield size={18} /> },
-          ].map(slot => (
-            <button
-              key={slot.key}
-              type="button"
-              className={`${styles.equipSlot} ${slot.item ? styles.equipSlotFilled : ''}`}
-              disabled={!slot.item || !sheet?.isActiveTurn}
-              onClick={() => handleEquipClick(slot.item)}
-              title={
-                slot.item
-                  ? `${slot.label}: ${slot.item.name} (${formatCompactStats(slot.item)}) — clique para guardar na mochila`
-                  : `${slot.label}: vazio`
-              }
-            >
-              <span className={styles.slotEyebrow}>{slot.label}</span>
-              <span className={styles.equipArtWrap}>
-                {slot.item ? (
-                  <EquipmentCardArt item={slot.item} />
-                ) : (
-                  <span className={styles.equipEmptyIcon} aria-hidden="true">
-                    {slot.emptyIcon}
+      <div className={styles.chassisOuter}>
+        {/* Left sculpted bronze wing */}
+        <img src={wingLeftUrl} alt="" aria-hidden="true" className={styles.wingLeft} draggable={false} />
+
+        {/* Main bronze-framed tactical bar */}
+        <div className={styles.chassisMain}>
+          {/* Left Section: Equipment Slots with Elevated Beveled Tabs */}
+          <div className={styles.equipSection} aria-label="Equipamentos ativos">
+            {/* Slot 1: Left Hand */}
+            <div className={styles.equipSlotWrap}>
+              <div className={styles.elevatedTab} aria-hidden="true">
+                <span>MÃO ESQ.</span>
+              </div>
+              <button
+                type="button"
+                className={`${styles.equipCard} ${styles.equipCardPrimary} ${leftHand ? styles.equipCardFilled : ''}`}
+                disabled={!leftHand || !sheet?.isActiveTurn}
+                onClick={() => handleEquipClick(leftHand)}
+                title={
+                  leftHand
+                    ? `Mão Esquerda: ${leftHand.name} (${formatStatsTooltip(leftHand)}) — clique para guardar na mochila`
+                    : 'Mão Esquerda: vazio'
+                }
+              >
+                <span className={styles.equipCanvas}>
+                  <span className={styles.equipArtWrap}>
+                    {leftHand ? (
+                      <EquipmentCardArt item={leftHand} />
+                    ) : (
+                      <span className={styles.equipEmptyIcon} aria-hidden="true">
+                        <Swords size={26} />
+                      </span>
+                    )}
                   </span>
-                )}
-              </span>
-              <span className={styles.equipName}>
-                {slot.item ? slot.item.name : 'Vazio'}
-              </span>
-              <span className={styles.equipStats}>
-                {slot.item ? formatCompactStats(slot.item) : '—'}
-              </span>
-            </button>
-          ))}
-        </div>
+                  <span className={styles.equipName}>
+                    {leftHand ? leftHand.name : 'VAZIO'}
+                  </span>
+                </span>
+                <span className={styles.equipStatStrip}>
+                  {renderStatBar(leftHand)}
+                </span>
+              </button>
+            </div>
 
-        {/* Center: 4-Color Danger/XP Track + Action Buttons */}
-        <div className={styles.centerColumn}>
-          <div className={styles.xpTrackWrap}>
-            <DangerTrackBar xp={sheet?.xp ?? 0} />
+            <div className={styles.slotDivider} aria-hidden="true" />
+
+            {/* Slot 2: Right Hand */}
+            <div className={styles.equipSlotWrap}>
+              <div className={styles.elevatedTab} aria-hidden="true">
+                <span>MÃO DIR.</span>
+              </div>
+              <button
+                type="button"
+                className={`${styles.equipCard} ${styles.equipCardSecondary} ${rightHand ? styles.equipCardFilled : ''}`}
+                disabled={!rightHand || !sheet?.isActiveTurn}
+                onClick={() => handleEquipClick(rightHand)}
+                title={
+                  rightHand
+                    ? `Mão Direita: ${rightHand.name} (${formatStatsTooltip(rightHand)}) — clique para guardar na mochila`
+                    : 'Mão Direita: vazio'
+                }
+              >
+                <span className={styles.equipCanvas}>
+                  <span className={styles.equipArtWrap}>
+                    {rightHand ? (
+                      <EquipmentCardArt item={rightHand} />
+                    ) : (
+                      <span className={styles.equipEmptyIcon} aria-hidden="true">
+                        <Shield size={26} />
+                      </span>
+                    )}
+                  </span>
+                  <span className={styles.equipName}>
+                    {rightHand ? rightHand.name : 'VAZIO'}
+                  </span>
+                </span>
+                <span className={styles.equipStatStrip}>
+                  {renderStatBar(rightHand)}
+                </span>
+              </button>
+            </div>
+
+            <div className={styles.slotDivider} aria-hidden="true" />
+
+            {/* Slot 3: Body Armor (no elevated tab, label at bottom like BODY ARMOR) */}
+            <div className={`${styles.equipSlotWrap} ${styles.equipSlotArmorWrap}`}>
+              <button
+                type="button"
+                className={`${styles.equipCard} ${styles.equipCardArmor} ${bodyArmor ? styles.equipCardFilled : ''}`}
+                disabled={!bodyArmor || !sheet?.isActiveTurn}
+                onClick={() => handleEquipClick(bodyArmor)}
+                title={
+                  bodyArmor
+                    ? `Armadura: ${bodyArmor.name} (${formatStatsTooltip(bodyArmor)}) — clique para guardar na mochila`
+                    : 'Armadura: vazio'
+                }
+              >
+                <span className={`${styles.equipCanvas} ${styles.equipCanvasArmor}`}>
+                  <span className={styles.equipArtWrapArmor}>
+                    {bodyArmor ? (
+                      <EquipmentCardArt item={bodyArmor} />
+                    ) : (
+                      <span className={styles.equipEmptyIcon} aria-hidden="true">
+                        <Shield size={28} />
+                      </span>
+                    )}
+                  </span>
+                </span>
+                <span className={styles.equipStatStrip}>
+                  <span className={styles.armorBottomLabel}>ARMADURA</span>
+                </span>
+              </button>
+            </div>
           </div>
 
-          <div className={styles.actionsRow}>
-            {actionSlots.map(slot => {
-              const disabled = !slot.btn?.enabled || pendingAction !== null
-              return (
-                <button
-                  key={slot.id}
-                  type="button"
-                  className={`${styles.actionTile} ${slot.highlight && !disabled ? styles.actionTilePrimary : ''}`}
-                  disabled={disabled}
-                  aria-disabled={disabled}
-                  aria-keyshortcuts={slot.shortcut}
-                  title={`${slot.label} [${slot.shortcut}] — ${slot.btn?.disabledReason ?? 'Executar ação (1 PA)'}`}
-                  onClick={() => trigger(slot.btn?.kind, slot.btn?.enabled)}
-                >
-                  <kbd className={styles.keyBadge} aria-hidden="true">
-                    {slot.shortcut}
-                  </kbd>
-                  <span className={styles.actionIcon}>{slot.icon}</span>
-                  <span className={styles.actionLabel}>{slot.label}</span>
-                </button>
-              )
-            })}
+          {/* Sculpted Bronze Divider between Equipment & Actions */}
+          <div className={styles.sectionDivider} aria-hidden="true">
+            <span className={styles.sectionDividerCrest} />
+          </div>
 
-            <button
-              type="button"
-              className={`${styles.actionTile} ${isBackpackOpen ? styles.actionTileActive : ''}`}
-              aria-expanded={isBackpackOpen}
-              aria-label={`Abrir mochila (${backpackUsed}/${backpackMax})`}
-              title={`Mochila (${backpackUsed}/${backpackMax}) — clique para abrir e equipar itens`}
-              onClick={() => setIsBackpackOpen(prev => !prev)}
+          {/* Center Section: Integrated 4-Color Danger Track + Sculpted Action Tiles */}
+          <div className={styles.actionsSection}>
+            {/* Integrated 4-Color Danger Track along the top bevel + Floating XP Shield */}
+            <div
+              className={styles.dangerTrackBevel}
+              aria-label={`Experiência: ${xp} XP`}
             >
-              <kbd className={styles.keyBadge} aria-hidden="true">
-                I
-              </kbd>
-              <span className={styles.actionIcon}>
-                <Backpack size={19} aria-hidden="true" />
-              </span>
-              <span className={styles.actionLabel}>
-                MOCHILA ({backpackUsed}/{backpackMax})
-              </span>
-            </button>
+              <div
+                className={styles.xpShieldAnchor}
+                style={{ left: `${xpMarkerPercent}%` }}
+              >
+                <div className={styles.xpShieldTag}>
+                  <span>XP: {xp}</span>
+                </div>
+                <span className={styles.xpShieldPointer} aria-hidden="true" />
+              </div>
+
+              <div className={styles.dangerTrackSegments}>
+                <span
+                  className={`${styles.dangerSeg} ${styles.segBlue} ${
+                    dangerLevel === 'blue' ? styles.dangerSegActive : ''
+                  }`}
+                >
+                  AZUL 0–6
+                </span>
+                <span
+                  className={`${styles.dangerSeg} ${styles.segYellow} ${
+                    dangerLevel === 'yellow' ? styles.dangerSegActive : ''
+                  }`}
+                >
+                  AMARELO 7–18
+                </span>
+                <span
+                  className={`${styles.dangerSeg} ${styles.segOrange} ${
+                    dangerLevel === 'orange' ? styles.dangerSegActive : ''
+                  }`}
+                >
+                  LARANJA 19–42
+                </span>
+                <span
+                  className={`${styles.dangerSeg} ${styles.segRed} ${
+                    dangerLevel === 'red' ? styles.dangerSegActive : ''
+                  }`}
+                >
+                  VERMELHO 43+
+                </span>
+              </div>
+            </div>
+
+            {/* Row of Sculpted Action Buttons with Labels Below Squares */}
+            <div className={styles.actionsRow}>
+              {actionSlots.map(slot => {
+                const disabled = !slot.btn?.enabled || pendingAction !== null
+                return (
+                  <button
+                    key={slot.id}
+                    type="button"
+                    className={`${styles.actionBtn} ${slot.highlight && !disabled ? styles.actionBtnPrimary : ''}`}
+                    disabled={disabled}
+                    aria-disabled={disabled}
+                    aria-keyshortcuts={slot.shortcut}
+                    title={`${slot.label} [${slot.shortcut}] — ${slot.btn?.disabledReason ?? 'Executar ação (1 PA)'}`}
+                    onClick={() => trigger(slot.btn?.kind, slot.btn?.enabled)}
+                  >
+                    <span className={styles.actionSquare}>
+                      <kbd className={styles.keyBadge} aria-hidden="true">
+                        {slot.shortcut}
+                      </kbd>
+                      <span className={styles.actionIcon}>{slot.icon}</span>
+                    </span>
+                    <span className={styles.actionLabel}>{slot.label}</span>
+                  </button>
+                )
+              })}
+
+              <button
+                type="button"
+                className={`${styles.actionBtn} ${isBackpackOpen ? styles.actionBtnActive : ''}`}
+                aria-expanded={isBackpackOpen}
+                aria-label={`Abrir mochila (${backpackUsed}/${backpackMax})`}
+                title={`Mochila (${backpackUsed}/${backpackMax}) — clique para abrir e equipar itens`}
+                onClick={() => setIsBackpackOpen(prev => !prev)}
+              >
+                <span className={styles.actionSquare}>
+                  <kbd className={styles.keyBadge} aria-hidden="true">
+                    I
+                  </kbd>
+                  <span className={styles.actionIcon}>
+                    <Backpack size={25} aria-hidden="true" />
+                  </span>
+                </span>
+                <span className={styles.actionLabel}>
+                  MOCHILA
+                  <span className={styles.actionSubLabel}>
+                    ({backpackUsed}/{backpackMax})
+                  </span>
+                </span>
+              </button>
+            </div>
           </div>
         </div>
 
-        {/* Right: Circular Golden End Turn Medallion */}
+        {/* Right: Oversized Circular Golden End Turn Medallion breaking top/bottom contours */}
         <div className={styles.endTurnWrap}>
           <EndTurnButton
             label={isBusy('end_turn') ? 'AGUARDE' : 'ENCERRAR TURNO'}
             shortcutHint="Enter"
             disabled={endDisabled}
             pulse={shouldPulseEnd}
+            className={styles.endTurnMedallion}
             onClick={() => trigger('end_turn', endTurnBtn?.enabled)}
           />
+          <img
+            src={wingRightUrl}
+            alt=""
+            aria-hidden="true"
+            className={styles.wingRight}
+            draggable={false}
+          />
         </div>
-      </OrnateFrame>
+      </div>
     </nav>
   )
 }

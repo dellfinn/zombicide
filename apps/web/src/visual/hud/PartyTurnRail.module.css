@@ -1,10 +1,11 @@
 .rail {
   pointer-events: none;
   margin: 0;
+  padding: 4px 0 6px 2px;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 10px;
+  gap: 14px;
 }
 
 .memberAnchor {
@@ -12,155 +13,243 @@
   pointer-events: auto;
 }
 
-.memberRow {
+/* Sem cartão retangular ao redor do personagem: retrato e indicadores flutuam sobre o fundo */
+.memberRow,
+.memberRow:hover,
+.memberRow:focus,
+.memberRow:active,
+.memberRow[aria-pressed='true'] {
   margin: 0 !important;
+  padding: 2px 6px 4px 2px !important;
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 6px 12px 6px 6px;
-  min-width: 176px;
-  border-radius: 6px;
-  border: 1px solid rgba(214, 168, 83, 0.28);
-  background: linear-gradient(90deg, rgba(16, 13, 10, 0.94) 0%, rgba(24, 19, 14, 0.84) 70%, rgba(16, 13, 10, 0.56) 100%);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 226, 165, 0.14),
-    0 10px 22px rgba(0, 0, 0, 0.58);
+  gap: 11px;
+  border: none !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
   cursor: pointer;
   text-align: left;
-  transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease, opacity 0.14s ease;
+  position: relative;
+  transition: transform 0.16s ease, opacity 0.16s ease, filter 0.16s ease;
 }
 
 .memberRow:hover {
   transform: translateX(3px);
-  border-color: rgba(245, 217, 150, 0.72);
 }
 
-.selected {
-  border-color: rgba(245, 217, 150, 0.85);
-  box-shadow:
-    inset 0 0 0 1px rgba(245, 217, 150, 0.28),
-    0 10px 24px rgba(0, 0, 0, 0.65);
-}
-
-.activeTurn {
-  border-color: #f5d996;
-  background: linear-gradient(90deg, rgba(46, 33, 17, 0.96) 0%, rgba(26, 20, 14, 0.88) 72%, rgba(18, 14, 10, 0.66) 100%);
-  box-shadow:
-    0 0 0 1px rgba(245, 217, 150, 0.45),
-    0 0 22px rgba(214, 168, 83, 0.32),
-    0 10px 24px rgba(0, 0, 0, 0.68);
+.memberRow:focus-visible {
+  outline: none;
 }
 
 .acted {
-  opacity: 0.74;
+  opacity: 0.78;
 }
 
 .acted:hover {
-  opacity: 0.96;
+  opacity: 1;
 }
 
 .defeated {
-  opacity: 0.48;
-  filter: grayscale(0.88);
-  border-color: rgba(201, 59, 43, 0.52);
+  opacity: 0.54;
+  filter: grayscale(0.82);
 }
 
-.portraitFrame {
+/* Moldura gótica de bronze esculpido */
+.portraitShell {
   position: relative;
-  width: 58px;
-  height: 64px;
+  z-index: 1;
+  width: 82px;
+  height: 109px;
   flex-shrink: 0;
-  border-radius: 4px;
-  border: 2px solid #9c7435;
-  background: #14100c;
-  box-shadow:
-    inset 0 0 0 1px rgba(255, 224, 160, 0.22),
-    0 4px 10px rgba(0, 0, 0, 0.65);
-  overflow: visible;
+  display: block;
+  filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.82));
+  transition: filter 0.18s ease, transform 0.18s ease;
+}
+
+.memberRow:hover .portraitShell {
+  filter: drop-shadow(0 0 8px rgba(235, 198, 120, 0.36))
+    drop-shadow(0 6px 14px rgba(0, 0, 0, 0.86));
+}
+
+.selected .portraitShell {
+  filter: drop-shadow(0 0 10px rgba(242, 206, 122, 0.55))
+    drop-shadow(0 6px 14px rgba(0, 0, 0, 0.88));
+}
+
+.activeTurn .portraitShell {
+  filter: drop-shadow(0 0 14px rgba(248, 214, 128, 0.72))
+    drop-shadow(0 0 4px rgba(255, 232, 168, 0.5))
+    drop-shadow(0 7px 16px rgba(0, 0, 0, 0.9));
+}
+
+/* Janela interna do retrato alinhada à abertura transparente da moldura */
+.portraitWindow {
+  position: absolute;
+  top: 13.5%;
+  right: 14%;
+  bottom: 11.5%;
+  left: 14%;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 35%, #2a231c 0%, #14100c 72%, #0a0806 100%);
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
-.activeTurn .portraitFrame {
-  border-color: #f5d996;
-  box-shadow:
-    0 0 12px rgba(245, 217, 150, 0.45),
-    inset 0 0 0 1px rgba(255, 236, 190, 0.45);
+.portraitWindow::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  box-shadow: inset 0 0 12px rgba(0, 0, 0, 0.72);
+  pointer-events: none;
 }
 
 .portraitImg {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  border-radius: 2px;
+  object-position: center 15%;
   display: block;
 }
 
 .portraitInitial {
   font-family: Georgia, 'Times New Roman', serif;
-  font-size: 20px;
+  font-size: 24px;
   font-weight: 700;
   color: #f5d996;
 }
 
+.portraitFrameOverlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* Medalhão circular de ordem (canto inferior esquerdo) */
 .orderBadge {
   position: absolute;
-  bottom: -6px;
-  left: -6px;
-  width: 19px;
-  height: 19px;
+  bottom: 2px;
+  left: -3px;
+  width: 24px;
+  height: 24px;
   border-radius: 50%;
-  background: #1a140f;
-  border: 1.5px solid #c99a4a;
-  color: #f5d996;
-  font-size: 10px;
-  font-weight: 800;
+  background: linear-gradient(145deg, #d7b26d 0%, #8a632e 55%, #463014 100%);
+  padding: 2px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.7);
+  box-shadow:
+    0 3px 7px rgba(0, 0, 0, 0.88),
+    inset 0 1px 1px rgba(255, 240, 198, 0.55);
+  z-index: 4;
 }
 
+.orderBadgeInner {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 30%, #34291e 0%, #17120d 78%, #0c0907 100%);
+  border: 1px solid rgba(226, 190, 120, 0.55);
+  color: #f5e6c8;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+}
+
+/* Medalhão diamante 45° centralizado na base da moldura */
 .xpDiamond {
   position: absolute;
-  bottom: -7px;
-  right: -6px;
-  min-width: 20px;
-  height: 18px;
-  padding: 0 4px;
-  border-radius: 4px;
-  background: #120e0a;
-  border: 1.5px solid #60a5fa;
-  font-size: 9.5px;
-  font-weight: 800;
+  bottom: 1px;
+  left: 50%;
+  width: 21px;
+  height: 21px;
+  transform: translateX(-50%) rotate(45deg);
+  border-radius: 2px;
+  border: 1.5px solid #d7b26d;
+  box-shadow:
+    0 3px 8px rgba(0, 0, 0, 0.9),
+    inset 0 0 0 1px rgba(255, 236, 185, 0.35),
+    inset 0 2px 4px rgba(255, 255, 255, 0.22);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.72);
+  z-index: 4;
 }
 
+.xpDiamondValue {
+  transform: rotate(-45deg);
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 10.5px;
+  font-weight: 800;
+  line-height: 1;
+  color: #fdf6e7;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.xpBlue {
+  background: linear-gradient(135deg, #2d6cb5 0%, #163d6e 55%, #0c2240 100%);
+}
+
+.xpYellow {
+  background: linear-gradient(135deg, #cfa029 0%, #8c6510 55%, #4d3506 100%);
+}
+
+.xpOrange {
+  background: linear-gradient(135deg, #d9641e 0%, #99390d 55%, #591e05 100%);
+}
+
+.xpRed {
+  background: linear-gradient(135deg, #c22b2e 0%, #7f1419 55%, #47090c 100%);
+}
+
+/* Coluna de indicadores à direita do retrato */
 .memberInfo {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  align-items: flex-start;
+  gap: 5px;
   min-width: 0;
+  padding-top: 2px;
 }
 
 .memberName {
-  font-family: Georgia, 'Times New Roman', serif;
-  font-size: 12.5px;
+  font-family: 'Cinzel', Georgia, 'Times New Roman', serif;
+  font-size: 13.5px;
   font-weight: 700;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #f5e6c8;
+  color: #f3ede0;
+  line-height: 1.1;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  text-shadow:
+    0 2px 4px rgba(0, 0, 0, 0.95),
+    0 0 8px rgba(0, 0, 0, 0.75);
 }
 
-.activeTurn .memberName {
-  color: #ffe39e;
+.activeTurn .memberName,
+.selected .memberName {
+  color: #ffe8ad;
+  text-shadow:
+    0 0 10px rgba(245, 204, 110, 0.45),
+    0 2px 4px rgba(0, 0, 0, 0.95);
 }
 
 .pipsRow {
@@ -168,37 +257,174 @@
   align-items: center;
 }
 
+/* Tira de quadrados coloridos de habilidades */
 .skillsStrip {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  margin-top: 1px;
+  margin-top: 2px;
 }
 
 .skillChip,
 .skillChipMuted {
-  width: 18px;
-  height: 18px;
-  border-radius: 3px;
-  background: rgba(16, 12, 9, 0.88);
-  border: 1px solid rgba(214, 168, 83, 0.45);
+  width: 22px;
+  height: 22px;
+  border-radius: 2px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  color: #f8f1e3;
+  box-shadow:
+    0 2px 5px rgba(0, 0, 0, 0.85),
+    inset 0 1px 0 rgba(255, 240, 200, 0.28),
+    inset 0 -1px 2px rgba(0, 0, 0, 0.55);
+}
+
+.skillBlue {
+  background: linear-gradient(160deg, #25578f 0%, #143359 60%, #0b1e36 100%);
+  border: 1px solid #6ba0d6;
+}
+
+.skillYellow {
+  background: linear-gradient(160deg, #9a7419 0%, #61470c 60%, #3b2a05 100%);
+  border: 1px solid #deb852;
+}
+
+.skillOrange {
+  background: linear-gradient(160deg, #a84917 0%, #6d2a09 60%, #421704 100%);
+  border: 1px solid #e08a4c;
+}
+
+.skillRed {
+  background: linear-gradient(160deg, #8e1e22 0%, #5c1014 60%, #36070a 100%);
+  border: 1px solid #cf6262;
 }
 
 .skillChipMuted {
-  border-color: rgba(255, 255, 255, 0.14);
-  color: rgba(255, 255, 255, 0.25);
+  background: linear-gradient(160deg, rgba(30, 24, 19, 0.82), rgba(14, 11, 9, 0.9));
+  border: 1px solid rgba(196, 160, 96, 0.28);
+  color: rgba(230, 210, 170, 0.34);
 }
 
+/* Tooltip flutuante ({NOME} — HABILIDADES) */
 .skillsTooltip {
   position: absolute;
-  left: calc(100% + 12px);
-  top: 0;
-  width: 270px;
-  z-index: 30;
+  left: calc(100% + 16px);
+  top: 4px;
+  width: 322px;
+  z-index: 40;
   pointer-events: none;
+}
+
+.tooltipPanel {
+  position: relative;
+  padding: 13px 16px 14px;
+  background: linear-gradient(180deg, rgba(38, 30, 21, 0.96) 0%, rgba(22, 17, 12, 0.97) 100%);
+  border: 1px solid #a9864a;
+  border-radius: 2px;
+  box-shadow:
+    0 14px 34px rgba(0, 0, 0, 0.84),
+    inset 0 0 0 1px rgba(240, 210, 145, 0.18),
+    inset 0 0 22px rgba(0, 0, 0, 0.45);
+}
+
+/* Seta triangular apontando para a esquerda */
+.tooltipArrow {
+  position: absolute;
+  left: -8px;
+  top: 42px;
+  width: 14px;
+  height: 14px;
+  transform: rotate(45deg);
+  background: #201912;
+  border-left: 1px solid #a9864a;
+  border-bottom: 1px solid #a9864a;
+  box-shadow: -3px 3px 6px rgba(0, 0, 0, 0.45);
+}
+
+/* Filigranas douradas nos 4 cantos */
+.tooltipCorner {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  pointer-events: none;
+  opacity: 0.92;
+}
+
+.cornerTL {
+  top: 2px;
+  left: 2px;
+}
+
+.cornerTR {
+  top: 2px;
+  right: 2px;
+  transform: rotate(90deg);
+}
+
+.cornerBR {
+  bottom: 2px;
+  right: 2px;
+  transform: rotate(180deg);
+}
+
+.cornerBL {
+  bottom: 2px;
+  left: 2px;
+  transform: rotate(270deg);
+}
+
+.tooltipHeader {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 2px;
+}
+
+.tooltipTitle {
+  font-family: 'Cinzel', Georgia, 'Times New Roman', serif;
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  color: #f3dfb6;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+}
+
+.tooltipTierBadge {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  opacity: 0.92;
+}
+
+.tooltipDivider {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0 10px;
+}
+
+.tooltipDividerLine {
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(205, 167, 98, 0.72) 50%,
+    transparent 100%
+  );
+}
+
+.tooltipDividerGem {
+  width: 5px;
+  height: 5px;
+  transform: rotate(45deg);
+  background: #d7b26d;
+  box-shadow: 0 0 6px rgba(235, 198, 120, 0.6);
+  flex-shrink: 0;
 }
 
 .tooltipList {
@@ -207,46 +433,93 @@
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
 }
 
 .tooltipItem {
   display: flex;
   align-items: flex-start;
-  gap: 7px;
-  font-size: 12px;
-  line-height: 1.4;
-  color: #e6d8be;
+  gap: 9px;
+  font-size: 12.5px;
+  line-height: 1.38;
+  color: #e9dec6;
 }
 
-.tooltipDot {
-  width: 8px;
-  height: 8px;
+/* Bolinhas esféricas brilhantes coloridas por faixa de perigo */
+.tooltipOrb {
+  width: 14px;
+  height: 14px;
   border-radius: 50%;
-  margin-top: 4px;
+  margin-top: 2px;
   flex-shrink: 0;
+  border: 1px solid rgba(240, 212, 150, 0.65);
+  box-shadow:
+    0 2px 5px rgba(0, 0, 0, 0.75),
+    inset 0 1px 2px rgba(255, 255, 255, 0.55);
+}
+
+.orbBlue {
+  background: radial-gradient(circle at 34% 30%, #b7e2ff 0%, #3b82f6 42%, #1d4ed8 76%, #0c2357 100%);
+}
+
+.orbYellow {
+  background: radial-gradient(circle at 34% 30%, #fef08a 0%, #eab308 42%, #a16207 76%, #4a2c04 100%);
+}
+
+.orbOrange {
+  background: radial-gradient(circle at 34% 30%, #fed7aa 0%, #f97316 42%, #c2410c 76%, #571b05 100%);
+}
+
+.orbRed {
+  background: radial-gradient(circle at 34% 30%, #fecaca 0%, #ef4444 42%, #b91c1c 76%, #500a0a 100%);
+}
+
+.tooltipSkillText {
+  min-width: 0;
 }
 
 .tooltipSkillName {
-  color: #f5d996;
+  color: #f6e7c6;
+  font-weight: 600;
+}
+
+.tooltipSkillDesc {
+  color: #cfc1a7;
 }
 
 .tooltipEmpty {
   margin: 0;
   font-size: 11.5px;
   line-height: 1.45;
-  color: #b6a68d;
+  color: #b8a88e;
 }
 
 @media (max-width: 860px) {
   .memberRow {
-    min-width: 0;
-    padding: 4px 8px 4px 4px;
+    gap: 8px;
   }
 
-  .portraitFrame {
-    width: 42px;
-    height: 46px;
+  .portraitShell {
+    width: 60px;
+    height: 80px;
+  }
+
+  .orderBadge {
+    width: 20px;
+    height: 20px;
+  }
+
+  .orderBadgeInner {
+    font-size: 10px;
+  }
+
+  .xpDiamond {
+    width: 17px;
+    height: 17px;
+  }
+
+  .xpDiamondValue {
+    font-size: 9px;
   }
 
   .skillsTooltip {

@@ -19,9 +19,95 @@
   z-index: 5;
 }
 
+.topLeftAudioGroup {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.topLeftAudioBtn {
+  position: relative;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 9px;
+  border: 1px solid rgba(196, 158, 86, 0.34);
+  background: rgba(18, 15, 12, 0.88);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: #cfc1a6;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.5);
+  transition: border-color 140ms ease, color 140ms ease, background-color 140ms ease;
+}
+
+.topLeftAudioBtn:hover {
+  border-color: rgba(228, 188, 108, 0.68);
+  color: #f5d896;
+}
+
+.topLeftAudioBtnActive {
+  border-color: rgba(228, 188, 108, 0.65);
+  background: rgba(38, 28, 17, 0.92);
+  color: #f5d484;
+}
+
+.topLeftAudioMutedSlash {
+  position: absolute;
+  width: 18px;
+  height: 1.8px;
+  background: #d96b5b;
+  transform: rotate(-45deg);
+  border-radius: 1px;
+  pointer-events: none;
+}
+
+.topLeftAudioTray {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 9px;
+  border: 1px solid rgba(196, 158, 86, 0.3);
+  background: rgba(16, 13, 10, 0.88);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.48);
+  font-size: 11px;
+  color: #d6c5a7;
+}
+
+.topLeftAudioSlider {
+  width: 68px;
+  accent-color: #d9b061;
+  cursor: pointer;
+}
+
+.topLeftAudioCredits {
+  color: #b7a37e;
+  text-decoration: none;
+  font-size: 10.5px;
+  letter-spacing: 0.02em;
+}
+
+.topLeftAudioCredits:hover {
+  color: #f3d796;
+  text-decoration: underline;
+}
+
+.topLeftAudioError {
+  color: #f28c7d;
+  font-size: 10.5px;
+}
+
 .topSlot {
   position: absolute;
-  top: 10px;
+  top: 8px;
   left: 50%;
   transform: translateX(-50%);
   display: flex;
@@ -34,7 +120,7 @@
 
 .bannerSlot {
   position: absolute;
-  top: 108px;
+  top: 118px;
   left: 50%;
   transform: translateX(-50%);
   display: flex;
@@ -58,8 +144,8 @@
 
 .rightSlot {
   position: absolute;
-  right: 14px;
-  top: 14px;
+  right: 0;
+  top: 18px;
   max-height: calc(100vh - 140px);
   display: flex;
   flex-direction: column;
@@ -115,7 +201,7 @@
 
   .rightSlot {
     top: 84px;
-    right: 8px;
+    right: 0;
     max-height: 46vh;
   }
 

@@ -1,64 +1,89 @@
+/* ==========================================================================
+   EventLogPanel — Estética Bronze/Obsidiana Discreta (Canto Inferior Esquerdo)
+   ========================================================================== */
+
 .miniFeed {
   pointer-events: auto;
-  width: 248px;
+  width: 264px;
   max-width: 100%;
   text-align: left;
-  background: rgba(14, 15, 20, 0.62);
+  background:
+    radial-gradient(120% 90% at 0% 0%, rgba(214, 168, 83, 0.1), transparent 65%),
+    linear-gradient(180deg, rgba(28, 22, 16, 0.88) 0%, rgba(16, 12, 9, 0.94) 100%);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 10px;
-  padding: 8px 10px;
-  color: #a9a499;
+  border: 1px solid rgba(176, 134, 66, 0.45);
+  box-shadow:
+    0 10px 26px rgba(0, 0, 0, 0.68),
+    inset 0 1px 0 rgba(245, 217, 150, 0.16),
+    inset 0 0 0 2px rgba(10, 8, 6, 0.72);
+  border-radius: 5px;
+  padding: 8px 11px;
+  color: #b8aa94;
   cursor: pointer;
   display: flex;
   flex-direction: column;
   gap: 3px;
-  transition: border-color 140ms ease, background-color 140ms ease;
+  transition: border-color 150ms ease, box-shadow 150ms ease, filter 150ms ease;
 }
 
 .miniFeed:hover {
-  background: rgba(20, 21, 28, 0.86);
-  border-color: rgba(212, 168, 83, 0.42);
+  border-color: rgba(245, 217, 150, 0.78);
+  filter: brightness(1.06);
+  box-shadow:
+    0 12px 30px rgba(0, 0, 0, 0.76),
+    0 0 16px rgba(214, 168, 83, 0.22),
+    inset 0 1px 0 rgba(255, 236, 185, 0.28);
 }
 
 .miniHeader {
   display: inline-flex;
   align-items: center;
   justify-content: space-between;
+  font-family: Georgia, 'Times New Roman', serif;
   font-size: 10px;
   font-weight: 700;
-  color: #d4a853;
+  color: #e6c278;
   text-transform: uppercase;
-  letter-spacing: 0.07em;
-  margin-bottom: 1px;
+  letter-spacing: 0.09em;
+  padding-bottom: 4px;
+  margin-bottom: 2px;
+  border-bottom: 1px solid rgba(214, 168, 83, 0.24);
 }
 
 .miniLine {
   font-size: 11px;
-  line-height: 1.35;
+  line-height: 1.38;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  color: #bbb5a8;
+  color: #c8bca8;
 }
 
 .miniActor {
-  color: #ece8df;
-  font-weight: 600;
+  color: #f4e2be;
+  font-weight: 700;
 }
+
+/* ---------- Painel Expandido ---------- */
 
 .panel {
   pointer-events: auto;
-  width: 290px;
+  width: 304px;
   max-width: 100%;
-  max-height: 310px;
-  border-radius: 12px;
-  background: rgba(18, 19, 25, 0.94);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border: 1px solid rgba(212, 168, 83, 0.34);
-  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.62);
+  max-height: 320px;
+  border-radius: 5px;
+  background:
+    radial-gradient(120% 80% at 50% 0%, rgba(214, 168, 83, 0.12), transparent 60%),
+    linear-gradient(180deg, rgba(28, 22, 16, 0.96) 0%, rgba(15, 11, 8, 0.98) 100%);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1.5px solid #9a7438;
+  outline: 1px solid rgba(9, 7, 5, 0.9);
+  box-shadow:
+    0 18px 40px rgba(0, 0, 0, 0.8),
+    inset 0 0 0 2px rgba(12, 9, 6, 0.85),
+    inset 0 0 0 3px rgba(180, 140, 72, 0.28);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -69,9 +94,9 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 8px 10px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-  background: rgba(12, 13, 18, 0.7);
+  padding: 9px 11px;
+  border-bottom: 1px solid rgba(214, 168, 83, 0.28);
+  background: linear-gradient(180deg, rgba(44, 33, 22, 0.72), rgba(20, 15, 10, 0.86));
 }
 
 .title {
@@ -79,17 +104,18 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  font-family: Georgia, 'Times New Roman', serif;
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: #f0ca78;
+  color: #f3d79b;
 }
 
 .headerControls {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
 }
 
 .toggleButton {
@@ -98,15 +124,17 @@
   align-items: center;
   justify-content: center;
   padding: 4px 7px;
-  border-radius: 6px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(28, 30, 38, 0.9);
+  border-radius: 4px;
+  border: 1px solid rgba(214, 168, 83, 0.36);
+  background: linear-gradient(180deg, rgba(42, 33, 23, 0.92), rgba(22, 17, 12, 0.96));
   color: #f0ca78;
   font-size: 11px;
+  transition: border-color 140ms ease, color 140ms ease;
 }
 
 .toggleButton:hover {
-  border-color: rgba(212, 168, 83, 0.55);
+  border-color: #f5d996;
+  color: #fff4d8;
 }
 
 .controls {
@@ -114,18 +142,25 @@
   flex-wrap: wrap;
   gap: 6px;
   padding: 8px 10px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  border-bottom: 1px solid rgba(214, 168, 83, 0.18);
+  background: rgba(14, 11, 8, 0.55);
 }
 
 .searchInput,
 .categorySelect {
   min-width: 0;
   padding: 5px 8px;
-  border-radius: 6px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(12, 13, 18, 0.9);
-  color: #efe6d0;
+  border-radius: 4px;
+  border: 1px solid rgba(180, 140, 72, 0.34);
+  background: rgba(12, 9, 7, 0.92);
+  color: #efe2c6;
   font-size: 11.5px;
+}
+
+.searchInput:focus,
+.categorySelect:focus {
+  outline: none;
+  border-color: #e6be72;
 }
 
 .searchInput {
@@ -144,24 +179,27 @@
 
 .entry {
   padding: 6px 8px;
-  border-radius: 7px;
-  background: rgba(255, 255, 255, 0.04);
-  border-left: 2.5px solid rgba(212, 168, 83, 0.5);
+  border-radius: 4px;
+  background: rgba(255, 240, 205, 0.035);
+  border: 1px solid rgba(214, 168, 83, 0.12);
+  border-left: 2.5px solid rgba(214, 168, 83, 0.55);
   font-size: 11.5px;
   line-height: 1.38;
 }
 
 .entryCombat {
-  border-left-color: #d97a66;
+  border-left-color: #d97757;
+  background: rgba(120, 48, 28, 0.16);
 }
 
 .entryMission {
-  border-left-color: #e6be79;
+  border-left-color: #eab308;
+  background: rgba(132, 94, 22, 0.15);
 }
 
 .entryRejection {
-  border-left-color: #d9534f;
-  background: rgba(62, 22, 22, 0.52);
+  border-left-color: #dc2626;
+  background: rgba(92, 20, 20, 0.38);
 }
 
 .entryMeta {
@@ -171,14 +209,14 @@
   gap: 8px;
   margin-bottom: 2px;
   font-size: 9.5px;
-  color: #9b9588;
+  color: #a6967f;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.06em;
 }
 
 .entryMessage {
   margin: 0;
-  color: #ece8df;
+  color: #ebe0cc;
   overflow-wrap: anywhere;
 }
 
@@ -189,8 +227,8 @@
 }
 
 .empty {
-  padding: 14px 10px;
+  padding: 16px 10px;
   text-align: center;
   font-size: 11.5px;
-  color: #9e9686;
+  color: #a49680;
 }
