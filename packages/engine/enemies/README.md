@@ -2,26 +2,25 @@
 
 ## Responsabilidade
 
-Executar a ativação determinística dos inimigos ao fim da rodada dos jogadores, consumindo `navigation/findShortestPath` sem duplicar regras de grafo (C09).
+Executar a Fase dos Zumbis de Zombicide: Black Plague em ordem global estrita (Ataques → Movimentos com Splitting → 2ª Ação dos Corredores → Necromancer Cabals Dark Ritual) e manter retrocompatibilidade com `activateHorde` (C09).
 
 ## Contratos públicos
 
-- `activateHorde(state: HordeState): HordeActivationResult`
-- Tipos: `EnemyDefinition`, `EnemyState`, `SurvivorTarget`, `HordeState`, `EnemyAction`, `EnemyDecision`.
+- `resolveZombiesPhase(input: ZombiesPhaseInput): ZombiesPhaseResult`
+- `activateHorde(state: HordeState): HordeActivationResult` (legado C09)
+- `BLACK_PLAGUE_ENEMY_DEFINITIONS`, `getBlackPlagueZombieDamage`, `doesZombieIgnoreArmor`, `canZombieTypeSplit`
+- Tipos: `EnemyDefinition`, `EnemyState`, `SurvivorTarget`, `HordeState`, `ZombiesPhaseInput`, `ZombiesPhaseResult`, `ZombieAttackRecord`, `ZombieMoveRecord`, `ZombieSplitRecord`, `EscapedNecromancerRecord`, `ZombiesPhaseEvent`.
 
 ## Invariantes
 
-1. Cada inimigo vivo presente no início da ativação age exatamente uma vez (em ordem crescente por `EnemyState.id`).
-2. Prioridade por passo: atacar sobrevivente vivo na mesma zona (menor ID) → apagar luz na mesma zona → mover 1 zona pelo menor caminho aberto até uma luz acesa ou sobrevivente → permanecer parado se não houver caminho aberto.
-3. Empate de distância favorece o menor `ZoneId` lexicográfico.
-4. Execução 100% determinística e imutável (não altera `HordeState` de entrada).
-
-## Dependências
-
-- `packages/engine/navigation/`
+1. Ordem estrita global: Step 1 (todos os ataques) → Step 2 (todos os movimentos de quem não atacou, com Splitting) → Step 3 (2ª ação global dos Runners presentes no início) → Step 4 (Necromancer Cabals Dark Ritual a alcance 0–1).
+2. Abominação causa sempre `damage: 1` e `ignoresArmor: true`; Abominação e Necromante nunca sofrem Splitting.
+3. Sobreviventes com `invisible: true` são ignorados para Linha de Visão e ataques.
+4. Alocação de ferimentos respeita `woundAllocation` escolhido pelo jogador por zona (fallback determinístico por menor ID).
+5. Execução 100% pura, determinística e serializável em JSON.
 
 ## Testes
 
 ```sh
-deno test --no-config packages/engine/enemies/tests/
+node --test packages/engine/enemies/tests/*.test.ts
 ```
