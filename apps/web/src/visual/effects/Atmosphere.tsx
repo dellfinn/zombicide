@@ -2,14 +2,14 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import type { BoardBounds } from '../board'
-import mist from './mist.glsl?raw'
 import {
-  OUTSKIRTS_MAX_LIGHTS,
   computeOutskirtsPlacements,
-  extractOutskirtsLights,
 } from './outskirtsLayout'
 import { OUTSKIRTS_GROUND_Y } from './outskirtsMaterials'
 import { OutskirtsRing } from './OutskirtsRing'
+
+const GROUND_SIZE = 180
+const GROUND_TILE_REPEAT = GROUND_SIZE / 5.0 // Matches DEFAULT_TILE_SIZE = 5.0
 
 export function useReducedMotion() {
   const [media] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)'))
@@ -43,6 +43,16 @@ function noiseField() {
   tex.format = THREE.RedFormat
   tex.wrapS = tex.wrapT = tex.wrapR = THREE.RepeatWrapping
   tex.minFilter = tex.magFilter = THREE.LinearFilter
+  tex.needsUpdate = true
+  return tex
+}
+
+function configureFloorTexture(tex: THREE.Texture, isColor: boolean): THREE.Texture {
+  tex.wrapS = THREE.RepeatWrapping
+  tex.wrapT = THREE.RepeatWrapping
+  tex.repeat.set(GROUND_TILE_REPEAT, GROUND_TILE_REPEAT)
+  tex.anisotropy = 8
+  tex.colorSpace = isColor ? THREE.SRGBColorSpace : THREE.NoColorSpace
   tex.needsUpdate = true
   return tex
 }
@@ -120,29 +130,90 @@ export function Atmosphere({ bounds }: { bounds: BoardBounds }) {
   useEffect(() => () => field.dispose(), [field])
 
   const placements = useMemo(() => computeOutskirtsPlacements(bounds), [bounds])
-  const lights = useMemo(() => extractOutskirtsLights(placements), [placements])
 
-  const torchPositions = useMemo(() => {
-    const arr: THREE.Vector3[] = []
-    for (let i = 0; i < OUTSKIRTS_MAX_LIGHTS; i++) {
-      const lt = lights[i]
-      arr.push(
-        lt
-          ? new THREE.Vector3(lt.position[0], lt.position[1], lt.position[2])
-          : new THREE.Vector3(0, -100, 0),
-      )
+  // Real PBR floor textures shared with the board's modular street tiles (100% visual cohesion)
+  const groundMaterial = useMemo(() => {
+    const base = import.meta.env.BASE_URL ?? '/'
+    const loader = new THREE.TextureLoader()
+    const onLoad = () => invalidate()
+
+    const map = configureFloorTexture(
+      loader.load(`${base}textures/floor/street_cobble_damp_albedo.webp`, onLoad),
+      true,
+    )
+    const normalMap = configureFloorTexture(
+      loader.load(`${base}textures/floor/street_cobble_damp_normal.webp`, onLoad),
+      false,
+    )
+    const roughnessMap = configureFloorTexture(
+      loader.load(`${base}textures/floor/street_cobble_damp_roughness.webp`, onLoad),
+      false,
+    )
+
+    const mat = new THREE.MeshStandardMaterial({
+      color: '#6c747e',
+      map,
+      normalMap,
+      normalScale: new THREE.Vector2(0.85, 0.85),
+      roughnessMap,
+      roughness: 0.92,
+      metalness: 0.04,
+    })
+
+    const halfW = bounds.width / 2
+    const halfD = bounds.depth / 2
+    const cx = bounds.center[0]
+    const cz = bounds.center[2]
+
+    // Macro anti-tiling variation + smooth outer vignette blending into the dark horizon
+    mat.onBeforeCompile = (shader) => {
+      shader.uniforms.uBoardCenter = { value: new THREE.Vector2(cx, cz) }
+      shader.uniforms.uHalfBoard = { value: new THREE.Vector2(halfW, halfD) }
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', '#include <common>\nvarying vec3 vGroundWorld;')
+        .replace(
+          '#include <worldpos_vertex>',
+          '#include <worldpos_vertex>\nvGroundWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;',
+        )
+      shader.fragmentShader = shader.fragmentShader
+        .replace(
+          '#include <common>',
+          '#include <common>\nuniform vec2 uBoardCenter;\nuniform vec2 uHalfBoard;\nvarying vec3 vGroundWorld;',
+        )
+        .replace(
+          '#include <dithering_fragment>',
+          `#include <dithering_fragment>
+           vec2 _gRel = vGroundWorld.xz - uBoardCenter;
+           vec2 _gD = abs(_gRel) - uHalfBoard;
+           float _gDist = length(max(_gD, 0.0)) + min(max(_gD.x, _gD.y), 0.0);
+           // Low-frequency organic tonal variation to break tile repetition
+           float _macro = 0.84 + 0.16 * sin(vGroundWorld.x * 0.21 + sin(vGroundWorld.z * 0.17))
+                                      * cos(vGroundWorld.z * 0.19 - cos(vGroundWorld.x * 0.13));
+           // Gentle darkening beyond the board + deep horizon vignette
+           float _stepDown = mix(0.92, 0.72, smoothstep(0.0, 2.2, _gDist));
+           float _vig = 1.0 - smoothstep(4.5, 14.5, _gDist);
+           vec3 _horizon = vec3(0.014, 0.020, 0.027);
+           gl_FragColor.rgb = mix(_horizon, gl_FragColor.rgb * _macro * _stepDown, _vig);`,
+        )
     }
-    return arr
-  }, [lights])
+    mat.customProgramCacheKey = () => `outskirts-pbr-ground-${halfW.toFixed(1)}-${halfD.toFixed(1)}`
+    return { mat, map, normalMap, roughnessMap }
+  }, [bounds.width, bounds.depth, bounds.center, invalidate])
 
-  const uniforms = useMemo(() => ({
+  useEffect(() => {
+    return () => {
+      groundMaterial.map.dispose()
+      groundMaterial.normalMap.dispose()
+      groundMaterial.roughnessMap.dispose()
+      groundMaterial.mat.dispose()
+    }
+  }, [groundMaterial])
+
+  const dustUniforms = useMemo(() => ({
     time: { value: 0 },
-    field: { value: field },
     halfBoard: { value: new THREE.Vector2(bounds.width / 2, bounds.depth / 2) },
     boardCenter: { value: new THREE.Vector2(bounds.center[0], bounds.center[2]) },
-    uTorchPos: { value: torchPositions },
-    uTorchCount: { value: lights.length },
-  }), [field, bounds.width, bounds.depth, bounds.center, torchPositions, lights.length])
+  }), [bounds.width, bounds.depth, bounds.center])
 
   const fogLayers = useMemo(() => [
     { key: 'low',  y: 0.16, seed: 0.0, opacity: 0.62 },
@@ -172,9 +243,13 @@ export function Atmosphere({ bounds }: { bounds: BoardBounds }) {
 
   return (
     <group name="twilight">
-      <mesh position={[bounds.center[0], OUTSKIRTS_GROUND_Y, bounds.center[2]]} rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[180, 180]} />
-        <shaderMaterial key={mist} onBeforeRender={tick} uniforms={uniforms} vertexShader={worldVertex} fragmentShader={mist} />
+      <mesh
+        position={[bounds.center[0], OUTSKIRTS_GROUND_Y, bounds.center[2]]}
+        rotation={[-Math.PI / 2, 0, 0]}
+        receiveShadow
+        material={groundMaterial.mat}
+      >
+        <planeGeometry args={[GROUND_SIZE, GROUND_SIZE]} />
       </mesh>
       {fogLayers.map((layer) => (
         <mesh
@@ -197,7 +272,7 @@ export function Atmosphere({ bounds }: { bounds: BoardBounds }) {
       ))}
       <points frustumCulled={false}>
         <bufferGeometry><primitive object={dust} attach="attributes-position" /></bufferGeometry>
-        <shaderMaterial key={dustFragment} onBeforeRender={tick} transparent depthWrite={false} uniforms={uniforms} blending={THREE.AdditiveBlending}
+        <shaderMaterial key={dustFragment} onBeforeRender={tick} transparent depthWrite={false} uniforms={dustUniforms} blending={THREE.AdditiveBlending}
           vertexShader={dustVertex} fragmentShader={dustFragment} />
       </points>
       <OutskirtsRing bounds={bounds} placements={placements} reducedMotion={reduced} />
