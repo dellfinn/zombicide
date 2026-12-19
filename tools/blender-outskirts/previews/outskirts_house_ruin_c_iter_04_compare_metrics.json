@@ -1,0 +1,54 @@
+{
+  "mode": "asset_3panel",
+  "label": "outskirts_house_ruin_c | iter 04 | 916 tris",
+  "output_png": "/Volumes/SSD/Projects/zombicide/.worktrees/outskirts-01-houses/tools/blender-outskirts/previews/outskirts_house_ruin_c_iter_04_compare.png",
+  "panels": [
+    "reference_crop",
+    "render_3_4",
+    "render_iso_game_angle"
+  ],
+  "iso_vs_ref": {
+    "ref": {
+      "mean_luma": 0.1269,
+      "std_luma": 0.0575,
+      "mean_sat": 0.2602,
+      "mean_r": 0.1168,
+      "mean_g": 0.1288,
+      "mean_b": 0.1383
+    },
+    "candidate": {
+      "mean_luma": 0.0613,
+      "std_luma": 0.0321,
+      "mean_sat": 0.3839,
+      "mean_r": 0.0544,
+      "mean_g": 0.0618,
+      "mean_b": 0.0765
+    },
+    "luma_delta": -0.0656,
+    "sat_delta": 0.1237,
+    "rgb_distance": 0.1105,
+    "palette_status": "PASS"
+  },
+  "r34_vs_ref": {
+    "ref": {
+      "mean_luma": 0.1269,
+      "std_luma": 0.0575,
+      "mean_sat": 0.2602,
+      "mean_r": 0.1168,
+      "mean_g": 0.1288,
+      "mean_b": 0.1383
+    },
+    "candidate": {
+      "mean_luma": 0.057,
+      "std_luma": 0.0334,
+      "mean_sat": 0.4398,
+      "mean_r": 0.0513,
+      "mean_g": 0.0573,
+      "mean_b": 0.0714
+    },
+    "luma_delta": -0.0699,
+    "sat_delta": 0.1796,
+    "rgb_distance": 0.1178,
+    "palette_status": "PASS"
+  }
+}
