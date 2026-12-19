@@ -163,42 +163,33 @@ void main() {
   }
   ground += torchGlow * boardAO;
 
-  // Optimized 6-step layered low-lying dark graphite-blue war fog
+  // Restored 8-step volumetric rolling fog embracing the board and ruins
   vec3 eye = vec3(viewMatrix[0].z, viewMatrix[1].z, viewMatrix[2].z);
-  vec3 stepRay = eye * (0.40 / max(0.38, eye.y));
-  vec3 p = world + stepRay * 0.45;
-  vec3 driftA = vec3(time * 0.050, 0.0, time * 0.020);
-  vec3 driftB = vec3(-time * 0.026, 0.0, time * 0.034);
+  vec3 stepRay = eye * (0.34 / max(0.38, eye.y));
+  vec3 p = world + stepRay * 0.5;
+  vec3 drift = vec3(time * 0.085, 0.0, time * 0.036);
 
   float fog = 0.0;
-  for (int i = 0; i < 6; ++i) {
-    vec3 q = p * vec3(0.82, 1.20, 0.82) - driftA;
-    float baseBank = 0.56 * n(q) + 0.28 * n(q * 2.4 + driftB) + 0.16 * n(q * 6.5);
-    float wisp = smoothstep(0.38, 0.78, baseBank);
-    float ringGate = smoothstep(0.32, 3.2, edge(p.xz));
-    fog += (1.0 - fog) * wisp * ringGate * 0.38;
+  for (int i = 0; i < 8; ++i) {
+    vec3 q = p * vec3(0.93, 1.26, 0.93) - drift;
+    float cloud = 0.55 * n(q) + 0.28 * n(q * 2.7 + drift) + 0.12 * n(q * 7.4) + 0.05 * n(q * 17.0);
+    float density = smoothstep(0.34, 0.73, cloud) * smoothstep(-0.15, 1.75, edge(p.xz));
+    fog += (1.0 - fog) * density * 0.42;
     p += stepRay;
   }
 
-  float ribbon = fbm2(world.xz * 0.19 - driftA.xz * 1.4);
-  float lowMist = smoothstep(0.42, 0.82, ribbon) * smoothstep(0.5, 4.5, dist);
-  float totalFog = clamp(fog * 0.72 + lowMist * 0.32, 0.0, 0.78);
+  float depth = smoothstep(-3.0, 6.0, -world.z);
+  vec3 fogNear = vec3(0.038, 0.064, 0.086);
+  vec3 fogFar = vec3(0.082, 0.148, 0.184);
+  vec3 sky = mix(fogNear, fogFar, depth) + fogWarmth * 1.4;
 
-  float depth = smoothstep(-4.0, 9.0, -world.z);
-  vec3 fogDark = vec3(0.018, 0.028, 0.039);
-  vec3 fogLight = vec3(0.036, 0.052, 0.072);
-  vec3 fogTint = mix(fogDark, fogLight, clamp(depth * 0.60 + fog * 0.55, 0.0, 1.0)) + fogWarmth;
+  vec3 color = mix(ground, sky * fog * fog + fogWarmth * 0.65 + 0.004, clamp(fog * 0.92 + depth * 0.36, 0.0, 0.94));
 
-  vec3 color = mix(ground, fogTint, totalFog * 0.68);
-
-  // Soft radial + rectangular outer vignette darkening smoothly toward outer perimeter
+  // Soft outer vignette preserving visible rolling fog around the outskirts
   vec2 rel = world.xz - boardCenter;
-  float radialDist = length(rel / max(halfBoard + vec2(4.0), vec2(1.0)));
-  float outerRect = smoothstep(2.6, 12.2, dist);
-  float outerRad = smoothstep(1.02, 2.28, radialDist);
-  float vignette = 1.0 - clamp(outerRect * 0.55 + outerRad * 0.45, 0.0, 0.78);
-  color *= vignette;
-  color = mix(vec3(0.005, 0.007, 0.009), color, smoothstep(14.2, 4.2, dist));
+  float radialDist = length(rel / max(halfBoard + vec2(5.5), vec2(1.0)));
+  float outerRad = smoothstep(1.25, 2.55, radialDist);
+  color *= 1.0 - outerRad * 0.42;
 
   gl_FragColor = vec4(color, 1.0);
   #include <colorspace_fragment>

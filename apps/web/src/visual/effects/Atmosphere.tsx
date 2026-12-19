@@ -62,12 +62,11 @@ const veil = `
   void main() {
     vec2 d = abs(world.xz - boardCenter) - halfBoard;
     float edge = max(d.x, d.y);
-    float fade = smoothstep(-1.6, .35, edge) * (1. - smoothstep(.35, 1.85, edge));
+    float fade = smoothstep(-2.0, .26, edge) * (1. - smoothstep(.26, 2.4, edge));
     if (fade < .001) discard;
-    vec3 p = world * .030 + vec3(.0024 * time, .0, .0010 * time);
-    float w = texture(field, p).r * .62 + texture(field, p * 2.3 - vec3(.0012 * time, .0, .0)).r * .38;
-    float wisp = smoothstep(.38, .80, w);
-    gl_FragColor = vec4(.044, .058, .072, fade * (.025 + .30 * wisp * wisp));
+    vec3 p = world * .033 + vec3(.003 * time, .0, .001 * time);
+    float w = texture(field, p).r * .65 + texture(field, p * 2.3).r * .35;
+    gl_FragColor = vec4(.19, .28, .34, fade * (.06 + .51 * w * w));
   }`
 
 const dustVertex = `
@@ -130,7 +129,7 @@ export function Atmosphere({ bounds }: { bounds: BoardBounds }) {
   const uniforms = useMemo(() => ({
     time: { value: 0 },
     field: { value: field },
-    halfBoard: { value: new THREE.Vector2(bounds.width / 2 + 0.38, bounds.depth / 2 + 0.38) },
+    halfBoard: { value: new THREE.Vector2(bounds.width / 2 + 0.08, bounds.depth / 2 + 0.08) },
     boardCenter: { value: new THREE.Vector2(bounds.center[0], bounds.center[2]) },
     uTorchPos: { value: torchPositions },
     uTorchCount: { value: lights.length },
