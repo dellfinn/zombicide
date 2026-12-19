@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 22" fill="none">
+  <defs>
+    <radialGradient id="hf-body" cx="35%" cy="28%" r="68%">
+      <stop offset="0%" stop-color="#ff6b6b" />
+      <stop offset="32%" stop-color="#dc2626" />
+      <stop offset="72%" stop-color="#991b1b" />
+      <stop offset="100%" stop-color="#5a0c10" />
+    </radialGradient>
+    <linearGradient id="hf-rim" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#d8b572" />
+      <stop offset="45%" stop-color="#8b6532" />
+      <stop offset="100%" stop-color="#3c2814" />
+    </linearGradient>
+    <radialGradient id="hf-spec" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.9" />
+      <stop offset="55%" stop-color="#ffb4b4" stop-opacity="0.38" />
+      <stop offset="100%" stop-color="#ff6b6b" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+  <path
+    d="M12 20.6C11.5 20.2 2.2 14.3 2.2 7.5C2.2 4.1 4.8 1.6 8 1.6C9.9 1.6 11.4 2.5 12 3.8C12.6 2.5 14.1 1.6 16 1.6C19.2 1.6 21.8 4.1 21.8 7.5C21.8 14.3 12.5 20.2 12 20.6Z"
+    fill="url(#hf-body)"
+    stroke="url(#hf-rim)"
+    stroke-width="1.7"
+    stroke-linejoin="round"
+  />
+  <path
+    d="M12 18.8C11.4 18.3 3.8 13.3 3.8 7.6C3.8 5 5.6 3.2 8 3.2C9.5 3.2 10.9 4.1 12 5.7C13.1 4.1 14.5 3.2 16 3.2C18.4 3.2 20.2 5 20.2 7.6C20.2 13.3 12.6 18.3 12 18.8Z"
+    stroke="#ff9e9e"
+    stroke-opacity="0.22"
+    stroke-width="0.7"
+  />
+  <ellipse cx="7.6" cy="6.3" rx="2.6" ry="1.8" transform="rotate(-24 7.6 6.3)" fill="url(#hf-spec)" />
+  <ellipse cx="16.4" cy="6.2" rx="1.5" ry="1" transform="rotate(20 16.4 6.2)" fill="#ffd6d6" fill-opacity="0.28" />
+</svg>

@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 88 26" fill="none">
+  <defs>
+    <linearGradient id="bronzeCrest" x1="44" y1="1" x2="44" y2="25" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#f3d896"/>
+      <stop offset="38%" stop-color="#b8914d"/>
+      <stop offset="78%" stop-color="#6b4e24"/>
+      <stop offset="100%" stop-color="#3a2912"/>
+    </linearGradient>
+    <linearGradient id="gemFacet" x1="44" y1="5" x2="44" y2="21" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#fff4ce"/>
+      <stop offset="45%" stop-color="#d7ae61"/>
+      <stop offset="100%" stop-color="#6b4a1e"/>
+    </linearGradient>
+    <linearGradient id="gemCore" x1="44" y1="8" x2="44" y2="18" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#fff9e2"/>
+      <stop offset="100%" stop-color="#c29548"/>
+    </linearGradient>
+  </defs>
+  <!-- Lateral filigree curls merging into top border -->
+  <path d="M4 17 C16 17, 25 14, 33 10 L35 15 C25 19, 15 20, 4 19 Z" fill="url(#bronzeCrest)" stroke="#24190b" stroke-width="0.8"/>
+  <path d="M84 17 C72 17, 63 14, 55 10 L53 15 C63 19, 73 20, 84 19 Z" fill="url(#bronzeCrest)" stroke="#24190b" stroke-width="0.8"/>
+  <!-- Outer gothic diamond crest -->
+  <path d="M44 1.5 L56.5 13 L44 24.5 L31.5 13 Z" fill="url(#bronzeCrest)" stroke="#1b1208" stroke-width="1.2" stroke-linejoin="round"/>
+  <!-- Inner recessed dark bevel -->
+  <path d="M44 4.5 L53 13 L44 21.5 L35 13 Z" fill="#18120c" stroke="#e4c278" stroke-width="0.8" stroke-linejoin="round"/>
+  <!-- Central faceted golden jewel -->
+  <path d="M44 6.5 L50.5 13 L44 19.5 L37.5 13 Z" fill="url(#gemFacet)"/>
+  <path d="M44 6.5 L50.5 13 L44 13 Z" fill="#fff6d4" fill-opacity="0.72"/>
+  <path d="M44 9 L47.8 13 L44 17 L40.2 13 Z" fill="url(#gemCore)"/>
+</svg>

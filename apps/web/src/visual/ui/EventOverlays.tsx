@@ -1,4 +1,15 @@
-import { AlertTriangle, Backpack, Dices, Flame, Shield, Skull, Sparkles, Swords, Trash2 } from '../icons'
+import {
+  Backpack,
+  Dices,
+  Flame,
+  Shield,
+  Skull,
+  Sparkles,
+  Swords,
+  Target,
+  Trash2,
+  X,
+} from '../icons'
 import { OrnateButton } from './OrnateButton'
 import { OrnateFrame } from './OrnateFrame'
 import {
@@ -6,7 +17,242 @@ import {
   classifyRollOutcomes,
   type DangerLevel,
 } from './uiKitHelpers'
+import aaahhZombieArt from './assets/overlays/aaahh-zombie-art.webp'
+import extraActivationSkullArt from './assets/overlays/extra-activation-skull.webp'
+import necromancerCardArt from './assets/overlays/necromancer-card-art.webp'
+import searchCrossbowArt from './assets/overlays/search-crossbow-art.webp'
 import styles from './uiKit.module.css'
+
+/* ---------- Dado 3D SVG Realista (Combate e Armadura) ---------- */
+
+type Die3DVariant = 'hit' | 'miss' | 'blocked' | 'wound'
+
+const PIP_POSITIONS: Readonly<Record<number, readonly (readonly [number, number])[]>> = {
+  1: [[50, 50]],
+  2: [[34, 34], [66, 66]],
+  3: [[34, 34], [50, 50], [66, 66]],
+  4: [[34, 34], [66, 34], [34, 66], [66, 66]],
+  5: [[34, 34], [66, 34], [50, 50], [34, 66], [66, 66]],
+  6: [[34, 30], [66, 30], [34, 50], [66, 50], [34, 70], [66, 70]],
+}
+
+function Die3D({
+  value,
+  variant,
+  size = 64,
+}: {
+  readonly value: number
+  readonly variant: Die3DVariant
+  readonly size?: number
+}) {
+  const clamped = Math.max(1, Math.min(6, Math.round(value)))
+  const pips = PIP_POSITIONS[clamped] ?? PIP_POSITIONS[1]
+
+  if (variant === 'blocked' || variant === 'wound') {
+    const isBlocked = variant === 'blocked'
+    const uid = `armor-die-${variant}-${clamped}`
+    return (
+      <svg
+        width={size}
+        height={size}
+        viewBox="0 0 88 88"
+        className={isBlocked ? styles.die3dBlockedSvg : styles.die3dWoundSvg}
+        aria-hidden="true"
+      >
+        <defs>
+          <linearGradient id={`${uid}-top`} x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor={isBlocked ? '#9bd0f5' : '#9c3a2d'} />
+            <stop offset="100%" stopColor={isBlocked ? '#3a6289' : '#4a1814'} />
+          </linearGradient>
+          <linearGradient id={`${uid}-left`} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor={isBlocked ? '#43698e' : '#4f1e1a'} />
+            <stop offset="100%" stopColor={isBlocked ? '#1b2b3d' : '#1f0b0a'} />
+          </linearGradient>
+          <linearGradient id={`${uid}-right`} x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor={isBlocked ? '#2d4966' : '#381311'} />
+            <stop offset="100%" stopColor={isBlocked ? '#111c28' : '#140606'} />
+          </linearGradient>
+        </defs>
+        {/* Sombra de contato */}
+        <ellipse cx="44" cy="78" rx="28" ry="6" fill="rgba(0,0,0,0.65)" />
+        {/* Face superior isométrica */}
+        <path
+          d="M44 8 L76 23 L44 39 L12 23 Z"
+          fill={`url(#${uid}-top)`}
+          stroke={isBlocked ? '#bae6fd' : '#f87171'}
+          strokeOpacity="0.6"
+          strokeWidth="1.2"
+          strokeLinejoin="round"
+        />
+        {/* Face esquerda */}
+        <path
+          d="M12 23 L44 39 L44 74 L12 58 Z"
+          fill={`url(#${uid}-left)`}
+          stroke={isBlocked ? '#7dd3fc' : '#dc2626'}
+          strokeOpacity="0.45"
+          strokeWidth="1.1"
+          strokeLinejoin="round"
+        />
+        {/* Face direita */}
+        <path
+          d="M76 23 L44 39 L44 74 L76 58 Z"
+          fill={`url(#${uid}-right)`}
+          stroke={isBlocked ? '#60a5fa' : '#b91c1c'}
+          strokeOpacity="0.45"
+          strokeWidth="1.1"
+          strokeLinejoin="round"
+        />
+        {/* Detalhe face esquerda: número gravado */}
+        <text
+          x="28"
+          y="56"
+          textAnchor="middle"
+          fontFamily="Georgia, serif"
+          fontWeight="800"
+          fontSize="24"
+          fill={isBlocked ? '#e0f2fe' : '#fecaca'}
+          style={{ filter: 'drop-shadow(0 1px 2px rgba(0,0,0,0.85))' }}
+        >
+          {value}
+        </text>
+        {/* Detalhe face direita: escudo (bloqueado) ou marcas de garra (ferimento) */}
+        {isBlocked ? (
+          <path
+            d="M60 44 L69 47 V54 C69 60 64.5 64 60 66 C55.5 64 51 60 51 54 V47 Z"
+            fill="#60a5fa"
+            fillOpacity="0.35"
+            stroke="#bae6fd"
+            strokeWidth="1.6"
+            strokeLinejoin="round"
+          />
+        ) : (
+          <g stroke="#ef4444" strokeWidth="2.1" strokeLinecap="round" opacity="0.9">
+            <path d="M53 45 L67 62" />
+            <path d="M58 43 L70 57" />
+            <path d="M50 51 L62 65" />
+          </g>
+        )}
+        {/* Número sutil no topo */}
+        <text
+          x="44"
+          y="27"
+          textAnchor="middle"
+          fontFamily="Georgia, serif"
+          fontWeight="700"
+          fontSize="13"
+          fill={isBlocked ? '#e0f2fe' : '#fca5a5'}
+          opacity="0.72"
+        >
+          {value}
+        </text>
+      </svg>
+    )
+  }
+
+  const isHit = variant === 'hit'
+  const uid = `combat-die-${variant}-${clamped}`
+
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 88 88"
+      className={isHit ? styles.die3dHitSvg : styles.die3dMissSvg}
+      aria-hidden="true"
+    >
+      <defs>
+        <linearGradient id={`${uid}-top`} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor={isHit ? '#fff9db' : '#73685c'} />
+          <stop offset="55%" stopColor={isHit ? '#f3d082' : '#524940'} />
+          <stop offset="100%" stopColor={isHit ? '#c99234' : '#3a332c'} />
+        </linearGradient>
+        <linearGradient id={`${uid}-left`} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor={isHit ? '#e4b85e' : '#4a423a'} />
+          <stop offset="100%" stopColor={isHit ? '#9c6a1f' : '#26211c'} />
+        </linearGradient>
+        <linearGradient id={`${uid}-right`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor={isHit ? '#b98229' : '#36302a'} />
+          <stop offset="100%" stopColor={isHit ? '#6a430f' : '#191512'} />
+        </linearGradient>
+      </defs>
+      {/* Sombra de contato */}
+      <ellipse cx="44" cy="79" rx="28" ry="6" fill="rgba(0,0,0,0.68)" />
+      {/* Cubo 3D isométrico chanfrado */}
+      <path
+        d="M44 8 L76 23 L44 38 L12 23 Z"
+        fill={`url(#${uid}-top)`}
+        stroke={isHit ? '#fff5cc' : '#85786a'}
+        strokeOpacity={isHit ? '0.88' : '0.45'}
+        strokeWidth="1.2"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M12 23 L44 38 L44 74 L12 58 Z"
+        fill={`url(#${uid}-left)`}
+        stroke={isHit ? '#f5d080' : '#5e544a'}
+        strokeOpacity={isHit ? '0.65' : '0.4'}
+        strokeWidth="1.1"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M76 23 L44 38 L44 74 L76 58 Z"
+        fill={`url(#${uid}-right)`}
+        stroke={isHit ? '#d49d3b' : '#473f37'}
+        strokeOpacity={isHit ? '0.6' : '0.4'}
+        strokeWidth="1.1"
+        strokeLinejoin="round"
+      />
+      {/* Pips na face superior (projetados em perspectiva isométrica) */}
+      {pips.map(([px, py], i) => {
+        const nx = (px - 50) / 36
+        const ny = (py - 50) / 36
+        const isoX = 44 + (nx - ny) * 14
+        const isoY = 23 + (nx + ny) * 7
+        return (
+          <ellipse
+            key={i}
+            cx={isoX}
+            cy={isoY}
+            rx={3.2}
+            ry={1.9}
+            fill={isHit ? '#4b2d07' : '#171411'}
+            stroke={isHit ? '#fff1bd' : '#6c6054'}
+            strokeWidth="0.45"
+            strokeOpacity="0.55"
+          />
+        )
+      })}
+      {/* Pips decorativos nas faces laterais */}
+      <circle cx="23" cy="43" r="2.6" fill={isHit ? '#3f2405' : '#14110f'} opacity="0.82" />
+      <circle cx="33" cy="56" r="2.6" fill={isHit ? '#3f2405' : '#14110f'} opacity="0.82" />
+      <circle cx="56" cy="48" r="2.5" fill={isHit ? '#381f04' : '#110f0d'} opacity="0.78" />
+      <circle cx="65" cy="43" r="2.5" fill={isHit ? '#381f04' : '#110f0d'} opacity="0.78" />
+      <circle cx="60" cy="59" r="2.5" fill={isHit ? '#381f04' : '#110f0d'} opacity="0.78" />
+      {/* Badge numérico discreto no canto inferior do dado para leitura instantânea */}
+      <g transform="translate(64, 64)">
+        <circle
+          cx="0"
+          cy="0"
+          r="11"
+          fill={isHit ? '#231606' : '#161310'}
+          stroke={isHit ? '#fde68a' : '#786c5e'}
+          strokeWidth="1.4"
+        />
+        <text
+          x="0"
+          y="4.2"
+          textAnchor="middle"
+          fontFamily="Georgia, serif"
+          fontWeight="800"
+          fontSize="12"
+          fill={isHit ? '#fff3c4' : '#b8ab9a'}
+        >
+          {value}
+        </text>
+      </g>
+    </svg>
+  )
+}
 
 /* ---------- 1 & 2. Spawn Normal e Double Spawn (x2 / x4) ---------- */
 
@@ -25,6 +271,13 @@ export interface SpawnCardOverlayProps {
 
 const LEVELS_ORDER: readonly DangerLevel[] = ['blue', 'yellow', 'orange', 'red']
 
+const SPAWN_ROW_VARIANT_CLASS: Readonly<Record<DangerLevel, string>> = {
+  blue: styles.spawnRowBlue,
+  yellow: styles.spawnRowYellow,
+  orange: styles.spawnRowOrange,
+  red: styles.spawnRowRed,
+}
+
 export function SpawnCardOverlay({
   activeLevel,
   zoneLabel,
@@ -33,63 +286,122 @@ export function SpawnCardOverlay({
   onContinue,
 }: SpawnCardOverlayProps) {
   const isDouble = multiplier > 1
-  return (
-    <div className={styles.overlayStage} role="status" aria-live="polite">
-      {isDouble ? (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <span className={styles.multiplierSeal}>×{multiplier}</span>
-          <div style={{ textAlign: 'left' }}>
-            <div style={{ fontFamily: 'Georgia, serif', fontWeight: 800, color: '#fde047', fontSize: '0.96rem' }}>
-              DOUBLE SPAWN ATIVADO
-            </div>
-            <div style={{ fontSize: '0.76rem', color: '#e9d8ba' }}>
-              Nenhum zumbi na zona anterior · {multiplier} cartas em <strong>{zoneLabel}</strong>
-            </div>
-          </div>
-        </div>
-      ) : null}
 
-      <div className={isDouble ? styles.fanCards : undefined}>
-        {cards.map((card, idx) => (
+  if (isDouble) {
+    return (
+      <div className={styles.overlayStage} role="status" aria-live="polite">
+        <div className={styles.doubleSpawnArena}>
+          {/* Carta esquerda: Selo flamejante ×2 */}
           <OrnateFrame
-            key={card.cardCode}
-            variant={isDouble ? 'crimson' : 'bronze'}
+            variant="crimson"
             padding="md"
-            glow={!isDouble}
-            className={`${styles.cardFlipIn} ${
-              isDouble ? (idx === 0 ? styles.fanLeft : styles.fanRight) : ''
-            }`}
-            style={{ width: 252, animationDelay: `${idx * 110}ms` }}
+            className={`${styles.cardFlipIn} ${styles.doubleSpawnOriginCard}`}
           >
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <span style={{ fontFamily: 'Georgia, serif', fontWeight: 700, color: '#f5d996', fontSize: '0.88rem' }}>
-                Carta de Zumbi {card.cardCode}
-              </span>
-              <Skull size={15} color="#f87171" aria-hidden="true" />
+            <div className={styles.doubleSpawnTitle}>DOUBLE SPAWN</div>
+            <div className={styles.doubleSpawnSealWrap}>
+              <span className={styles.multiplierSeal}>×{multiplier}</span>
             </div>
-            <div style={{ fontSize: '0.7rem', color: '#b6a68d', marginTop: 2 }}>
-              Portal: {zoneLabel}
-            </div>
-
-            <div className={styles.spawnRows}>
-              {LEVELS_ORDER.map(level => {
-                const isActive = level === activeLevel
-                const meta = DANGER_META[level]
-                return (
-                  <div
-                    key={level}
-                    className={isActive ? `${styles.spawnRow} ${styles.spawnRowActive}` : styles.spawnRow}
-                    style={{ background: meta.colorHex }}
-                  >
-                    <span>{meta.label}</span>
-                    <span>{card.rows[level]}</span>
-                  </div>
-                )
-              })}
+            <div className={styles.doubleSpawnFoot}>
+              NENHUM ZUMBI AQUI
             </div>
           </OrnateFrame>
-        ))}
+
+          {/* Arco de energia flamejante */}
+          <div className={styles.doubleSpawnArc} aria-hidden="true">
+            <Flame size={20} color="#fde047" />
+          </div>
+
+          {/* Cartas duplicadas em leque à direita */}
+          <div className={styles.doubleSpawnTargets}>
+            <div className={styles.fanCards}>
+              {cards.map((card, idx) => (
+                <OrnateFrame
+                  key={card.cardCode}
+                  variant="crimson"
+                  padding="sm"
+                  className={`${styles.cardFlipIn} ${styles.spawnCardCompact} ${
+                    idx === 0 ? styles.fanLeft : styles.fanRight
+                  }`}
+                  style={{ animationDelay: `${(idx + 1) * 110}ms` }}
+                >
+                  <div className={styles.spawnCardHeader}>
+                    <span className={styles.spawnCardTitle}>ZOMBIE SPAWN</span>
+                    <span className={styles.spawnCardCode}>{card.cardCode}</span>
+                  </div>
+                  <div className={styles.spawnZoneSubtitle}>{zoneLabel}</div>
+                  <div className={styles.spawnRows}>
+                    {LEVELS_ORDER.map(level => {
+                      const isActive = level === activeLevel
+                      const meta = DANGER_META[level]
+                      return (
+                        <div
+                          key={level}
+                          className={`${styles.spawnRow} ${SPAWN_ROW_VARIANT_CLASS[level]} ${
+                            isActive ? styles.spawnRowActive : ''
+                          }`}
+                        >
+                          <span className={styles.spawnRowLevel}>{meta.label.toUpperCase()}:</span>
+                          <span className={styles.spawnRowValue}>{card.rows[level]}</span>
+                        </div>
+                      )
+                    })}
+                  </div>
+                </OrnateFrame>
+              ))}
+            </div>
+            <span className={styles.doubleSpawnOverlaySeal} aria-hidden="true">
+              ×{multiplier}
+            </span>
+          </div>
+        </div>
+
+        {onContinue ? (
+          <OrnateButton variant="primary" size="sm" onClick={onContinue}>
+            Resolver Spawn
+          </OrnateButton>
+        ) : null}
       </div>
+    )
+  }
+
+  return (
+    <div className={styles.overlayStage} role="status" aria-live="polite">
+      {cards.map((card, idx) => (
+        <OrnateFrame
+          key={card.cardCode}
+          variant="bronze"
+          padding="md"
+          glow
+          className={`${styles.cardFlipIn} ${styles.spawnNormalCard}`}
+          style={{ animationDelay: `${idx * 110}ms` }}
+        >
+          <div className={styles.spawnNormalHeading}>
+            <div className={styles.spawnNormalTitle}>NORMAL ZOMBIE SPAWN</div>
+            <div className={styles.spawnNormalMeta}>
+              <Skull size={13} color="#d6a853" aria-hidden="true" />
+              <span>Carta {card.cardCode} · {zoneLabel}</span>
+            </div>
+          </div>
+
+          <div className={styles.spawnRows}>
+            {LEVELS_ORDER.map(level => {
+              const isActive = level === activeLevel
+              const meta = DANGER_META[level]
+              return (
+                <div
+                  key={level}
+                  className={`${styles.spawnRow} ${SPAWN_ROW_VARIANT_CLASS[level]} ${
+                    isActive ? styles.spawnRowActive : ''
+                  }`}
+                >
+                  <span className={styles.spawnRowLevel}>{meta.label.toUpperCase()}:</span>
+                  <span className={styles.spawnRowValue}>{card.rows[level]}</span>
+                </div>
+              )
+            })}
+          </div>
+        </OrnateFrame>
+      ))}
 
       {onContinue ? (
         <OrnateButton variant="primary" size="sm" onClick={onContinue}>
@@ -115,14 +427,24 @@ export function ExtraActivationBanner({
 }: ExtraActivationBannerProps) {
   return (
     <div className={styles.overlayStage} role="alert">
-      <OrnateFrame variant="crimson" padding="md" className={styles.aaahhShake} style={{ width: 'min(100%, 460px)' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <AlertTriangle size={28} color="#fca5a5" aria-hidden="true" />
-          <div style={{ flex: 1 }}>
-            <div style={{ fontFamily: 'Georgia, serif', fontWeight: 800, color: '#fecaca', fontSize: '1rem', letterSpacing: '0.05em' }}>
-              ATIVAÇÃO EXTRA — {zombieTypeLabel.toUpperCase()}
+      <div className={`${styles.extraActivationWrap} ${styles.aaahhShake}`}>
+        {/* Carta de caveira carmesim à esquerda */}
+        <div className={styles.extraActivationCard} aria-hidden="true">
+          <img
+            src={extraActivationSkullArt}
+            alt=""
+            className={styles.extraActivationArt}
+          />
+          <span className={styles.extraActivationCardFrame} />
+        </div>
+
+        {/* Faixa heráldica carmesim horizontal */}
+        <div className={styles.extraActivationRibbon}>
+          <div className={styles.extraActivationRibbonInner}>
+            <div className={styles.extraActivationHeadline}>
+              ATIVAÇÃO EXTRA — TODOS OS {zombieTypeLabel.toUpperCase()}
             </div>
-            <div style={{ fontSize: '0.78rem', color: '#f5d0d0', marginTop: 3 }}>{reason}</div>
+            <div className={styles.extraActivationSub}>{reason}</div>
           </div>
           {onDismiss ? (
             <OrnateButton variant="danger" size="sm" onClick={onDismiss}>
@@ -130,7 +452,7 @@ export function ExtraActivationBanner({
             </OrnateButton>
           ) : null}
         </div>
-      </OrnateFrame>
+      </div>
     </div>
   )
 }
@@ -152,37 +474,51 @@ export function NecromancerSpawnOverlay({
 }: NecromancerSpawnOverlayProps) {
   return (
     <div className={styles.overlayStage} role="alert">
-      <div className={styles.fanCards}>
-        <OrnateFrame variant="arcane" padding="md" className={`${styles.cardFlipIn} ${styles.fanLeft}`} style={{ width: 256 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#e9d5ff' }}>
-            <Sparkles size={18} color="#6ee7b7" aria-hidden="true" />
-            <span style={{ fontFamily: 'Georgia, serif', fontWeight: 800, fontSize: '0.95rem' }}>
-              NECROMANTE SURGIU!
-            </span>
+      {/* Faixa superior ornamental */}
+      <div className={styles.necromancerTopBanner}>
+        <Sparkles size={15} color="#6ee7b7" aria-hidden="true" />
+        <span>NECROMANTE SURGIU!</span>
+        <Sparkles size={15} color="#c084fc" aria-hidden="true" />
+      </div>
+
+      {/* Cartas em leque com aura violeta/esmeralda */}
+      <div className={styles.necromancerFan}>
+        <OrnateFrame
+          variant="arcane"
+          padding="none"
+          className={`${styles.cardFlipIn} ${styles.necromancerMainCard}`}
+        >
+          <div className={styles.necromancerCardTop}>
+            <div className={styles.necromancerCardName}>NECROMANTE</div>
+            <div className={styles.necromancerCardType}>{zoneLabel}</div>
           </div>
-          <p style={{ margin: '8px 0 6px', fontSize: '0.78rem', color: '#d8b4fe', lineHeight: 1.45 }}>
-            Um novo <strong>Portal de Necromante</strong> foi aberto em <strong>{zoneLabel}</strong>.
-            {activeNecromancersCount > 1 ? ' Necromantes já na mesa ganham ativação extra!' : ''}
-          </p>
-          <div style={{ fontSize: '0.72rem', color: '#6ee7b7', fontWeight: 700 }}>
-            Elimine-o antes que fuja para remover 1 Zona de Spawn.
+          <div className={styles.necromancerArtBox}>
+            <img
+              src={necromancerCardArt}
+              alt="Ilustração do Necromante"
+              className={styles.necromancerArt}
+            />
+            <div className={styles.necromancerArtCaption}>
+              {activeNecromancersCount > 1
+                ? 'Necromantes ativos ganham ativação extra!'
+                : 'Elimine-o antes que fuja para fechar 1 Zona de Spawn.'}
+            </div>
           </div>
         </OrnateFrame>
 
         <OrnateFrame
           variant="arcane"
-          padding="md"
-          className={`${styles.cardFlipIn} ${styles.fanRight}`}
-          style={{ width: 210, animationDelay: '140ms' }}
+          padding="sm"
+          className={`${styles.cardFlipIn} ${styles.necromancerBonusCard}`}
+          style={{ animationDelay: '140ms' }}
         >
-          <div style={{ fontSize: '0.68rem', textTransform: 'uppercase', letterSpacing: '0.08em', color: '#6ee7b7', fontWeight: 800 }}>
-            +1 Spawn Bônus
-          </div>
-          <div style={{ fontFamily: 'Georgia, serif', fontWeight: 700, color: '#f3e8ff', fontSize: '0.92rem', marginTop: 6 }}>
-            {bonusEscortText}
-          </div>
-          <div style={{ fontSize: '0.72rem', color: '#c4b5fd', marginTop: 4 }}>
-            Entram imediatamente na escolta do Necromante.
+          <div className={styles.necromancerBonusBadge}>+1 SPAWN BÔNUS</div>
+          <div className={styles.necromancerBonusBody}>
+            <Skull size={26} color="#a7f3d0" aria-hidden="true" />
+            <div className={styles.necromancerBonusText}>{bonusEscortText}</div>
+            <div className={styles.necromancerBonusHint}>
+              Entram imediatamente na escolta do Necromante.
+            </div>
           </div>
         </OrnateFrame>
       </div>
@@ -196,7 +532,7 @@ export function NecromancerSpawnOverlay({
   )
 }
 
-/* ---------- 5 & 7. Busca de Equipamento + Armadilha Aaahh!! ---------- */
+/* ---------- 5 & 6. Busca de Equipamento + Armadilha Aaahh!! ---------- */
 
 export interface SearchRevealOverlayProps {
   readonly itemName: string
@@ -227,64 +563,92 @@ export function SearchRevealOverlay({
   if (isTrapAaahh) {
     return (
       <div className={styles.overlayStage} role="alert">
-        <OrnateFrame variant="crimson" padding="lg" className={styles.aaahhShake} style={{ width: 296, textAlign: 'center' }}>
-          <Skull size={34} color="#fca5a5" aria-hidden="true" />
-          <div style={{ fontFamily: 'Georgia, serif', fontSize: '1.45rem', fontWeight: 900, color: '#fecaca', marginTop: 6 }}>
-            AAAHH!!
+        <div className={`${styles.aaahhGlowWrap} ${styles.aaahhShake}`}>
+          <div className={styles.aaahhCard}>
+            <div className={styles.aaahhHeader}>
+              <div className={styles.aaahhTitle}>AAAHH!!</div>
+              <div className={styles.aaahhSub}>CARTA ARMADILHA (EMBOSCADA NA BUSCA)</div>
+            </div>
+
+            <div className={styles.aaahhArtWrap}>
+              <img
+                src={aaahhZombieArt}
+                alt="Emboscada de zumbi"
+                className={styles.aaahhArt}
+              />
+            </div>
+
+            <div className={styles.aaahhRibbon}>EMBOSCADA!</div>
+            <div className={styles.aaahhFoot}>+1 WALKER SURGE AQUI</div>
           </div>
-          <div style={{ fontSize: '0.74rem', fontWeight: 800, letterSpacing: '0.1em', color: '#fca5a5', textTransform: 'uppercase', marginTop: 4 }}>
-            Emboscada na Busca
-          </div>
-          <p style={{ margin: '10px 0 14px', fontSize: '0.8rem', color: '#fde2e2', lineHeight: 1.45 }}>
-            Um <strong>Walker</strong> salta das sombras e entra imediatamente na zona do sobrevivente!
-          </p>
-          {onDiscard ? (
-            <OrnateButton variant="danger" size="md" onClick={onDiscard}>
-              Entendi (+1 Walker)
-            </OrnateButton>
-          ) : null}
-        </OrnateFrame>
+        </div>
+
+        {onDiscard ? (
+          <OrnateButton variant="danger" size="md" onClick={onDiscard}>
+            Entendi (+1 Walker)
+          </OrnateButton>
+        ) : null}
       </div>
     )
   }
 
   return (
     <div className={styles.overlayStage} role="dialog" aria-label={`Carta encontrada: ${itemName}`}>
-      <OrnateFrame variant="parchment" padding="lg" glow className={styles.cardFlipIn} style={{ width: 300, textAlign: 'center' }}>
-        <div style={{ fontSize: '0.68rem', fontWeight: 800, letterSpacing: '0.1em', textTransform: 'uppercase', color: '#d6a853' }}>
-          {categoryLabel}
+      <div className={`${styles.searchCard} ${styles.cardFlipIn}`}>
+        <span className={`${styles.popoverCorner} ${styles.popoverCornerTL} ${styles.cornerGold}`} aria-hidden="true" />
+        <span className={`${styles.popoverCorner} ${styles.popoverCornerTR} ${styles.cornerGold}`} aria-hidden="true" />
+        <span className={`${styles.popoverCorner} ${styles.popoverCornerBL} ${styles.cornerGold}`} aria-hidden="true" />
+        <span className={`${styles.popoverCorner} ${styles.popoverCornerBR} ${styles.cornerGold}`} aria-hidden="true" />
+
+        <div className={styles.searchCardHeader}>
+          <span className={styles.searchCardTitle}>{itemName.toUpperCase()}</span>
         </div>
-        <div style={{ fontFamily: 'Georgia, serif', fontSize: '1.22rem', fontWeight: 800, color: '#fff3d1', marginTop: 4 }}>
-          {itemName}
+
+        <div className={styles.searchCardCategory}>{categoryLabel}</div>
+
+        <div className={styles.searchCardArtWrap}>
+          <img
+            src={searchCrossbowArt}
+            alt={itemName}
+            className={styles.searchCardArt}
+          />
         </div>
+
         {description ? (
-          <p style={{ margin: '8px 0 0', fontSize: '0.76rem', color: '#d5c5a8', lineHeight: 1.4 }}>
-            {description}
-          </p>
+          <p className={styles.searchCardDesc}>{description}</p>
         ) : null}
+
+        <div className={styles.searchCardDivider} aria-hidden="true">
+          <span className={styles.searchCardDiamond} />
+        </div>
+
         {stats ? (
-          <div className={styles.statGrid}>
-            <div className={styles.statCell}>
-              <span className={styles.statLabel}>Alc.</span>
-              <span>{stats.range}</span>
+          <div className={styles.searchStatRow}>
+            <div className={styles.searchStatCell}>
+              <Target size={15} color="#4d3419" aria-hidden="true" />
+              <span className={styles.searchStatLabel}>Alcance</span>
+              <span className={styles.searchStatValue}>{stats.range}</span>
             </div>
-            <div className={styles.statCell}>
-              <span className={styles.statLabel}>Dados</span>
-              <span>{stats.dice}</span>
+            <div className={styles.searchStatCell}>
+              <Dices size={15} color="#4d3419" aria-hidden="true" />
+              <span className={styles.searchStatLabel}>Dados</span>
+              <span className={styles.searchStatValue}>{stats.dice}</span>
             </div>
-            <div className={styles.statCell}>
-              <span className={styles.statLabel}>Prec.</span>
-              <span>{stats.accuracy}</span>
+            <div className={styles.searchStatCell}>
+              <Sparkles size={15} color="#4d3419" aria-hidden="true" />
+              <span className={styles.searchStatLabel}>Precisão</span>
+              <span className={styles.searchStatValue}>{stats.accuracy}</span>
             </div>
-            <div className={styles.statCell}>
-              <span className={styles.statLabel}>Dano</span>
-              <span>{stats.damage}</span>
+            <div className={styles.searchStatCell}>
+              <Swords size={15} color="#4d3419" aria-hidden="true" />
+              <span className={styles.searchStatLabel}>Dano</span>
+              <span className={styles.searchStatValue}>{stats.damage}</span>
             </div>
           </div>
         ) : null}
-      </OrnateFrame>
+      </div>
 
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
+      <div className={styles.searchActionsRow}>
         {onEquipHand ? (
           <OrnateButton variant="primary" size="sm" icon={<Swords size={14} />} onClick={onEquipHand}>
             Equipar Mão
@@ -305,7 +669,7 @@ export function SearchRevealOverlay({
   )
 }
 
-/* ---------- 6. Rolagem de Dados em Combate ---------- */
+/* ---------- 7. Rolagem de Dados em Combate ---------- */
 
 export interface CombatDiceOverlayProps {
   readonly attackerName: string
@@ -329,43 +693,57 @@ export function CombatDiceOverlay({
 
   return (
     <div className={styles.overlayStage} role="status" aria-live="polite">
-      <OrnateFrame variant="bronze" padding="md" glow style={{ minWidth: 320, textAlign: 'center' }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, fontSize: '0.72rem', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: '#d6a853' }}>
-          <Dices size={14} aria-hidden="true" />
-          <span>
-            {attackerName} · {weaponName} ({accuracy}+)
+      <div className={styles.combatTrayShell}>
+        <OrnateFrame variant="bronze" padding="md" glow={hits > 0} className={styles.combatTrayFrame}>
+          {onClose ? (
+            <button
+              type="button"
+              className={styles.overlayCornerClose}
+              onClick={onClose}
+              aria-label="Fechar rolagem de combate"
+            >
+              <X size={13} aria-hidden="true" />
+            </button>
+          ) : null}
+
+          <div className={styles.combatDiceGrid}>
+            {outcomes.map((die, idx) => (
+              <div
+                key={idx}
+                className={styles.combatDieSlot}
+                style={{ animationDelay: `${idx * 95}ms` }}
+              >
+                <span
+                  className={
+                    die.success
+                      ? `${styles.combatSeal} ${styles.combatSealHit}`
+                      : `${styles.combatSeal} ${styles.combatSealMiss}`
+                  }
+                >
+                  {die.success ? 'ACERTO' : 'ERRO'}
+                </span>
+                <div className={die.success ? styles.combatDieAuraHit : styles.combatDieAuraMiss}>
+                  <Die3D value={die.value} variant={die.success ? 'hit' : 'miss'} size={68} />
+                </div>
+              </div>
+            ))}
+          </div>
+        </OrnateFrame>
+
+        {/* Fita inferior escura com resumo */}
+        <div className={styles.combatSummaryRibbon}>
+          <span className={styles.combatRibbonText}>
+            {attackerName.toUpperCase()} · {weaponName.toUpperCase()} ({accuracy}+)
           </span>
-        </div>
-
-        <div className={styles.diceRow}>
-          {outcomes.map((die, idx) => (
-            <div key={idx} className={styles.dieCell} style={{ animationDelay: `${idx * 95}ms` }}>
-              <span className={die.success ? `${styles.dieFace} ${styles.dieHit}` : `${styles.dieFace} ${styles.dieMiss}`}>
-                {die.value}
-              </span>
-              <span className={die.success ? `${styles.dieTag} ${styles.dieTagHit}` : `${styles.dieTag} ${styles.dieTagMiss}`}>
-                {die.success ? 'Acerto' : 'Erro'}
-              </span>
-            </div>
-          ))}
-        </div>
-
-        <div style={{ marginTop: 8, fontSize: '0.8rem', fontWeight: 700, color: '#f5d996', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
-          <span>
-            {hits} acerto{hits === 1 ? '' : 's'}
+          <span className={styles.combatRibbonArrow}>→</span>
+          <span className={styles.combatRibbonHits}>
+            {hits} ACERTO{hits === 1 ? '' : 'S'}
           </span>
           {xpGained > 0 ? (
-            <span style={{ color: '#fde047' }}>
-              <Flame size={12} style={{ verticalAlign: 'middle', marginRight: 3 }} />+{xpGained} XP
-            </span>
-          ) : null}
-          {onClose ? (
-            <OrnateButton variant="ghost" size="sm" onClick={onClose}>
-              Fechar
-            </OrnateButton>
+            <span className={styles.combatRibbonXp}>· +{xpGained} XP</span>
           ) : null}
         </div>
-      </OrnateFrame>
+      </div>
     </div>
   )
 }
@@ -394,40 +772,66 @@ export function ArmorRollOverlay({
 
   return (
     <div className={styles.overlayStage} role="dialog" aria-label={`Rolagem de armadura de ${survivorName}`}>
-      <OrnateFrame variant="bronze" padding="md" glow style={{ minWidth: 340, textAlign: 'center' }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, fontSize: '0.74rem', fontWeight: 800, letterSpacing: '0.08em', textTransform: 'uppercase', color: '#bae6fd' }}>
-          <Shield size={15} aria-hidden="true" />
-          <span>
-            Ataque Zumbi · Armadura de {survivorName} ({armorTarget}+)
-          </span>
+      <div className={styles.armorModalShell}>
+        {/* Placa de título elevada no topo */}
+        <div className={styles.armorTitlePlaque}>
+          ATAQUE ZUMBI · ARMADURA DE {survivorName.toUpperCase()} ({armorTarget}+)
         </div>
 
-        <div className={styles.diceRow}>
-          {outcomes.map((die, idx) => (
-            <div key={idx} className={styles.dieCell} style={{ animationDelay: `${idx * 100}ms` }}>
-              <span className={die.success ? `${styles.dieFace} ${styles.dieBlocked}` : `${styles.dieFace} ${styles.dieWound}`}>
-                {die.value}
-              </span>
-              <span className={die.success ? `${styles.dieTag} ${styles.dieTagBlocked}` : `${styles.dieTag} ${styles.dieTagWound}`}>
-                {die.success ? 'Bloqueado' : '1 Ferimento'}
-              </span>
-            </div>
-          ))}
-        </div>
+        <OrnateFrame variant="bronze" padding="lg" glow className={styles.armorModalFrame}>
+          <div className={styles.armorCardsRow}>
+            {outcomes.map((die, idx) => (
+              <div
+                key={idx}
+                className={
+                  die.success
+                    ? `${styles.armorDieCard} ${styles.armorDieCardBlocked}`
+                    : `${styles.armorDieCard} ${styles.armorDieCardWound}`
+                }
+                style={{ animationDelay: `${idx * 100}ms` }}
+              >
+                <Die3D
+                  value={die.value}
+                  variant={die.success ? 'blocked' : 'wound'}
+                  size={74}
+                />
+                <span
+                  className={
+                    die.success
+                      ? `${styles.armorPill} ${styles.armorPillBlocked}`
+                      : `${styles.armorPill} ${styles.armorPillWound}`
+                  }
+                >
+                  {die.success ? (
+                    <>
+                      <Shield size={11} aria-hidden="true" />
+                      BLOQUEADO
+                    </>
+                  ) : (
+                    <>
+                      <Flame size={11} aria-hidden="true" />
+                      1 FERIMENTO
+                    </>
+                  )}
+                </span>
+              </div>
+            ))}
+          </div>
 
-        <div style={{ display: 'flex', gap: 8, justifyContent: 'center', marginTop: 10, flexWrap: 'wrap' }}>
-          {canRerollWithShield && onRerollShield ? (
-            <OrnateButton variant="shield" size="sm" icon={<Shield size={14} />} onClick={onRerollShield}>
-              Rerrolar com Escudo (1x)
-            </OrnateButton>
-          ) : null}
-          {onAccept ? (
-            <OrnateButton variant={wounds > 0 ? 'danger' : 'primary'} size="sm" onClick={onAccept}>
-              {wounds > 0 ? `Aceitar (${wounds} ferimento${wounds > 1 ? 's' : ''})` : 'Sem ferimentos!'}
-            </OrnateButton>
-          ) : null}
-        </div>
-      </OrnateFrame>
+          <div className={styles.armorActionsRow}>
+            {canRerollWithShield && onRerollShield ? (
+              <OrnateButton variant="shield" size="sm" icon={<Shield size={14} />} onClick={onRerollShield}>
+                Rerrolar com Escudo (1x)
+              </OrnateButton>
+            ) : null}
+            {onAccept ? (
+              <OrnateButton variant={wounds > 0 ? 'default' : 'primary'} size="sm" onClick={onAccept}>
+                {wounds > 0 ? `Aceitar (${wounds} ferimento${wounds > 1 ? 's' : ''})` : 'Sem ferimentos!'}
+              </OrnateButton>
+            ) : null}
+          </div>
+        </OrnateFrame>
+      </div>
     </div>
   )
 }

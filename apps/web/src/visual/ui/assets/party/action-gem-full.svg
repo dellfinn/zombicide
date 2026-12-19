@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 22 22" fill="none">
+  <defs>
+    <linearGradient id="ag-bezel" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#d4b378" />
+      <stop offset="50%" stop-color="#7a5b2e" />
+      <stop offset="100%" stop-color="#2c2012" />
+    </linearGradient>
+    <linearGradient id="ag-top-left" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#e0f7ff" />
+      <stop offset="100%" stop-color="#56c7f6" />
+    </linearGradient>
+    <linearGradient id="ag-top-right" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#8be3ff" />
+      <stop offset="100%" stop-color="#299bd8" />
+    </linearGradient>
+    <linearGradient id="ag-bot-left" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38aef0" />
+      <stop offset="100%" stop-color="#135d99" />
+    </linearGradient>
+    <linearGradient id="ag-bot-right" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1d7dc0" />
+      <stop offset="100%" stop-color="#0b3a66" />
+    </linearGradient>
+    <radialGradient id="ag-core" cx="44%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.96" />
+      <stop offset="45%" stop-color="#a5ecff" stop-opacity="0.72" />
+      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+  <polygon points="11,1.2 20.8,11 11,20.8 1.2,11" fill="#0d2a45" stroke="url(#ag-bezel)" stroke-width="1.6" stroke-linejoin="round" />
+  <polygon points="11,2.6 11,11 2.6,11" fill="url(#ag-top-left)" />
+  <polygon points="11,2.6 19.4,11 11,11" fill="url(#ag-top-right)" />
+  <polygon points="2.6,11 11,11 11,19.4" fill="url(#ag-bot-left)" />
+  <polygon points="19.4,11 11,19.4 11,11" fill="url(#ag-bot-right)" />
+  <polygon points="11,5.6 16.4,11 11,16.4 5.6,11" fill="url(#ag-core)" stroke="#e6fbff" stroke-opacity="0.55" stroke-width="0.6" />
+</svg>

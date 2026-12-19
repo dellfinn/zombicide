@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 16" fill="none">
+  <defs>
+    <linearGradient id="chevGrad" x1="14" y1="1" x2="14" y2="15" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#fffbe6"/>
+      <stop offset="55%" stop-color="#f7d57c"/>
+      <stop offset="100%" stop-color="#c99335"/>
+    </linearGradient>
+    <filter id="chevGlow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="1.6" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+  <g filter="url(#chevGlow)">
+    <path d="M3 13 L14 2.5 L25 13 L21.4 14.5 L14 7.4 L6.6 14.5 Z" fill="url(#chevGrad)" stroke="#533710" stroke-width="0.9" stroke-linejoin="round"/>
+  </g>
+</svg>

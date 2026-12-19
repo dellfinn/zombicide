@@ -25,6 +25,13 @@ const PADDING_CLASS: Readonly<Record<OrnateFramePadding, string>> = {
   lg: styles.padLg,
 }
 
+const CORNER_VARIANT_CLASS: Readonly<Record<OrnateFrameVariant, string>> = {
+  bronze: styles.cornerGold,
+  parchment: styles.cornerGold,
+  crimson: styles.cornerCrimson,
+  arcane: styles.cornerArcane,
+}
+
 export function OrnateFrame({
   variant = 'bronze',
   padding = 'md',
@@ -43,9 +50,15 @@ export function OrnateFrame({
     .filter(Boolean)
     .join(' ')
 
+  const cornerTone = CORNER_VARIANT_CLASS[variant]
+
   return (
     <div className={classes} {...rest}>
-      {children}
+      <span className={`${styles.frameCorner} ${styles.frameCornerTL} ${cornerTone}`} aria-hidden="true" />
+      <span className={`${styles.frameCorner} ${styles.frameCornerTR} ${cornerTone}`} aria-hidden="true" />
+      <span className={`${styles.frameCorner} ${styles.frameCornerBL} ${cornerTone}`} aria-hidden="true" />
+      <span className={`${styles.frameCorner} ${styles.frameCornerBR} ${cornerTone}`} aria-hidden="true" />
+      <div className={styles.frameInner}>{children}</div>
     </div>
   )
 }
