@@ -160,8 +160,8 @@ export function EnemyHordeGroup({
             <Html
               position={layout.badgeAnchor}
               center
-              distanceFactor={14}
               zIndexRange={[20, 0]}
+              style={{ pointerEvents: 'none' }}
             >
               <div
                 className={styles.badge}

@@ -112,7 +112,7 @@ export function SpawnZoneMarker3D({
       />
 
       {showLabel && (
-        <Html position={[0, 0.42, 0]} center distanceFactor={14} style={{ pointerEvents: 'none' }}>
+        <Html position={[0, 0.42, 0]} center zIndexRange={[20, 0]} style={{ pointerEvents: 'none' }}>
           <div
             style={{
               padding: '2px 7px',
