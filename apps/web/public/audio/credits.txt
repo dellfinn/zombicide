@@ -8,6 +8,21 @@ Other sound effects: RPG Sound Pack by artisticdude
 https://opengameart.org/content/rpg-sound-pack
 CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/
 
+Sword, axe, dagger, bow and crossbow attack variations: Medieval sound effects - Weapon Textures, StillNorthMedia
+https://opengameart.org/content/medieval-sound-effects-weapon-textures
+CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/
+Adapted: selected excerpts, resampled, short fades; sword and crossbow levels adjusted.
+
+Necromancy: Eternal Terror, SOUND AIRYLUVS by ISAo, unmodified
+https://opengameart.org/content/dark-horror-ambient-piano-choir
+https://airyluvs.com/
+OGA-BY 3.0: https://static.opengameart.org/OGA-BY-3.0.txt
+
+Abomination: Mary Only Knows, SOUND AIRYLUVS by ISAo, unmodified
+https://opengameart.org/content/final-boss-appearance-dark-fantasy
+https://airyluvs.com/
+OGA-BY 3.0: https://static.opengameart.org/OGA-BY-3.0.txt
+
 Exploration: Step Back by Dan Knoflicek, unmodified
 https://opengameart.org/content/step-back
 CC BY 4.0: https://creativecommons.org/licenses/by/4.0/

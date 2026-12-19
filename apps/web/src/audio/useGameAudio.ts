@@ -1,11 +1,11 @@
 import {useCallback, useEffect, useRef, useState} from 'react'
-import {cuesForEvent, selectMusic, type AudioEvent, type Cue} from './events'
+import {cuePriority, cuesForEvent, selectMusic, type AudioEvent, type Cue} from './events'
 import {cueFiles, tracks, type MusicTrack} from './catalog'
 import type {MissionStatus} from '../../../../packages/engine/missions/types'
 
 const url = (file:string) => `${import.meta.env.BASE_URL}audio/${file}`
 
-class GameAudio {
+export class GameAudio {
   private enabled = false
   private volume = 0.5
   private music:HTMLAudioElement | null = null
@@ -14,15 +14,18 @@ class GameAudio {
   private cueIndices = new Map<Cue, number>()
   private fade:ReturnType<typeof setInterval> | null = null
   private fading:HTMLAudioElement | null = null
-  private voices = new Set<HTMLAudioElement>()
+  private fadeProgress = 1
+  private duck = 1
+  private duckTimer:ReturnType<typeof setInterval> | null = null
+  private voices = new Map<HTMLAudioElement, Cue>()
   private hidden = false
 
   constructor(private readonly onError:(message:string) => void) {}
 
   setVolume(volume:number) {
     this.volume = volume
-    if (this.music) this.music.volume = volume * 0.3
-    for (const voice of this.voices) voice.volume = volume * 0.65
+    this.updateMusicVolumes()
+    for (const voice of this.voices.keys()) voice.volume = volume * 0.65
   }
 
   setEnabled(enabled:boolean) {
@@ -30,8 +33,9 @@ class GameAudio {
     if (!enabled) {
       this.stopFade()
       this.music?.pause()
-      for (const voice of this.voices) voice.pause()
+      for (const voice of this.voices.keys()) voice.pause()
       this.voices.clear()
+      this.resetDucking()
     } else if (!this.hidden) {
       this.resumeMusic()
     }
@@ -42,8 +46,9 @@ class GameAudio {
     if (hidden) {
       this.stopFade()
       this.music?.pause()
-      for (const voice of this.voices) voice.pause()
+      for (const voice of this.voices.keys()) voice.pause()
       this.voices.clear()
+      this.resetDucking()
     } else if (this.enabled) {
       this.resumeMusic()
     }
@@ -74,17 +79,18 @@ class GameAudio {
     this.music = next
     if (!this.enabled || this.hidden) {
       previous?.pause()
-      next.volume = this.volume * 0.3
+      this.updateMusicVolumes()
       return
     }
     this.play(next)
     this.fading = previous
+    this.fadeProgress = 0
+    this.updateMusicVolumes()
     let step = 0
-    const previousVolume = previous?.volume ?? 0
     this.fade = setInterval(() => {
       step++
-      next.volume = this.volume * 0.3 * step / 10
-      if (previous) previous.volume = previousVolume * (1 - step / 10)
+      this.fadeProgress = step / 10
+      this.updateMusicVolumes()
       if (step === 10) {
         this.stopFade()
       }
@@ -102,23 +108,32 @@ class GameAudio {
 
   emit(event:AudioEvent) {
     if (!this.enabled || this.hidden) return
-    for (const cue of cuesForEvent(event)) {
-      if (this.voices.size >= 8) break
+    for (const cue of cuesForEvent(event).sort((a, b) => cuePriority(b) - cuePriority(a))) {
+      if ([...this.voices.values()].filter(active => active === cue).length >= 2) continue
+      if (this.voices.size >= 8) {
+        const candidate = [...this.voices]
+          .filter(([, active]) => cuePriority(active) < cuePriority(cue))
+          .sort((a, b) => cuePriority(a[1]) - cuePriority(b[1]))[0]
+        if (!candidate) continue
+        candidate[0].pause()
+        this.removeVoice(candidate[0])
+      }
       const options = cueFiles[cue]
       const index = this.cueIndices.get(cue) ?? 0
       this.cueIndices.set(cue, index + 1)
       const voice = new Audio(url(options[index % options.length]))
       voice.volume = this.volume * 0.65
-      this.voices.add(voice)
-      voice.addEventListener('ended', () => this.voices.delete(voice), {once:true})
-      voice.addEventListener('error', () => this.voices.delete(voice), {once:true})
+      this.voices.set(voice, cue)
+      voice.addEventListener('ended', () => this.removeVoice(voice), {once:true})
+      voice.addEventListener('error', () => this.removeVoice(voice), {once:true})
+      this.updateDucking()
       this.play(voice)
     }
   }
 
   private play(audio:HTMLAudioElement) {
     void audio.play().catch(error => {
-      this.voices.delete(audio)
+      this.removeVoice(audio)
       if (error instanceof DOMException && error.name === 'AbortError') return
       this.onError(`Não foi possível reproduzir o áudio: ${String(error)}`)
     })
@@ -129,25 +144,62 @@ class GameAudio {
     this.fade = null
     this.fading?.pause()
     this.fading = null
-    if (this.music) this.music.volume = this.volume * 0.3
+    this.fadeProgress = 1
+    this.updateMusicVolumes()
+  }
+
+  private updateMusicVolumes() {
+    const level = this.volume * 0.3 * this.duck
+    if (this.music) this.music.volume = level * this.fadeProgress
+    if (this.fading) this.fading.volume = level * (1 - this.fadeProgress)
+  }
+
+  private removeVoice(voice:HTMLAudioElement) {
+    if (this.voices.delete(voice)) this.updateDucking()
+  }
+
+  private updateDucking() {
+    const target = [...this.voices.values()].some(cue => cuePriority(cue) === 3) ? 0.45 : 1
+    if (this.duckTimer) clearInterval(this.duckTimer)
+    if (this.duck === target) {
+      this.duckTimer = null
+      return
+    }
+    this.duckTimer = setInterval(() => {
+      const difference = target - this.duck
+      this.duck = Math.abs(difference) <= 0.1375 ? target : this.duck + Math.sign(difference) * 0.1375
+      this.updateMusicVolumes()
+      if (this.duck === target && this.duckTimer) {
+        clearInterval(this.duckTimer)
+        this.duckTimer = null
+      }
+    }, 50)
+  }
+
+  private resetDucking() {
+    if (this.duckTimer) clearInterval(this.duckTimer)
+    this.duckTimer = null
+    this.duck = 1
+    this.updateMusicVolumes()
   }
 
   dispose() {
     this.stopFade()
     this.music?.pause()
-    for (const voice of this.voices) voice.pause()
+    for (const voice of this.voices.keys()) voice.pause()
     this.voices.clear()
+    this.resetDucking()
   }
 }
 
-export function useGameAudio(status:MissionStatus, enemies:number, critical:boolean) {
+export function useGameAudio(status:MissionStatus, enemies:number, critical:boolean, enemyTypes:readonly string[]) {
   const player = useRef<GameAudio | null>(null)
   const [enabled, setEnabled] = useState(false)
   const [volume, setVolume] = useState(0.5)
   const [error, setError] = useState('')
   const [combat, setCombat] = useState(false)
   const combatTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const music = selectMusic(status, enemies, critical)
+  const music = selectMusic(status, enemies, critical, combat, enemyTypes)
 
   useEffect(() => {
     const audio = new GameAudio(setError)
@@ -164,8 +216,8 @@ export function useGameAudio(status:MissionStatus, enemies:number, critical:bool
   }, [])
 
   useEffect(() => {
-    player.current?.setMusic(status === 'in_progress' && combat ? 'combat' : music)
-  }, [status, combat, music])
+    player.current?.setMusic(music)
+  }, [music])
 
   const toggle = useCallback(() => {
     const next = !enabled

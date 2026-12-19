@@ -1,11 +1,12 @@
 import type {MissionStatus} from '../../../../packages/engine/missions/types'
 
 type EnemyCue = 'walker' | 'runner' | 'fatty' | 'abomination' | 'necromancer'
-export type Cue = EnemyCue | 'move' | 'door' | 'search' | 'melee' | 'ranged' | 'magic' | 'damage' | 'xp' | 'level' | 'turn' | 'objective'
+export type WeaponCue = 'melee' | 'ranged' | 'magic' | 'sword' | 'axe' | 'dagger' | 'bow' | 'crossbow'
+export type Cue = EnemyCue | WeaponCue | 'move' | 'door' | 'search' | 'damage' | 'injury' | 'survivorDeath' | 'equipment' | 'xp' | 'level' | 'turn' | 'objective'
 export type AudioEvent =
-  | {type:'move' | 'door' | 'search' | 'turn' | 'objective'}
+  | {type:'move' | 'door' | 'search' | 'turn' | 'objective' | 'injury' | 'survivorDeath' | 'equipment'}
   | {type:'horde', enemies:readonly string[]}
-  | {type:'attack', weapon:'melee' | 'ranged' | 'magic', damage:number, defeated:boolean, enemy:string, xp:number, levelUp:boolean}
+  | {type:'attack', weapon:WeaponCue, damage:number, defeated:boolean, enemy:string, xp:number, levelUp:boolean}
 
 function enemyCue(type:string): EnemyCue | undefined {
   switch (type) {
@@ -29,10 +30,21 @@ export function cuesForEvent(event:AudioEvent): Cue[] {
   return [event.type]
 }
 
-export type Music = 'exploration' | 'tension' | 'critical' | 'victory' | 'defeat'
-export function selectMusic(status:MissionStatus, enemies:number, critical:boolean): Music {
+export function cuePriority(cue:Cue):number {
+  switch (cue) {
+    case 'damage': case 'injury': case 'survivorDeath': case 'level': case 'objective': return 3
+    case 'move': case 'turn': case 'equipment': return 1
+    default: return 2
+  }
+}
+
+export type Music = 'exploration' | 'tension' | 'combat' | 'necromancy' | 'abomination' | 'critical' | 'victory' | 'defeat'
+export function selectMusic(status:MissionStatus, enemies:number, critical:boolean, combat = false, enemyTypes:readonly string[] = []): Music {
   if (status === 'victory') return 'victory'
   if (status === 'defeat') return 'defeat'
   if (critical) return 'critical'
+  if (enemyTypes.includes('abomination')) return 'abomination'
+  if (enemyTypes.includes('necromancer')) return 'necromancy'
+  if (combat) return 'combat'
   return enemies > 0 ? 'tension' : 'exploration'
 }

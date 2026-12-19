@@ -7,7 +7,7 @@ import { Atmosphere } from './visual/effects/Atmosphere'
 import { Canvas } from '@react-three/fiber'
 import * as THREE from 'three'
 import { Menu, Volume2 } from './visual/icons'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   BoardRenderer,
   DEFAULT_REFERENCE_TEXTURES,
@@ -95,8 +95,8 @@ import {
 } from './gameSettings'
 import styles from './GameApp.module.css'
 import hudLayoutStyles from './visual/hud/GameHudLayout.module.css'
-import {useGameAudio} from './audio/useGameAudio'
-import {audioForSoloResult} from './audio/soloEvents'
+import { useGameAudio } from './audio/useGameAudio'
+import { createAudioRevisionGate } from './audio/soloEvents'
 
 export interface GameTable3DProps {
   readonly scenarioNumber: ScenarioNumber
@@ -202,7 +202,9 @@ export function GameTable3D({
     match.mission.status,
     match.enemies.filter(enemy => enemy.health > 0).length,
     Object.values(match.characters).some(character => character.health > 0 && character.health <= 1),
+    match.enemies.filter(enemy => enemy.health > 0).map(enemy => enemy.typeId),
   )
+  const audioRevisionGate = useRef(createAudioRevisionGate())
   const effectiveScenarioNumber = match.scenarioNumber
 
   useEffect(() => {
@@ -397,11 +399,11 @@ export function GameTable3D({
           facingRadians: moved ? Math.atan2(dx, dz) : initialMatch ? Math.PI / 5 : undefined,
           transition: moved && from
             ? {
-                state: 'moving',
-                eventKey: match.round,
-                fromPosition: from,
-                durationSec: enemy.typeId === 'runner' ? 0.55 : 0.9,
-              }
+              state: 'moving',
+              eventKey: match.round,
+              fromPosition: from,
+              durationSec: enemy.typeId === 'runner' ? 0.55 : 0.9,
+            }
             : undefined,
         }
       })
@@ -475,8 +477,7 @@ export function GameTable3D({
     const actorName = match.characterDefinitions[activeCharacterId]?.name ?? activeCharacterId
     const autoEndResult = dispatchSoloCommand(soloState, { type: 'end_turn' })
     if (!autoEndResult.ok) return
-    showEffects(autoEndResult)
-    for (const event of audioForSoloResult(soloState.match, {type:'end_turn'}, autoEndResult)) audio.emit(event)
+    for (const event of audioRevisionGate.current(soloState.match, { type: 'end_turn' }, autoEndResult)) audio.emit(event)
     const moves = computeEnemyMovements(soloState.match.enemies, autoEndResult.state.match.enemies)
     if (Object.keys(moves).length > 0) {
       setEnemyMovements(moves)
@@ -514,11 +515,9 @@ export function GameTable3D({
         return
       }
 
-      showEffects(result)
-      if (autoEndResult) showEffects(autoEndResult)
-      for (const event of audioForSoloResult(soloState.match, command, result)) audio.emit(event)
+      for (const event of audioRevisionGate.current(soloState.match, command, result)) audio.emit(event)
       if (autoEndResult) {
-        for (const event of audioForSoloResult(result.state.match, {type:'end_turn'}, autoEndResult)) audio.emit(event)
+        for (const event of audioRevisionGate.current(result.state.match, { type: 'end_turn' }, autoEndResult)) audio.emit(event)
       }
       const moves = computeEnemyMovements(soloState.match.enemies, finalState.match.enemies)
       if (Object.keys(moves).length > 0) {
@@ -730,9 +729,9 @@ export function GameTable3D({
             camera={{ position: [8, 22, 16], near: 0.1, far: 150 }}
           >
             <color attach="background" args={['#110e0c']} />
-            <CameraController boardBounds={boardBounds} config={{defaultPolarAngle: .83, defaultAzimuthAngle: -.49, fitPadding: 1.29}} />
+            <CameraController boardBounds={boardBounds} config={{ defaultPolarAngle: .83, defaultAzimuthAngle: -.49, fitPadding: 1.29 }} />
             <Atmosphere bounds={boardBounds} />
-            <BoardRenderer tiles={boardTiles} lighting={{preset: "twilight"}} showTableFrame>
+            <BoardRenderer tiles={boardTiles} lighting={{ preset: "twilight" }} showTableFrame>
               <Scenery tiles={boardTiles} />
               <RoomShadows tiles={boardTiles} dark={darkInteriors(match)} />
               {cues.map(cue => <EventEffects key={cue.id} cue={cue} finish={finish} />)}
@@ -850,14 +849,14 @@ export function GameTable3D({
 
               {match.participants[0] &&
                 zoneBoundsById[
-                  match.navigation.entities[match.participants[0].characterId]?.zoneId ?? ''
+                match.navigation.entities[match.participants[0].characterId]?.zoneId ?? ''
                 ] && (
                   <BoardToken3D
                     id={`first-player-${match.participants[0].characterId}`}
                     kind="primeiro-jogador"
                     zone={
                       zoneBoundsById[
-                        match.navigation.entities[match.participants[0].characterId]!.zoneId
+                      match.navigation.entities[match.participants[0].characterId]!.zoneId
                       ]
                     }
                     slot="east"
@@ -885,9 +884,8 @@ export function GameTable3D({
             <div className={hudLayoutStyles.topLeftAudioGroup}>
               <button
                 type="button"
-                className={`${hudLayoutStyles.topLeftAudioBtn} ${
-                  audio.enabled ? hudLayoutStyles.topLeftAudioBtnActive : ''
-                }`}
+                className={`${hudLayoutStyles.topLeftAudioBtn} ${audio.enabled ? hudLayoutStyles.topLeftAudioBtnActive : ''
+                  }`}
                 onClick={audio.toggle}
                 aria-pressed={audio.enabled}
                 aria-label={audio.enabled ? 'Silenciar áudio' : 'Ativar áudio'}
@@ -1008,9 +1006,9 @@ export function GameTable3D({
       ) : null}
 
       {isSinglePlayer &&
-      (match.mission.status === 'victory' || match.mission.status === 'defeat') &&
-      onRestartSolo &&
-      onBackToSoloSetup ? (
+        (match.mission.status === 'victory' || match.mission.status === 'defeat') &&
+        onRestartSolo &&
+        onBackToSoloSetup ? (
         <SoloOutcomeModal
           status={match.mission.status}
           missionName={match.missionDefinition.name}
