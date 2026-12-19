@@ -4,7 +4,6 @@ import { useThree } from '@react-three/fiber'
 import {
   Bloom,
   EffectComposer,
-  HueSaturation,
   N8AO,
   Noise,
   ToneMapping,
@@ -25,12 +24,16 @@ export interface SceneEnvironmentAndPostProps {
 
 /**
  * Dark-fantasy (Path of Exile inspired) procedural IBL + contact N8AO +
- * selective Bloom + subtle HueSaturation + Film Grain + Vignette + AgX.
+ * selective Bloom + AgX ToneMapping + Vignette + subtle Film Grain.
  *
  * Uses a single-frame baked PMREM (<Environment frames={1}>) with restrained,
  * directional moonlit rim and warm firelight bounce Lightformers so PBR stone,
  * metal, miniatures, and ruined roofs retain rich chiaroscuro contrast and wet
  * specular highlights without washing out shadows.
+ *
+ * Note on pass order: N8AO and Bloom operate in linear HDR; ToneMapping (AgX)
+ * converts HDR to [0, 1] LDR BEFORE Vignette and SOFT_LIGHT Noise so bright
+ * emissive cores (flames, embers, glowing windows) never overflow to black.
  */
 export function SceneEnvironmentAndPost({
   environmentIntensity = 0.34,
@@ -109,18 +112,17 @@ export function SceneEnvironmentAndPost({
         ) : (
           <></>
         )}
-        <HueSaturation saturation={0.06} hue={-0.015} />
+        <ToneMapping mode={ToneMappingMode.AGX} />
+        <Vignette eskil={false} offset={0.22} darkness={0.58} />
         {enableFilmGrain ? (
           <Noise
             premultiply
             blendFunction={BlendFunction.SOFT_LIGHT}
-            opacity={0.028}
+            opacity={0.022}
           />
         ) : (
           <></>
         )}
-        <Vignette eskil={false} offset={0.22} darkness={0.58} />
-        <ToneMapping mode={ToneMappingMode.AGX} />
       </EffectComposer>
     </>
   )

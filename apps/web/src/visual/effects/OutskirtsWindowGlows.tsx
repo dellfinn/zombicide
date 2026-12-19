@@ -28,7 +28,7 @@ interface ResolvedWindowGlow {
 }
 
 export const OUTSKIRTS_WINDOW_GLOW_COLOR = '#ff8c3a'
-export const OUTSKIRTS_WINDOW_GLOW_INTENSITY = 2.2
+export const OUTSKIRTS_WINDOW_GLOW_INTENSITY = 1.75
 
 /**
  * Local-space window positions aligned to the recessed openings in
@@ -71,41 +71,28 @@ function buildWindowGlowTexture(): THREE.CanvasTexture | null {
 
   ctx.clearRect(0, 0, size, size)
 
-  // Warm hearth/candle glow filling the recessed glass pane smoothly so selective Bloom catches it
+  // Warm hearth/candle glow filling the rectangular recessed glass pane smoothly
+  const pad = size * 0.08
+  const inner = size - pad * 2
   const grad = ctx.createRadialGradient(
     size * 0.5,
-    size * 0.56,
-    size * 0.08,
+    size * 0.58,
+    size * 0.06,
     size * 0.5,
-    size * 0.50,
-    size * 0.50,
+    size * 0.52,
+    size * 0.58,
   )
-  grad.addColorStop(0, 'rgba(255, 246, 214, 1.0)')
-  grad.addColorStop(0.48, 'rgba(255, 198, 118, 0.96)')
-  grad.addColorStop(0.78, 'rgba(255, 134, 48, 0.72)')
-  grad.addColorStop(1, 'rgba(180, 62, 16, 0.0)')
+  grad.addColorStop(0, 'rgba(255, 240, 198, 0.96)')
+  grad.addColorStop(0.55, 'rgba(255, 178, 86, 0.88)')
+  grad.addColorStop(1, 'rgba(210, 92, 24, 0.55)')
   ctx.fillStyle = grad
-  ctx.fillRect(size * 0.06, size * 0.06, size * 0.88, size * 0.88)
+  ctx.fillRect(pad, pad, inner, inner)
 
-  // Subtle medieval mullion cross so the glow reads as warm light filtering through leaded panes
+  // Subtle medieval wooden mullion cross so the glow reads as warm light through leaded panes
   ctx.globalCompositeOperation = 'destination-out'
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.62)'
-  ctx.fillRect(size * 0.48, 0, size * 0.04, size)
-  ctx.fillRect(0, size * 0.49, size, size * 0.04)
-
-  // Soft outer frame fade to avoid hard square edges
-  const edgeGrad = ctx.createRadialGradient(
-    size * 0.5,
-    size * 0.5,
-    size * 0.36,
-    size * 0.5,
-    size * 0.5,
-    size * 0.5,
-  )
-  edgeGrad.addColorStop(0, 'rgba(0, 0, 0, 0)')
-  edgeGrad.addColorStop(1, 'rgba(0, 0, 0, 0.85)')
-  ctx.fillStyle = edgeGrad
-  ctx.fillRect(0, 0, size, size)
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.72)'
+  ctx.fillRect(size * 0.47, 0, size * 0.06, size)
+  ctx.fillRect(0, size * 0.48, size, size * 0.06)
   ctx.globalCompositeOperation = 'source-over'
 
   const texture = new THREE.CanvasTexture(canvas)

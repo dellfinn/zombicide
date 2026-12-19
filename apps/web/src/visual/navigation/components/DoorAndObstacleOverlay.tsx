@@ -1,4 +1,4 @@
-import { Html } from '@react-three/drei'
+import { Html } from '../../HtmlOverlay'
 import { useThree, type ThreeEvent } from '@react-three/fiber'
 import { useEffect, useRef } from 'react'
 import { isPointerDrag } from '../coordinates'

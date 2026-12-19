@@ -1,4 +1,4 @@
-import { Html } from '@react-three/drei'
+import { Html } from '../HtmlOverlay'
 import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
 import type * as THREE from 'three'

@@ -1,4 +1,4 @@
-import { Html } from '@react-three/drei'
+import { Html } from '../../HtmlOverlay'
 import { useThree } from '@react-three/fiber'
 import { useEffect, useMemo } from 'react'
 import * as THREE from 'three'
