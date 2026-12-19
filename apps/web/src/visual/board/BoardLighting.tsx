@@ -22,15 +22,15 @@ interface PresetValues {
 
 const PRESETS: Readonly<Record<BoardLightingPreset, PresetValues>> = {
   'medieval-warm': {
-    skyColor: '#fff1dc',
-    groundColor: '#2a3142',
-    hemiIntensity: 1.15,
-    keyColor: '#ffe0b2',
-    keyIntensity: 1.95,
-    fillColor: '#9ab0d4',
-    fillIntensity: 0.45,
-    torchColor: '#ff9638',
-    torchIntensity: 6.5,
+    skyColor: '#f5e4cb',
+    groundColor: '#1d222e',
+    hemiIntensity: 0.52,
+    keyColor: '#ffe4bc',
+    keyIntensity: 1.0,
+    fillColor: '#8ea4c8',
+    fillIntensity: 0.24,
+    torchColor: '#ff9e4a',
+    torchIntensity: 1.4,
     defaultTorches: true,
   },
   torchlight: {
@@ -83,10 +83,10 @@ export function BoardLighting({ bounds, config }: BoardLightingProps) {
     const insetX = Math.max(bounds.width / 2 - 0.8, 1.5)
     const insetZ = Math.max(bounds.depth / 2 - 0.8, 1.5)
     return [
-      [-insetX, 2.4, -insetZ],
-      [insetX, 2.4, -insetZ],
-      [-insetX, 2.4, insetZ],
-      [insetX, 2.4, insetZ],
+      [-insetX, 3.2, -insetZ],
+      [insetX, 3.2, -insetZ],
+      [-insetX, 3.2, insetZ],
+      [insetX, 3.2, insetZ],
     ]
   }, [bounds.width, bounds.depth, enableCornerTorches, preset.torchIntensity])
 
@@ -116,8 +116,8 @@ export function BoardLighting({ bounds, config }: BoardLightingProps) {
         color={preset.keyColor}
         castShadow={castShadows}
         shadow-mapSize={[shadowMapSize, shadowMapSize]}
-        shadow-bias={-0.0004}
-        shadow-normalBias={0.025}
+        shadow-bias={-0.00025}
+        shadow-normalBias={0.015}
         shadow-camera-near={1}
         shadow-camera-far={lightHeight * 3}
         shadow-camera-left={-shadowExtent}
