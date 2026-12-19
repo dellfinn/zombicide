@@ -164,6 +164,10 @@ export interface DoorMarker3DProps {
   readonly state: DoorState
   readonly fromZone: ZoneWorldBounds
   readonly toZone: ZoneWorldBounds
+  /** Posicionamento ancorado à arquitetura da peça (resistente a rotação e resize). */
+  readonly placementOverride?: EdgeMidpointResult
+  /** Tamanho atual da peça para escalar porta e hitbox proporcionalmente a DEFAULT_TILE_SIZE. */
+  readonly tileSize?: number
   readonly interactive?: boolean
   readonly highlighted?: boolean
   readonly showSymbolBadge?: boolean

@@ -21,7 +21,14 @@ Implementa os marcadores 3D apoiados sobre o tabuleiro e a bandeja visual de dad
 
 ## Contratos Públicos (`index.ts`)
 
-- **Componentes**: `DoorMarker3D`, `ObjectiveBeacon3D`, `NoiseToken3D`, `SpawnZoneMarker3D`, `DiceTrayOverlay`.
+- **Componentes**: `DoorMarker3D`, `ObjectiveBeacon3D`, `NoiseToken3D`, `SpawnZoneMarker3D`, `DiceTrayOverlay`, `Scenery`, `RoomShadows`.
+- **Arquitetura normalizada de peças (`tileArchitecture.ts`)**:
+  - `TILE_ARCHITECTURE`: definição única em coordenadas normalizadas `[0..1]` (`u` → `+X`, `v` → `+Z`) para todas as **18 faces oficiais** (`1R`–`9V`), contendo segmentos sólidos de parede (`WallSegmentUV`), âncoras de porta (`DoorAnchorUV`, indexadas pelo `doorLocalId` do motor `d1`/`d2`, alinhadas aos vãos reais entre salas e ruas) e adereços (`PropPlacementUV`).
+  - `parseTileDoorId(doorId)`: extrai `tileId` e `localId` de identificadores de porta do motor (`t<n>:d<k>`).
+  - `resolveWallSegmentLocal(wall, tileSize)`: resolve posição local, comprimento e rotação Y de um segmento de parede proporcionalmente a `tileSize` (resistente a resize).
+  - `resolvePropPlacementLocal(prop, tileSize)`: resolve posição local e escala de um adereço proporcionalmente a `tileSize`.
+  - `resolveDoorAnchorWorld(tile, anchor, grid, tileSize?)`: projeta uma âncora normalizada de porta para coordenadas de mundo respeitando rotação da peça (`0° | 90° | 180° | 270°`) e `tileSize`.
+  - `resolveBoardDoorPlacement(doorId, tiles, tileSize?)`: resolve posição/rotação/normais de uma porta no tabuleiro completo a partir de `TILE_ARCHITECTURE` (com fallback seguro para `computeEdgeMidpoint` caso o ID não siga o padrão de peça).
 - **Funções puras**:
   - `computeEdgeMidpoint(fromZone, toZone, elevationY?)`
   - `computeMarkerOffset(zone, slot?, options?)`
@@ -116,5 +123,6 @@ npm run build -w @vigilia/web
 
 - `Atmosphere` desenha madeira e névoa exterior com oito amostras por raio, uma camada de neblina na borda e poeira. O relógio ambiental solicita até 24 quadros por segundo, independentemente das animações das miniaturas. Com movimento reduzido, névoa e brasas ficam estáticas, o XP aparece fixo e o rastro e os flashes ficam desativados.
 - `PortalAura` acompanha o marcador existente. `boardEvents` lê somente resultados confirmados. Uma onda ilumina as zonas que efetivamente receberam zumbis, na ordem do resultado e sem repetição. O arco é um efeito visual entre essas zonas. O XP aparece na última posição do alvo ou no centro da zona para um inimigo agrupado. Retomar a partida não repete efeitos antigos.
-- `Scenery` posiciona os GLBs nas faces 1V, 2R, 8V e 9V da primeira missão. Coordenadas relativas a miniaturas de referência de 430 × 430, antes da rotação da peça. Paredes baixas, móveis e escombros são visuais e não alteram o grafo ou as texturas. Só incluir novas posições após conferir a face em `references/map/tiles`.
-- `RoomShadows` usa contornos locais dos pisos das referências de 170 px. `darkInteriors` seleciona as peças com zona interna fechada, vazia e sem outra entrada aberta. O grafo atual tem no máximo uma zona interna por peça. As máscaras são aproximações visuais, independentes dos limites de deslocamento. A abertura aceita pelo motor retira a penumbra mesmo quando não há inimigos. O comando solo de abertura ainda não compra cartas.
+- `Scenery` consome `TILE_ARCHITECTURE` (coordenadas normalizadas `[0..1]` para todas as 18 faces `1R`–`9V`) e aceita `tileSize` opcional (`DEFAULT_TILE_SIZE` por padrão), escalando comprimento, altura e espessura das paredes bem como posição e escala dos adereços proporcionalmente a `tileSize / DEFAULT_TILE_SIZE` antes da rotação da peça. Paredes baixas, móveis e escombros são visuais e não alteram o grafo ou as texturas.
+- `DoorMarker3D` aceita `placementOverride` (calculado via `resolveBoardDoorPlacement`) e `tileSize`, mantendo escala e alinhamento aos vãos de parede invariantes a resize e rotação em todas as 11 missões (`0..10`).
+- `RoomShadows` aceita `tileSize` opcional e dimensiona as máscaras de interiores fechados (`darkInteriors`) dinamicamente conforme `tile.size ?? tile.dimension ?? grid.tileSize`. O grafo atual tem no máximo uma zona interna por peça; as máscaras são aproximações visuais independentes dos limites de deslocamento. A abertura aceita pelo motor retira a penumbra mesmo quando não há inimigos. O comando solo de abertura ainda não compra cartas.

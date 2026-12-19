@@ -31,6 +31,26 @@ export {
 
 export { computeEdgeMidpoint, computeMarkerOffset } from './positioning'
 export {
+  DOOR_OPENING_HALF_UV,
+  TILE_ARCHITECTURE,
+  WALL_BASE_HEIGHT_SCALE,
+  WALL_BASE_THICKNESS_SCALE,
+  WALL_MODEL_NATIVE_LENGTH,
+  parseTileDoorId,
+  resolveBoardDoorPlacement,
+  resolveDoorAnchorWorld,
+  resolvePropPlacementLocal,
+  resolveWallSegmentLocal,
+  type DoorAnchorUV,
+  type DoorWallOrientation,
+  type PropPlacementUV,
+  type ResolvedDoorWorld,
+  type ResolvedPropWorld,
+  type ResolvedWallWorld,
+  type TileArchitectureSpec,
+  type WallSegmentUV,
+} from './tileArchitecture'
+export {
   classifyDiceRolls,
   getBeaconVisualState,
   getDeterministicSpinFace,

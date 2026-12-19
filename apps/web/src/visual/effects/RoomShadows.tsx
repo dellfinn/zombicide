@@ -46,19 +46,19 @@ const shade = `
     gl_FragColor = vec4(cool,darkness*(.76+.09*wisp));
   }`
 
-function Shadow({ face, dark, reduced }: { face:string; dark:boolean; reduced:boolean }) {
+function Shadow({ face, dark, reduced, tileSize }: { face:string; dark:boolean; reduced:boolean; tileSize:number }) {
   const material = useRef<ShaderMaterial>(null)
   const shapes = useMemo(() => (floors[face] ?? []).map(points => {
     const shape = new Shape()
     for (let i=0; i<points.length; i+=2) {
-      const x = (points[i]/170-.5)*DEFAULT_TILE_SIZE
-      const y = (.5-points[i+1]/170)*DEFAULT_TILE_SIZE
+      const x = (points[i]/170-.5)*tileSize
+      const y = (.5-points[i+1]/170)*tileSize
       if (!i) shape.moveTo(x,y)
       else shape.lineTo(x,y)
     }
     shape.closePath()
     return shape
-  }), [face])
+  }), [face, tileSize])
   const amount = useRef(dark ? 1 : 0)
   const uniforms = useMemo(() => ({darkness:{value:0},time:{value:0}}), [])
   useFrame(({clock},dt) => {
@@ -77,14 +77,14 @@ function Shadow({ face, dark, reduced }: { face:string; dark:boolean; reduced:bo
   )
 }
 
-export function RoomShadows({tiles, dark}: {tiles: readonly BoardTileData[]; dark: Set<string>}) {
+export function RoomShadows({tiles, dark, tileSize = DEFAULT_TILE_SIZE}: {tiles: readonly BoardTileData[]; dark: Set<string>; tileSize?: number}) {
   const reduced = useReducedMotion()
-  const grid = computeBoardGridMetrics(tiles)
+  const grid = computeBoardGridMetrics(tiles, tileSize)
   return <group name="room-shadows">
     {tiles.map(tile => floors[tile.face] && !tile.isPartialReference && (
       <group key={tile.id} position={tileCoordToWorldCenter(tile.coord,grid)}
         rotation={[0,quarterTurnToRadians(tile.orientation),0]}>
-        <Shadow face={tile.face} dark={dark.has(tile.id)} reduced={reduced} />
+        <Shadow face={tile.face} dark={dark.has(tile.id)} reduced={reduced} tileSize={tile.size ?? tile.dimension ?? grid.tileSize} />
       </group>
     ))}
   </group>

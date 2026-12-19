@@ -30,7 +30,9 @@ import {
   DiceTrayOverlay,
   DoorMarker3D,
   ObjectiveBeacon3D,
+  resolveBoardDoorPlacement,
   SpawnZoneMarker3D,
+  type EdgeMidpointResult,
 } from './visual/effects'
 import {
   EnemyHordeGroup,
@@ -449,6 +451,7 @@ export function GameTable3D({
       toZoneId: ZoneId
       fromZone: ZoneWorldBounds
       toZone: ZoneWorldBounds
+      placement: EdgeMidpointResult
     }> = []
     for (const door of Object.values(match.navigation.graph.doors)) {
       const conn = Object.values(match.navigation.graph.connections).find(c => c.doorId === door.id)
@@ -458,6 +461,9 @@ export function GameTable3D({
       if (!fromBounds || !toBounds) continue
       const state: 'open' | 'closed' | 'locked' =
         door.state === 'open' ? 'open' : door.state === 'locked' ? 'locked' : 'closed'
+      const placement =
+        resolveBoardDoorPlacement(door.id, boardTiles, DEFAULT_TILE_SIZE) ??
+        computeEdgeMidpoint(fromBounds, toBounds, 0)
       list.push({
         doorId: door.id,
         state,
@@ -465,10 +471,11 @@ export function GameTable3D({
         toZoneId: conn.to,
         fromZone: fromBounds,
         toZone: toBounds,
+        placement,
       })
     }
     return list
-  }, [match.navigation.graph, zoneBoundsById])
+  }, [match.navigation.graph, zoneBoundsById, boardTiles])
 
   useEffect(() => {
     if (!shouldAutoEndTurn(soloState.match, settings)) return
@@ -733,12 +740,12 @@ export function GameTable3D({
             <CameraController boardBounds={boardBounds} config={{defaultPolarAngle: .83, defaultAzimuthAngle: -.49, fitPadding: 1.29}} />
             <Atmosphere bounds={boardBounds} />
             <BoardRenderer tiles={boardTiles} lighting={{preset: "twilight"}} showTableFrame>
-              <Scenery tiles={boardTiles} />
-              <RoomShadows tiles={boardTiles} dark={darkInteriors(match)} />
+              <Scenery tiles={boardTiles} tileSize={DEFAULT_TILE_SIZE} />
+              <RoomShadows tiles={boardTiles} dark={darkInteriors(match)} tileSize={DEFAULT_TILE_SIZE} />
               {cues.map(cue => <EventEffects key={cue.id} cue={cue} finish={finish} />)}
               {doorPlacements.slice(0, 4).map(door => (
                 <pointLight key={door.doorId}
-                  position={computeEdgeMidpoint(door.fromZone, door.toZone, 1.05).position}
+                  position={[door.placement.position[0], 1.05, door.placement.position[2]]}
                   color="#ff9e50" intensity={door.state === 'open' ? 3.3 : 1.9} distance={2.8} />
               ))}
               <NavigationLayer
@@ -787,6 +794,8 @@ export function GameTable3D({
                     state={door.state}
                     fromZone={door.fromZone}
                     toZone={door.toZone}
+                    placementOverride={door.placement}
+                    tileSize={DEFAULT_TILE_SIZE}
                     highlighted={isAdjacentClosed}
                     onOpenDoorIntent={intent => handleRequestOpenDoor(intent.doorId)}
                   />
