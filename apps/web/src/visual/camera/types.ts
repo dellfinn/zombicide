@@ -122,12 +122,51 @@ export interface BoardCameraHandle {
   panBy(deltaX: number, deltaZ: number): void
   zoomBy(factor: number, options?: CameraTransitionOptions): void
   setZoom(zoom: number, options?: CameraTransitionOptions): void
+  shake?(intensity?: number, durationMs?: number): void
   getPose(): CameraPose
   getLimits(): CameraLimits
   wasDragGesture(nowMs?: number): boolean
   shouldSuppressClick(nowMs?: number): boolean
   isAnimating(): boolean
   isDragging(): boolean
+}
+
+/**
+ * Computes a deterministic, high-frequency 3D micro camera-shake offset with
+ * smooth quadratic decay `(1 - t)^2` and strictly monotonic Euclidean magnitude.
+ * Uses zero `Math.random()` so results are reproducible and testable.
+ */
+export function computeShakeOffset(
+  elapsedMs: number,
+  durationMs: number,
+  intensity: number,
+): readonly [number, number, number] {
+  if (
+    !Number.isFinite(elapsedMs) ||
+    !Number.isFinite(durationMs) ||
+    !Number.isFinite(intensity) ||
+    durationMs <= 0 ||
+    intensity <= 0 ||
+    elapsedMs < 0 ||
+    elapsedMs >= durationMs
+  ) {
+    return [0, 0, 0] as const
+  }
+
+  const t = elapsedMs / durationMs
+  const oneMinusT = 1 - t
+  const envelope = intensity * oneMinusT * oneMinusT
+
+  // Constant-norm 3D helical oscillation so ||offset|| === envelope (strictly monotonic decay)
+  const theta = elapsedMs * 0.055
+  const elevation = 0.35 * Math.sin(elapsedMs * 0.083)
+  const cosElev = Math.cos(elevation)
+
+  return [
+    cosElev * Math.cos(theta) * envelope,
+    Math.sin(elevation) * envelope,
+    cosElev * Math.sin(theta) * envelope,
+  ] as const
 }
 
 export interface DragGestureState {

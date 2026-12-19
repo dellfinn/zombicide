@@ -1,4 +1,5 @@
 import { useEffect, useMemo } from 'react'
+import { SoftShadows } from '@react-three/drei'
 import { useThree } from '@react-three/fiber'
 import type { BoardBounds, BoardLightingConfig, BoardLightingPreset } from './types'
 
@@ -113,6 +114,7 @@ export function BoardLighting({ bounds, config }: BoardLightingProps) {
 
   return (
     <group name="board-lighting">
+      {castShadows ? <SoftShadows size={18} samples={10} focus={0.45} /> : null}
       <hemisphereLight
         args={[preset.skyColor, preset.groundColor, ambientIntensity]}
       />

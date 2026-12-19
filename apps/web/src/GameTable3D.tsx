@@ -3,7 +3,9 @@ import { darkInteriors, darkInteriorZones } from './visual/effects/roomLight'
 import { Scenery } from './visual/effects/Scenery'
 import { EventEffects, useBoardEffects } from './visual/effects/EventEffects'
 import { equippedModels } from './visual/assets/assetRegistry'
-import { Atmosphere } from './visual/effects/Atmosphere'
+import { Atmosphere, useReducedMotion } from './visual/effects/Atmosphere'
+import { ActiveHeroLight } from './visual/effects/ActiveHeroLight'
+import { BoardDecalsLayer } from './visual/effects/BoardDecalsLayer'
 import { SceneEnvironmentAndPost } from './visual/effects/SceneEnvironmentAndPost'
 import { Canvas } from '@react-three/fiber'
 import * as THREE from 'three'
@@ -144,21 +146,17 @@ const DEFAULT_SOLO_CHARACTER_IDS = DEFAULT_CHARACTER_CATALOG.slice(0, 3).map(cha
 const PRESET_KEYS = Object.keys(SURVIVOR_MODEL_PRESETS)
 
 function wrapInitialMatchAsSoloState(initialMatch: PlayableMatchState): SoloMatchState {
-  return {
-    mode: 'singleplayer',
+  const characterIds = initialMatch.participants.map(p => p.characterId)
+  const base = createSoloMatch({
+    scenarioId: initialMatch.scenarioNumber,
+    characterIds: characterIds.length > 0 ? characterIds : DEFAULT_SOLO_CHARACTER_IDS,
     difficulty: 'normal',
+    seed: initialMatch.seed,
+    skipDifficultyInitialWave: true,
+  })
+  return {
+    ...base,
     match: initialMatch,
-    rngCallsConsumed: 0,
-    stats: {
-      enemiesEliminated: 0,
-      totalXpEarned: 0,
-      searchesPerformed: 0,
-      doorsOpened: 0,
-      roundsCompleted: 0,
-    },
-    lastCombat: null,
-    lastDoorAttempt: null,
-    lastRoundResolution: null,
   }
 }
 
@@ -551,7 +549,12 @@ export function GameTable3D({
     return findShortestPath(match.navigation.graph, originZone, hoveredZoneId)
   }, [interactionMode, hoveredZoneId, activeCharacterId, match.navigation])
 
+  const reducedMotion = useReducedMotion()
   const activeZoneId = match.navigation.entities[activeCharacterId]?.zoneId ?? null
+  const activeHeroPosition = useMemo(
+    () => (activeZoneId && zoneBoundsById[activeZoneId] ? zoneBoundsById[activeZoneId].center : null),
+    [activeZoneId, zoneBoundsById],
+  )
 
   const darkTiles = useMemo(() => darkInteriors(match), [match])
   const darkZones = useMemo(() => darkInteriorZones(match), [match])
@@ -1009,6 +1012,14 @@ export function GameTable3D({
               showTableFrame={false}
             >
               <Scenery tiles={boardTiles} tileSize={DEFAULT_TILE_SIZE} />
+              <BoardDecalsLayer
+                bounds={boardBounds}
+                zoneBoundsById={zoneBoundsById}
+                spawnZones={match.spawnZones}
+                beaconZones={match.beaconZones}
+                seed={matchSeed}
+              />
+              <ActiveHeroLight position={activeHeroPosition} reducedMotion={reducedMotion} />
               <RoomShadows
                 tiles={boardTiles}
                 dark={darkTiles}

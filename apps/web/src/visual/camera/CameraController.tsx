@@ -28,23 +28,26 @@ import {
   screenDeltaToWorldPan,
   sphericalToCartesian,
 } from './math'
-import type {
-  BoardBounds,
-  BoardCameraHandle,
-  CameraConfig,
-  CameraLimits,
-  CameraPose,
-  CameraTransitionOptions,
-  EasingName,
-  FitBoardOptions,
-  FocusEntityOptions,
-  FocusZoneOptions,
-  PinchMetrics,
-  TouchPoint2D,
-  ViewportSize,
-  WorldVec3,
-  ZoneWorldBounds,
+import {
+  computeShakeOffset,
+  type BoardBounds,
+  type BoardCameraHandle,
+  type CameraConfig,
+  type CameraLimits,
+  type CameraPose,
+  type CameraTransitionOptions,
+  type EasingName,
+  type FitBoardOptions,
+  type FocusEntityOptions,
+  type FocusZoneOptions,
+  type PinchMetrics,
+  type TouchPoint2D,
+  type ViewportSize,
+  type WorldVec3,
+  type ZoneWorldBounds,
 } from './types'
+
+export { computeShakeOffset }
 
 interface ActiveTransition {
   readonly from: CameraPose
@@ -52,6 +55,20 @@ interface ActiveTransition {
   readonly durationMs: number
   readonly easing: EasingName
   elapsedMs: number
+}
+
+interface ActiveShake {
+  intensity: number
+  durationMs: number
+  elapsedMs: number
+}
+
+function prefersReducedMotion(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  )
 }
 
 export interface CameraControllerProps {
@@ -156,6 +173,8 @@ export function CameraController({
 
   const poseRef = useRef<CameraPose>(initialPose)
   const transitionRef = useRef<ActiveTransition | null>(null)
+  const shakeRef = useRef<ActiveShake | null>(null)
+  const shakeAppliedRef = useRef(false)
   const dragTrackerRef = useRef(
     createDragGestureTracker({
       thresholdPx: config.dragThresholdPx,
@@ -361,6 +380,32 @@ export function CameraController({
         startTransition(nextPose, options)
       },
 
+      shake(intensity: number = 0.08, durationMs: number = 180): void {
+        if (
+          prefersReducedMotion() ||
+          !Number.isFinite(intensity) ||
+          !Number.isFinite(durationMs) ||
+          intensity <= 0 ||
+          durationMs <= 0
+        ) {
+          return
+        }
+        const current = shakeRef.current
+        if (current) {
+          const remainingRatio = Math.max(0, 1 - current.elapsedMs / current.durationMs)
+          const remainingIntensity = current.intensity * remainingRatio * remainingRatio
+          if (remainingIntensity > intensity) {
+            return
+          }
+        }
+        shakeRef.current = {
+          intensity,
+          durationMs,
+          elapsedMs: 0,
+        }
+        invalidate()
+      },
+
       getPose(): CameraPose {
         return poseRef.current
       },
@@ -397,6 +442,8 @@ export function CameraController({
     }
     return () => {
       cancelTransition()
+      shakeRef.current = null
+      shakeAppliedRef.current = false
       context?.registerController(null)
       if (controllerRef && controllerRef.current === handle) {
         controllerRef.current = null
@@ -775,28 +822,66 @@ export function CameraController({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gl, handle])
 
-  // Drive smooth transitions in useFrame; only calls invalidate() while active.
+  // Drive smooth transitions & ephemeral micro camera shake in useFrame; only calls invalidate() while active.
   useFrame((_state, deltaSeconds) => {
     const active = transitionRef.current
-    if (!active) {
+    const activeShake = shakeRef.current
+    if (!active && !activeShake) {
       return
     }
     const clampedDeltaMs = Math.min(deltaSeconds, 0.1) * 1000
-    active.elapsedMs += clampedDeltaMs
-    const progress =
-      active.durationMs <= 0 ? 1 : Math.min(1, active.elapsedMs / active.durationMs)
-    const nextPose = interpolateCameraPose(
-      active.from,
-      active.to,
-      progress,
-      active.easing,
-    )
-    commitPose(nextPose)
+    let shouldContinue = false
 
-    if (progress >= 1) {
-      transitionRef.current = null
-      contextRef.current?.notifyAnimatingState(false)
-    } else {
+    if (active) {
+      active.elapsedMs += clampedDeltaMs
+      const progress =
+        active.durationMs <= 0 ? 1 : Math.min(1, active.elapsedMs / active.durationMs)
+      const nextPose = interpolateCameraPose(
+        active.from,
+        active.to,
+        progress,
+        active.easing,
+      )
+      commitPose(nextPose)
+
+      if (progress >= 1) {
+        transitionRef.current = null
+        contextRef.current?.notifyAnimatingState(false)
+      } else {
+        shouldContinue = true
+      }
+    }
+
+    if (activeShake) {
+      if (prefersReducedMotion()) {
+        shakeRef.current = null
+        if (shakeAppliedRef.current) {
+          applyPoseToOrthographicCamera(camera, poseRef.current)
+          shakeAppliedRef.current = false
+        }
+      } else {
+        activeShake.elapsedMs += clampedDeltaMs
+        // Always anchor to the unmutated poseRef.current before applying ephemeral shake offset.
+        applyPoseToOrthographicCamera(camera, poseRef.current)
+        if (activeShake.elapsedMs >= activeShake.durationMs) {
+          shakeRef.current = null
+          shakeAppliedRef.current = false
+        } else {
+          const [ox, oy, oz] = computeShakeOffset(
+            activeShake.elapsedMs,
+            activeShake.durationMs,
+            activeShake.intensity,
+          )
+          camera.position.x += ox
+          camera.position.y += oy
+          camera.position.z += oz
+          shakeAppliedRef.current = true
+          shouldContinue = true
+        }
+      }
+    }
+
+    if (shouldContinue) {
       invalidate()
     }
   })

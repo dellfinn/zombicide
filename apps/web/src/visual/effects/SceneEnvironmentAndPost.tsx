@@ -1,18 +1,31 @@
 import { useEffect } from 'react'
 import { Environment, Lightformer } from '@react-three/drei'
 import { useThree } from '@react-three/fiber'
-import { Bloom, EffectComposer, ToneMapping, Vignette } from '@react-three/postprocessing'
-import { ToneMappingMode } from 'postprocessing'
+import {
+  Bloom,
+  EffectComposer,
+  HueSaturation,
+  N8AO,
+  Noise,
+  ToneMapping,
+  Vignette,
+} from '@react-three/postprocessing'
+import { BlendFunction, ToneMappingMode } from 'postprocessing'
 
 export interface SceneEnvironmentAndPostProps {
   /** Intensity of the procedural IBL environment map (pseudo-GI bounce). */
   readonly environmentIntensity?: number
   /** Enables selective Bloom on emissive flames, runes, and beacons. */
   readonly enableBloom?: boolean
+  /** Enables contact Ambient Occlusion (N8AO) calibrated for orthographic dark fantasy. */
+  readonly enableAO?: boolean
+  /** Enables subtle film grain to reduce dark-fog banding and add cinematic texture. */
+  readonly enableFilmGrain?: boolean
 }
 
 /**
- * Dark-fantasy (Path of Exile inspired) procedural IBL + selective Bloom + Vignette + AgX.
+ * Dark-fantasy (Path of Exile inspired) procedural IBL + contact N8AO +
+ * selective Bloom + subtle HueSaturation + Film Grain + Vignette + AgX.
  *
  * Uses a single-frame baked PMREM (<Environment frames={1}>) with restrained,
  * directional moonlit rim and warm firelight bounce Lightformers so PBR stone,
@@ -22,13 +35,15 @@ export interface SceneEnvironmentAndPostProps {
 export function SceneEnvironmentAndPost({
   environmentIntensity = 0.34,
   enableBloom = true,
+  enableAO = true,
+  enableFilmGrain = true,
 }: SceneEnvironmentAndPostProps) {
   const invalidate = useThree((state) => state.invalidate)
 
   useEffect(() => {
     const raf = window.requestAnimationFrame(() => invalidate())
     return () => window.cancelAnimationFrame(raf)
-  }, [invalidate, environmentIntensity, enableBloom])
+  }, [invalidate, environmentIntensity, enableBloom, enableAO, enableFilmGrain])
 
   return (
     <>
@@ -72,6 +87,17 @@ export function SceneEnvironmentAndPost({
       </Environment>
 
       <EffectComposer multisampling={0}>
+        {enableAO ? (
+          <N8AO
+            halfRes
+            aoRadius={0.65}
+            intensity={1.6}
+            distanceFalloff={0.8}
+            quality="medium"
+          />
+        ) : (
+          <></>
+        )}
         {enableBloom ? (
           <Bloom
             mipmapBlur
@@ -79,6 +105,16 @@ export function SceneEnvironmentAndPost({
             luminanceSmoothing={0.22}
             intensity={0.62}
             radius={0.58}
+          />
+        ) : (
+          <></>
+        )}
+        <HueSaturation saturation={0.06} hue={-0.015} />
+        {enableFilmGrain ? (
+          <Noise
+            premultiply
+            blendFunction={BlendFunction.SOFT_LIGHT}
+            opacity={0.028}
           />
         ) : (
           <></>

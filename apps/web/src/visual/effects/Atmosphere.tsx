@@ -6,7 +6,9 @@ import {
   computeOutskirtsPlacements,
 } from './outskirtsLayout'
 import { OUTSKIRTS_GROUND_Y } from './outskirtsMaterials'
+import { OutskirtsQuarksVfx } from './OutskirtsQuarksVfx'
 import { OutskirtsRing } from './OutskirtsRing'
+import { WeatherAndPuddles } from './WeatherAndPuddles'
 
 const GROUND_SIZE = 180
 const GROUND_TILE_REPEAT = GROUND_SIZE / 5.0 // Matches DEFAULT_TILE_SIZE = 5.0
@@ -275,6 +277,8 @@ export function Atmosphere({ bounds }: { bounds: BoardBounds }) {
         <shaderMaterial key={dustFragment} onBeforeRender={tick} transparent depthWrite={false} uniforms={dustUniforms} blending={THREE.AdditiveBlending}
           vertexShader={dustVertex} fragmentShader={dustFragment} />
       </points>
+      <WeatherAndPuddles bounds={bounds} reducedMotion={reduced} />
+      <OutskirtsQuarksVfx placements={placements} reducedMotion={reduced} />
       <OutskirtsRing bounds={bounds} placements={placements} reducedMotion={reduced} />
     </group>
   )

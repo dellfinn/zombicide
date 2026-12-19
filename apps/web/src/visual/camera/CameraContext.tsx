@@ -211,6 +211,13 @@ export function useBoardCamera(): UseBoardCameraResult {
     [ctx],
   )
 
+  const shakeAction = useCallback(
+    (intensity?: number, durationMs?: number) => {
+      ctx?.getHandle()?.shake?.(intensity, durationMs)
+    },
+    [ctx],
+  )
+
   const getPoseAction = useCallback((): CameraPose => {
     return ctx?.getHandle()?.getPose() ?? FALLBACK_POSE
   }, [ctx])
@@ -253,6 +260,7 @@ export function useBoardCamera(): UseBoardCameraResult {
       panBy: panByAction,
       zoomBy: zoomByAction,
       setZoom: setZoomAction,
+      shake: shakeAction,
       getPose: getPoseAction,
       getLimits: getLimitsAction,
       wasDragGesture: wasDragGestureAction,
@@ -276,6 +284,7 @@ export function useBoardCamera(): UseBoardCameraResult {
       panByAction,
       zoomByAction,
       setZoomAction,
+      shakeAction,
       getPoseAction,
       getLimitsAction,
       wasDragGestureAction,
@@ -286,3 +295,6 @@ export function useBoardCamera(): UseBoardCameraResult {
     ],
   )
 }
+
+/** Alias for `useBoardCamera` for ergonomic access from scene effects. */
+export const useCamera = useBoardCamera

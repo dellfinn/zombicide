@@ -12,6 +12,7 @@ import {
   OUTSKIRTS_GROUND_Y,
   applyOutskirtsThemeMaterials,
 } from './outskirtsMaterials'
+import { OutskirtsWindowGlows } from './OutskirtsWindowGlows'
 
 export interface OutskirtsRingProps {
   readonly bounds: BoardBounds
@@ -187,6 +188,7 @@ export function OutskirtsRing({
       {placements.map((placement) => (
         <OutskirtsAssetInstance key={placement.id} placement={placement} />
       ))}
+      <OutskirtsWindowGlows placements={placements} reducedMotion={reducedMotion} />
       {lights.map((light, index) => (
         <pointLight
           key={light.id}
