@@ -228,6 +228,7 @@ export interface FormattedLogEntry {
 }
 
 export interface GameHudLayoutProps {
+  readonly topLeftSlot?: React.ReactNode
   readonly topSlot?: React.ReactNode
   readonly bannerSlot?: React.ReactNode
   readonly leftSlot?: React.ReactNode
@@ -260,6 +261,7 @@ export interface CharacterSheetPanelProps {
 export interface ActionBarProps {
   readonly sheet: CharacterSheetViewModel | null
   readonly onIntent: (intent: HudActionIntent) => void
+  readonly onSelectItem?: (characterId: string, item: EquippedItemView) => void
   readonly extraAvailability?: ActionBarExtraAvailability
   readonly pendingAction?: HudActionKind | null
   readonly className?: string
@@ -273,6 +275,9 @@ export interface CombatResultBannerProps {
 
 export interface MissionStatusHudProps {
   readonly mission: MissionStatusView
+  readonly sheets?: readonly CharacterSheetViewModel[]
+  readonly selectedCharacterId?: string | null
+  readonly onSelectCharacter?: (characterId: string) => void
   readonly onAcknowledgeOutcome?: () => void
   readonly leadingControl?: React.ReactNode
   readonly className?: string

@@ -1,137 +1,255 @@
 .rail {
-  pointer-events: auto;
+  pointer-events: none;
   margin: 0;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 6px;
-  border-radius: 16px;
-  background: rgba(16, 17, 22, 0.86);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.09);
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.58);
+  align-items: flex-start;
+  gap: 10px;
 }
 
-.avatarBtn {
+.memberAnchor {
   position: relative;
+  pointer-events: auto;
+}
+
+.memberRow {
   margin: 0 !important;
-  width: 44px;
-  height: 44px;
-  padding: 2px;
-  border-radius: 50%;
-  border: 1.5px solid rgba(255, 255, 255, 0.14);
-  background: rgba(255, 255, 255, 0.05);
-  cursor: pointer;
-  transition: transform 0.15s ease, border-color 0.15s ease, opacity 0.15s ease, box-shadow 0.15s ease;
   display: flex;
   align-items: center;
-  justify-content: center;
+  gap: 10px;
+  padding: 6px 12px 6px 6px;
+  min-width: 176px;
+  border-radius: 6px;
+  border: 1px solid rgba(214, 168, 83, 0.28);
+  background: linear-gradient(90deg, rgba(16, 13, 10, 0.94) 0%, rgba(24, 19, 14, 0.84) 70%, rgba(16, 13, 10, 0.56) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 226, 165, 0.14),
+    0 10px 22px rgba(0, 0, 0, 0.58);
+  cursor: pointer;
+  text-align: left;
+  transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease, opacity 0.14s ease;
 }
 
-.avatarBtn:hover {
-  transform: scale(1.07);
-  border-color: rgba(240, 202, 120, 0.65);
+.memberRow:hover {
+  transform: translateX(3px);
+  border-color: rgba(245, 217, 150, 0.72);
 }
 
 .selected {
-  border-color: rgba(240, 202, 120, 0.85);
-  box-shadow: 0 0 0 2px rgba(212, 168, 83, 0.28);
+  border-color: rgba(245, 217, 150, 0.85);
+  box-shadow:
+    inset 0 0 0 1px rgba(245, 217, 150, 0.28),
+    0 10px 24px rgba(0, 0, 0, 0.65);
 }
 
 .activeTurn {
-  border-color: #f0ca78;
-  background: linear-gradient(135deg, #f0ca78, #a37425);
-  box-shadow: 0 0 0 3px rgba(212, 168, 83, 0.3), 0 4px 14px rgba(212, 168, 83, 0.35);
-  transform: scale(1.06);
+  border-color: #f5d996;
+  background: linear-gradient(90deg, rgba(46, 33, 17, 0.96) 0%, rgba(26, 20, 14, 0.88) 72%, rgba(18, 14, 10, 0.66) 100%);
+  box-shadow:
+    0 0 0 1px rgba(245, 217, 150, 0.45),
+    0 0 22px rgba(214, 168, 83, 0.32),
+    0 10px 24px rgba(0, 0, 0, 0.68);
 }
 
 .acted {
-  opacity: 0.5;
-  filter: grayscale(0.55);
+  opacity: 0.74;
 }
 
 .acted:hover {
-  opacity: 0.85;
-  filter: grayscale(0.15);
+  opacity: 0.96;
 }
 
 .defeated {
-  opacity: 0.38;
-  filter: grayscale(1);
-  border-color: rgba(194, 65, 59, 0.5);
+  opacity: 0.48;
+  filter: grayscale(0.88);
+  border-color: rgba(201, 59, 43, 0.52);
 }
 
-.portraitWrap {
-  width: 100%;
-  height: 100%;
-  border-radius: 50%;
-  overflow: hidden;
+.portraitFrame {
+  position: relative;
+  width: 58px;
+  height: 64px;
+  flex-shrink: 0;
+  border-radius: 4px;
+  border: 2px solid #9c7435;
+  background: #14100c;
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 224, 160, 0.22),
+    0 4px 10px rgba(0, 0, 0, 0.65);
+  overflow: visible;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #1a1714;
+}
+
+.activeTurn .portraitFrame {
+  border-color: #f5d996;
+  box-shadow:
+    0 0 12px rgba(245, 217, 150, 0.45),
+    inset 0 0 0 1px rgba(255, 236, 190, 0.45);
 }
 
 .portraitImg {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  border-radius: 2px;
   display: block;
 }
 
 .portraitInitial {
-  font-size: 14px;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 20px;
   font-weight: 700;
-  color: #efe6d0;
+  color: #f5d996;
 }
 
-.badge {
+.orderBadge {
   position: absolute;
-  bottom: -3px;
-  right: -3px;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 4px;
-  border-radius: 99px;
-  background: #14151b;
-  border: 1.5px solid rgba(212, 168, 83, 0.72);
-  color: #f0ca78;
+  bottom: -6px;
+  left: -6px;
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  background: #1a140f;
+  border: 1.5px solid #c99a4a;
+  color: #f5d996;
   font-size: 10px;
   font-weight: 800;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  line-height: 1;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.7);
 }
 
-.badgeActive {
-  background: #d4a853;
-  border-color: #fff3cf;
-  color: #161106;
+.xpDiamond {
+  position: absolute;
+  bottom: -7px;
+  right: -6px;
+  min-width: 20px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: #120e0a;
+  border: 1.5px solid #60a5fa;
+  font-size: 9.5px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.72);
 }
 
-.badgeDone {
-  background: #1d2a22;
-  border-color: rgba(82, 184, 126, 0.75);
-  color: #8ee8b3;
+.memberInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
 }
 
-.badgeDead {
-  background: #381515;
-  border-color: rgba(224, 96, 90, 0.75);
-  color: #f4a4a0;
+.memberName {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #f5e6c8;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.activeTurn .memberName {
+  color: #ffe39e;
+}
+
+.pipsRow {
+  display: flex;
+  align-items: center;
+}
+
+.skillsStrip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 1px;
+}
+
+.skillChip,
+.skillChipMuted {
+  width: 18px;
+  height: 18px;
+  border-radius: 3px;
+  background: rgba(16, 12, 9, 0.88);
+  border: 1px solid rgba(214, 168, 83, 0.45);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.skillChipMuted {
+  border-color: rgba(255, 255, 255, 0.14);
+  color: rgba(255, 255, 255, 0.25);
+}
+
+.skillsTooltip {
+  position: absolute;
+  left: calc(100% + 12px);
+  top: 0;
+  width: 270px;
+  z-index: 30;
+  pointer-events: none;
+}
+
+.tooltipList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.tooltipItem {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: #e6d8be;
+}
+
+.tooltipDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-top: 4px;
+  flex-shrink: 0;
+}
+
+.tooltipSkillName {
+  color: #f5d996;
+}
+
+.tooltipEmpty {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: #b6a68d;
 }
 
 @media (max-width: 860px) {
-  .rail {
-    flex-direction: row;
-    padding: 6px 8px;
+  .memberRow {
+    min-width: 0;
+    padding: 4px 8px 4px 4px;
   }
 
-  .avatarBtn {
-    width: 36px;
-    height: 36px;
+  .portraitFrame {
+    width: 42px;
+    height: 46px;
+  }
+
+  .skillsTooltip {
+    display: none;
   }
 }

@@ -3,7 +3,8 @@ export { PartyTurnRail } from './PartyTurnRail'
 export { CharacterSheetPanel } from './CharacterSheetPanel'
 export { ActionBar } from './ActionBar'
 export { CombatResultBanner } from './CombatResultBanner'
-export { MissionStatusHud } from './MissionStatusHud'
+export { MissionStatusHud, ObjectiveTrackerHud } from './MissionStatusHud'
+export type { ObjectiveTrackerHudProps } from './MissionStatusHud'
 export { EventLogPanel } from './EventLogPanel'
 
 export {

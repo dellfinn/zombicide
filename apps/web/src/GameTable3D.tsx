@@ -36,6 +36,7 @@ import {
   EventLogPanel,
   GameHudLayout,
   MissionStatusHud,
+  ObjectiveTrackerHud,
   PartyTurnRail,
   type CombatResultView,
   type EquippedItemView,
@@ -210,7 +211,7 @@ export function GameTable3D({
   const [targetedEnemyId, setTargetedEnemyId] = useState<string | null>(null)
   const [combatBanner, setCombatBanner] = useState<CombatResultView | null>(null)
   const [diceRoll, setDiceRoll] = useState<ActiveDiceRoll | null>(null)
-  const [isSheetOpen, setIsSheetOpen] = useState(true)
+  const [isSheetOpen, setIsSheetOpen] = useState(false)
   const [isLogCollapsed, setIsLogCollapsed] = useState(true)
   const [logs, setLogs] = useState<readonly HudLogEntry[]>(() => [
     {
@@ -824,22 +825,25 @@ export function GameTable3D({
         {audio.error && <span role="alert">{audio.error}</span>}
       </div>
       <GameHudLayout
+        topLeftSlot={
+          onOpenSystemMenu ? (
+            <button
+              type="button"
+              className={styles.menuTriggerBtn}
+              onClick={onOpenSystemMenu}
+              aria-label="Abrir menu da mesa"
+              title="Menu da Mesa (Cenário, Solo/Multi, 3D/2D, Configurações)"
+            >
+              <Menu size={16} aria-hidden="true" />
+            </button>
+          ) : undefined
+        }
         topSlot={
           <MissionStatusHud
             mission={missionStatusView}
-            leadingControl={
-              onOpenSystemMenu ? (
-                <button
-                  type="button"
-                  className={styles.menuTriggerBtn}
-                  onClick={onOpenSystemMenu}
-                  aria-label="Abrir menu da mesa"
-                  title="Menu da Mesa (Cenário, Solo/Multi, 3D/2D, Configurações)"
-                >
-                  <Menu size={16} aria-hidden="true" />
-                </button>
-              ) : undefined
-            }
+            sheets={sheets}
+            selectedCharacterId={selectedCharacterId}
+            onSelectCharacter={setSelectedCharacterId}
           />
         }
         leftSlot={
@@ -858,15 +862,24 @@ export function GameTable3D({
           ) : null
         }
         rightSlot={
-          <CharacterSheetPanel
-            sheets={sheets}
-            selectedCharacterId={selectedCharacterId}
-            onSelectCharacter={setSelectedCharacterId}
-            onSelectItem={handleSelectItem}
-            isOpen={isSheetOpen}
-            onToggleOpen={setIsSheetOpen}
-            hideSwitcher
-          />
+          <>
+            <ObjectiveTrackerHud
+              mission={missionStatusView}
+              isSheetOpen={isSheetOpen}
+              onToggleSheet={() => setIsSheetOpen(prev => !prev)}
+            />
+            {isSheetOpen ? (
+              <CharacterSheetPanel
+                sheets={sheets}
+                selectedCharacterId={selectedCharacterId}
+                onSelectCharacter={setSelectedCharacterId}
+                onSelectItem={handleSelectItem}
+                isOpen={isSheetOpen}
+                onToggleOpen={setIsSheetOpen}
+                hideSwitcher
+              />
+            ) : null}
+          </>
         }
         logSlot={
           <EventLogPanel
@@ -880,6 +893,7 @@ export function GameTable3D({
           <ActionBar
             sheet={selectedSheet}
             onIntent={handleHudAction}
+            onSelectItem={handleSelectItem}
             extraAvailability={{
               canInteract: match.beaconZones.includes(
                 match.navigation.entities[activeCharacterId]?.zoneId ?? '',

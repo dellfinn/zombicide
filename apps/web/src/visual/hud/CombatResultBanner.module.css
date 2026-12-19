@@ -1,27 +1,27 @@
 .banner {
   pointer-events: auto;
-  width: min(100%, 560px);
-  padding: 12px 14px;
-  border-radius: 6px;
-  background: linear-gradient(160deg, rgba(38, 28, 22, 0.96), rgba(17, 20, 22, 0.96));
-  border: 1px solid rgba(214, 174, 108, 0.52);
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.62);
+  min-width: 320px;
+  max-width: min(520px, calc(100vw - 32px));
   display: flex;
   flex-direction: column;
   gap: 10px;
+  animation: combatBannerIn 0.22s ease-out;
 }
 
-.success {
-  border-color: rgba(230, 190, 121, 0.72);
-}
-
-.miss {
-  border-color: rgba(189, 104, 88, 0.62);
+@keyframes combatBannerIn {
+  from {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 
 .header {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: 10px;
 }
@@ -36,110 +36,135 @@
 .headline {
   margin: 0;
   font-family: Georgia, 'Times New Roman', serif;
-  font-size: 15px;
-  color: #f6ebd2;
-  line-height: 1.3;
+  font-size: 14px;
+  letter-spacing: 0.03em;
+  color: #f8ebd0;
   overflow-wrap: anywhere;
 }
 
 .dismissButton {
+  margin: 0 !important;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border-radius: 4px;
+  border: 1px solid rgba(214, 168, 83, 0.35);
+  background: rgba(16, 12, 9, 0.8);
+  color: #d4c09d;
   cursor: pointer;
-  flex-shrink: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 4px;
-  border: 1px solid rgba(183, 163, 118, 0.35);
-  background: rgba(20, 24, 26, 0.85);
-  color: #e6be79;
 }
 
 .dismissButton:hover {
-  background: rgba(63, 50, 32, 0.9);
-}
-
-.dismissButton:focus-visible {
-  outline: 2px solid #f0c97e;
-  outline-offset: 2px;
+  border-color: #f5d996;
+  color: #fff4d8;
 }
 
 .diceRow {
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   align-items: center;
-  gap: 6px;
+  gap: 12px;
+  padding: 4px 0;
 }
 
-.threshold {
-  font-size: 12px;
-  font-weight: 600;
-  text-transform: uppercase;
+.dieWrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.pillHit,
+.pillMiss {
+  font-size: 9px;
+  font-weight: 800;
   letter-spacing: 0.08em;
-  color: #d6c39c;
-  margin-right: 4px;
+  padding: 1px 6px;
+  border-radius: 99px;
+}
+
+.pillHit {
+  background: rgba(214, 168, 83, 0.25);
+  border: 1px solid rgba(245, 217, 150, 0.72);
+  color: #ffe39e;
+}
+
+.pillMiss {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #a49885;
 }
 
 .die {
+  width: 42px;
+  height: 42px;
+  border-radius: 8px;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 20px;
+  font-weight: 800;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 30px;
-  height: 30px;
-  padding: 0 6px;
-  border-radius: 5px;
-  font-weight: 700;
-  font-size: 14px;
-  border: 1px solid rgba(183, 163, 118, 0.38);
 }
 
 .dieHit {
-  background: linear-gradient(180deg, #544123, #332613);
-  border-color: #e6be79;
-  color: #fff2ce;
-  box-shadow: 0 0 10px rgba(230, 190, 121, 0.25);
+  background: radial-gradient(circle at 30% 25%, #fff0c2, #c98f32 72%, #7d5214 100%);
+  border: 2px solid #fff3cf;
+  color: #1c1205;
+  box-shadow: 0 0 18px rgba(245, 195, 91, 0.55);
 }
 
 .dieMiss {
-  background: rgba(24, 28, 30, 0.9);
-  border-color: rgba(145, 138, 124, 0.36);
-  color: #9e9788;
+  background: linear-gradient(180deg, #322d27, #1c1916);
+  border: 1.5px solid rgba(176, 160, 138, 0.36);
+  color: #9b8f7e;
 }
 
 .summaryRow {
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   align-items: center;
-  gap: 8px;
-  font-size: 12px;
+  gap: 6px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(214, 168, 83, 0.24);
+}
+
+.threshold {
+  font-size: 11px;
+  font-weight: 700;
+  color: #c8b698;
+  margin-right: 4px;
 }
 
 .statBadge {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 3px 9px;
+  gap: 4px;
+  padding: 2px 8px;
   border-radius: 4px;
-  background: rgba(16, 20, 21, 0.85);
-  border: 1px solid rgba(183, 163, 118, 0.28);
-  color: #efe6d0;
-}
-
-.xpBadge {
-  border-color: rgba(230, 190, 121, 0.52);
-  color: #f7da9e;
-  font-weight: 600;
-}
-
-.eliminatedBadge {
-  border-color: rgba(184, 92, 74, 0.55);
-  background: rgba(66, 25, 22, 0.78);
-  color: #ffd8d0;
+  background: rgba(14, 11, 8, 0.85);
+  border: 1px solid rgba(214, 168, 83, 0.34);
+  font-size: 11px;
+  font-weight: 700;
+  color: #efe2c6;
 }
 
 .armorBadge {
-  border-color: rgba(124, 159, 191, 0.5);
-  background: rgba(25, 38, 49, 0.8);
-  color: #cde3f7;
+  border-color: rgba(96, 165, 250, 0.65);
+  color: #93c5fd;
+}
+
+.eliminatedBadge {
+  border-color: rgba(239, 68, 68, 0.65);
+  color: #fca5a5;
+}
+
+.xpBadge {
+  border-color: rgba(250, 204, 21, 0.65);
+  color: #fde047;
 }

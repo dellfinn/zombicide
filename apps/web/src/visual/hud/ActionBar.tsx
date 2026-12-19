@@ -1,24 +1,50 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import {
+  ArrowDownUp,
   Backpack,
-  CheckCircle2,
   DoorOpen,
   Flame,
+  Footprints,
   Search,
+  Shield,
   Swords,
 } from '../icons'
+import { DEFAULT_ITEM_DEFINITIONS } from '../../../../../packages/engine/scenarios'
+import { DangerTrackBar, EndTurnButton, OrnateFrame, OrnatePopover } from '../ui'
+import { EquipmentCardArt } from './EquipmentCardArt'
 import { resolveActionShortcut } from './actionShortcuts'
 import { createHudActionIntent, formatCharacterSheet, mapActionBarItems } from './formatters'
 import styles from './ActionBar.module.css'
-import type { ActionBarProps, HudActionKind } from './types'
+import type { ActionBarProps, EquippedItemView, HudActionKind } from './types'
+
+function formatCompactStats(item: EquippedItemView): string {
+  const def = DEFAULT_ITEM_DEFINITIONS[item.definitionId]
+  const meta = def?.metadata
+  if (meta) {
+    const armor = meta.armorValue ?? meta.armor ?? meta.saveThreshold
+    if (typeof armor === 'number' || typeof armor === 'string') {
+      return `${armor}+ ARMADURA`
+    }
+    const parts: string[] = []
+    if (meta.range !== undefined && meta.range !== null) parts.push(`Alc ${meta.range}`)
+    if (meta.dice !== undefined && meta.dice !== null) parts.push(`${meta.dice}D`)
+    if (meta.accuracy !== undefined && meta.accuracy !== null) parts.push(`${meta.accuracy}+`)
+    if (meta.damage !== undefined && meta.damage !== null) parts.push(`D${meta.damage}`)
+    if (parts.length > 0) return parts.join(' · ')
+  }
+  return item.category.toUpperCase()
+}
 
 export function ActionBar({
   sheet,
   onIntent,
+  onSelectItem,
   extraAvailability,
   pendingAction = null,
   className,
 }: ActionBarProps) {
+  const [isBackpackOpen, setIsBackpackOpen] = useState(false)
+
   const buttons = mapActionBarItems(sheet, extraAvailability)
   const byKind = new Map(buttons.map(btn => [btn.kind, btn]))
 
@@ -31,26 +57,20 @@ export function ActionBar({
   const tradeBtn = byKind.get('trade')
   const endTurnBtn = byKind.get('end_turn')
 
-  // Smart card 3: prefers Farol (interact) when available, otherwise Porta (open_door)
-  const mapCardBtn =
-    interactBtn?.enabled ? interactBtn : (doorBtn ?? interactBtn)
-
-  // Smart card 4: prefers Equipar when available, otherwise Trocar
-  const itemCardBtn =
-    equipBtn?.enabled ? equipBtn : (tradeBtn?.enabled ? tradeBtn : equipBtn)
-
   const formattedSheet = sheet ? formatCharacterSheet(sheet) : null
-  const equippedWeaponName =
-    formattedSheet?.handSlots[0]?.item?.name ??
-    formattedSheet?.handSlots[1]?.item?.name ??
-    'Atacar'
+  const leftHand = formattedSheet?.handSlots[0]?.item ?? null
+  const rightHand = formattedSheet?.handSlots[1]?.item ?? null
+  const bodyArmor = formattedSheet?.armor ?? null
+  const backpackSlots = formattedSheet?.backpackSlots ?? []
+  const backpackUsed = backpackSlots.filter(s => s.item !== null).length
+  const backpackMax = Math.max(3, backpackSlots.length)
 
   const trigger = (kind: HudActionKind | undefined, enabled: boolean | undefined) => {
     if (!sheet || !kind || !enabled || pendingAction !== null) return
     onIntent(createHudActionIntent(kind, sheet.characterId))
   }
 
-  // Atalhos de teclado: A (Atacar/Arma), B (Buscar), P (Porta), F (Farol), I (Inventário), T (Trocar), M (Mover), Enter (Encerrar)
+  // Atalhos de teclado preservados: A, B, P, F, I, T, M, Enter
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (!sheet || pendingAction !== null) return
@@ -60,12 +80,16 @@ export function ActionBar({
         typeof document !== 'undefined' &&
         document.querySelector('[role="dialog"][aria-modal="true"]') !== null
 
-      // Evita que Enter dispare encerrar turno quando o foco está em outro botão clicável
       if (
         e.key === 'Enter' &&
         target instanceof HTMLElement &&
         (target.tagName === 'BUTTON' || target.tagName === 'A')
       ) {
+        return
+      }
+
+      if (e.key === 'Escape' && isBackpackOpen) {
+        setIsBackpackOpen(false)
         return
       }
 
@@ -103,6 +127,7 @@ export function ActionBar({
   }, [
     sheet,
     pendingAction,
+    isBackpackOpen,
     attackBtn?.enabled,
     searchBtn?.enabled,
     doorBtn?.enabled,
@@ -117,123 +142,215 @@ export function ActionBar({
   const isBusy = (kind: HudActionKind | undefined) =>
     kind !== undefined && pendingAction === kind
 
-  const cards = [
+  const actionSlots = [
+    {
+      id: 'move',
+      label: isBusy('move') ? '...' : 'MOVER',
+      shortcut: 'M',
+      btn: moveBtn,
+      icon: <Footprints size={19} aria-hidden="true" />,
+      highlight: false,
+    },
     {
       id: 'attack',
-      btn: attackBtn,
+      label: isBusy('attack') ? '...' : 'ATACAR',
       shortcut: 'A',
-      cost: '1 PA · Ataque',
-      title: isBusy('attack') ? 'Enviando...' : equippedWeaponName,
-      subtitle: attackBtn?.enabled
-        ? 'Atacar zumbi ao alcance'
-        : (attackBtn?.disabledReason ?? 'Sem alvo no alcance'),
-      icon: <Swords size={13} aria-hidden="true" />,
-      variant: styles.cardCombat,
-      tilt: styles.tiltLeftOuter,
+      btn: attackBtn,
+      icon: <Swords size={19} aria-hidden="true" />,
+      highlight: true,
     },
     {
       id: 'search',
-      btn: searchBtn,
+      label: isBusy('search') ? '...' : 'BUSCAR',
       shortcut: 'B',
-      cost: '1 PA · Zona',
-      title: isBusy('search') ? 'Enviando...' : 'Buscar',
-      subtitle: searchBtn?.enabled
-        ? 'Puxar carta de equipamento'
-        : (searchBtn?.disabledReason ?? 'Indisponível nesta zona'),
-      icon: <Search size={13} aria-hidden="true" />,
-      variant: styles.cardNeutral,
-      tilt: styles.tiltLeftInner,
+      btn: searchBtn,
+      icon: <Search size={19} aria-hidden="true" />,
+      highlight: false,
     },
     {
-      id: 'map',
-      btn: mapCardBtn,
-      shortcut: interactBtn?.enabled ? 'F' : doorBtn?.enabled ? 'P' : 'P / F',
-      cost: interactBtn?.enabled ? '1 PA · Farol' : '1 PA · Mapa',
-      title: isBusy(mapCardBtn?.kind)
-        ? 'Enviando...'
-        : interactBtn?.enabled
-          ? 'Acender Farol'
-          : 'Porta / Farol',
-      subtitle: mapCardBtn?.enabled
-        ? interactBtn?.enabled
-          ? 'Ativar objetivo na zona'
-          : 'Abrir porta adjacente'
-        : (mapCardBtn?.disabledReason ?? 'Sem porta ou farol próximo'),
-      icon: interactBtn?.enabled ? (
-        <Flame size={13} aria-hidden="true" />
-      ) : (
-        <DoorOpen size={13} aria-hidden="true" />
-      ),
-      variant: styles.cardNeutral,
-      tilt: styles.tiltRightInner,
+      id: 'open_door',
+      label: isBusy('open_door') ? '...' : 'PORTA',
+      shortcut: 'P',
+      btn: doorBtn,
+      icon: <DoorOpen size={19} aria-hidden="true" />,
+      highlight: false,
     },
     {
-      id: 'items',
-      btn: itemCardBtn,
-      shortcut: 'I',
-      cost: '1 PA · Itens',
-      title: isBusy(itemCardBtn?.kind) ? 'Enviando...' : 'Inventário',
-      subtitle: itemCardBtn?.enabled
-        ? 'Equipar ou trocar itens'
-        : (itemCardBtn?.disabledReason ?? 'Mochila vazia'),
-      icon: <Backpack size={13} aria-hidden="true" />,
-      variant: styles.cardNeutral,
-      tilt: styles.tiltRightOuter,
+      id: 'trade',
+      label: isBusy('trade') ? '...' : 'TROCAR',
+      shortcut: 'T',
+      btn: tradeBtn,
+      icon: <ArrowDownUp size={19} aria-hidden="true" />,
+      highlight: false,
+    },
+    {
+      id: 'interact',
+      label: isBusy('interact') ? '...' : 'FAROL',
+      shortcut: 'F',
+      btn: interactBtn,
+      icon: <Flame size={19} aria-hidden="true" />,
+      highlight: Boolean(interactBtn?.enabled),
     },
   ]
 
   const endDisabled = !endTurnBtn?.enabled || pendingAction !== null
+  const shouldPulseEnd =
+    !endDisabled && Boolean(sheet && sheet.isActiveTurn && sheet.actionsRemaining <= 0)
+
+  const handleEquipClick = (item: EquippedItemView | null) => {
+    if (!sheet || !item) return
+    if (onSelectItem) {
+      onSelectItem(sheet.characterId, item)
+    } else if (equipBtn?.enabled) {
+      onIntent({ type: 'equip', characterId: sheet.characterId, itemInstanceId: item.instanceId })
+    }
+  }
 
   return (
     <nav
       className={className ? `${styles.dock} ${className}` : styles.dock}
-      aria-label="Ações do turno em cartas"
+      aria-label="Barra tática do sobrevivente"
     >
-      <div className={styles.cardFan}>
-        {cards.map(card => {
-          const disabled = !card.btn?.enabled || pendingAction !== null
-          return (
-            <button
-              key={card.id}
-              type="button"
-              className={`${styles.playCard} ${card.variant} ${card.tilt}`}
-              disabled={disabled}
-              aria-disabled={disabled}
-              aria-keyshortcuts={card.shortcut}
-              title={`${card.title} [${card.shortcut}] — ${card.subtitle}`}
-              onClick={() => trigger(card.btn?.kind, card.btn?.enabled)}
-            >
-              <span className={styles.cardHeaderRow}>
-                <span className={styles.costPill}>{card.cost}</span>
-                <kbd className={styles.shortcutBadge} aria-hidden="true">
-                  {card.shortcut}
-                </kbd>
-              </span>
-              <span className={styles.cardTitle}>
-                {card.icon}
-                <span className={styles.cardTitleText}>{card.title}</span>
-              </span>
-              <span className={styles.cardSub}>{card.subtitle}</span>
-            </button>
-          )
-        })}
-      </div>
+      {/* Floating Backpack Popover (BG3 style above the Backpack button) */}
+      {isBackpackOpen && sheet ? (
+        <div className={styles.backpackAnchor}>
+          <OrnatePopover
+            title="MOCHILA"
+            badge={`${backpackUsed} / ${backpackMax}`}
+            variant="bronze"
+            className={styles.backpackPopover}
+          >
+            <div className={styles.backpackGrid}>
+              {backpackSlots.map(slot => {
+                const item = slot.item
+                if (!item) {
+                  return (
+                    <div key={`empty-${slot.slotIndex}`} className={styles.backpackEmptySlot}>
+                      Vazio
+                    </div>
+                  )
+                }
+                return (
+                  <button
+                    key={item.instanceId}
+                    type="button"
+                    className={styles.backpackItemBtn}
+                    onClick={() => handleEquipClick(item)}
+                    title={`${item.name} — clique para equipar`}
+                  >
+                    <span className={styles.backpackArt}>
+                      <EquipmentCardArt item={item} />
+                    </span>
+                    <span className={styles.backpackItemName}>{item.name}</span>
+                  </button>
+                )
+              })}
+            </div>
+          </OrnatePopover>
+        </div>
+      ) : null}
 
-      <button
-        type="button"
-        className={styles.endTurnBtn}
-        disabled={endDisabled}
-        aria-disabled={endDisabled}
-        aria-keyshortcuts="Enter"
-        title={endTurnBtn?.disabledReason ?? 'Encerrar turno (Enter)'}
-        onClick={() => trigger('end_turn', endTurnBtn?.enabled)}
-      >
-        <CheckCircle2 size={15} aria-hidden="true" />
-        <span>{isBusy('end_turn') ? 'Encerrando...' : 'Encerrar'}</span>
-        <kbd className={styles.endShortcutBadge} aria-hidden="true">
-          Enter
-        </kbd>
-      </button>
+      <OrnateFrame variant="bronze" padding="sm" className={styles.hotbarFrame}>
+        {/* Left: Left Hand, Right Hand, Body Armor */}
+        <div className={styles.equipGroup} aria-label="Equipamentos ativos">
+          {[
+            { key: 'left', label: 'MÃO ESQ.', item: leftHand, emptyIcon: <Swords size={18} /> },
+            { key: 'right', label: 'MÃO DIR.', item: rightHand, emptyIcon: <Shield size={18} /> },
+            { key: 'armor', label: 'ARMADURA', item: bodyArmor, emptyIcon: <Shield size={18} /> },
+          ].map(slot => (
+            <button
+              key={slot.key}
+              type="button"
+              className={`${styles.equipSlot} ${slot.item ? styles.equipSlotFilled : ''}`}
+              disabled={!slot.item || !sheet?.isActiveTurn}
+              onClick={() => handleEquipClick(slot.item)}
+              title={
+                slot.item
+                  ? `${slot.label}: ${slot.item.name} (${formatCompactStats(slot.item)}) — clique para guardar na mochila`
+                  : `${slot.label}: vazio`
+              }
+            >
+              <span className={styles.slotEyebrow}>{slot.label}</span>
+              <span className={styles.equipArtWrap}>
+                {slot.item ? (
+                  <EquipmentCardArt item={slot.item} />
+                ) : (
+                  <span className={styles.equipEmptyIcon} aria-hidden="true">
+                    {slot.emptyIcon}
+                  </span>
+                )}
+              </span>
+              <span className={styles.equipName}>
+                {slot.item ? slot.item.name : 'Vazio'}
+              </span>
+              <span className={styles.equipStats}>
+                {slot.item ? formatCompactStats(slot.item) : '—'}
+              </span>
+            </button>
+          ))}
+        </div>
+
+        {/* Center: 4-Color Danger/XP Track + Action Buttons */}
+        <div className={styles.centerColumn}>
+          <div className={styles.xpTrackWrap}>
+            <DangerTrackBar xp={sheet?.xp ?? 0} />
+          </div>
+
+          <div className={styles.actionsRow}>
+            {actionSlots.map(slot => {
+              const disabled = !slot.btn?.enabled || pendingAction !== null
+              return (
+                <button
+                  key={slot.id}
+                  type="button"
+                  className={`${styles.actionTile} ${slot.highlight && !disabled ? styles.actionTilePrimary : ''}`}
+                  disabled={disabled}
+                  aria-disabled={disabled}
+                  aria-keyshortcuts={slot.shortcut}
+                  title={`${slot.label} [${slot.shortcut}] — ${slot.btn?.disabledReason ?? 'Executar ação (1 PA)'}`}
+                  onClick={() => trigger(slot.btn?.kind, slot.btn?.enabled)}
+                >
+                  <kbd className={styles.keyBadge} aria-hidden="true">
+                    {slot.shortcut}
+                  </kbd>
+                  <span className={styles.actionIcon}>{slot.icon}</span>
+                  <span className={styles.actionLabel}>{slot.label}</span>
+                </button>
+              )
+            })}
+
+            <button
+              type="button"
+              className={`${styles.actionTile} ${isBackpackOpen ? styles.actionTileActive : ''}`}
+              aria-expanded={isBackpackOpen}
+              aria-label={`Abrir mochila (${backpackUsed}/${backpackMax})`}
+              title={`Mochila (${backpackUsed}/${backpackMax}) — clique para abrir e equipar itens`}
+              onClick={() => setIsBackpackOpen(prev => !prev)}
+            >
+              <kbd className={styles.keyBadge} aria-hidden="true">
+                I
+              </kbd>
+              <span className={styles.actionIcon}>
+                <Backpack size={19} aria-hidden="true" />
+              </span>
+              <span className={styles.actionLabel}>
+                MOCHILA ({backpackUsed}/{backpackMax})
+              </span>
+            </button>
+          </div>
+        </div>
+
+        {/* Right: Circular Golden End Turn Medallion */}
+        <div className={styles.endTurnWrap}>
+          <EndTurnButton
+            label={isBusy('end_turn') ? 'AGUARDE' : 'ENCERRAR TURNO'}
+            shortcutHint="Enter"
+            disabled={endDisabled}
+            pulse={shouldPulseEnd}
+            onClick={() => trigger('end_turn', endTurnBtn?.enabled)}
+          />
+        </div>
+      </OrnateFrame>
     </nav>
   )
 }

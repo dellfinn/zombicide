@@ -2,6 +2,7 @@ import styles from './GameHudLayout.module.css'
 import type { GameHudLayoutProps } from './types'
 
 export function GameHudLayout({
+  topLeftSlot,
   topSlot,
   bannerSlot,
   leftSlot,
@@ -17,6 +18,7 @@ export function GameHudLayout({
       role="region"
       aria-label={ariaLabel}
     >
+      {topLeftSlot ? <div className={styles.topLeftSlot}>{topLeftSlot}</div> : null}
       {topSlot ? <div className={styles.topSlot}>{topSlot}</div> : null}
       {bannerSlot ? <div className={styles.bannerSlot}>{bannerSlot}</div> : null}
       {leftSlot ? <div className={styles.leftSlot}>{leftSlot}</div> : null}

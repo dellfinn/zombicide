@@ -8,77 +8,91 @@
   color: #efe6d0;
 }
 
-.topSlot {
+.topLeftSlot {
   position: absolute;
-  top: 14px;
+  top: 12px;
   left: 14px;
   display: flex;
-  justify-content: flex-start;
   align-items: center;
   gap: 8px;
   pointer-events: none;
-  z-index: 2;
+  z-index: 5;
+}
+
+.topSlot {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 8px;
+  pointer-events: none;
+  z-index: 4;
 }
 
 .bannerSlot {
   position: absolute;
-  top: 58px;
+  top: 108px;
   left: 50%;
   transform: translateX(-50%);
   display: flex;
   justify-content: center;
   align-items: flex-start;
   pointer-events: none;
-  z-index: 4;
+  z-index: 5;
 }
 
 .leftSlot {
   position: absolute;
   left: 14px;
-  top: 50%;
-  transform: translateY(-50%);
-  display: flex;
-  justify-content: flex-start;
-  align-items: center;
-  pointer-events: none;
-  z-index: 3;
-}
-
-.rightSlot {
-  position: absolute;
-  right: 14px;
-  top: 50%;
-  transform: translateY(-50%);
-  max-height: calc(100vh - 28px);
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
-  pointer-events: none;
-  z-index: 3;
-}
-
-.logSlot {
-  position: absolute;
-  left: 84px;
-  bottom: 14px;
+  top: 62px;
   display: flex;
   flex-direction: column;
-  justify-content: flex-end;
+  justify-content: flex-start;
   align-items: flex-start;
   pointer-events: none;
   z-index: 4;
 }
 
+.rightSlot {
+  position: absolute;
+  right: 14px;
+  top: 14px;
+  max-height: calc(100vh - 140px);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: flex-end;
+  gap: 10px;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.logSlot {
+  position: absolute;
+  left: 14px;
+  bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: flex-start;
+  pointer-events: none;
+  z-index: 5;
+}
+
 .bottomSlot {
   position: absolute;
-  bottom: 14px;
+  bottom: 10px;
   left: 50%;
   transform: translateX(-50%);
   display: flex;
   justify-content: center;
   align-items: flex-end;
   pointer-events: none;
-  z-index: 3;
+  z-index: 4;
+  max-width: calc(100vw - 24px);
 }
 
 .panelSurface {
@@ -89,31 +103,24 @@
 
 @media (max-width: 1120px) {
   .logSlot {
-    left: 76px;
+    display: none;
   }
 }
 
 @media (max-width: 860px) {
   .leftSlot {
-    top: 56px;
-    left: 50%;
-    transform: translateX(-50%);
-  }
-
-  .logSlot {
-    display: none;
+    top: 84px;
+    left: 8px;
   }
 
   .rightSlot {
-    top: auto;
-    bottom: 110px;
+    top: 84px;
     right: 8px;
-    transform: none;
-    max-height: 52vh;
+    max-height: 46vh;
   }
 
   .bottomSlot {
-    bottom: 8px;
-    width: calc(100vw - 16px);
+    bottom: 6px;
+    width: calc(100vw - 12px);
   }
 }
