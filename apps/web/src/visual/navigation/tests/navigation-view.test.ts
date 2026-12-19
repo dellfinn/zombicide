@@ -452,3 +452,79 @@ test('Interpolação visual ocorre apenas entre posições confirmadas e pousa e
   assert.equal(done, true)
   assert.deepEqual(out, { x: 2.5, y: 0, z: 0 })
 })
+
+test('Salas atrás de portas fechadas não recebem amarelo global e exibem véu escuro quando sombreadas', () => {
+  const graph = createGraph({
+    zones: [
+      { id: 'z1', tileId: 't1', category: 'street' },
+      { id: 'z2', tileId: 't2', category: 'building' },
+      { id: 'z3', tileId: 't3', category: 'vault' },
+    ],
+    connections: [
+      {
+        id: 'c12',
+        from: 'z1',
+        to: 'z2',
+        kind: 'door',
+        passage: 'blocked',
+        visibility: 'blocked',
+        doorId: 'door-1',
+      },
+      {
+        id: 'c23',
+        from: 'z2',
+        to: 'z3',
+        kind: 'open',
+        passage: 'open',
+        visibility: 'clear',
+      },
+    ],
+    doors: [{ id: 'door-1', state: 'closed', zones: ['z1', 'z2'] }],
+  })
+
+  const navState = createNavigationState({
+    graph,
+    activePlayerId: 'p1',
+    entities: [{ id: 'hero-1', zoneId: 'z1', actionsRemaining: 3, controllerId: 'p1' }],
+  })
+
+  const boardView = projectBoardView({
+    navigation: navState,
+    activeEntityId: 'hero-1',
+    selectedZoneId: null,
+  })
+
+  const spec = { cols: 3, rows: 1, tileSize: 5 }
+  const zoneBounds = {
+    z1: domainZoneToWorldBounds({ zoneId: 'z1', tileId: 't1', col: 0, row: 0 }, spec),
+    z2: domainZoneToWorldBounds({ zoneId: 'z2', tileId: 't2', col: 1, row: 0 }, spec),
+    z3: domainZoneToWorldBounds({ zoneId: 'z3', tileId: 't3', col: 2, row: 0 }, spec),
+  }
+
+  const shroudedVisual = projectNavigationOverlays({
+    boardView,
+    zoneBounds,
+    shroudedZoneIds: ['z2', 'z3'],
+  })
+
+  const vz2 = shroudedVisual.zones.find(z => z.zoneId === 'z2')
+  const vz3 = shroudedVisual.zones.find(z => z.zoneId === 'z3')
+  assert.ok(vz2 && vz3)
+  assert.equal(vz2.role, 'neutral')
+  assert.equal(vz2.isShrouded, true)
+  assert.equal(vz2.color, '#09080b')
+  assert.equal(vz2.fillOpacity, 0.38)
+  assert.equal(vz3.isShrouded, true)
+  assert.equal(vz3.fillOpacity, 0.38)
+
+  // Ao abrir a porta (removendo das zonas sombreadas), o véu desaparece
+  const clearedVisual = projectNavigationOverlays({
+    boardView,
+    zoneBounds,
+    shroudedZoneIds: [],
+  })
+  const vz2Cleared = clearedVisual.zones.find(z => z.zoneId === 'z2')
+  assert.ok(vz2Cleared)
+  assert.equal(vz2Cleared.isShrouded, false)
+  assert.equal(vz2Cleared.fillOpacity, 0)
+})

@@ -18,6 +18,7 @@ export interface ZoneOverlaysProps {
   readonly theme: NavigationTheme
   readonly dragThresholdPx?: number
   readonly showInlineBadges?: boolean
+  readonly pathDestinationZoneId?: ZoneId | null
   readonly onHoverZone?: (zoneId: ZoneId | null) => void
   readonly onSelectZone?: (zoneId: ZoneId) => void
   readonly onRequestMove?: (targetZoneId: ZoneId) => void
@@ -33,6 +34,7 @@ export function ZoneOverlays({
   theme,
   dragThresholdPx = DEFAULT_DRAG_THRESHOLD_PX,
   showInlineBadges = true,
+  pathDestinationZoneId = null,
   onHoverZone,
   onSelectZone,
   onRequestMove,
@@ -86,8 +88,20 @@ export function ZoneOverlays({
             ? pool.getPatternMaterial(zone.cue.pattern, zone.color, theme.opacity.pattern)
             : null
         const showBorder = zone.selected || zone.hovered || zone.role !== 'neutral'
-        const borderInsetW = Math.max(0.2, zone.bounds.width - 0.12)
-        const borderInsetD = Math.max(0.2, zone.bounds.depth - 0.12)
+        const useCornerBrackets = showBorder && !zone.hovered && !zone.selected
+        const borderInsetW = Math.max(0.2, zone.bounds.width - 0.14)
+        const borderInsetD = Math.max(0.2, zone.bounds.depth - 0.14)
+        const bracketLen = Math.min(0.46, Math.min(borderInsetW, borderInsetD) * 0.24)
+        const borderThickness = zone.selected || zone.hovered ? 0.62 : 0.44
+        const isPathDestination = pathDestinationZoneId === zone.zoneId
+        const hasMeaningfulBadgeText =
+          (zone.movementCost !== null && zone.isAccessibleDestination) ||
+          zone.crowdBadge !== null
+        const showZoneBadge =
+          showInlineBadges &&
+          !isPathDestination &&
+          hasMeaningfulBadgeText &&
+          zone.hovered
 
         return (
           <group key={zone.zoneId} position={[cx, 0, cz]}>
@@ -124,19 +138,19 @@ export function ZoneOverlays({
               />
             )}
 
-            {/* Borda de destaque (Y = 0.036) */}
-            {showBorder && (
+            {/* Borda de destaque sutil: cantoneiras nos 4 cantos em repouso, caixa fina no hover/seleção (Y = 0.036) */}
+            {showBorder && !useCornerBrackets && (
               <group position={[0, NAVIGATION_LAYER_Y.ZONE_BORDER, 0]}>
                 <mesh
                   position={[0, 0, -borderInsetD / 2]}
-                  scale={[borderInsetW, 1, 1]}
+                  scale={[borderInsetW, 1, borderThickness]}
                   geometry={borderBarGeom}
                   material={borderMat}
                   raycast={() => {}}
                 />
                 <mesh
                   position={[0, 0, borderInsetD / 2]}
-                  scale={[borderInsetW, 1, 1]}
+                  scale={[borderInsetW, 1, borderThickness]}
                   geometry={borderBarGeom}
                   material={borderMat}
                   raycast={() => {}}
@@ -144,7 +158,7 @@ export function ZoneOverlays({
                 <mesh
                   position={[-borderInsetW / 2, 0, 0]}
                   rotation={[0, Math.PI / 2, 0]}
-                  scale={[borderInsetD, 1, 1]}
+                  scale={[borderInsetD, 1, borderThickness]}
                   geometry={borderBarGeom}
                   material={borderMat}
                   raycast={() => {}}
@@ -152,11 +166,36 @@ export function ZoneOverlays({
                 <mesh
                   position={[borderInsetW / 2, 0, 0]}
                   rotation={[0, Math.PI / 2, 0]}
-                  scale={[borderInsetD, 1, 1]}
+                  scale={[borderInsetD, 1, borderThickness]}
                   geometry={borderBarGeom}
                   material={borderMat}
                   raycast={() => {}}
                 />
+              </group>
+            )}
+            {useCornerBrackets && (
+              <group position={[0, NAVIGATION_LAYER_Y.ZONE_BORDER, 0]}>
+                {([-1, 1] as const).map(sx =>
+                  ([-1, 1] as const).map(sz => (
+                    <group key={`corner-${sx}-${sz}`}>
+                      <mesh
+                        position={[sx * (borderInsetW / 2 - bracketLen / 2), 0, sz * (borderInsetD / 2)]}
+                        scale={[bracketLen, 1, borderThickness]}
+                        geometry={borderBarGeom}
+                        material={borderMat}
+                        raycast={() => {}}
+                      />
+                      <mesh
+                        position={[sx * (borderInsetW / 2), 0, sz * (borderInsetD / 2 - bracketLen / 2)]}
+                        rotation={[0, Math.PI / 2, 0]}
+                        scale={[bracketLen, 1, borderThickness]}
+                        geometry={borderBarGeom}
+                        material={borderMat}
+                        raycast={() => {}}
+                      />
+                    </group>
+                  )),
+                )}
               </group>
             )}
 
@@ -166,48 +205,45 @@ export function ZoneOverlays({
                 position={[0, NAVIGATION_LAYER_Y.ZONE_BORDER + 0.002, 0]}
                 scale={[zone.bounds.width, 1, zone.bounds.depth]}
                 geometry={rangeRingGeom}
-                material={pool.getFillMaterial(theme.colors.range, 0.55)}
+                material={pool.getFillMaterial(theme.colors.range, 0.42)}
                 raycast={() => {}}
               />
             )}
 
-            {/* Etiquetas acessíveis de custo, símbolo e aglomeração (C02) */}
-            {showInlineBadges &&
-              (zone.movementCost !== null ||
-                zone.crowdBadge !== null ||
-                (theme.showAccessibilitySymbols && zone.cue.glyph !== '')) && (
-                <Html
-                  position={[0, NAVIGATION_LAYER_Y.MARKER_AND_DOOR, 0]}
-                  center
-                  style={{ pointerEvents: 'none', userSelect: 'none' }}
+            {/* Etiquetas acessíveis exibidas sob demanda (hover / rota ativa) para manter o mapa limpo */}
+            {showZoneBadge && (
+              <Html
+                position={[0, NAVIGATION_LAYER_Y.MARKER_AND_DOOR, 0]}
+                center
+                style={{ pointerEvents: 'none', userSelect: 'none' }}
+              >
+                <div
+                  aria-label={`${zone.zoneId}: ${zone.cue.ariaLabel}`}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '4px',
+                    padding: '2px 6px',
+                    borderRadius: '4px',
+                    background: theme.colors.panelBg,
+                    border: `1px solid ${zone.color}`,
+                    color: theme.colors.textPrimary,
+                    fontSize: '11px',
+                    fontWeight: 700,
+                    letterSpacing: '0.02em',
+                    whiteSpace: 'nowrap',
+                  }}
                 >
-                  <div
-                    aria-label={`${zone.zoneId}: ${zone.cue.ariaLabel}`}
-                    style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '4px',
-                      padding: '2px 6px',
-                      borderRadius: '4px',
-                      background: theme.colors.panelBg,
-                      border: `1px solid ${zone.color}`,
-                      color: theme.colors.textPrimary,
-                      fontSize: '11px',
-                      fontWeight: 700,
-                      letterSpacing: '0.02em',
-                      whiteSpace: 'nowrap',
-                    }}
-                  >
-                    {theme.showAccessibilitySymbols && zone.cue.glyph && (
-                      <span style={{ color: zone.color }}>{zone.cue.glyph}</span>
-                    )}
-                    {zone.movementCost !== null && zone.isAccessibleDestination && (
-                      <span>{zone.movementCost} PA</span>
-                    )}
-                    {zone.crowdBadge && <span>{zone.crowdBadge}</span>}
-                  </div>
-                </Html>
-              )}
+                  {theme.showAccessibilitySymbols && zone.cue.glyph && (
+                    <span style={{ color: zone.color }}>{zone.cue.glyph}</span>
+                  )}
+                  {zone.movementCost !== null && zone.isAccessibleDestination && (
+                    <span>{zone.movementCost} PA</span>
+                  )}
+                  {zone.crowdBadge && <span>{zone.crowdBadge}</span>}
+                </div>
+              </Html>
+            )}
           </group>
         )
       })}

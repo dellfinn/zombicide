@@ -218,6 +218,7 @@ export interface ZoneVisualState {
   readonly movementCost: number | null
   readonly hasClosedDoor: boolean
   readonly hasLockedDoor: boolean
+  readonly isShrouded: boolean
   readonly isCrowded: boolean
   readonly crowdBadge: string | null
   readonly totalMiniatures: number
@@ -274,6 +275,7 @@ export interface NavigationVisualInput {
   readonly hoveredZoneId?: ZoneId | null
   readonly selectedEntityId?: EntityId | null
   readonly blockedZoneIds?: readonly ZoneId[]
+  readonly shroudedZoneIds?: readonly ZoneId[]
   readonly rangeZoneIds?: readonly ZoneId[]
   readonly movementCosts?: Readonly<Record<ZoneId, number>>
   readonly pathPreview?: PathResult | null

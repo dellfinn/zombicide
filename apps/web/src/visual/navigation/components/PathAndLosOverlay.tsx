@@ -72,8 +72,9 @@ export function PathAndLosOverlay({
 
       {showCostBadge && path && pathEndPoint && (
         <Html
-          position={[pathEndPoint[0], NAVIGATION_LAYER_Y.MARKER_AND_DOOR, pathEndPoint[2]]}
+          position={[pathEndPoint[0], NAVIGATION_LAYER_Y.MARKER_AND_DOOR + 0.04, pathEndPoint[2]]}
           center
+          zIndexRange={[20, 0]}
           style={{ pointerEvents: 'none', userSelect: 'none' }}
         >
           <div

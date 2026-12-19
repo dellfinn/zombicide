@@ -22,6 +22,7 @@ export interface NavigationLayerProps {
   readonly hoveredZoneId?: ZoneId | null
   readonly selectedEntityId?: EntityId | null
   readonly blockedZoneIds?: readonly ZoneId[]
+  readonly shroudedZoneIds?: readonly ZoneId[]
   readonly rangeZoneIds?: readonly ZoneId[]
   readonly movementCosts?: Readonly<Record<ZoneId, number>>
   readonly pathPreview?: PathResult | null
@@ -29,6 +30,7 @@ export interface NavigationLayerProps {
   readonly themeOverrides?: PartialNavigationTheme
   readonly dragThresholdPx?: number
   readonly showInlineBadges?: boolean
+  readonly showDoorOverlays?: boolean
   readonly onHoverZone?: (zoneId: ZoneId | null) => void
   readonly onSelectZone?: (zoneId: ZoneId) => void
   readonly onRequestMove?: (targetZoneId: ZoneId) => void
@@ -45,6 +47,7 @@ export function NavigationLayer({
   hoveredZoneId = null,
   selectedEntityId = null,
   blockedZoneIds,
+  shroudedZoneIds,
   rangeZoneIds,
   movementCosts,
   pathPreview = null,
@@ -52,6 +55,7 @@ export function NavigationLayer({
   themeOverrides,
   dragThresholdPx,
   showInlineBadges = true,
+  showDoorOverlays = true,
   onHoverZone,
   onSelectZone,
   onRequestMove,
@@ -78,6 +82,7 @@ export function NavigationLayer({
         hoveredZoneId,
         selectedEntityId,
         blockedZoneIds,
+        shroudedZoneIds,
         rangeZoneIds,
         movementCosts,
         pathPreview,
@@ -90,6 +95,7 @@ export function NavigationLayer({
       hoveredZoneId,
       selectedEntityId,
       blockedZoneIds,
+      shroudedZoneIds,
       rangeZoneIds,
       movementCosts,
       pathPreview,
@@ -97,6 +103,11 @@ export function NavigationLayer({
       theme,
     ],
   )
+
+  const pathDestinationZoneId =
+    visualModel.path && visualModel.path.zoneIds.length > 0
+      ? visualModel.path.zoneIds[visualModel.path.zoneIds.length - 1]
+      : null
 
   return (
     <group name="navigation-layer">
@@ -106,6 +117,7 @@ export function NavigationLayer({
         theme={theme}
         dragThresholdPx={dragThresholdPx}
         showInlineBadges={showInlineBadges}
+        pathDestinationZoneId={pathDestinationZoneId}
         onHoverZone={onHoverZone}
         onSelectZone={onSelectZone}
         onRequestMove={onRequestMove}
@@ -117,14 +129,16 @@ export function NavigationLayer({
         theme={theme}
         showCostBadge={showInlineBadges}
       />
-      <DoorAndObstacleOverlay
-        doors={visualModel.doors}
-        pool={pool}
-        theme={theme}
-        dragThresholdPx={dragThresholdPx}
-        showDoorLabels={showInlineBadges}
-        onRequestOpenDoor={onRequestOpenDoor}
-      />
+      {showDoorOverlays && (
+        <DoorAndObstacleOverlay
+          doors={visualModel.doors}
+          pool={pool}
+          theme={theme}
+          dragThresholdPx={dragThresholdPx}
+          showDoorLabels={showInlineBadges}
+          onRequestOpenDoor={onRequestOpenDoor}
+        />
+      )}
     </group>
   )
 }

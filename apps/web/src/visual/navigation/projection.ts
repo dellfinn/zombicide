@@ -100,6 +100,7 @@ export function projectNavigationOverlays(
   const hoveredZoneId = input.hoveredZoneId ?? null
   const selectedEntityId = input.selectedEntityId ?? null
   const blockedSet = new Set<ZoneId>(input.blockedZoneIds ?? [])
+  const shroudedSet = new Set<ZoneId>(input.shroudedZoneIds ?? [])
   const rangeSet = new Set<ZoneId>(input.rangeZoneIds ?? [])
 
   const pathStepByZone = new Map<ZoneId, number>()
@@ -125,6 +126,7 @@ export function projectNavigationOverlays(
     const isOnPath = pathStepIndex !== null
     const hasClosedDoor = zoneVm.doors.some(d => d.state === 'closed')
     const hasLockedDoor = zoneVm.doors.some(d => d.state === 'locked')
+    const isShrouded = shroudedSet.has(zoneVm.zoneId)
 
     let role: NavigationVisualRole = 'neutral'
     if (isBlocked) {
@@ -137,19 +139,20 @@ export function projectNavigationOverlays(
       role = 'path'
     } else if (zoneVm.isAccessibleDestination) {
       role = 'allowed'
-    } else if (hasClosedDoor) {
-      role = 'interaction'
     } else if (isInRange) {
       role = 'range'
     }
 
+    const isShroudedNeutral = isShrouded && role === 'neutral'
     const fillOpacity = zoneVm.selected
       ? theme.opacity.zoneFillSelected
       : hovered
         ? theme.opacity.zoneFillHover
-        : role === 'neutral'
-          ? 0
-          : theme.opacity.zoneFill
+        : isShroudedNeutral
+          ? 0.38
+          : role === 'neutral'
+            ? 0
+            : theme.opacity.zoneFill
 
     const movementCost =
       input.movementCosts?.[zoneVm.zoneId] ??
@@ -161,7 +164,7 @@ export function projectNavigationOverlays(
       category: zoneVm.category,
       bounds,
       role,
-      color: colorForRole(role, theme),
+      color: isShroudedNeutral ? '#09080b' : colorForRole(role, theme),
       fillOpacity,
       cue: ROLE_CUE_MAP[role],
       selected: zoneVm.selected,
@@ -174,6 +177,7 @@ export function projectNavigationOverlays(
       movementCost,
       hasClosedDoor,
       hasLockedDoor,
+      isShrouded,
       isCrowded: zoneVm.isCrowded,
       crowdBadge: zoneVm.crowdBadge,
       totalMiniatures: zoneVm.totalMiniatures,
