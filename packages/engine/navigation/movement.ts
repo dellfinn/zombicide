@@ -9,9 +9,12 @@ import type {
   MovementOptions,
   MovementResult,
   MovingEntity,
+  MultiZoneMoveTraceResult,
+  NavigationGraph,
   NavigationState,
   NavigationStateInput,
   ValidationResult,
+  ZoneId,
 } from './types.ts'
 import { validateCommandContext } from './validation.ts'
 
@@ -232,5 +235,66 @@ export function moveEntity(
         cost,
       },
     ],
+  }
+}
+
+/**
+ * Traça um movimento multi-zona (ex.: Sprint / Speed / Movement multi-zone).
+ * Regra oficial Black Plague (p. 19): entrar em qualquer zona contendo zumbis
+ * encerra imediatamente o restante do movimento daquela ação.
+ */
+export function traceMultiZoneMove(
+  board: NavigationGraph,
+  fromZoneId: ZoneId,
+  pathZoneIds: readonly ZoneId[],
+  occupiedByZombieZoneIds: ReadonlySet<ZoneId> | readonly ZoneId[],
+): MultiZoneMoveTraceResult {
+  const zombieZones =
+    occupiedByZombieZoneIds instanceof Set
+      ? occupiedByZombieZoneIds
+      : new Set<ZoneId>(occupiedByZombieZoneIds)
+
+  let currentZoneId = fromZoneId
+  let stepsTaken = 0
+  const traversedZoneIds: ZoneId[] = [fromZoneId]
+
+  if (!getZone(board, fromZoneId)) {
+    return {
+      stoppedZoneId: fromZoneId,
+      stepsTaken: 0,
+      stoppedByZombie: false,
+      traversedZoneIds,
+    }
+  }
+
+  for (const nextZoneId of pathZoneIds) {
+    if (!getZone(board, nextZoneId)) {
+      break
+    }
+    const connection = getConnection(board, currentZoneId, nextZoneId)
+    if (!connection || connection.passage !== 'open') {
+      break
+    }
+
+    currentZoneId = nextZoneId
+    stepsTaken += 1
+    traversedZoneIds.push(nextZoneId)
+
+    if (zombieZones.has(nextZoneId)) {
+      return {
+        stoppedZoneId: nextZoneId,
+        stepsTaken,
+        stoppedByZombie: true,
+        enteredZombieZoneId: nextZoneId,
+        traversedZoneIds,
+      }
+    }
+  }
+
+  return {
+    stoppedZoneId: currentZoneId,
+    stepsTaken,
+    stoppedByZombie: false,
+    traversedZoneIds,
   }
 }

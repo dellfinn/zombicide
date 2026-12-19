@@ -8,6 +8,48 @@ import type {
   ItemInstance,
 } from './types.ts'
 
+function resolveDefinition(
+  cardOrDef: ItemDefinition | ItemInstance,
+  definitions?: Readonly<Record<ItemDefinitionId, ItemDefinition>>,
+): ItemDefinition | undefined {
+  if ('category' in cardOrDef) {
+    return cardOrDef
+  }
+  return definitions?.[cardOrDef.definitionId]
+}
+
+/**
+ * Identifica cartas de Vault (ex.: Inferno, Orcish Crossbow).
+ * Regra Black Plague (pp. 19, 37): cartas de Vault nunca entram no reembaralhamento do baralho padrão.
+ */
+export function isVaultCard(
+  cardOrDef: ItemDefinition | ItemInstance,
+  definitions?: Readonly<Record<ItemDefinitionId, ItemDefinition>>,
+): boolean {
+  const def = resolveDefinition(cardOrDef, definitions)
+  if (!def) return false
+  return def.vault === true || def.metadata?.vault === true
+}
+
+/**
+ * Identifica cartas de emboscada `Aaahh!!` (E01–E04).
+ */
+export function isAaahhCard(
+  cardOrDef: ItemDefinition | ItemInstance,
+  definitions?: Readonly<Record<ItemDefinitionId, ItemDefinition>>,
+): boolean {
+  const def = resolveDefinition(cardOrDef, definitions)
+  if (def) {
+    if (def.kind === 'event' || def.category === 'event') return true
+    if (def.metadata?.event === 'aaahh' || def.metadata?.ambush === true) return true
+    if (/^aaahh/i.test(def.id) || /^aaahh/i.test(def.name)) return true
+  }
+  if ('definitionId' in cardOrDef) {
+    return /^aaahh/i.test(cardOrDef.definitionId)
+  }
+  return false
+}
+
 export function shuffleInstances(
   items: readonly ItemInstance[],
   random: () => number = Math.random,
@@ -48,6 +90,7 @@ export function createEquipmentDeck(
     definitions,
     drawPile,
     discardPile: [],
+    removedVaultCards: [],
   }
 }
 
@@ -55,40 +98,83 @@ export function drawEquipmentCard(
   deck: EquipmentDeck,
   options: DrawCardOptions = {},
 ): DrawCardResult {
-  if (deck.drawPile.length > 0) {
-    const [card, ...rest] = deck.drawPile
-    return {
-      ok: true,
-      card: { ...card },
-      reshuffled: false,
-      deck: {
-        definitions: deck.definitions,
-        drawPile: rest,
-        discardPile: [...deck.discardPile],
-      },
+  const reshuffleDiscardWhenEmpty = options.reshuffleDiscardWhenEmpty ?? true
+  const existingRemovedVault = [...(deck.removedVaultCards ?? [])]
+
+  let workingDrawPile = deck.drawPile
+  let workingDiscardPile = [...deck.discardPile]
+  let reshuffled = false
+
+  if (workingDrawPile.length === 0) {
+    if (!reshuffleDiscardWhenEmpty || workingDiscardPile.length === 0) {
+      return {
+        ok: false,
+        errorCode: 'DECK_EXHAUSTED',
+        errorMessage: 'Baralho e pilha de descarte esgotados.',
+        deck,
+      }
     }
+
+    // Regra Black Plague (pp. 19, 37): excluir estritamente cartas de Vault do reembaralhamento
+    const eligibleForReshuffle: ItemInstance[] = []
+    for (const card of workingDiscardPile) {
+      if (isVaultCard(card, deck.definitions)) {
+        existingRemovedVault.push({ ...card })
+      } else {
+        eligibleForReshuffle.push({ ...card })
+      }
+    }
+
+    if (eligibleForReshuffle.length === 0) {
+      return {
+        ok: false,
+        errorCode: 'DECK_EXHAUSTED',
+        errorMessage: 'Baralho e pilha de descarte esgotados (somente cartas de Vault foram descartadas).',
+        deck: {
+          definitions: deck.definitions,
+          drawPile: [],
+          discardPile: [],
+          removedVaultCards: existingRemovedVault,
+        },
+      }
+    }
+
+    workingDrawPile = shuffleInstances(eligibleForReshuffle, options.random ?? Math.random)
+    workingDiscardPile = []
+    reshuffled = true
   }
 
-  if (options.reshuffleDiscardWhenEmpty && deck.discardPile.length > 0) {
-    const reshuffledPile = shuffleInstances(deck.discardPile, options.random ?? Math.random)
-    const [card, ...rest] = reshuffledPile
+  const [drawnCard, ...rest] = workingDrawPile
+  const cardCopy: ItemInstance = { ...drawnCard }
+
+  // Regra Black Plague (p. 19, E01–E04): carta Aaahh!! é descartada imediatamente e sinaliza emboscada de 1 Walker.
+  if (isAaahhCard(cardCopy, deck.definitions)) {
     return {
       ok: true,
-      card: { ...card },
-      reshuffled: true,
+      card: cardCopy,
+      reshuffled,
+      ambush: true,
+      spawnType: 'walker',
       deck: {
         definitions: deck.definitions,
         drawPile: rest,
-        discardPile: [],
+        discardPile: [...workingDiscardPile, cardCopy],
+        removedVaultCards: existingRemovedVault,
       },
     }
   }
 
   return {
-    ok: false,
-    errorCode: 'DECK_EXHAUSTED',
-    errorMessage: 'Baralho e pilha de descarte esgotados.',
-    deck,
+    ok: true,
+    card: cardCopy,
+    reshuffled,
+    ambush: false,
+    deck: {
+      definitions: deck.definitions,
+      drawPile: rest,
+      discardPile: workingDiscardPile,
+      removedVaultCards: existingRemovedVault,
+    },
   }
 }
 
@@ -96,9 +182,28 @@ export function discardEquipmentCard(
   deck: EquipmentDeck,
   card: ItemInstance,
 ): EquipmentDeck {
+  const existingRemovedVault = [...(deck.removedVaultCards ?? [])]
+  if (isVaultCard(card, deck.definitions)) {
+    return {
+      definitions: deck.definitions,
+      drawPile: [...deck.drawPile],
+      discardPile: [...deck.discardPile],
+      removedVaultCards: [...existingRemovedVault, { ...card }],
+    }
+  }
+
   return {
     definitions: deck.definitions,
     drawPile: [...deck.drawPile],
     discardPile: [...deck.discardPile, { ...card }],
+    removedVaultCards: existingRemovedVault,
   }
+}
+
+export function countDeckCards(deck: EquipmentDeck): number {
+  return (
+    deck.drawPile.length +
+    deck.discardPile.length +
+    (deck.removedVaultCards?.length ?? 0)
+  )
 }
