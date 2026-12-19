@@ -1,22 +1,67 @@
 import {DEFAULT_ITEM_DEFINITIONS, type PlayableMatchState} from '../../../../packages/engine/scenarios'
 import type {SoloCommand, SoloCommandResult} from '../../../../packages/engine/singleplayer'
-import type {AudioEvent} from './events'
+import type {AudioEvent, WeaponCue} from './events'
+
+function weaponCue(id:string, category:string | undefined, maxRange:number):WeaponCue {
+  if (category === 'spell') return 'magic'
+  if (category === 'weapon') {
+    switch (id) {
+      case 'short-sword': return 'sword'
+      case 'battle-axe': return 'axe'
+      case 'dagger': return 'dagger'
+      case 'longbow': return 'bow'
+      case 'crossbow': return 'crossbow'
+    }
+  }
+  return maxRange > 0 ? 'ranged' : 'melee'
+}
+
+export function createAudioRevisionGate() {
+  let matchId:string | undefined
+  let lastRevision = -1
+  return (before:PlayableMatchState, command:SoloCommand, result:SoloCommandResult):AudioEvent[] => {
+    if (!result.ok || result.state.match.matchId !== before.matchId || result.state.match.revision <= before.revision) return []
+    if (matchId !== before.matchId) {
+      matchId = before.matchId
+      lastRevision = -1
+    }
+    if (result.state.match.revision <= lastRevision) return []
+    lastRevision = result.state.match.revision
+    return audioForSoloResult(before, command, result)
+  }
+}
 
 export function audioForSoloResult(before:PlayableMatchState, command:SoloCommand, result:SoloCommandResult):AudioEvent[] {
   if (!result.ok) return []
   const events:AudioEvent[] = []
   if (command.type === 'move') events.push({type:'move'})
   if (command.type === 'open_door') events.push({type:'door'})
-  if (command.type === 'search') events.push({type:'search'})
+  if (command.type === 'search') {
+    events.push({type:'search'})
+    const characterId = before.participants.find(participant => participant.playerId === before.activePlayerId)?.characterId
+    const previousInventory = characterId && before.inventories[characterId]
+    const nextInventory = characterId && result.state.match.inventories[characterId]
+    if (previousInventory && nextInventory) {
+      const items = (inventory:typeof previousInventory) => [
+        ...inventory.hands, ...inventory.backpack, ...(inventory.armor ? [inventory.armor] : []),
+      ]
+      const previousIds = new Set(items(previousInventory).map(item => item.instanceId))
+      if (items(nextInventory).some(item => !previousIds.has(item.instanceId))) events.push({type:'equipment'})
+    }
+  }
   if (command.type === 'end_turn') events.push({type:'turn'})
+  if (command.type === 'equip' || command.type === 'unequip' || command.type === 'discard') events.push({type:'equipment'})
+  if (command.type === 'interact' && result.state.match.mission.activeBeaconZones.some(zone => !before.mission.activeBeaconZones.includes(zone))) {
+    events.push({type:'objective'})
+  }
   if (command.type === 'attack' && result.combat) {
     const combat = result.combat
-    const weapon = DEFAULT_ITEM_DEFINITIONS[combat.weaponId]
+    const weapon = before.equipmentDeck.definitions[combat.weaponId] ?? DEFAULT_ITEM_DEFINITIONS[combat.weaponId]
     const enemy = before.enemies.find(item => item.id === combat.targetEnemyId)
-    if (weapon && enemy) {
+    if ((weapon || combat.weaponId === 'unarmed-strike') && enemy) {
       events.push({
         type:'attack',
-        weapon:weapon.category === 'spell' ? 'magic' : Number(weapon.metadata?.rangeMax ?? 0) > 0 ? 'ranged' : 'melee',
+        weapon:weaponCue(combat.weaponId, weapon?.category, Number(weapon?.metadata?.rangeMax ?? 0)),
         damage:combat.totalDamage,
         defeated:combat.enemyDefeated,
         enemy:enemy.typeId,
@@ -28,6 +73,12 @@ export function audioForSoloResult(before:PlayableMatchState, command:SoloComman
   const round = result.roundResolution
   if (round) {
     if (round.activatedEnemyCount > 0) events.push({type:'horde', enemies:before.enemies.filter(enemy => enemy.health > 0).map(enemy => enemy.typeId)})
+    for (const attack of round.enemyAttacks) {
+      if (attack.damageApplied > 0) {
+        events.push({type:'injury'})
+        if (attack.remainingHealth <= 0) events.push({type:'survivorDeath'})
+      }
+    }
     if (round.spawnedEnemies.length > 0) events.push({type:'horde', enemies:round.spawnedEnemies.map(enemy => enemy.typeId)})
   }
   return events

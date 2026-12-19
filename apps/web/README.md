@@ -12,7 +12,11 @@ O áudio começa desligado; use **Ativar áudio** e o controle de volume na mesa
 
 Exploração, tensão, combate e perigo crítico têm listas de músicas: ao terminar uma faixa, começa a próxima da mesma situação; ao trocar de situação, a faixa muda suavemente. Os efeitos de passos, portas, busca, ataques, impacto, progressão, turno e criaturas também alternam entre gravações, somente quando o acontecimento correspondente é confirmado.
 
-Os efeitos correspondem a movimentos, portas, buscas, ataques, dano a inimigos, eliminações, XP, progressão, encerramento de turno, ativações de horda e reforços confirmados pelo motor solo. Ruído e uso de equipamentos ainda não têm efeitos próprios. Resultados de missão só soam se o estado realmente mudar para vitória ou derrota. A trilha de combate permanece por oito segundos após um ataque ou ativação não vazia da horda.
+Necromantes e abominações vivos no estado da partida selecionam faixas próprias. A prioridade é resultado da missão, situação crítica, abominação, necromante, combate, tensão e exploração; a troca usa crossfade, não stems sincronizados nem loops garantidamente sem emenda. As duas faixas são gravações licenciadas de terceiros, não composições originais para o projeto.
+
+Os efeitos correspondem a movimentos, portas, buscas, equipamento, ataques, dano a inimigos ou sobreviventes, eliminações, XP, progressão, ativação de faróis, encerramento de turno, ativações de horda e reforços confirmados pelo motor solo. Equipamento alterna quatro gravações de tecido e metal do RPG Sound Pack, inclusive quando uma busca acrescenta um item ao inventário; ferimento e eliminação de sobrevivente reutilizam impactos genéricos já creditados. Espada curta, machado, adaga, arco longo e besta têm três variações próprias; golpes improvisados usam o efeito corpo a corpo genérico. Ruído e materiais de superfície ainda não têm efeitos próprios. Resultados de missão só soam se o estado realmente mudar para vitória ou derrota. A trilha de combate permanece por oito segundos após um ataque ou ativação não vazia da horda, exceto quando há perigo crítico ou resultado de missão.
+
+O áudio ignora comandos recusados e revisões já processadas. Há limite de oito vozes simultâneas e duas por efeito; efeitos críticos podem interromper os menos prioritários e reduzem suavemente a música enquanto estiverem ativos. Ainda não há stems sincronizados, ambiências por local ou as gravações originais do inventário de produção.
 
 Para testar o mapeamento: `npm test -w @vigilia/web` (também incluído em `npm test` na raiz). Com `npm run dev` ativo, teste os arquivos, os controles e a reprodução integrada no navegador com `npx playwright test tests/audio.spec.ts`.
 
@@ -20,6 +24,9 @@ Para testar o mapeamento: `npm test -w @vigilia/web` (também incluído em `npm 
 
 - Efeitos de passos, porta, carta e turno: [RPG Audio, Kenney](https://kenney.nl/assets/rpg-audio), [CC0](https://creativecommons.org/publicdomain/zero/1.0/).
 - Demais efeitos: [RPG Sound Pack, artisticdude](https://opengameart.org/content/rpg-sound-pack), [CC0](https://creativecommons.org/publicdomain/zero/1.0/).
+- Ataques de espada, machado, adaga, arco e besta: [Medieval sound effects - Weapon Textures, StillNorthMedia](https://opengameart.org/content/medieval-sound-effects-weapon-textures), [CC0](https://creativecommons.org/publicdomain/zero/1.0/). Trechos recortados, reamostrados e com fades curtos; volume de espada e besta ajustado.
+- Necromancia: [Eternal Terror](https://opengameart.org/content/dark-horror-ambient-piano-choir), SOUND AIRYLUVS by ISAo ([airyluvs.com](https://airyluvs.com/)), [OGA-BY 3.0](https://static.opengameart.org/OGA-BY-3.0.txt), sem alterações.
+- Abominação: [Mary Only Knows](https://opengameart.org/content/final-boss-appearance-dark-fantasy), SOUND AIRYLUVS by ISAo ([airyluvs.com](https://airyluvs.com/)), [OGA-BY 3.0](https://static.opengameart.org/OGA-BY-3.0.txt), sem alterações.
 - Exploração: [Step Back, Dan Knoflicek](https://opengameart.org/content/step-back), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), sem alterações.
 - Tensão: [Dark Bishop, ARoachIFoundOnMyPillow](https://opengameart.org/content/dark-bishop), [CC0](https://creativecommons.org/publicdomain/zero/1.0/).
 - Exploração: [Whispers in the Fog, Ruhinre](https://opengameart.org/content/whispers-in-the-fog), [CC0](https://creativecommons.org/publicdomain/zero/1.0/).
