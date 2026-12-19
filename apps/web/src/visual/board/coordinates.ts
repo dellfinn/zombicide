@@ -393,9 +393,95 @@ export function worldToLocalZone(
   }
 }
 
+export interface LocalZoneRectUV {
+  readonly u0: number
+  readonly v0: number
+  readonly u1: number
+  readonly v1: number
+}
+
+export interface LocalZoneRectToWorldParams {
+  readonly zoneId: string
+  readonly tileId: string
+  readonly tileCoord: TileGridCoord
+  readonly rect: LocalZoneRectUV
+  readonly rotation: QuarterTurn
+  readonly metrics: BoardGridMetrics
+  readonly surfaceY?: number
+}
+
+/**
+ * Converte um retângulo normalizado [0..1] × [0..1] dentro de uma peça rotacionada para `ZoneWorldBounds`.
+ * Garante que os limites de seleção/hover e centros das zonas acompanhem exatamente as paredes reais da face.
+ */
+export function localRectToWorldBounds(
+  params: LocalZoneRectToWorldParams,
+): ZoneWorldBounds {
+  const {
+    zoneId,
+    tileId,
+    tileCoord,
+    rect,
+    rotation,
+    metrics,
+    surfaceY = BOARD_SURFACE_Y,
+  } = params
+
+  const [tileCenterX, , tileCenterZ] = tileCoordToWorldCenter(
+    tileCoord,
+    metrics,
+    surfaceY,
+  )
+  const cornersLocal: readonly (readonly [number, number])[] = [
+    [(rect.u0 - 0.5) * metrics.tileSize, (rect.v0 - 0.5) * metrics.tileSize],
+    [(rect.u1 - 0.5) * metrics.tileSize, (rect.v0 - 0.5) * metrics.tileSize],
+    [(rect.u1 - 0.5) * metrics.tileSize, (rect.v1 - 0.5) * metrics.tileSize],
+    [(rect.u0 - 0.5) * metrics.tileSize, (rect.v1 - 0.5) * metrics.tileSize],
+  ]
+
+  let minX = Infinity
+  let maxX = -Infinity
+  let minZ = Infinity
+  let maxZ = -Infinity
+
+  for (const [lx, lz] of cornersLocal) {
+    const [rx, rz] = rotateLocalOffsetXZ(lx, lz, rotation)
+    const wx = tileCenterX + rx
+    const wz = tileCenterZ + rz
+    if (wx < minX) minX = wx
+    if (wx > maxX) maxX = wx
+    if (wz < minZ) minZ = wz
+    if (wz > maxZ) maxZ = wz
+  }
+
+  const cx = cleanZero((minX + maxX) / 2)
+  const cy = cleanZero(surfaceY)
+  const cz = cleanZero((minZ + maxZ) / 2)
+  const width = cleanZero(maxX - minX)
+  const depth = cleanZero(maxZ - minZ)
+
+  const polygon: readonly WorldVec3[] = [
+    [cleanZero(minX), cy, cleanZero(minZ)],
+    [cleanZero(maxX), cy, cleanZero(minZ)],
+    [cleanZero(maxX), cy, cleanZero(maxZ)],
+    [cleanZero(minX), cy, cleanZero(maxZ)],
+  ]
+
+  return {
+    zoneId,
+    tileId,
+    center: [cx, cy, cz],
+    width,
+    depth,
+    polygon,
+  }
+}
+
 /**
  * Constrói o mapa completo `zoneId -> ZoneWorldBounds` diretamente a partir dos contratos
  * do motor lógico (`TileDefinition` e `PlacedTile` de `packages/engine/board/`).
+ * Quando `options.zoneRegionsByFace` é informado, usa os recortes normalizados [0..1]
+ * alinhados às paredes reais da face; caso contrário, usa a grade uniforme `gridSize × gridSize`.
  */
 export function buildBoardZonesWorldBounds(
   definitions: Readonly<Record<string, TileDefinition>>,
@@ -404,11 +490,15 @@ export function buildBoardZonesWorldBounds(
     readonly tileSize?: number
     readonly tileThickness?: number
     readonly surfaceY?: number
+    readonly zoneRegionsByFace?: Readonly<
+      Record<string, Readonly<Record<string, LocalZoneRectUV>>>
+    >
   },
 ): Readonly<Record<string, ZoneWorldBounds>> {
   const tileSize = options?.tileSize ?? DEFAULT_TILE_SIZE
   const tileThickness = options?.tileThickness ?? DEFAULT_TILE_THICKNESS
   const surfaceY = options?.surfaceY ?? BOARD_SURFACE_Y
+  const zoneRegionsByFace = options?.zoneRegionsByFace
 
   const metrics = computeBoardGridMetrics(
     placements.map(p => ({ coord: { col: p.col, row: p.row } })),
@@ -424,19 +514,32 @@ export function buildBoardZonesWorldBounds(
       throw new Error(`Definição de peça não encontrada: "${placed.tileDefId}".`)
     }
 
+    const faceRegions = zoneRegionsByFace?.[def.face]
+
     for (const zone of def.zones) {
       const zoneId = `${placed.tileInstanceId}:${zone.localId}`
-      result[zoneId] = localZoneToWorldBounds({
-        zoneId,
-        tileId: placed.tileInstanceId,
-        tileCoord: { col: placed.col, row: placed.row },
-        localX: zone.x,
-        localY: zone.y,
-        gridSize: def.gridSize,
-        rotation: placed.rotation,
-        metrics,
-        surfaceY,
-      })
+      const customRect = faceRegions?.[zone.localId]
+      result[zoneId] = customRect
+        ? localRectToWorldBounds({
+            zoneId,
+            tileId: placed.tileInstanceId,
+            tileCoord: { col: placed.col, row: placed.row },
+            rect: customRect,
+            rotation: placed.rotation,
+            metrics,
+            surfaceY,
+          })
+        : localZoneToWorldBounds({
+            zoneId,
+            tileId: placed.tileInstanceId,
+            tileCoord: { col: placed.col, row: placed.row },
+            localX: zone.x,
+            localY: zone.y,
+            gridSize: def.gridSize,
+            rotation: placed.rotation,
+            metrics,
+            surfaceY,
+          })
     }
   }
 

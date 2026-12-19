@@ -164,6 +164,10 @@ export interface DoorMarker3DProps {
   readonly state: DoorState
   readonly fromZone: ZoneWorldBounds
   readonly toZone: ZoneWorldBounds
+  /** Posicionamento ancorado à arquitetura da peça (resistente a rotação e resize). */
+  readonly placementOverride?: EdgeMidpointResult
+  /** Tamanho atual da peça para escalar porta e hitbox proporcionalmente a DEFAULT_TILE_SIZE. */
+  readonly tileSize?: number
   readonly interactive?: boolean
   readonly highlighted?: boolean
   readonly showSymbolBadge?: boolean
@@ -200,6 +204,8 @@ export interface SpawnZoneMarker3DProps {
   readonly zone: ZoneWorldBounds
   readonly active: boolean
   readonly variant?: SpawnZoneVariant
+  /** Tamanho atual da peça para escalar selo, fumaça e partículas proporcionalmente a DEFAULT_TILE_SIZE. */
+  readonly tileSize?: number
   readonly slot?: MarkerSlot
   readonly offsetOptions?: MarkerOffsetOptions
   readonly label?: string

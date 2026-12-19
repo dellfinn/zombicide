@@ -1,6 +1,6 @@
 # Prompt mestre para agentes de desenvolvimento
 
-Documento de referência operacional para [dellfinn/zombicide](https://github.com/dellfinn/zombicide) (branch principal `main`).
+Documento de referência operacional para [dellfinn/zombicide](https://github.com/dellfinn/zombicide) (branch principal `main`). Para abrir novas threads rapidamente, use o prompt curto em [docs/THREAD_PROMPT.md](THREAD_PROMPT.md).
 
 ## Missão atual
 
@@ -58,7 +58,7 @@ O marco de produto é: iniciar uma sala em dois navegadores, completar uma rodad
 - **Node / npm**: disponíveis em `/opt/homebrew/bin` (Node 26+). Sempre prefixar comandos de shell com `export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"`.
 - **Build**: rodar `npm run build` (ou `npm run build -w @vigilia/web` na frente visual).
 - **Testes no sandbox**: `node --test <arquivos.test.ts>` (suporte nativo a TypeScript no Node 26) e `deno test --no-config --allow-read --allow-write --allow-env` funcionam diretamente. Nota: `npm test` usa `tsx`, que pode falhar com `listen EPERM` dentro do sandbox do macOS; valide sempre com `node --test` (e `deno test` para o motor) e reporte o comando exato executado.
-- **Playwright MCP (`@Playwright`)**: conectado via CDP (`127.0.0.1:9222`) com `--caps=vision` habilitado para abrir `http://localhost:5173`, inspecionar console/rede, clicar em Canvas e capturar screenshots. Em execução paralela, cada agente deve abrir e usar sua própria aba (`browser_tabs`) para não sobrescrever a navegação de outros agentes.
+- **Playwright MCP (`@Playwright`)**: conectado via CDP (`127.0.0.1:9222`) em modo headless (`--headless=new --use-gl=angle --use-angle=metal`, sem roubar foco no macOS) com `--caps=vision` habilitado para abrir `http://localhost:5173`, inspecionar console/rede, clicar em Canvas e capturar screenshots. Em execução paralela, cada agente deve abrir e usar sua própria aba (`browser_tabs`) para não sobrescrever a navegação de outros agentes.
 - **Referência do manual**: [Zombicide: Black Plague (PT-BR)](https://tablegames.com.br/wp-content/uploads/2017/10/zombicide_black_plague_manual_table_games.pdf) — usar apenas como índice de conferência; mecânicas próprias do protótipo (como o cenário do farol) são decisões do projeto.
 
 ## Checklist de liberação (produção)

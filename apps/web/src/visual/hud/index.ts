@@ -2,6 +2,17 @@ export { GameHudLayout } from './GameHudLayout'
 export { PartyTurnRail } from './PartyTurnRail'
 export { CharacterSheetPanel } from './CharacterSheetPanel'
 export { ActionBar } from './ActionBar'
+export { EquipmentCardArt } from './EquipmentCardArt'
+export {
+  EQUIPMENT_CARD_ALIASES,
+  EQUIPMENT_CARD_CATALOG,
+  resolveEquipmentCardArt,
+} from './equipmentCardCatalog'
+export type {
+  EquipmentCardArtEntry,
+  EquipmentCardArtMatch,
+  EquipmentCardArtQuery,
+} from './equipmentCardCatalog'
 export { CombatResultBanner } from './CombatResultBanner'
 export { MissionStatusHud, ObjectiveTrackerHud } from './MissionStatusHud'
 export type { ObjectiveTrackerHudProps } from './MissionStatusHud'

@@ -17,10 +17,10 @@ import {
   classifyRollOutcomes,
   type DangerLevel,
 } from './uiKitHelpers'
+import { resolveEquipmentCardArt } from '../hud/equipmentCardCatalog'
 import aaahhZombieArt from './assets/overlays/aaahh-zombie-art.webp'
 import extraActivationSkullArt from './assets/overlays/extra-activation-skull.webp'
 import necromancerCardArt from './assets/overlays/necromancer-card-art.webp'
-import searchCrossbowArt from './assets/overlays/search-crossbow-art.webp'
 import styles from './uiKit.module.css'
 
 /* ---------- Dado 3D SVG Realista (Combate e Armadura) ---------- */
@@ -535,8 +535,10 @@ export function NecromancerSpawnOverlay({
 /* ---------- 5 & 6. Busca de Equipamento + Armadilha Aaahh!! ---------- */
 
 export interface SearchRevealOverlayProps {
+  readonly itemId?: string
   readonly itemName: string
   readonly categoryLabel: string
+  readonly imageSrc?: string
   readonly isTrapAaahh?: boolean
   readonly stats?: {
     readonly range: string
@@ -551,8 +553,10 @@ export interface SearchRevealOverlayProps {
 }
 
 export function SearchRevealOverlay({
+  itemId,
   itemName,
   categoryLabel,
+  imageSrc,
   isTrapAaahh = false,
   stats,
   description,
@@ -560,6 +564,8 @@ export function SearchRevealOverlay({
   onStoreBackpack,
   onDiscard,
 }: SearchRevealOverlayProps) {
+  const resolvedArtSrc =
+    imageSrc ?? resolveEquipmentCardArt({ definitionId: itemId, name: itemName }).src
   if (isTrapAaahh) {
     return (
       <div className={styles.overlayStage} role="alert">
@@ -608,7 +614,7 @@ export function SearchRevealOverlay({
 
         <div className={styles.searchCardArtWrap}>
           <img
-            src={searchCrossbowArt}
+            src={resolvedArtSrc}
             alt={itemName}
             className={styles.searchCardArt}
           />

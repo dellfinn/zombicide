@@ -24,12 +24,60 @@ export {
   ObjectiveBeacon3D,
   type ObjectiveBeacon3DExtendedProps,
 } from './ObjectiveBeacon3D'
+export { PortalAura, type PortalAuraProps } from './PortalAura'
 export {
   SpawnZoneMarker3D,
   type SpawnZoneMarker3DExtendedProps,
 } from './SpawnZoneMarker3D'
+export {
+  SPAWN_SEAL_BASE_DIAMETER,
+  SPAWN_SEAL_SPARK_COUNT,
+  SPAWN_SEAL_TEXTURE_URL,
+  computeSpawnSealMetrics,
+  generateSpawnSparkSeeds,
+  getSpawnSealPalette,
+  type SpawnMarkerColor,
+  type SpawnSealMetrics,
+  type SpawnSealPalette,
+} from './spawnSealConfig'
 
 export { computeEdgeMidpoint, computeMarkerOffset } from './positioning'
+export {
+  DOOR_OPENING_HALF_UV,
+  TILE_ARCHITECTURE,
+  TILE_SPLIT_BY_FACE,
+  TILE_ZONE_REGIONS_BY_FACE,
+  WALL_BASE_HEIGHT_SCALE,
+  WALL_BASE_THICKNESS_SCALE,
+  WALL_EDGE_INSET_UV,
+  WALL_HALF_THICKNESS_WORLD,
+  WALL_MODEL_NATIVE_LENGTH,
+  buildZoneRegionsFromSplit,
+  collectBoardWallsWorld,
+  deriveTileArchitectureFromDefinition,
+  parseTileDoorId,
+  pointToSegmentDistanceXZ,
+  resolveBoardDoorPlacement,
+  resolveDoorAnchorWorld,
+  resolvePropPlacementLocal,
+  resolveWallSegmentLocal,
+  resolveWallSegmentWorld,
+  segmentCrossesRectInteriorXZ,
+  segmentsIntersectXZ,
+  type DoorAnchorUV,
+  type DoorWallOrientation,
+  type PropPlacementUV,
+  type ResolvedDoorWorld,
+  type ResolvedPropLocal,
+  type ResolvedPropWorld,
+  type ResolvedWallLocal,
+  type ResolvedWallWorld,
+  type TileArchitectureSpec,
+  type TileQuadrant,
+  type TileSplitSpec,
+  type WallSegmentUV,
+  type ZoneRectUV,
+} from './tileArchitecture'
 export {
   classifyDiceRolls,
   getBeaconVisualState,

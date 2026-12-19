@@ -1,16 +1,14 @@
-import { PortalAura } from './PortalAura'
 import { Html } from '@react-three/drei'
 import { useThree, type ThreeEvent } from '@react-three/fiber'
 import { useEffect, useMemo } from 'react'
-import { getNecromancerPortalAsset, getSpawnPieceAsset } from '../assets'
-import { GltfPieceModel } from './GltfPieceModel'
+import { PortalAura } from './PortalAura'
 import { computeMarkerOffset } from './positioning'
-import { getOrCreateStandardMaterial, useEffectsResourcePool } from './resources'
+import { computeSpawnSealMetrics, type SpawnMarkerColor } from './spawnSealConfig'
 import { getSpawnZoneVisualState } from './stateMapping'
-import { FLAT_TOKEN_BASE_Y, type SpawnZoneMarker3DProps } from './types'
+import { DEFAULT_TILE_SIZE, TABLETOP_SURFACE_Y, type SpawnZoneMarker3DProps } from './types'
 
 export interface SpawnZoneMarker3DExtendedProps extends SpawnZoneMarker3DProps {
-  readonly color?: 'red' | 'blue' | 'green'
+  readonly color?: SpawnMarkerColor
   readonly matchSeed?: string
 }
 
@@ -20,60 +18,30 @@ export function SpawnZoneMarker3D({
   active,
   variant = 'standard',
   color = 'red',
-  matchSeed = 'vigilia',
-  slot = 'northwest',
+  tileSize = DEFAULT_TILE_SIZE,
+  slot = 'center',
   offsetOptions,
   label,
+  animate = true,
   showLabel = false,
   onSelect,
 }: SpawnZoneMarker3DExtendedProps) {
-  const pool = useEffectsResourcePool()
   const invalidate = useThree((store) => store.invalidate)
 
   const visual = useMemo(() => getSpawnZoneVisualState(active, variant), [active, variant])
+  const metrics = useMemo(() => computeSpawnSealMetrics(tileSize, zone), [tileSize, zone])
   const position = useMemo(
     () =>
       computeMarkerOffset(zone, slot, {
         ...offsetOptions,
-        elevationY: offsetOptions?.elevationY ?? FLAT_TOKEN_BASE_Y,
+        elevationY: offsetOptions?.elevationY ?? TABLETOP_SURFACE_Y,
       }),
     [zone, slot, offsetOptions],
   )
 
-  const pieceAsset = useMemo(
-    () =>
-      variant === 'necromancer'
-        ? getNecromancerPortalAsset(id ?? zone.zoneId, matchSeed)
-        : getSpawnPieceAsset(color),
-    [variant, id, zone.zoneId, matchSeed, color],
-  )
-
-  const baseMaterial = useMemo(
-    () =>
-      getOrCreateStandardMaterial(pool, {
-        color: visual.baseColor,
-        roughness: 0.82,
-        metalness: 0.25,
-        polygonOffset: true,
-      }),
-    [pool, visual.baseColor],
-  )
-
-  const runeMaterial = useMemo(
-    () =>
-      getOrCreateStandardMaterial(pool, {
-        color: visual.runeColor,
-        emissive: visual.emissiveColor,
-        emissiveIntensity: visual.emissiveIntensity,
-        roughness: 0.35,
-        metalness: 0.45,
-      }),
-    [pool, visual.runeColor, visual.emissiveColor, visual.emissiveIntensity],
-  )
-
   useEffect(() => {
     invalidate()
-  }, [active, variant, color, invalidate])
+  }, [active, variant, color, tileSize, invalidate])
 
   const handleClick = (event: ThreeEvent<MouseEvent>) => {
     event.stopPropagation()
@@ -82,37 +50,28 @@ export function SpawnZoneMarker3D({
     }
   }
 
-  const proceduralFallback = (
-    <group>
-      <mesh
-        geometry={pool.geometries.spawnBase}
-        material={baseMaterial}
-        position={[0, 0.03, 0]}
-        receiveShadow
-      />
-      <mesh
-        geometry={pool.geometries.spawnOuterRing}
-        material={runeMaterial}
-        position={[0, 0.072, 0]}
-        rotation={[Math.PI / 2, 0, 0]}
-      />
-    </group>
-  )
-
   return (
     <group
       name={`spawn-zone-${id ?? zone.zoneId}`}
       position={position}
       onClick={onSelect ? handleClick : undefined}
     >
-      <GltfPieceModel
-        previewPath={pieceAsset.path}
-        scale={active ? pieceAsset.scale : pieceAsset.scale * 0.88}
-        yOffset={pieceAsset.yOffset}
-        fallback={proceduralFallback}
+      <PortalAura
+        variant={variant}
+        color={color}
+        active={active}
+        tileSize={tileSize}
+        zoneBounds={zone}
+        animate={animate}
       />
 
-      {active && <PortalAura purple={variant === 'necromancer'} />}
+      {onSelect && (
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.04, 0]} visible={false}>
+          <circleGeometry args={[metrics.hitboxRadius, 24]} />
+          <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+        </mesh>
+      )}
+
       {showLabel && (
         <Html position={[0, 0.42, 0]} center zIndexRange={[20, 0]} style={{ pointerEvents: 'none' }}>
           <div

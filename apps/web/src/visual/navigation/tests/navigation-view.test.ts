@@ -27,6 +27,7 @@ import {
   sampleMovementTrackInto,
 } from '../interpolation.ts'
 import { projectNavigationOverlays } from '../projection.ts'
+import { NavigationResourcePool } from '../resources.ts'
 import {
   DEFAULT_NAVIGATION_THEME,
   getAccessibilityCue,
@@ -527,4 +528,27 @@ test('Salas atrás de portas fechadas não recebem amarelo global e exibem véu 
   assert.ok(vz2Cleared)
   assert.equal(vz2Cleared.isShrouded, false)
   assert.equal(vz2Cleared.fillOpacity, 0)
+})
+
+test('Regressão: getZoneFrameGeometry gera moldura plana única em Y = 0 sem sobreposição de cantos', () => {
+  const pool = new NavigationResourcePool()
+  const frame = pool.getZoneFrameGeometry(2.3, 2.3, 0.06)
+  frame.computeBoundingBox()
+  assert.ok(frame.boundingBox)
+  assert.ok(Math.abs(frame.boundingBox.min.y) < 1e-6, 'Moldura deve permanecer estritamente plana em Y = 0')
+  assert.ok(Math.abs(frame.boundingBox.max.y) < 1e-6, 'Moldura não deve ter espessura vertical sujeita a z-fighting')
+  assert.ok(Math.abs(frame.boundingBox.max.x - frame.boundingBox.min.x - 2.3) < 1e-5)
+  assert.ok(Math.abs(frame.boundingBox.max.z - frame.boundingBox.min.z - 2.3) < 1e-5)
+
+  const cached = pool.getZoneFrameGeometry(2.3, 2.3, 0.06)
+  assert.equal(cached, frame)
+
+  const clamped = pool.getZoneFrameGeometry(0.4, 0.4, 5)
+  clamped.computeBoundingBox()
+  assert.ok(clamped.boundingBox)
+  assert.ok(Math.abs(clamped.boundingBox.max.x - clamped.boundingBox.min.x - 0.4) < 1e-5)
+
+  pool.dispose()
+  assert.equal(pool.getStats().disposed, true)
+  assert.equal(pool.getStats().geometries, 0)
 })

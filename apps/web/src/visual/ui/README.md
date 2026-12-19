@@ -14,5 +14,15 @@ Biblioteca reutilizável de componentes visuais (inspiração *Baldur's Gate 3* 
 - **Indicadores Black Plague**: `HealthPips` (3 de vida), `ActionPips` (PA), `DangerBadge` (Perigo da Mesa), `DangerTrackBar` (0–43 XP em 4 cores).
 - **Overlays animados (8 estados)**: `SpawnCardOverlay` (Normal e *Double Spawn* `×2`/`×4`), `ExtraActivationBanner`, `NecromancerSpawnOverlay`, `SearchRevealOverlay` (Equipamento e *Aaahh!!*), `CombatDiceOverlay`, `ArmorRollOverlay` (com rerrolagem de Escudo).
 
+## Cursores SVG contextuais (`cursor/` + `public/cursors/`)
+Conjunto de 5 cursores medievais em SVG (`32×32`, `viewBox="0 0 64 64"`) servidos em `apps/web/public/cursors/` e aplicados globalmente via `apps/web/src/visual/ui/cursor/gameCursor.css` com fallback nativo:
+- `cursor-default.svg` (`--game-cursor-default`, hotspot `4 3`) — seta gótica em aço e bronze (navegação e HUD).
+- `cursor-pointer.svg` (`--game-cursor-pointer`, hotspot `7 5`) — manopla dourada apontando (botões, links, seletores e cartas).
+- `cursor-grab.svg` (`--game-cursor-grab`, hotspot `16 16`) — manopla de ferro e bronze em pegada (`data-cursor="grab"` ao arrastar a câmera na mesa 3D).
+- `cursor-attack.svg` (`--game-cursor-attack`, hotspot `4 4`) — espada medieval com aura carmesim (`data-cursor="attack"` quando há inimigo selecionado como alvo).
+- `cursor-disabled.svg` (`--game-cursor-disabled`, hotspot `16 16`) — selo medieval de bloqueio (`:disabled`, `aria-disabled="true"` e `data-cursor="disabled"`).
+
+Contrato público em `apps/web/src/visual/ui/cursor/cursors.ts`: `GAME_CURSORS`, `GAME_CURSOR_LIST`, `buildCursorCssValue(kind, baseUrl?)` e `resolveGameCursor(context)`.
+
 ## Prévia interativa no navegador
 Com `npm run dev` rodando, abra: `http://localhost:5173/preview-ui-kit.html`.

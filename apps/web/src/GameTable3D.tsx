@@ -37,7 +37,10 @@ import {
   DiceTrayOverlay,
   DoorMarker3D,
   ObjectiveBeacon3D,
+  resolveBoardDoorPlacement,
   SpawnZoneMarker3D,
+  TILE_ZONE_REGIONS_BY_FACE,
+  type EdgeMidpointResult,
 } from './visual/effects'
 import {
   EnemyHordeGroup,
@@ -102,6 +105,7 @@ import {
 } from './gameSettings'
 import styles from './GameApp.module.css'
 import hudLayoutStyles from './visual/hud/GameHudLayout.module.css'
+import { resolveGameCursor } from './visual/ui/cursor'
 import {useGameAudio} from './audio/useGameAudio'
 import {audioForSoloResult} from './audio/soloEvents'
 
@@ -227,6 +231,7 @@ export function GameTable3D({
     () => match.participants[0]?.characterId ?? DEFAULT_CHARACTER_CATALOG[0].id,
   )
   const [targetedEnemyId, setTargetedEnemyId] = useState<string | null>(null)
+  const [isDraggingBoard, setIsDraggingBoard] = useState(false)
   const [combatBanner, setCombatBanner] = useState<CombatResultView | null>(null)
   const [diceRoll, setDiceRoll] = useState<ActiveDiceRoll | null>(null)
   const [isSheetOpen, setIsSheetOpen] = useState(false)
@@ -319,6 +324,7 @@ export function GameTable3D({
       buildBoardZonesWorldBounds(TILE_DEFINITIONS, match.board.placements, {
         tileSize: DEFAULT_TILE_SIZE,
         tileThickness: DEFAULT_TILE_THICKNESS,
+        zoneRegionsByFace: TILE_ZONE_REGIONS_BY_FACE,
       }),
     [match.board.placements],
   )
@@ -482,6 +488,7 @@ export function GameTable3D({
       toZoneId: ZoneId
       fromZone: ZoneWorldBounds
       toZone: ZoneWorldBounds
+      placement: EdgeMidpointResult
     }> = []
     for (const door of Object.values(match.navigation.graph.doors)) {
       const conn = Object.values(match.navigation.graph.connections).find(c => c.doorId === door.id)
@@ -491,6 +498,9 @@ export function GameTable3D({
       if (!fromBounds || !toBounds) continue
       const state: 'open' | 'closed' | 'locked' =
         door.state === 'open' ? 'open' : door.state === 'locked' ? 'locked' : 'closed'
+      const placement =
+        resolveBoardDoorPlacement(door.id, boardTiles, DEFAULT_TILE_SIZE) ??
+        computeEdgeMidpoint(fromBounds, toBounds, 0)
       list.push({
         doorId: door.id,
         state,
@@ -498,10 +508,11 @@ export function GameTable3D({
         toZoneId: conn.to,
         fromZone: fromBounds,
         toZone: toBounds,
+        placement,
       })
     }
     return list
-  }, [match.navigation.graph, zoneBoundsById])
+  }, [match.navigation.graph, zoneBoundsById, boardTiles])
 
   useEffect(() => {
     if (!shouldAutoEndTurn(soloState.match, settings)) return
@@ -750,9 +761,21 @@ export function GameTable3D({
     [match, activeParticipant, roomCode, soloState.difficulty],
   )
 
+  const canvasCursor = resolveGameCursor({
+    isDraggingBoard,
+    hasTargetedEnemy: targetedEnemyId !== null,
+  })
+
   return (
     <div className={styles.stage}>
-      <div className={styles.canvasHost}>
+      <div
+        className={styles.canvasHost}
+        data-cursor={canvasCursor}
+        onPointerDown={() => setIsDraggingBoard(true)}
+        onPointerUp={() => setIsDraggingBoard(false)}
+        onPointerCancel={() => setIsDraggingBoard(false)}
+        onPointerLeave={() => setIsDraggingBoard(false)}
+      >
         <CameraProvider>
           <Canvas
             frameloop="demand"
@@ -773,12 +796,12 @@ export function GameTable3D({
               lighting={{ preset: 'twilight' }}
               showTableFrame
             >
-              <Scenery tiles={boardTiles} />
-              <RoomShadows tiles={boardTiles} dark={darkInteriors(match)} />
+              <Scenery tiles={boardTiles} tileSize={DEFAULT_TILE_SIZE} />
+              <RoomShadows tiles={boardTiles} dark={darkInteriors(match)} tileSize={DEFAULT_TILE_SIZE} />
               {cues.map(cue => <EventEffects key={cue.id} cue={cue} finish={finish} />)}
               {doorPlacements.slice(0, 4).map(door => (
                 <pointLight key={door.doorId}
-                  position={computeEdgeMidpoint(door.fromZone, door.toZone, 1.05).position}
+                  position={[door.placement.position[0], 1.05, door.placement.position[2]]}
                   color="#ff9e50" intensity={door.state === 'open' ? 3.3 : 1.9} distance={2.8} />
               ))}
               <NavigationLayer
@@ -827,6 +850,8 @@ export function GameTable3D({
                     state={door.state}
                     fromZone={door.fromZone}
                     toZone={door.toZone}
+                    placementOverride={door.placement}
+                    tileSize={DEFAULT_TILE_SIZE}
                     highlighted={isAdjacentClosed}
                     onOpenDoorIntent={intent => handleRequestOpenDoor(intent.doorId)}
                   />
@@ -858,7 +883,8 @@ export function GameTable3D({
                     zone={bounds}
                     active
                     variant="necromancer"
-                    slot="northeast"
+                    tileSize={DEFAULT_TILE_SIZE}
+                    slot="center"
                   />
                 )
               })}
@@ -872,6 +898,7 @@ export function GameTable3D({
                     id={`spawn-${zoneId}`}
                     zone={bounds}
                     matchSeed={matchSeed}
+                    tileSize={DEFAULT_TILE_SIZE}
                     active
                   />
                 )

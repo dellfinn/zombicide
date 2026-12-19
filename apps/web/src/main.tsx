@@ -34,6 +34,7 @@ import Mission from './Mission'
 import Collection from './Collection'
 import styles from './GameApp.module.css'
 import './style.css'
+import './visual/ui/cursor/gameCursor.css'
 
 type ViewMode = 'solo_setup' | 'table3d' | 'lobby' | 'legacy2d'
 

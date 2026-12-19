@@ -1,0 +1,6120 @@
+[
+  {
+    "id": "aegis_of_the_tower",
+    "slug": "aegis-of-the-tower",
+    "name_en": "Aegis of the Tower",
+    "name_pt": "Égide da Torre",
+    "category": "shields",
+    "class": "shield",
+    "type": "",
+    "deck": "vault",
+    "sets": [
+      "Dice Tower 2024 Promos"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "",
+      "noise": "",
+      "door": "",
+      "range": "",
+      "dice": "",
+      "accuracy": "",
+      "damage": ""
+    },
+    "effect_en": "ARMOR 5+. Once per Enemy phase, when any Survivor within Range 1 would be Attacked, you may Move to their Zone, ignoring Enemies, and choose to assign the Attack(s) to you instead. Set 1/2. FULL SET: Damage +1, Armor 4+.",
+    "effect_pt": "ARMADURA 5+. Uma vez por fase Inimiga, quando qualquer Sobrevivente em Alcance 1 for Atacado, você pode se Mover até sua Zona, ingorando Inimigos, e escolher receber o Ataque em seu lugar. CONJUNTO 1/2. CONJUNTO COMPLETO: Dano +1, Armadura 4+.",
+    "image": "equipment/shields/aegis-of-the-tower.webp",
+    "format": "webp",
+    "bytes": 48554
+  },
+  {
+    "id": "animal_armor",
+    "slug": "animal-armor",
+    "name_en": "Animal Armor",
+    "name_pt": "Armadura Animal",
+    "category": "items",
+    "class": "item",
+    "type": "",
+    "deck": "search",
+    "sets": [
+      "Horde Box"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "",
+      "noise": "",
+      "door": "",
+      "range": "",
+      "dice": "",
+      "accuracy": "",
+      "damage": ""
+    },
+    "effect_en": "Your Familiars gain: Armor 4+.",
+    "effect_pt": "Seu Familiar ganha: Armadura 4+.",
+    "image": "equipment/items/animal-armor.webp",
+    "format": "webp",
+    "bytes": 68224
+  },
+  {
+    "id": "apples",
+    "slug": "apples",
+    "name_en": "Apples",
+    "name_pt": "Maçãs",
+    "category": "items",
+    "class": "item",
+    "type": "",
+    "deck": "search",
+    "sets": [
+      "Black Plague",
+      "Green Horde",
+      "White Death",
+      "Eternal Empire"
+    ],
+    "is_black_plague": true,
+    "base_card_ids": [
+      "E50",
+      "E51"
+    ],
+    "stats": {
+      "danger": "blue",
+      "dual": "",
+      "noise": "",
+      "door": "",
+      "range": "",
+      "dice": "",
+      "accuracy": "",
+      "damage": ""
+    },
+    "effect_en": "Black Plague / Green Horde: Discard this card: Gain 1 experience point. White Death / Eternal Empire: Discard this card: Gain 3 experience points.",
+    "effect_pt": "Black Plague/ Green Horde: Descarte esta carta: Ganhe 1 ponto de experiência. White Death: Descarte esta carta: Ganhe 3 pontos de adrenalina.",
+    "image": "equipment/items/apples.webp",
+    "format": "webp",
+    "bytes": 61310
+  },
+  {
+    "id": "aprils_harp",
+    "slug": "aprils-harp",
+    "name_en": "April's Harp",
+    "name_pt": "Harpa da April",
+    "category": "spells",
+    "class": "weapon",
+    "type": "combat_spell",
+    "deck": "starter",
+    "sets": [
+      "TMNT Timecrash"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "no",
+      "noise": "yes",
+      "door": "no",
+      "range": "0-3",
+      "dice": 1,
+      "accuracy": "4+",
+      "damage": 1
+    },
+    "effect_en": "Take a Pizza token: Flip this card.",
+    "effect_pt": "Pegar uma ficha de Pizza: Vire esta carta.",
+    "image": null,
+    "format": null,
+    "bytes": 0
+  },
+  {
+    "id": "aprils_ultimate_harp",
+    "slug": "aprils-ultimate-harp",
+    "name_en": "April's Ultimate Harp",
+    "name_pt": "Harpa Ultimate da April",
+    "category": "spells",
+    "class": "weapon",
+    "type": "combat_spell",
+    "deck": "ultimate",
+    "sets": [
+      "TMNT Timecrash"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "no",
+      "noise": "yes",
+      "door": "no",
+      "range": "0-3",
+      "dice": 1,
+      "accuracy": "4+",
+      "damage": 1
+    },
+    "effect_en": "Ghost Sight. Roll 6: +1 Chi.",
+    "effect_pt": "Visão Fantasma. Resultado 6: +1 Chi.",
+    "image": null,
+    "format": null,
+    "bytes": 0
+  },
+  {
+    "id": "axe",
+    "slug": "axe",
+    "name_en": "Axe",
+    "name_pt": "Machado",
+    "category": "melee",
+    "class": "weapon",
+    "type": "melee_weapon",
+    "deck": "search",
+    "sets": [
+      "Black Plague",
+      "Green Horde"
+    ],
+    "is_black_plague": true,
+    "base_card_ids": [
+      "E52",
+      "E53"
+    ],
+    "stats": {
+      "danger": "blue",
+      "dual": "yes",
+      "noise": "no",
+      "door": "yes",
+      "range": "",
+      "dice": 1,
+      "accuracy": "4+",
+      "damage": 1
+    },
+    "effect_en": "Can open doors without rolling dice.",
+    "effect_pt": "Pode abrir portas sem rolar dados.",
+    "image": "equipment/melee/axe.webp",
+    "format": "webp",
+    "bytes": 26808
+  },
+  {
+    "id": "axe_of_carnage",
+    "slug": "axe-of-carnage",
+    "name_en": "Axe Of Carnage",
+    "name_pt": "Machado da Carnificina",
+    "category": "melee",
+    "class": "weapon",
+    "type": "melee_weapon",
+    "deck": "search",
+    "sets": [
+      "Wulfsburg"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "orange",
+      "dual": "no",
+      "noise": "no",
+      "door": "yes",
+      "range": "",
+      "dice": 4,
+      "accuracy": "4+",
+      "damage": 2
+    },
+    "effect_en": "Add an additional success on each Melee Action resolved with this weapon.",
+    "effect_pt": "Adicione um sucesso extra em cada ação Corpo a Corpo realizada com esta arma.",
+    "image": "equipment/melee/axe-of-carnage.webp",
+    "format": "webp",
+    "bytes": 34244
+  },
+  {
+    "id": "baba_yagas_blessing",
+    "slug": "baba-yagas-blessing",
+    "name_en": "Baba Yaga's Blessing",
+    "name_pt": "Benção de Baba Yaga",
+    "category": "enchantments",
+    "class": "enchantment",
+    "type": "",
+    "deck": "vault",
+    "sets": [
+      "White Death"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "",
+      "noise": "yes",
+      "door": "",
+      "range": "",
+      "dice": "",
+      "accuracy": "",
+      "damage": ""
+    },
+    "effect_en": "Once per Turn. Choose 1: +1 die: Combat, +1 to dice roll: Combat, +1 max Range, Damage 2: Combat. The targeted Survivor benefits of the chosen Skill for their next Combat Action. May be used in the Backpack.",
+    "effect_pt": "Uma vez por turno. Escolha 1: +1 dado Combate, +1 no Resultado: Combate, Alcance Máximo +1, Dano 2: Combate. O Sobrevivente alvo se beneficia da Habilidade selecionada em sua próxima Ação de Combate. Pode ser usado na Mochila.",
+    "image": null,
+    "format": null,
+    "bytes": 0
+  },
+  {
+    "id": "baba_yagas_pestle",
+    "slug": "baba-yagas-pestle",
+    "name_en": "Baba Yaga's Pestle",
+    "name_pt": "Pilão de Baba Yaga",
+    "category": "melee",
+    "class": "weapon",
+    "type": "melee_weapon",
+    "deck": "vault",
+    "sets": [
+      "White Death"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "no",
+      "noise": "no",
+      "door": "no",
+      "range": "",
+      "dice": 1,
+      "accuracy": "4+",
+      "damage": 2
+    },
+    "effect_en": "Kill a Zombie with this weapon: Kill all Zombies in the Zone.",
+    "effect_pt": "Elimine um Zumbi com esta arma: Elimine todos os Zumbis na Zona.",
+    "image": null,
+    "format": null,
+    "bytes": 0
+  },
+  {
+    "id": "bang_staff",
+    "slug": "bang-staff",
+    "name_en": "Bang Staff",
+    "name_pt": "Cajado Peteco",
+    "category": "ranged",
+    "class": "weapon",
+    "type": "ranged_weapon",
+    "deck": "vault",
+    "sets": [
+      "NPC-2"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "no",
+      "noise": "no",
+      "door": "no",
+      "range": "0-2",
+      "dice": 2,
+      "accuracy": "3+",
+      "damage": 1
+    },
+    "effect_en": "You may re-roll all Ranged Attacks once with this weapon. The new result takes the place of the previous one.",
+    "effect_pt": "Você pode rerrolar todos os Ataques de Longo Alcance uma vez com esta arma. O novo resultado é o que vale.",
+    "image": "equipment/ranged/bang-staff.webp",
+    "format": "webp",
+    "bytes": 15798
+  },
+  {
+    "id": "bastard_sword",
+    "slug": "bastard-sword",
+    "name_en": "Bastard Sword",
+    "name_pt": "Espada Bastarda",
+    "category": "melee",
+    "class": "weapon",
+    "type": "melee_weapon",
+    "deck": "search",
+    "sets": [
+      "Wulfsburg"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "no",
+      "noise": "no",
+      "door": "yes",
+      "range": "",
+      "dice": 2,
+      "accuracy": "4+",
+      "damage": 2
+    },
+    "effect_en": "",
+    "effect_pt": "",
+    "image": "equipment/melee/bastard-sword.webp",
+    "format": "webp",
+    "bytes": 20140
+  },
+  {
+    "id": "beast’s_head",
+    "slug": "beasts-head",
+    "name_en": "Beast’s Head",
+    "name_pt": "Cabeça da Fera",
+    "category": "items",
+    "class": "item",
+    "type": "",
+    "deck": "vault",
+    "sets": [
+      "Iron Maiden Pack 2"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "",
+      "dual": "",
+      "noise": "",
+      "door": "",
+      "range": "",
+      "dice": "",
+      "accuracy": "",
+      "damage": ""
+    },
+    "effect_en": "Whenever you roll one or more 6s, add 1 Noise token to this card. Spend 1 Action and discard 3 tokens to eliminate all Walkers and Runners in your Zone. If this card is traded, keep the tokens on it.",
+    "effect_pt": "Sempre que você rolar um ou mais 6, adicione 1 ficha de Barulho a esta carta. Gaste 1 Ação e descarte 3 fichas para eliminar todos os Lerdos e Corredores em sua Zona. Se esta carta for trocada, mantenha as fichas nela.",
+    "image": null,
+    "format": null,
+    "bytes": 0
+  },
+  {
+    "id": "black_snake_(chi)",
+    "slug": "black-snake-chi",
+    "name_en": "Black Snake (Chi)",
+    "name_pt": "Cobra Negra (Chi)",
+    "category": "melee",
+    "class": "weapon",
+    "type": "melee_weapon",
+    "deck": "vault",
+    "sets": [
+      "Eternal Empire"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "no",
+      "noise": "no",
+      "door": "no",
+      "range": "1-1",
+      "dice": 3,
+      "accuracy": "4+",
+      "damage": "1/2"
+    },
+    "effect_en": "POLEARM. Roll 6: +1 Chi.",
+    "effect_pt": "ARMA DE HASTE. Resultado 6: +1 Chi.",
+    "image": null,
+    "format": null,
+    "bytes": 0
+  },
+  {
+    "id": "blizzard_(chi)",
+    "slug": "blizzard-chi",
+    "name_en": "Blizzard (Chi)",
+    "name_pt": "Nevasca (Chi)",
+    "category": "spells",
+    "class": "weapon",
+    "type": "combat_spell",
+    "deck": "vault",
+    "sets": [
+      "Eternal Empire"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "yes",
+      "noise": "yes",
+      "door": "no",
+      "range": "0-2",
+      "dice": 6,
+      "accuracy": "5+",
+      "damage": "1/2"
+    },
+    "effect_en": "Freeze",
+    "effect_pt": "Congelar",
+    "image": null,
+    "format": null,
+    "bytes": 0
+  },
+  {
+    "id": "bolts_of_jade_(chi)",
+    "slug": "bolts-of-jade-chi",
+    "name_en": "Bolts of Jade (Chi)",
+    "name_pt": "Raio de Jade (Chi)",
+    "category": "spells",
+    "class": "weapon",
+    "type": "combat_spell",
+    "deck": "vault",
+    "sets": [
+      "Eternal Empire"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "yes",
+      "noise": "yes",
+      "door": "no",
+      "range": "0-3",
+      "dice": "2/4",
+      "accuracy": "4+",
+      "damage": 2
+    },
+    "effect_en": "Roll 6: +1 Chi.",
+    "effect_pt": "Resultado 6: +1 Chi.",
+    "image": null,
+    "format": null,
+    "bytes": 0
+  },
+  {
+    "id": "bone_kukri",
+    "slug": "bone-kukri",
+    "name_en": "Bone Kukri",
+    "name_pt": "Kukri de Ossos",
+    "category": "melee",
+    "class": "weapon",
+    "type": "melee_weapon",
+    "deck": "vault",
+    "sets": [
+      "Green Horde"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "yellow",
+      "dual": "yes",
+      "noise": "no",
+      "door": "no",
+      "range": "",
+      "dice": 1,
+      "accuracy": "3+",
+      "damage": 1
+    },
+    "effect_en": "Add +1 Damage to another equipped Melee weapon.",
+    "effect_pt": "Adicione +1 Dano para outra arma Corpo a Corpo equipada.",
+    "image": "equipment/melee/bone-kukri.webp",
+    "format": "webp",
+    "bytes": 26378
+  },
+  {
+    "id": "bone_sword",
+    "slug": "bone-sword",
+    "name_en": "Bone Sword",
+    "name_pt": "Espada de Ossos",
+    "category": "melee",
+    "class": "weapon",
+    "type": "melee_weapon",
+    "deck": "vault",
+    "sets": [
+      "Green Horde"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "yellow",
+      "dual": "yes",
+      "noise": "no",
+      "door": "no",
+      "range": "",
+      "dice": 2,
+      "accuracy": "3+",
+      "damage": 1
+    },
+    "effect_en": "Gain +2 dice if Bone Kukri is also equipped.",
+    "effect_pt": "Ganhe +2 dados se Kukri de Ossos também estiver equipada.",
+    "image": "equipment/melee/bone-sword.webp",
+    "format": "webp",
+    "bytes": 22020
+  },
+  {
+    "id": "caseys_hockey_stick",
+    "slug": "caseys-hockey-stick",
+    "name_en": "Casey's Hockey Stick",
+    "name_pt": "Taco de Hóquei do Casey",
+    "category": "melee",
+    "class": "weapon",
+    "type": "melee_weapon",
+    "deck": "starter",
+    "sets": [
+      "TMNT Timecrash"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "no",
+      "noise": "no",
+      "door": "no",
+      "range": "",
+      "dice": 3,
+      "accuracy": "5+",
+      "damage": 2
+    },
+    "effect_en": "Take a Pizza token: Flip this card.",
+    "effect_pt": "Pegar uma ficha de Pizza: Vire esta carta.",
+    "image": null,
+    "format": null,
+    "bytes": 0
+  },
+  {
+    "id": "caseys_ultimate_hockey_stick",
+    "slug": "caseys-ultimate-hockey-stick",
+    "name_en": "Casey's Ultimate Hockey Stick",
+    "name_pt": "Taco de Hóquei Ultimate do Casey",
+    "category": "melee",
+    "class": "weapon",
+    "type": "melee_weapon",
+    "deck": "ultimate",
+    "sets": [
+      "TMNT Timecrash"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "no",
+      "noise": "no",
+      "door": "no",
+      "range": "",
+      "dice": 3,
+      "accuracy": "4+",
+      "damage": 2
+    },
+    "effect_en": "Roll 6: +1 Chi.",
+    "effect_pt": "Resultado 6: +1 Chi.",
+    "image": null,
+    "format": null,
+    "bytes": 0
+  },
+  {
+    "id": "chain_lightning",
+    "slug": "chain-lightning",
+    "name_en": "Chain Lightning",
+    "name_pt": "Cadeia de Raios",
+    "category": "spells",
+    "class": "weapon",
+    "type": "combat_spell",
+    "deck": "search",
+    "sets": [
+      "Wulfsburg"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "yes",
+      "noise": "yes",
+      "door": "no",
+      "range": "0-1",
+      "dice": 3,
+      "accuracy": "5+",
+      "damage": 1
+    },
+    "effect_en": "Roll 6: +1 die.",
+    "effect_pt": "Resultado 6: +1 Dado.",
+    "image": "equipment/spells/chain-lightning.webp",
+    "format": "webp",
+    "bytes": 83914
+  },
+  {
+    "id": "chainmail_armor",
+    "slug": "chainmail-armor",
+    "name_en": "Chainmail Armor",
+    "name_pt": "Cota de Malha",
+    "category": "armor",
+    "class": "armor",
+    "type": "",
+    "deck": "search",
+    "sets": [
+      "Black Plague",
+      "Green Horde"
+    ],
+    "is_black_plague": true,
+    "base_card_ids": [
+      "E33",
+      "E34"
+    ],
+    "stats": {
+      "danger": "blue",
+      "dual": "",
+      "noise": "",
+      "door": "",
+      "range": "",
+      "dice": "",
+      "accuracy": "",
+      "damage": ""
+    },
+    "effect_en": "ARMOR 4+.",
+    "effect_pt": "ARMADURA 4+;",
+    "image": "equipment/armor/chainmail-armor.webp",
+    "format": "webp",
+    "bytes": 83522
+  },
+  {
+    "id": "chaos_longbow",
+    "slug": "chaos-longbow",
+    "name_en": "Chaos Longbow",
+    "name_pt": "Arco Longo do Caos",
+    "category": "ranged",
+    "class": "weapon",
+    "type": "ranged_weapon",
+    "deck": "search",
+    "sets": [
+      "Wulfsburg"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "orange",
+      "dual": "no",
+      "noise": "no",
+      "door": "no",
+      "range": "0-3",
+      "dice": 4,
+      "accuracy": "4+",
+      "damage": 2
+    },
+    "effect_en": "ARROWS. 4 or more hits on a Ranged Action with this weapon: Dragon Fire in the targeted Zone.",
+    "effect_pt": "FLECHAS: 4 ou mais acertos em uma Ação de Longo Alcance com esta arma: Fogo de Dragão na Zona alvo.",
+    "image": "equipment/ranged/chaos-longbow.webp",
+    "format": "webp",
+    "bytes": 36590
+  },
+  {
+    "id": "cheetaras_bo_staff",
+    "slug": "cheetaras-bo-staff",
+    "name_en": "Cheetara's Bo Staff",
+    "name_pt": "Bastão da Cheetara",
+    "category": "melee",
+    "class": "weapon",
+    "type": "melee_weapon",
+    "deck": "search",
+    "sets": [
+      "Thundercats Pack 1"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "no",
+      "noise": "no",
+      "door": "no",
+      "range": "0-1",
+      "dice": 3,
+      "accuracy": "5+",
+      "damage": 2
+    },
+    "effect_en": "Gain the Jump Skill.",
+    "effect_pt": "Ganhe a Habilidade Pulo.",
+    "image": "equipment/melee/cheetaras-bo-staff.webp",
+    "format": "webp",
+    "bytes": 16218
+  },
+  {
+    "id": "claw_shield",
+    "slug": "claw-shield",
+    "name_en": "Claw Shield",
+    "name_pt": "Escudo Garra",
+    "category": "melee",
+    "class": "weapon",
+    "type": "melee_weapon",
+    "deck": "search",
+    "sets": [
+      "Thundercats Pack 1"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "no",
+      "noise": "no",
+      "door": "no",
+      "range": "",
+      "dice": 2,
+      "accuracy": "4+",
+      "damage": 1
+    },
+    "effect_en": "Once per Turn, pull 1 Zombie at Range 1 into your Zone.",
+    "effect_pt": "Uma vez por Turno, puxe 1 Zumbi no alcance 1 para sua Zona.",
+    "image": "equipment/melee/claw-shield.webp",
+    "format": "webp",
+    "bytes": 34880
+  },
+  {
+    "id": "combat_shield",
+    "slug": "combat-shield",
+    "name_en": "Combat Shield",
+    "name_pt": "Escudo de Combate",
+    "category": "shields",
+    "class": "shield",
+    "type": "",
+    "deck": "search",
+    "sets": [
+      "White Death"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "",
+      "noise": "",
+      "door": "",
+      "range": "",
+      "dice": "",
+      "accuracy": "",
+      "damage": ""
+    },
+    "effect_en": "ARMOR 5+. Add +1 die to another equipped Melee weapon.",
+    "effect_pt": "ARMADURA 5+. Adicione +1 dado para outra arma Corpo a Corpo equipada.",
+    "image": null,
+    "format": null,
+    "bytes": 0
+  },
+  {
+    "id": "combat_shield_(chi)",
+    "slug": "combat-shield-chi",
+    "name_en": "Combat Shield (Chi)",
+    "name_pt": "Escudo de Combate (Chi)",
+    "category": "shields",
+    "class": "shield",
+    "type": "",
+    "deck": "search",
+    "sets": [
+      "Eternal Empire"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "",
+      "noise": "",
+      "door": "",
+      "range": "",
+      "dice": "",
+      "accuracy": "",
+      "damage": ""
+    },
+    "effect_en": "ARMOR 5+. Add +1 die to another equipped Melee weapon. Chi: Armor 3+",
+    "effect_pt": "ARMADURA 5+. Adicione +1 dado para outra arma Corpo a Corpo equipada. Chi: Armadura 3+;",
+    "image": null,
+    "format": null,
+    "bytes": 0
+  },
+  {
+    "id": "crocca",
+    "slug": "crocca",
+    "name_en": "Crocca",
+    "name_pt": "Crocca",
+    "category": "familiars",
+    "class": "familiar",
+    "type": "",
+    "deck": "search",
+    "sets": [
+      "La Compagnia Della Forca"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "",
+      "noise": "",
+      "door": "",
+      "range": "",
+      "dice": 1,
+      "accuracy": "4+",
+      "damage": 1
+    },
+    "effect_en": "Crocca has the following Skills: 3 Zones per Move Action, Bird's-eye view, Low profile, Search, Slippery. If Crocca is in the same Zone as its handler, that Survivor gains: Bird's-eye view",
+    "effect_pt": "Crocca tem as seguintes Habilidades: 3 Zonas por Ação de Movimento, Visão Aérea, Esguio, Procura, Liso. Se Crocca está na mesma Zona que seu treinador, o Sobrevivente ganha: Visão Arérea.",
+    "image": "equipment/familiars/crocca.webp",
+    "format": "webp",
+    "bytes": 109312
+  },
+  {
+    "id": "crossbow",
+    "slug": "crossbow",
+    "name_en": "Crossbow",
+    "name_pt": "Besta",
+    "category": "ranged",
+    "class": "weapon",
+    "type": "ranged_weapon",
+    "deck": "search",
+    "sets": [
+      "Black Plague",
+      "Green Horde",
+      "White Death"
+    ],
+    "is_black_plague": true,
+    "base_card_ids": [
+      "E18",
+      "E19"
+    ],
+    "stats": {
+      "danger": "blue",
+      "dual": "no",
+      "noise": "no",
+      "door": "no",
+      "range": "1-3",
+      "dice": 2,
+      "accuracy": "4+",
+      "damage": 2
+    },
+    "effect_en": "BOLTS.",
+    "effect_pt": "VIROTES.",
+    "image": "equipment/ranged/crossbow.webp",
+    "format": "webp",
+    "bytes": 49084
+  },
+  {
+    "id": "crossbow_(chi)",
+    "slug": "crossbow-chi",
+    "name_en": "Crossbow (Chi)",
+    "name_pt": "Balestra (Chi)",
+    "category": "ranged",
+    "class": "weapon",
+    "type": "ranged_weapon",
+    "deck": "search",
+    "sets": [
+      "Eternal Empire"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "no",
+      "noise": "no",
+      "door": "no",
+      "range": "1-2/1-3",
+      "dice": 2,
+      "accuracy": "4+",
+      "damage": 2
+    },
+    "effect_en": "",
+    "effect_pt": "",
+    "image": null,
+    "format": null,
+    "bytes": 0
+  },
+  {
+    "id": "curved_dagger",
+    "slug": "curved-dagger",
+    "name_en": "Curved Dagger",
+    "name_pt": "Adaga Curva",
+    "category": "melee",
+    "class": "weapon",
+    "type": "melee_weapon",
+    "deck": "search",
+    "sets": [
+      "Green Horde"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "yes",
+      "noise": "no",
+      "door": "yes",
+      "range": "",
+      "dice": 1,
+      "accuracy": "4+",
+      "damage": 1
+    },
+    "effect_en": "Add +1 die to another equipped Melee weapon.",
+    "effect_pt": "Adicione +1 dado a outra arma Corpo a Corpo equipada.",
+    "image": "equipment/melee/curved-dagger.webp",
+    "format": "webp",
+    "bytes": 25530
+  },
+  {
+    "id": "dagger",
+    "slug": "dagger",
+    "name_en": "Dagger",
+    "name_pt": "Adaga",
+    "category": "melee",
+    "class": "weapon",
+    "type": "melee_weapon",
+    "deck": "search",
+    "sets": [
+      "Black Plague",
+      "White Death"
+    ],
+    "is_black_plague": true,
+    "base_card_ids": [
+      "E05",
+      "E06",
+      "E07",
+      "E08"
+    ],
+    "stats": {
+      "danger": "blue",
+      "dual": "yes",
+      "noise": "no",
+      "door": "yes",
+      "range": "",
+      "dice": 1,
+      "accuracy": "4+",
+      "damage": 1
+    },
+    "effect_en": "Gain +1 die with another equipped Melee weapon.",
+    "effect_pt": "Adicione +1 dado a outra arma Corpo a Corpo equipada.",
+    "image": "equipment/melee/dagger.webp",
+    "format": "webp",
+    "bytes": 27696
+  },
+  {
+    "id": "dagger_(chi)",
+    "slug": "dagger-chi",
+    "name_en": "Dagger (Chi)",
+    "name_pt": "Adaga (Chi)",
+    "category": "melee",
+    "class": "weapon",
+    "type": "melee_weapon",
+    "deck": "search",
+    "sets": [
+      "Eternal Empire"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "yes",
+      "noise": "no",
+      "door": "no",
+      "range": "",
+      "dice": 1,
+      "accuracy": "4+",
+      "damage": "1/2"
+    },
+    "effect_en": "",
+    "effect_pt": "",
+    "image": null,
+    "format": null,
+    "bytes": 0
+  },
+  {
+    "id": "death_gale",
+    "slug": "death-gale",
+    "name_en": "Death Gale",
+    "name_pt": "Tempestade da Morte",
+    "category": "spells",
+    "class": "weapon",
+    "type": "combat_spell",
+    "deck": "search",
+    "sets": [
+      "Green Horde"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "yes",
+      "noise": "yes",
+      "door": "no",
+      "range": "0-1",
+      "dice": 2,
+      "accuracy": "5+",
+      "damage": 2
+    },
+    "effect_en": "",
+    "effect_pt": "",
+    "image": "equipment/spells/death-gale.webp",
+    "format": "webp",
+    "bytes": 83062
+  },
+  {
+    "id": "death_strike",
+    "slug": "death-strike",
+    "name_en": "Death Strike",
+    "name_pt": "Rajada Fatal",
+    "category": "spells",
+    "class": "weapon",
+    "type": "combat_spell",
+    "deck": "search",
+    "sets": [
+      "Black Plague"
+    ],
+    "is_black_plague": true,
+    "base_card_ids": [
+      "E62",
+      "E63"
+    ],
+    "stats": {
+      "danger": "blue",
+      "dual": "yes",
+      "noise": "yes",
+      "door": "no",
+      "range": "0-1",
+      "dice": 1,
+      "accuracy": "4+",
+      "damage": 2
+    },
+    "effect_en": "",
+    "effect_pt": "",
+    "image": "equipment/spells/death-strike.webp",
+    "format": "webp",
+    "bytes": 83478
+  },
+  {
+    "id": "deflecting_dagger",
+    "slug": "deflecting-dagger",
+    "name_en": "Deflecting Dagger",
+    "name_pt": "Adaga Defletora",
+    "category": "melee",
+    "class": "weapon",
+    "type": "melee_weapon",
+    "deck": "search",
+    "sets": [
+      "Wulfsburg"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "yellow",
+      "dual": "no",
+      "noise": "no",
+      "door": "yes",
+      "range": "",
+      "dice": 1,
+      "accuracy": "4+",
+      "damage": 1
+    },
+    "effect_en": "Gain +1 die with another equipped Melee weapon. Counts as a melee weapon and a shield (Armor roll 4+ or re-roll Armor rolls once).",
+    "effect_pt": "Adicione +1 dado a outra arma Corpo a Corpo equipada. Conta como arma Corpo a Corpo e Escudo. (ARMADURA 4+ OU rerrole rolagens de armadura uma vez).",
+    "image": "equipment/melee/deflecting-dagger.webp",
+    "format": "webp",
+    "bytes": 29498
+  },
+  {
+    "id": "demon_spear_(chi)",
+    "slug": "demon-spear-chi",
+    "name_en": "Demon Spear (Chi)",
+    "name_pt": "Lança Demoníaca (Chi)",
+    "category": "melee",
+    "class": "weapon",
+    "type": "melee_weapon",
+    "deck": "search",
+    "sets": [
+      "Eternal Empire"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "no",
+      "noise": "no",
+      "door": "no",
+      "range": "1-1",
+      "dice": "2/4",
+      "accuracy": "4+",
+      "damage": 1
+    },
+    "effect_en": "POLEARM.",
+    "effect_pt": "ARMA DE HASTE.",
+    "image": null,
+    "format": null,
+    "bytes": 0
+  },
+  {
+    "id": "dervish_blade",
+    "slug": "dervish-blade",
+    "name_en": "Dervish Blade",
+    "name_pt": "Lâmina do Dervixe",
+    "category": "melee",
+    "class": "weapon",
+    "type": "melee_weapon",
+    "deck": "vault",
+    "sets": [
+      "White Death"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "no",
+      "noise": "no",
+      "door": "no",
+      "range": "",
+      "dice": 3,
+      "accuracy": "3+",
+      "damage": 2
+    },
+    "effect_en": "",
+    "effect_pt": "",
+    "image": "equipment/melee/dervish-blade.webp",
+    "format": "webp",
+    "bytes": 112308
+  },
+  {
+    "id": "disintegrate",
+    "slug": "disintegrate",
+    "name_en": "Disintegrate",
+    "name_pt": "Desintegrar",
+    "category": "spells",
+    "class": "weapon",
+    "type": "combat_spell",
+    "deck": "search",
+    "sets": [
+      "Wulfsburg"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "yes",
+      "noise": "yes",
+      "door": "no",
+      "range": "0-1",
+      "dice": 3,
+      "accuracy": "5+",
+      "damage": 1
+    },
+    "effect_en": "Roll 6: +1 Damage.",
+    "effect_pt": "Resultado 6: +1 Dano",
+    "image": "equipment/spells/disintegrate.webp",
+    "format": "webp",
+    "bytes": 83658
+  },
+  {
+    "id": "disintegrate_(chi)",
+    "slug": "disintegrate-chi",
+    "name_en": "Disintegrate (Chi)",
+    "name_pt": "Desintegrar (Chi)",
+    "category": "spells",
+    "class": "weapon",
+    "type": "combat_spell",
+    "deck": "search",
+    "sets": [
+      "Eternal Empire"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "yes",
+      "noise": "yes",
+      "door": "no",
+      "range": "0-1",
+      "dice": "3/5",
+      "accuracy": "5+",
+      "damage": 1
+    },
+    "effect_en": "Roll 6: +1 Damage.",
+    "effect_pt": "Resultado 6: +1 Dano",
+    "image": null,
+    "format": null,
+    "bytes": 0
+  },
+  {
+    "id": "donatellos_bo_staff",
+    "slug": "donatellos-bo-staff",
+    "name_en": "Donatello's Bo Staff",
+    "name_pt": "Cajado Bô do Donatello",
+    "category": "melee",
+    "class": "weapon",
+    "type": "melee_weapon",
+    "deck": "starter",
+    "sets": [
+      "TMNT Timecrash"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "no",
+      "noise": "no",
+      "door": "no",
+      "range": "1-1",
+      "dice": 1,
+      "accuracy": "3+",
+      "damage": 1
+    },
+    "effect_en": "POLEARM. Take a Pizza token: Flip this card.",
+    "effect_pt": "ARMA DE HASTE. Pegar uma ficha de Pizza: Vire esta carta.",
+    "image": null,
+    "format": null,
+    "bytes": 0
+  },
+  {
+    "id": "donatellos_ultimate_bo_staff",
+    "slug": "donatellos-ultimate-bo-staff",
+    "name_en": "Donatello's Ultimate Bo Staff",
+    "name_pt": "Cajado Bô Ultimate do Donatello",
+    "category": "melee",
+    "class": "weapon",
+    "type": "melee_weapon",
+    "deck": "ultimate",
+    "sets": [
+      "TMNT Timecrash"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "no",
+      "noise": "no",
+      "door": "no",
+      "range": "0-1",
+      "dice": 1,
+      "accuracy": "3+",
+      "damage": 2
+    },
+    "effect_en": "POLEARM. Roll 6: +1 Chi.",
+    "effect_pt": "ARMA DE HASTE. Resultado 6: +1 Chi.",
+    "image": null,
+    "format": null,
+    "bytes": 0
+  },
+  {
+    "id": "dragon_aura",
+    "slug": "dragon-aura",
+    "name_en": "Dragon Aura",
+    "name_pt": "Aura Dracônica",
+    "category": "enchantments",
+    "class": "enchantment",
+    "type": "",
+    "deck": "search",
+    "sets": [
+      "Special Guest John Howe"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "",
+      "dual": "",
+      "noise": "yes",
+      "door": "",
+      "range": "",
+      "dice": "",
+      "accuracy": "",
+      "damage": ""
+    },
+    "effect_en": "Once per Turn. The targeted Survivor gains Armor 4+ until the end of the Game Round.",
+    "effect_pt": "Uma vez por Turno. O Sobrevivente alvo recebe Armadura 4+ até o fim da Rodada.",
+    "image": "equipment/enchantments/dragon-aura.webp",
+    "format": "webp",
+    "bytes": 43754
+  },
+  {
+    "id": "dragon_bile",
+    "slug": "dragon-bile",
+    "name_en": "Dragon Bile",
+    "name_pt": "Bile de Dragão",
+    "category": "items",
+    "class": "item",
+    "type": "",
+    "deck": "search",
+    "sets": [
+      "Black Plague",
+      "Green Horde",
+      "White Death",
+      "Eternal Empire"
+    ],
+    "is_black_plague": true,
+    "base_card_ids": [
+      "E25",
+      "E26",
+      "E27",
+      "E28"
+    ],
+    "stats": {
+      "danger": "",
+      "dual": "",
+      "noise": "",
+      "door": "",
+      "range": "",
+      "dice": "",
+      "accuracy": "",
+      "damage": ""
+    },
+    "effect_en": "Black Plague / Green Horde: Spend an Action and discard Dragon Bile from hand. Put a Dragon Bile token at Range 0-1. White Death / Eternal Empire: Spend an Action and discard with a Torch. Resolve a Dragon Fire at Range 1 and Within Line of Sight. May be used in the Backpack.",
+    "effect_pt": "Black Plague / Green Horde: Gaste uma Ação e descarte Bile de Dragão de sua mão. Coloque uma ficha de Bile de Dragão no alcance 0-1. White Death: Gaste uma Ação e descarte com uma Tocha. Resolva um Fogo de Dragão no Alcance 1 e dentro da Linha de Visão. Pode ser usado na Mochila.",
+    "image": "equipment/items/dragon-bile.webp",
+    "format": "webp",
+    "bytes": 55624
+  },
+  {
+    "id": "dragon_fire_blade",
+    "slug": "dragon-fire-blade",
+    "name_en": "Dragon Fire Blade",
+    "name_pt": "Espada de Fogo de Dragão",
+    "category": "melee",
+    "class": "weapon",
+    "type": "melee_weapon",
+    "deck": "search",
+    "sets": [
+      "Wulfsburg"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "orange",
+      "dual": "no",
+      "noise": "no",
+      "door": "yes",
+      "range": "",
+      "dice": 2,
+      "accuracy": "3+",
+      "damage": 2
+    },
+    "effect_en": "Discard this card: Create a Dragon Fire at Range 0-1.",
+    "effect_pt": "Descarte esta carta: Crie um Fogo de Dragão no Alcance 0-1.",
+    "image": "equipment/melee/dragon-fire-blade.webp",
+    "format": "webp",
+    "bytes": 26266
+  },
+  {
+    "id": "dragon_lance_(chi)",
+    "slug": "dragon-lance-chi",
+    "name_en": "Dragon Lance (Chi)",
+    "name_pt": "Venábulo Dracônico (Chi)",
+    "category": "melee",
+    "class": "weapon",
+    "type": "melee_weapon",
+    "deck": "search",
+    "sets": [
+      "Eternal Empire"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "no",
+      "noise": "no",
+      "door": "no",
+      "range": "1-1",
+      "dice": 2,
+      "accuracy": "4+/3+",
+      "damage": 2
+    },
+    "effect_en": "POLEARM.",
+    "effect_pt": "ARMA DE HASTE.",
+    "image": null,
+    "format": null,
+    "bytes": 0
+  },
+  {
+    "id": "dwarven_axe",
+    "slug": "dwarven-axe",
+    "name_en": "Dwarven Axe",
+    "name_pt": "Machado dos Anões",
+    "category": "melee",
+    "class": "weapon",
+    "type": "melee_weapon",
+    "deck": "vault",
+    "sets": [
+      "Green Horde"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "yellow",
+      "dual": "no",
+      "noise": "no",
+      "door": "no",
+      "range": "",
+      "dice": 6,
+      "accuracy": "5+",
+      "damage": 1
+    },
+    "effect_en": "Roll 6: +1 Damage.",
+    "effect_pt": "Resultado 6: +1 Dano",
+    "image": "equipment/melee/dwarven-axe.webp",
+    "format": "webp",
+    "bytes": 35302
+  },
+  {
+    "id": "dwarven_hammer",
+    "slug": "dwarven-hammer",
+    "name_en": "Dwarven Hammer",
+    "name_pt": "Martelo dos Anões",
+    "category": "melee",
+    "class": "weapon",
+    "type": "melee_weapon",
+    "deck": "search",
+    "sets": [
+      "Green Horde"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "no",
+      "noise": "no",
+      "door": "yes",
+      "range": "",
+      "dice": 2,
+      "accuracy": "4+",
+      "damage": 2
+    },
+    "effect_en": "",
+    "effect_pt": "",
+    "image": "equipment/melee/dwarven-hammer.webp",
+    "format": "webp",
+    "bytes": 35242
+  },
+  {
+    "id": "dwarven_shield",
+    "slug": "dwarven-shield",
+    "name_en": "Dwarven Shield",
+    "name_pt": "Escudo dos Anões",
+    "category": "shields",
+    "class": "shield",
+    "type": "",
+    "deck": "vault",
+    "sets": [
+      "NPC-1"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "",
+      "noise": "",
+      "door": "",
+      "range": "",
+      "dice": "",
+      "accuracy": "",
+      "damage": ""
+    },
+    "effect_en": "The wearer gets Armor rolls against Abomination Attacks. - No equipped Armor: Armor 4+ - Equipped Armor: You may re-roll once Armor rolls made with the equipped armor. The new roll takes the place of the previous one.",
+    "effect_pt": "O usuário ganha rolagens de Armadura contra Ataques de Abominação. -Sem Armadura equipada: Armadura 4+. Armadura equipada: Você pode rerrolar uma vez rolagens de Armadura com a armadura equipada. O novo resultado é o que vale.",
+    "image": "equipment/shields/dwarven-shield.webp",
+    "format": "webp",
+    "bytes": 82170
+  },
+  {
+    "id": "earthquake",
+    "slug": "earthquake",
+    "name_en": "Earthquake",
+    "name_pt": "Terremoto",
+    "category": "spells",
+    "class": "weapon",
+    "type": "combat_spell",
+    "deck": "vault",
+    "sets": [
+      "NPC-2"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "yes",
+      "noise": "yes",
+      "door": "no",
+      "range": "0-1",
+      "dice": 3,
+      "accuracy": "4+",
+      "damage": 1
+    },
+    "effect_en": "Roll 1 success or more with this Combat spell: all Actors in the target Zone lose their next Activation (lay down their miniatures).",
+    "effect_pt": "Role um sucesso ou mais com este Feitiço de Combate: todos os Atores na Zona alvo perdem sua próxima Ativação. (Deite suas miniaturas).",
+    "image": "equipment/spells/earthquake.webp",
+    "format": "webp",
+    "bytes": 84878
+  },
+  {
+    "id": "earthquake_hammer",
+    "slug": "earthquake-hammer",
+    "name_en": "Earthquake Hammer",
+    "name_pt": "Martelo do Terremoto",
+    "category": "melee",
+    "class": "weapon",
+    "type": "melee_weapon",
+    "deck": "search",
+    "sets": [
+      "Wulfsburg"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "orange",
+      "dual": "no",
+      "noise": "no",
+      "door": "yes",
+      "range": "",
+      "dice": 3,
+      "accuracy": "3+",
+      "damage": 2
+    },
+    "effect_en": "Roll 6: +1 die and +1 Damage.",
+    "effect_pt": "Resultado 6: +1 Dado e Dano +1.",
+    "image": "equipment/melee/earthquake-hammer.webp",
+    "format": "webp",
+    "bytes": 30874
+  },
+  {
+    "id": "emperors_bow_(chi)",
+    "slug": "emperors-bow-chi",
+    "name_en": "Emperor's Bow (Chi)",
+    "name_pt": "Arco do Imperador (Chi)",
+    "category": "ranged",
+    "class": "weapon",
+    "type": "ranged_weapon",
+    "deck": "vault",
+    "sets": [
+      "Eternal Empire"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "no",
+      "noise": "no",
+      "door": "no",
+      "range": "1-2/1-3",
+      "dice": "2/4",
+      "accuracy": "3+",
+      "damage": 2
+    },
+    "effect_en": "Marksman.",
+    "effect_pt": "Atirador.",
+    "image": null,
+    "format": null,
+    "bytes": 0
+  },
+  {
+    "id": "falchion",
+    "slug": "falchion",
+    "name_en": "Falchion",
+    "name_pt": "Bracamarte",
+    "category": "melee",
+    "class": "weapon",
+    "type": "melee_weapon",
+    "deck": "search",
+    "sets": [
+      "Green Horde"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "no",
+      "noise": "no",
+      "door": "no",
+      "range": "",
+      "dice": 3,
+      "accuracy": "4+",
+      "damage": 1
+    },
+    "effect_en": "",
+    "effect_pt": "",
+    "image": "equipment/melee/falchion.webp",
+    "format": "webp",
+    "bytes": 25746
+  },
+  {
+    "id": "fire_bolt",
+    "slug": "fire-bolt",
+    "name_en": "Fire Bolt",
+    "name_pt": "Raio de Fogo",
+    "category": "spells",
+    "class": "weapon",
+    "type": "combat_spell",
+    "deck": "search",
+    "sets": [
+      "White Death"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "yes",
+      "noise": "yes",
+      "door": "no",
+      "range": "0-2",
+      "dice": 1,
+      "accuracy": "4+",
+      "damage": 2
+    },
+    "effect_en": "",
+    "effect_pt": "",
+    "image": "equipment/spells/fire-bolt.webp",
+    "format": "webp",
+    "bytes": 91104
+  },
+  {
+    "id": "fire_bolt_(chi)",
+    "slug": "fire-bolt-chi",
+    "name_en": "Fire Bolt (Chi)",
+    "name_pt": "Raio de Fogo (Chi)",
+    "category": "spells",
+    "class": "weapon",
+    "type": "combat_spell",
+    "deck": "search",
+    "sets": [
+      "Eternal Empire"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "yes",
+      "noise": "yes",
+      "door": "no",
+      "range": "0-2/0-3",
+      "dice": 1,
+      "accuracy": "4+",
+      "damage": 2
+    },
+    "effect_en": "",
+    "effect_pt": "",
+    "image": null,
+    "format": null,
+    "bytes": 0
+  },
+  {
+    "id": "fireball",
+    "slug": "fireball",
+    "name_en": "Fireball",
+    "name_pt": "Bola de Fogo",
+    "category": "spells",
+    "class": "weapon",
+    "type": "combat_spell",
+    "deck": "search",
+    "sets": [
+      "Black Plague"
+    ],
+    "is_black_plague": true,
+    "base_card_ids": [
+      "E29",
+      "E30"
+    ],
+    "stats": {
+      "danger": "blue",
+      "dual": "yes",
+      "noise": "yes",
+      "door": "no",
+      "range": "0-1",
+      "dice": 3,
+      "accuracy": "4+",
+      "damage": 1
+    },
+    "effect_en": "",
+    "effect_pt": "",
+    "image": "equipment/spells/fireball.webp",
+    "format": "webp",
+    "bytes": 84092
+  },
+  {
+    "id": "flaming_great_sword",
+    "slug": "flaming-great-sword",
+    "name_en": "Flaming Great Sword",
+    "name_pt": "Espada Longa Flamejante",
+    "category": "melee",
+    "class": "weapon",
+    "type": "melee_weapon",
+    "deck": "search",
+    "sets": [
+      "Wulfsburg"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "yellow",
+      "dual": "no",
+      "noise": "no",
+      "door": "yes",
+      "range": "",
+      "dice": 5,
+      "accuracy": "5+",
+      "damage": 2
+    },
+    "effect_en": "1 Action: Ignite Dragon Bile at Range 0-1 (Dragon Fire).",
+    "effect_pt": "Gaste 1 Ação: Acenda uma Bile de Dragão no Alcance 0-1 (Fogo de Dragão)",
+    "image": "equipment/melee/flaming-great-sword.webp",
+    "format": "webp",
+    "bytes": 42836
+  },
+  {
+    "id": "fury_of_aykay_the_47th",
+    "slug": "fury-of-aykay-the-47th",
+    "name_en": "Fury Of Aykay the 47th",
+    "name_pt": "Fúria de Aykay, o 47º",
+    "category": "spells",
+    "class": "weapon",
+    "type": "combat_spell",
+    "deck": "vault",
+    "sets": [
+      "White Death"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "no",
+      "noise": "yes",
+      "door": "no",
+      "range": "0-3",
+      "dice": 1,
+      "accuracy": "5+",
+      "damage": 2
+    },
+    "effect_en": "Mana rain.",
+    "effect_pt": "Chuva de Mana.",
+    "image": "equipment/spells/fury-of-aykay-the-47th.webp",
+    "format": "webp",
+    "bytes": 159426
+  },
+  {
+    "id": "gavel_of_approval",
+    "slug": "gavel-of-approval",
+    "name_en": "Gavel of Approval",
+    "name_pt": "Martelo da Aprovação",
+    "category": "melee",
+    "class": "weapon",
+    "type": "melee_weapon",
+    "deck": "vault",
+    "sets": [
+      "Dice Tower 2024 Promos"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "no",
+      "noise": "no",
+      "door": "no",
+      "range": "",
+      "dice": 1,
+      "accuracy": "5+",
+      "damage": 2
+    },
+    "effect_en": "Roll 1 die for each Enemy in your Zone. You may also apply the hits to one adjacent Zone. Set 1/2. FULL SET: Damage +1, Armor 4+.",
+    "effect_pt": "Role 1 dado para cada Inimigo em sua Zona. Você também pode distribuir os acertos em uma Zona adjacente. CONJUNTO 1/2. CONJUNTO COMPLETO: Dano +1, Armadura 4+.",
+    "image": "equipment/melee/gavel-of-approval.webp",
+    "format": "webp",
+    "bytes": 34282
+  },
+  {
+    "id": "ghost_sight",
+    "slug": "ghost-sight",
+    "name_en": "Ghost Sight",
+    "name_pt": "Visão de Fantasma",
+    "category": "enchantments",
+    "class": "enchantment",
+    "type": "",
+    "deck": "search",
+    "sets": [
+      "Green Horde"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "",
+      "dual": "",
+      "noise": "yes",
+      "door": "",
+      "range": "",
+      "dice": "",
+      "accuracy": "",
+      "damage": ""
+    },
+    "effect_en": "Once per Turn. The targeted Survivor can trace Lines of Sight and attack through obstacles, like closed doors, walls, and hedges, during this Game Round.",
+    "effect_pt": "Uma vez por Turno. O Sobrevivente alvo pode traçar Linha de Visão e atacar através de obstáculos como portas, paredes e sebes durante esta Rodada.",
+    "image": "equipment/enchantments/ghost-sight.webp",
+    "format": "webp",
+    "bytes": 84762
+  },
+  {
+    "id": "gog",
+    "slug": "gog",
+    "name_en": "Gog",
+    "name_pt": "Gog",
+    "category": "familiars",
+    "class": "familiar",
+    "type": "",
+    "deck": "search",
+    "sets": [
+      "Friends and Foes"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "",
+      "dual": "",
+      "noise": "",
+      "door": "",
+      "range": "",
+      "dice": 3,
+      "accuracy": "4+",
+      "damage": 1
+    },
+    "effect_en": "Gog has the following Skills: Low profile, Search, Slippery. If Gog is in the same Zone as its handler, that Survivor gains: +1 die: Melee",
+    "effect_pt": "Gog tem as seguintes Habilidades: Esguio, Procura, Liso. Se Gog estiver na mesma Zona que seu treinador, o Sobrevivente ganha: +1 dado: Corpo a Corpo.",
+    "image": "equipment/familiars/gog.webp",
+    "format": "webp",
+    "bytes": 128388
+  },
+  {
+    "id": "gold_dragon_(chi)",
+    "slug": "gold-dragon-chi",
+    "name_en": "Gold Dragon (Chi)",
+    "name_pt": "Dragão Dourado (Chi)",
+    "category": "melee",
+    "class": "weapon",
+    "type": "melee_weapon",
+    "deck": "vault",
+    "sets": [
+      "Eternal Empire"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "no",
+      "noise": "no",
+      "door": "no",
+      "range": "1-1",
+      "dice": "3/5",
+      "accuracy": "4+",
+      "damage": 2
+    },
+    "effect_en": "POLEARM. 3+ hits: Trigger a Dragon Fire in the targeted Zone.",
+    "effect_pt": "ARMA DE HASTE. 3 ou mais acertos: Crie um Fogo de Dragão na Zona alvo,",
+    "image": null,
+    "format": null,
+    "bytes": 0
+  },
+  {
+    "id": "grappling_lance",
+    "slug": "grappling-lance",
+    "name_en": "Grappling Lance",
+    "name_pt": "Lança com Arpéu",
+    "category": "melee",
+    "class": "weapon",
+    "type": "melee_weapon",
+    "deck": "vault",
+    "sets": [
+      "Horde Box"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "no",
+      "noise": "no",
+      "door": "no",
+      "range": "",
+      "dice": 2,
+      "accuracy": "4+",
+      "damage": 2
+    },
+    "effect_en": "Once per Round, may prevent 1 Zombie at Range 0-1 from Activating.",
+    "effect_pt": "Uma vez por Turno, pode prevenir um Zumbi no Alcance 0-1 de Ativar.",
+    "image": "equipment/melee/grappling-lance.webp",
+    "format": "webp",
+    "bytes": 27930
+  },
+  {
+    "id": "great_axe",
+    "slug": "great-axe",
+    "name_en": "Great Axe",
+    "name_pt": "Grão Machado",
+    "category": "melee",
+    "class": "weapon",
+    "type": "melee_weapon",
+    "deck": "search",
+    "sets": [
+      "Green Horde",
+      "White Death"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "no",
+      "noise": "no",
+      "door": "yes",
+      "range": "",
+      "dice": 4,
+      "accuracy": "5+",
+      "damage": 2
+    },
+    "effect_en": "",
+    "effect_pt": "",
+    "image": "equipment/melee/great-axe.webp",
+    "format": "webp",
+    "bytes": 23876
+  },
+  {
+    "id": "great_axe_(chi)",
+    "slug": "great-axe-chi",
+    "name_en": "Great Axe (Chi)",
+    "name_pt": "Grão Machado (Chi)",
+    "category": "melee",
+    "class": "weapon",
+    "type": "melee_weapon",
+    "deck": "search",
+    "sets": [
+      "Eternal Empire"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "no",
+      "noise": "no",
+      "door": "no",
+      "range": "",
+      "dice": "4/6",
+      "accuracy": "5+",
+      "damage": 2
+    },
+    "effect_en": "",
+    "effect_pt": "",
+    "image": null,
+    "format": null,
+    "bytes": 0
+  },
+  {
+    "id": "great_sword",
+    "slug": "great-sword",
+    "name_en": "Great Sword",
+    "name_pt": "Espada Longa",
+    "category": "melee",
+    "class": "weapon",
+    "type": "melee_weapon",
+    "deck": "search",
+    "sets": [
+      "Black Plague",
+      "White Death"
+    ],
+    "is_black_plague": true,
+    "base_card_ids": [
+      "E46",
+      "E47"
+    ],
+    "stats": {
+      "danger": "blue",
+      "dual": "no",
+      "noise": "no",
+      "door": "yes",
+      "range": "",
+      "dice": 5,
+      "accuracy": "5+",
+      "damage": 1
+    },
+    "effect_en": "",
+    "effect_pt": "",
+    "image": "equipment/melee/great-sword.webp",
+    "format": "webp",
+    "bytes": 19910
+  },
+  {
+    "id": "guisarme",
+    "slug": "guisarme",
+    "name_en": "Guisarme",
+    "name_pt": "Bisarma",
+    "category": "melee",
+    "class": "weapon",
+    "type": "melee_weapon",
+    "deck": "search",
+    "sets": [
+      "White Death"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "no",
+      "noise": "no",
+      "door": "no",
+      "range": "1-1",
+      "dice": 2,
+      "accuracy": "4+",
+      "damage": 2
+    },
+    "effect_en": "POLEARM.",
+    "effect_pt": "ARMA DE HASTE.",
+    "image": null,
+    "format": null,
+    "bytes": 0
+  },
+  {
+    "id": "hail_storm_(chi)",
+    "slug": "hail-storm-chi",
+    "name_en": "Hail Storm (Chi)",
+    "name_pt": "Tempestade de Granizo  (Chi)",
+    "category": "spells",
+    "class": "weapon",
+    "type": "combat_spell",
+    "deck": "search",
+    "sets": [
+      "Eternal Empire"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "yes",
+      "noise": "yes",
+      "door": "no",
+      "range": "0-2",
+      "dice": 3,
+      "accuracy": "5+",
+      "damage": 1
+    },
+    "effect_en": "Chi: Freeze.",
+    "effect_pt": "Chi: Congelar.",
+    "image": null,
+    "format": null,
+    "bytes": 0
+  },
+  {
+    "id": "halberd",
+    "slug": "halberd",
+    "name_en": "Halberd",
+    "name_pt": "Alabarda",
+    "category": "melee",
+    "class": "weapon",
+    "type": "melee_weapon",
+    "deck": "search",
+    "sets": [
+      "White Death"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "no",
+      "noise": "no",
+      "door": "no",
+      "range": "1-1",
+      "dice": 1,
+      "accuracy": "3+",
+      "damage": 2
+    },
+    "effect_en": "POLEARM.",
+    "effect_pt": "ARMA DE HASTE.",
+    "image": null,
+    "format": null,
+    "bytes": 0
+  },
+  {
+    "id": "halberd_(chi)",
+    "slug": "halberd-chi",
+    "name_en": "Halberd (Chi)",
+    "name_pt": "Alabarda (Chi)",
+    "category": "melee",
+    "class": "weapon",
+    "type": "melee_weapon",
+    "deck": "search",
+    "sets": [
+      "Eternal Empire"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "no",
+      "noise": "no",
+      "door": "no",
+      "range": "1-1",
+      "dice": "1/3",
+      "accuracy": "3+",
+      "damage": 2
+    },
+    "effect_en": "POLEARM.",
+    "effect_pt": "ARMA DE HASTE.",
+    "image": null,
+    "format": null,
+    "bytes": 0
+  },
+  {
+    "id": "hammer",
+    "slug": "hammer",
+    "name_en": "Hammer",
+    "name_pt": "Martelo",
+    "category": "melee",
+    "class": "weapon",
+    "type": "melee_weapon",
+    "deck": "search; starter",
+    "sets": [
+      "Black Plague",
+      "Hero Box-1"
+    ],
+    "is_black_plague": true,
+    "base_card_ids": [
+      "E54",
+      "E55"
+    ],
+    "stats": {
+      "danger": "blue",
+      "dual": "yes",
+      "noise": "no",
+      "door": "yes",
+      "range": "",
+      "dice": 1,
+      "accuracy": "4+",
+      "damage": 2
+    },
+    "effect_en": "",
+    "effect_pt": "",
+    "image": "equipment/melee/hammer.webp",
+    "format": "webp",
+    "bytes": 24928
+  },
+  {
+    "id": "hand_crossbow",
+    "slug": "hand-crossbow",
+    "name_en": "Hand Crossbow",
+    "name_pt": "Besta de Mão",
+    "category": "ranged",
+    "class": "weapon",
+    "type": "ranged_weapon",
+    "deck": "search",
+    "sets": [
+      "Black Plague",
+      "Green Horde"
+    ],
+    "is_black_plague": true,
+    "base_card_ids": [
+      "E20",
+      "E21"
+    ],
+    "stats": {
+      "danger": "blue",
+      "dual": "yes",
+      "noise": "no",
+      "door": "no",
+      "range": "0-3",
+      "dice": 2,
+      "accuracy": "3+",
+      "damage": 1
+    },
+    "effect_en": "BOLTS. 1 Action to reload. Free in End Phase.",
+    "effect_pt": "VIROTES. 1 Ação para recarregar. Grátis na Fase Final.",
+    "image": "equipment/ranged/hand-crossbow.webp",
+    "format": "webp",
+    "bytes": 48566
+  },
+  {
+    "id": "healing",
+    "slug": "healing",
+    "name_en": "Healing",
+    "name_pt": "Cura",
+    "category": "enchantments",
+    "class": "enchantment",
+    "type": "",
+    "deck": "search",
+    "sets": [
+      "Black Plague",
+      "Green Horde",
+      "White Death"
+    ],
+    "is_black_plague": true,
+    "base_card_ids": [
+      "E35"
+    ],
+    "stats": {
+      "danger": "blue",
+      "dual": "",
+      "noise": "yes",
+      "door": "",
+      "range": "",
+      "dice": "",
+      "accuracy": "",
+      "damage": ""
+    },
+    "effect_en": "Once per Turn. The targeted Survivor recovers 1 Wound (up to his starting total). Healing can't be used to resurrect a Survivor.",
+    "effect_pt": "Uma vez por turno. O Sobrevivente alvo recupera 1 Ferimento (até o total inicial). Cura não pode ser utilizada para ressuscitar um Sobrevivente.",
+    "image": "equipment/enchantments/healing.webp",
+    "format": "webp",
+    "bytes": 83344
+  },
+  {
+    "id": "healing_(chi)",
+    "slug": "healing-chi",
+    "name_en": "Healing (Chi)",
+    "name_pt": "Cura (Chi)",
+    "category": "enchantments",
+    "class": "enchantment",
+    "type": "",
+    "deck": "search",
+    "sets": [
+      "Eternal Empire"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "",
+      "noise": "yes",
+      "door": "",
+      "range": "",
+      "dice": "",
+      "accuracy": "",
+      "damage": ""
+    },
+    "effect_en": "Once per Turn. The targeted Survivor recovers 1 Wound (up to his starting total). Healing can't be used to resurrect a Survivor. Chi: Can be cast a second time.",
+    "effect_pt": "Uma vez por turno. O Sobrevivente alvo recupera 1 Ferimento (até o total inicial). Cura não pode ser utilizada para ressuscitar um Sobrevivente. Chi: Pode ser usada uma segunda vez.",
+    "image": null,
+    "format": null,
+    "bytes": 0
+  },
+  {
+    "id": "heavy_armor",
+    "slug": "heavy-armor",
+    "name_en": "Heavy Armor",
+    "name_pt": "Armadura Pesada",
+    "category": "armor",
+    "class": "armor",
+    "type": "",
+    "deck": "search",
+    "sets": [
+      "White Death"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "",
+      "noise": "",
+      "door": "",
+      "range": "",
+      "dice": "",
+      "accuracy": "",
+      "damage": ""
+    },
+    "effect_en": "ARMOR 3+.",
+    "effect_pt": "ARMADURA 3+",
+    "image": null,
+    "format": null,
+    "bytes": 0
+  },
+  {
+    "id": "heavy_armor_(chi)",
+    "slug": "heavy-armor-chi",
+    "name_en": "Heavy Armor (Chi)",
+    "name_pt": "Armadura Pesada (Chi)",
+    "category": "armor",
+    "class": "armor",
+    "type": "",
+    "deck": "search",
+    "sets": [
+      "Eternal Empire"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "",
+      "noise": "",
+      "door": "",
+      "range": "",
+      "dice": "",
+      "accuracy": "",
+      "damage": ""
+    },
+    "effect_en": "ARMOR 3+. Chi: Armor Re-roll.",
+    "effect_pt": "ARMADURA 3+. Chi: Rerrolar Armadura.",
+    "image": null,
+    "format": null,
+    "bytes": 0
+  },
+  {
+    "id": "heavy_crossbow",
+    "slug": "heavy-crossbow",
+    "name_en": "Heavy Crossbow",
+    "name_pt": "Besta Pesada",
+    "category": "ranged",
+    "class": "weapon",
+    "type": "ranged_weapon",
+    "deck": "vault",
+    "sets": [
+      "NPC-1"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "no",
+      "noise": "no",
+      "door": "no",
+      "range": "1-2",
+      "dice": 2,
+      "accuracy": "4+",
+      "damage": 3
+    },
+    "effect_en": "BOLTS.",
+    "effect_pt": "VIROTES.",
+    "image": "equipment/ranged/heavy-crossbow.webp",
+    "format": "webp",
+    "bytes": 51348
+  },
+  {
+    "id": "heavy_dagger",
+    "slug": "heavy-dagger",
+    "name_en": "Heavy Dagger",
+    "name_pt": "Adaga Pesada",
+    "category": "melee",
+    "class": "weapon",
+    "type": "melee_weapon",
+    "deck": "search",
+    "sets": [
+      "Friends and Foes"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "yes",
+      "noise": "no",
+      "door": "no",
+      "range": "",
+      "dice": 1,
+      "accuracy": "4+",
+      "damage": 2
+    },
+    "effect_en": "Another Equipped Melee weapon gains +1 die and Damage 2.",
+    "effect_pt": "A outra arma Corpo a Corpo Equipada ganha +1 dado e Dano 2.",
+    "image": "equipment/melee/heavy-dagger.webp",
+    "format": "webp",
+    "bytes": 10442
+  },
+  {
+    "id": "heavy_sword",
+    "slug": "heavy-sword",
+    "name_en": "Heavy Sword",
+    "name_pt": "Espada Pesada",
+    "category": "melee",
+    "class": "weapon",
+    "type": "melee_weapon",
+    "deck": "search",
+    "sets": [
+      "Friends and Foes"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "no",
+      "noise": "no",
+      "door": "no",
+      "range": "",
+      "dice": 2,
+      "accuracy": "3+",
+      "damage": 1
+    },
+    "effect_en": "Gain +1 die if another Equipped card is a Heavy Dagger.",
+    "effect_pt": "Ganha +1 dado se a outra arma Equipada for Adaga Pesada.",
+    "image": "equipment/melee/heavy-sword.webp",
+    "format": "webp",
+    "bytes": 8364
+  },
+  {
+    "id": "hell_goat",
+    "slug": "hell-goat",
+    "name_en": "Hell Goat",
+    "name_pt": "Cabra do Inferno",
+    "category": "enchantments",
+    "class": "enchantment",
+    "type": "",
+    "deck": "search",
+    "sets": [
+      "Special Guest John Howe"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "",
+      "noise": "yes",
+      "door": "",
+      "range": "",
+      "dice": "",
+      "accuracy": "",
+      "damage": ""
+    },
+    "effect_en": "Once per Turn. The targeted Survivor gains the Shove Skill until the end of the Game Round.",
+    "effect_pt": "Uma vez por Turno. O Sobrevivente alvo ganha a Habilidade Empurrão até o final da Rodada.",
+    "image": "equipment/enchantments/hell-goat.webp",
+    "format": "webp",
+    "bytes": 43520
+  },
+  {
+    "id": "holy_orb_of_death",
+    "slug": "holy-orb-of-death",
+    "name_en": "Holy Orb of Death",
+    "name_pt": "Orbe Sagrada da Morte",
+    "category": "items",
+    "class": "item",
+    "type": "",
+    "deck": "search",
+    "sets": [
+      "Horde Box"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "",
+      "noise": "",
+      "door": "",
+      "range": "",
+      "dice": "",
+      "accuracy": "",
+      "damage": ""
+    },
+    "effect_en": "Spend an Action, discard the Orb from Hand, and select a Zone within Range 0-1 and Line of Sight: Resolve a Dragon Fire.",
+    "effect_pt": "Gaste uma Ação, descarte a Orbe da Mão e selecione uma Zona no Alcance 0-1 dentro do Campo de Visão: Resolva um Fogo de Dragão.",
+    "image": "equipment/items/holy-orb-of-death.webp",
+    "format": "webp",
+    "bytes": 61806
+  },
+  {
+    "id": "horn_bow",
+    "slug": "horn-bow",
+    "name_en": "Horn Bow",
+    "name_pt": "Arco de Chifre",
+    "category": "ranged",
+    "class": "weapon",
+    "type": "ranged_weapon",
+    "deck": "search",
+    "sets": [
+      "Friends and Foes"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "no",
+      "noise": "no",
+      "door": "no",
+      "range": "1-2",
+      "dice": 1,
+      "accuracy": "3+",
+      "damage": 2
+    },
+    "effect_en": "ARROWS. Choose the targets when performing Ranged Actions with this weapon.",
+    "effect_pt": "FLECHAS. Escolha os alvos quando estiver realizando Ações de Longo Alcance com esta arma.",
+    "image": "equipment/ranged/horn-bow.webp",
+    "format": "webp",
+    "bytes": 7860
+  },
+  {
+    "id": "horn_bow_(chi)",
+    "slug": "horn-bow-chi",
+    "name_en": "Horn Bow (Chi)",
+    "name_pt": "Arco de Chifre (Chi)",
+    "category": "ranged",
+    "class": "weapon",
+    "type": "ranged_weapon",
+    "deck": "search",
+    "sets": [
+      "Eternal Empire"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "no",
+      "noise": "no",
+      "door": "no",
+      "range": "1-2",
+      "dice": "1/3",
+      "accuracy": "3+",
+      "damage": 2
+    },
+    "effect_en": "Marksman.",
+    "effect_pt": "Atirador.",
+    "image": null,
+    "format": null,
+    "bytes": 0
+  },
+  {
+    "id": "ice_blast",
+    "slug": "ice-blast",
+    "name_en": "Ice Blast",
+    "name_pt": "Explosão de Gelo",
+    "category": "spells",
+    "class": "weapon",
+    "type": "combat_spell",
+    "deck": "search",
+    "sets": [
+      "CMON Promo Cards 2016"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "yes",
+      "noise": "yes",
+      "door": "no",
+      "range": "0-2",
+      "dice": 3,
+      "accuracy": "4+",
+      "damage": 1
+    },
+    "effect_en": "Roll 6: Zombies in the Zone cannot move this turn.",
+    "effect_pt": "Resultado 6: Zumbis na Zona não podem se mover neste turno.",
+    "image": "equipment/spells/ice-blast.webp",
+    "format": "webp",
+    "bytes": 83668
+  },
+  {
+    "id": "ice_bow",
+    "slug": "ice-bow",
+    "name_en": "Ice Bow",
+    "name_pt": "Arco de Gelo",
+    "category": "ranged",
+    "class": "weapon",
+    "type": "ranged_weapon",
+    "deck": "vault",
+    "sets": [
+      "White Death"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "no",
+      "noise": "no",
+      "door": "no",
+      "range": "1-3",
+      "dice": 2,
+      "accuracy": "3+",
+      "damage": 1
+    },
+    "effect_en": "Freeze: Ranged",
+    "effect_pt": "Congelar: Longo Alcance.",
+    "image": null,
+    "format": null,
+    "bytes": 0
+  },
+  {
+    "id": "ice_storm",
+    "slug": "ice-storm",
+    "name_en": "Ice Storm",
+    "name_pt": "Tempestade de Gelo",
+    "category": "spells",
+    "class": "weapon",
+    "type": "combat_spell",
+    "deck": "search",
+    "sets": [
+      "White Death"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "no",
+      "noise": "no",
+      "door": "no",
+      "range": "0-2",
+      "dice": 3,
+      "accuracy": "5+",
+      "damage": 1
+    },
+    "effect_en": "",
+    "effect_pt": "",
+    "image": null,
+    "format": null,
+    "bytes": 0
+  },
+  {
+    "id": "inferno",
+    "slug": "inferno",
+    "name_en": "Inferno",
+    "name_pt": "Inferno",
+    "category": "spells",
+    "class": "weapon",
+    "type": "combat_spell",
+    "deck": "vault",
+    "sets": [
+      "Black Plague"
+    ],
+    "is_black_plague": true,
+    "base_card_ids": [
+      "E48"
+    ],
+    "stats": {
+      "danger": "blue",
+      "dual": "yes",
+      "noise": "yes",
+      "door": "no",
+      "range": "0-1",
+      "dice": 4,
+      "accuracy": "4+",
+      "damage": 2
+    },
+    "effect_en": "",
+    "effect_pt": "",
+    "image": "equipment/spells/inferno.webp",
+    "format": "webp",
+    "bytes": 83002
+  },
+  {
+    "id": "invisibility",
+    "slug": "invisibility",
+    "name_en": "Invisibility",
+    "name_pt": "Invisibilidade",
+    "category": "enchantments",
+    "class": "enchantment",
+    "type": "",
+    "deck": "search",
+    "sets": [
+      "Black Plague"
+    ],
+    "is_black_plague": true,
+    "base_card_ids": [
+      "E49"
+    ],
+    "stats": {
+      "danger": "blue",
+      "dual": "",
+      "noise": "yes",
+      "door": "",
+      "range": "",
+      "dice": "",
+      "accuracy": "",
+      "damage": ""
+    },
+    "effect_en": "Once per Turn. The targeted Survivor benefits of the Rotten Skill's effects until the end of Game Round. If he Attacks or makes Noise, the Enchantment is cancelled.",
+    "effect_pt": "Uma vez por Turno: O Sobrevivente selecionado se beneficia da Habilidade Apodrecido até o fim da Rodada. Se ele Atacar ou fizer Barulho o Encantamento é cancelado.",
+    "image": "equipment/enchantments/invisibility.webp",
+    "format": "webp",
+    "bytes": 84558
+  },
+  {
+    "id": "ironclad:_zombie_wolfz",
+    "slug": "ironclad-zombie-wolfz",
+    "name_en": "Ironclad: Zombie Wolfz",
+    "name_pt": "Encouraçado: Loboz Zumbis",
+    "category": "enchantments",
+    "class": "enchantment",
+    "type": "",
+    "deck": "search",
+    "sets": [
+      "Wulfsburg"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "",
+      "noise": "yes",
+      "door": "",
+      "range": "",
+      "dice": "",
+      "accuracy": "",
+      "damage": ""
+    },
+    "effect_en": "Once per Turn. The targeted Survivor gains the Ironclad: Zombie Wolfz Skill until the end of Game Round.",
+    "effect_pt": "Uma vez por Turno: O Sobrevivente alvo ganha a Habilidade: Encouraçado: Loboz Zumbis até o fim da Rodada.",
+    "image": "equipment/enchantments/ironclad-zombie-wolfz.webp",
+    "format": "webp",
+    "bytes": 85984
+  },
+  {
+    "id": "jennikas_tekko_kagi",
+    "slug": "jennikas-tekko-kagi",
+    "name_en": "Jennika's Tekko-Kagi",
+    "name_pt": "Tekko-Kagi da Jennika",
+    "category": "melee",
+    "class": "weapon",
+    "type": "melee_weapon",
+    "deck": "starter",
+    "sets": [
+      "Jennika Box"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "no",
+      "noise": "no",
+      "door": "no",
+      "range": "",
+      "dice": 1,
+      "accuracy": "3+",
+      "damage": 1
+    },
+    "effect_en": "+1 die to another equipped Melee weapon. Take a Pizza token: Flip this card.",
+    "effect_pt": "+1 dado para outra arma Corpo a Corpo equipada. Pegar uma fica de Pizza: Vire esta carta.",
+    "image": null,
+    "format": null,
+    "bytes": 0
+  },
+  {
+    "id": "jennikas_ultimate_tekko_kagi",
+    "slug": "jennikas-ultimate-tekko-kagi",
+    "name_en": "Jennika's Ultimate Tekko-Kagi",
+    "name_pt": "Tekko-Kagi Ultimate da Jennika",
+    "category": "melee",
+    "class": "weapon",
+    "type": "melee_weapon",
+    "deck": "ultimate",
+    "sets": [
+      "Jennika Box"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "no",
+      "noise": "no",
+      "door": "no",
+      "range": "",
+      "dice": 3,
+      "accuracy": "3+",
+      "damage": 1
+    },
+    "effect_en": "+1 die to another equipped Melee weapon. Roll 6: +1 Chi.",
+    "effect_pt": "+1 dado para outra arma Corpo a Corpo equipada. Resultado 6: +1 Chi.",
+    "image": null,
+    "format": null,
+    "bytes": 0
+  },
+  {
+    "id": "jump",
+    "slug": "jump",
+    "name_en": "Jump",
+    "name_pt": "Pulo",
+    "category": "enchantments",
+    "class": "enchantment",
+    "type": "",
+    "deck": "search",
+    "sets": [
+      "White Death"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "",
+      "noise": "yes",
+      "door": "",
+      "range": "",
+      "dice": "",
+      "accuracy": "",
+      "damage": ""
+    },
+    "effect_en": "Once per Turn. The targeted Survivor may immediately perform 1 free Action to use the Jump Skill.",
+    "effect_pt": "Uma vez por Turno: O Sobrevivente alvo pode realizar 1 Ação grátis para utilizar a Habilidade Pulo imediatamente.",
+    "image": "equipment/enchantments/jump.webp",
+    "format": "webp",
+    "bytes": 103224
+  },
+  {
+    "id": "jump_(chi)",
+    "slug": "jump-chi",
+    "name_en": "Jump (Chi)",
+    "name_pt": "Pulo (Chi)",
+    "category": "enchantments",
+    "class": "enchantment",
+    "type": "",
+    "deck": "search",
+    "sets": [
+      "Eternal Empire"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "",
+      "noise": "yes",
+      "door": "",
+      "range": "",
+      "dice": "",
+      "accuracy": "",
+      "damage": ""
+    },
+    "effect_en": "Once per Turn. The targeted Survivor may immediately perform 1 free Action to use the Jump Skill. Chi: Can be cast a second time.",
+    "effect_pt": "Uma vez por Turno: O Sobrevivente alvo pode realizar 1 Ação grátis para utilizar a Habilidade Pulo imediatamente. Chi: Pode ser utilizado uma segunda vez",
+    "image": null,
+    "format": null,
+    "bytes": 0
+  },
+  {
+    "id": "katana",
+    "slug": "katana",
+    "name_en": "Katana",
+    "name_pt": "Katana",
+    "category": "melee",
+    "class": "weapon",
+    "type": "melee_weapon",
+    "deck": "search; starter",
+    "sets": [
+      "White Death",
+      "Virtues of Bushido"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "no",
+      "noise": "no",
+      "door": "no",
+      "range": "",
+      "dice": 2,
+      "accuracy": "4+",
+      "damage": 1
+    },
+    "effect_en": "Roll 6: +1 Damage",
+    "effect_pt": "Resultado 6: Dano +1.",
+    "image": null,
+    "format": null,
+    "bytes": 0
+  },
+  {
+    "id": "katana_(chi)",
+    "slug": "katana-chi",
+    "name_en": "Katana (Chi)",
+    "name_pt": "Katana  (Chi)",
+    "category": "melee",
+    "class": "weapon",
+    "type": "melee_weapon",
+    "deck": "starter",
+    "sets": [
+      "Eternal Empire",
+      "Virtues of Bushido"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "no",
+      "noise": "no",
+      "door": "no",
+      "range": "",
+      "dice": "2/4",
+      "accuracy": "4+",
+      "damage": 1
+    },
+    "effect_en": "Roll 6: +1 Damage.",
+    "effect_pt": "Resultado 6: Dano +1.",
+    "image": null,
+    "format": null,
+    "bytes": 0
+  },
+  {
+    "id": "kings_mace",
+    "slug": "kings-mace",
+    "name_en": "King's Mace",
+    "name_pt": "Maça do Rei",
+    "category": "melee",
+    "class": "weapon",
+    "type": "melee_weapon",
+    "deck": "vault",
+    "sets": [
+      "NPC-2"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "no",
+      "noise": "no",
+      "door": "no",
+      "range": "",
+      "dice": 1,
+      "accuracy": "3+",
+      "damage": 2
+    },
+    "effect_en": "For each friendly Survivor at Range 0-1 and within Line Of Sight, get +1 die for all Melee Actions resolved with this weapon.",
+    "effect_pt": "Para cada Sobrevivente aliado no Alcance 0-1 e dentro da Linha de Visão ganhe +1 dado para todas as Ações Corpo a Corpo realizadas com esta arma.",
+    "image": "equipment/melee/kings-mace.webp",
+    "format": "webp",
+    "bytes": 23420
+  },
+  {
+    "id": "kings_sword_(chi)",
+    "slug": "kings-sword-chi",
+    "name_en": "King's Sword (Chi)",
+    "name_pt": "Espada do Rei (Chi)",
+    "category": "melee",
+    "class": "weapon",
+    "type": "melee_weapon",
+    "deck": "vault",
+    "sets": [
+      "Eternal Empire"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "no",
+      "noise": "no",
+      "door": "no",
+      "range": "",
+      "dice": "2/4",
+      "accuracy": "3+",
+      "damage": 2
+    },
+    "effect_en": "+1 free Guard Action",
+    "effect_pt": "+1 Ação de Guarda gratuita.",
+    "image": null,
+    "format": null,
+    "bytes": 0
+  },
+  {
+    "id": "kits_and_kats_bombs_and_capsules",
+    "slug": "kits-and-kats-bombs-and-capsules",
+    "name_en": "Kit's and Kat's Bombs and Capsules",
+    "name_pt": "Cápsula de Bombas de Kit e Kat",
+    "category": "items",
+    "class": "item",
+    "type": "",
+    "deck": "search",
+    "sets": [
+      "Thundercats Pack 2"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "",
+      "noise": "",
+      "door": "",
+      "range": "",
+      "dice": "",
+      "accuracy": "",
+      "damage": ""
+    },
+    "effect_en": "Discard this card: Choose a Zone at Range 0-1. Zombies in this Zone can't activate this round.",
+    "effect_pt": "Descarte esta carta: Escolha uma Zona no Alcance 0-1. Zumbis nesta Zona não podem ativar neste Turno.",
+    "image": "equipment/items/kits-and-kats-bombs-and-capsules.webp",
+    "format": "webp",
+    "bytes": 131576
+  },
+  {
+    "id": "lance",
+    "slug": "lance",
+    "name_en": "Lance",
+    "name_pt": "Venábulo",
+    "category": "melee",
+    "class": "weapon",
+    "type": "melee_weapon",
+    "deck": "starter",
+    "sets": [
+      "White Death"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "no",
+      "noise": "no",
+      "door": "no",
+      "range": "1-1",
+      "dice": 1,
+      "accuracy": "3+",
+      "damage": 1
+    },
+    "effect_en": "POLEARM.",
+    "effect_pt": "ARMA DE HASTE.",
+    "image": null,
+    "format": null,
+    "bytes": 0
+  },
+  {
+    "id": "lance_(chi)",
+    "slug": "lance-chi",
+    "name_en": "Lance (Chi)",
+    "name_pt": "Venábulo (Chi)",
+    "category": "melee",
+    "class": "weapon",
+    "type": "melee_weapon",
+    "deck": "starter",
+    "sets": [
+      "Eternal Empire"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "no",
+      "noise": "no",
+      "door": "no",
+      "range": "1-1",
+      "dice": 1,
+      "accuracy": "3+",
+      "damage": "1/2"
+    },
+    "effect_en": "POLEARM.",
+    "effect_pt": "ARMA DE HASTE.",
+    "image": null,
+    "format": null,
+    "bytes": 0
+  },
+  {
+    "id": "lava_burst",
+    "slug": "lava-burst",
+    "name_en": "Lava Burst",
+    "name_pt": "Explosão de Lava",
+    "category": "spells",
+    "class": "weapon",
+    "type": "combat_spell",
+    "deck": "vault",
+    "sets": [
+      "Green Horde"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "orange",
+      "dual": "yes",
+      "noise": "yes",
+      "door": "no",
+      "range": "0-2",
+      "dice": 3,
+      "accuracy": "3+",
+      "damage": 2
+    },
+    "effect_en": "Roll 6: The target Zone is subject to a Dragon Fire effect instead.",
+    "effect_pt": "Resultado 6: A Zona alvo é submetida a um Fogo de Dragão.",
+    "image": "equipment/spells/lava-burst.webp",
+    "format": "webp",
+    "bytes": 84020
+  },
+  {
+    "id": "leather_armor",
+    "slug": "leather-armor",
+    "name_en": "Leather Armor",
+    "name_pt": "Armadura de Couro",
+    "category": "armor",
+    "class": "armor",
+    "type": "",
+    "deck": "search",
+    "sets": [
+      "Black Plague"
+    ],
+    "is_black_plague": true,
+    "base_card_ids": [
+      "E15",
+      "E16"
+    ],
+    "stats": {
+      "danger": "blue",
+      "dual": "",
+      "noise": "",
+      "door": "",
+      "range": "",
+      "dice": "",
+      "accuracy": "",
+      "damage": ""
+    },
+    "effect_en": "ARMOR 5+.",
+    "effect_pt": "ARMADURA 5+.",
+    "image": "equipment/armor/leather-armor.webp",
+    "format": "webp",
+    "bytes": 76512
+  },
+  {
+    "id": "leonardos_ninjatos",
+    "slug": "leonardos-ninjatos",
+    "name_en": "Leonardo's Ninjatos",
+    "name_pt": "Ninjatos do Leonardo",
+    "category": "melee",
+    "class": "weapon",
+    "type": "melee_weapon",
+    "deck": "search",
+    "sets": [
+      "TMNT Timecrash"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "no",
+      "noise": "no",
+      "door": "no",
+      "range": "",
+      "dice": 2,
+      "accuracy": "4+",
+      "damage": 1
+    },
+    "effect_en": "Take a Pizza token: Flip this card.",
+    "effect_pt": "Pegar uma ficha de Pizza: Vire esta carta.",
+    "image": null,
+    "format": null,
+    "bytes": 0
+  },
+  {
+    "id": "leonardos_ultimate_ninjatos",
+    "slug": "leonardos-ultimate-ninjatos",
+    "name_en": "Leonardo's Ultimate Ninjatos",
+    "name_pt": "Ninjatos Ultimate do Leonardo",
+    "category": "melee",
+    "class": "weapon",
+    "type": "melee_weapon",
+    "deck": "starter",
+    "sets": [
+      "TMNT Timecrash"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "no",
+      "noise": "no",
+      "door": "no",
+      "range": "",
+      "dice": 3,
+      "accuracy": "4+",
+      "damage": 1
+    },
+    "effect_en": "Roll 6: +1 Damage: Melee. Roll 6: +1 Chi.",
+    "effect_pt": "Resultado 6: Dano +1: Corpo a Corpo. Resultado 6: +1 Chi.",
+    "image": null,
+    "format": null,
+    "bytes": 0
+  },
+  {
+    "id": "light_sword_(chi)",
+    "slug": "light-sword-chi",
+    "name_en": "Light Sword (Chi)",
+    "name_pt": "Espada Leve (Chi)",
+    "category": "melee",
+    "class": "weapon",
+    "type": "melee_weapon",
+    "deck": "starter",
+    "sets": [
+      "Eternal Empire"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "yes",
+      "noise": "no",
+      "door": "no",
+      "range": "",
+      "dice": "1/3",
+      "accuracy": "3+",
+      "damage": 1
+    },
+    "effect_en": "Dual: Damage 2.",
+    "effect_pt": "Dupla: Dano 2.",
+    "image": null,
+    "format": null,
+    "bytes": 0
+  },
+  {
+    "id": "lightning_ball",
+    "slug": "lightning-ball",
+    "name_en": "Lightning Ball",
+    "name_pt": "Bola de Raios",
+    "category": "spells",
+    "class": "weapon",
+    "type": "combat_spell",
+    "deck": "search",
+    "sets": [
+      "Green Horde"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "yes",
+      "noise": "yes",
+      "door": "no",
+      "range": "0-2",
+      "dice": 2,
+      "accuracy": "4+",
+      "damage": 1
+    },
+    "effect_en": "",
+    "effect_pt": "",
+    "image": "equipment/spells/lightning-ball.webp",
+    "format": "webp",
+    "bytes": 83678
+  },
+  {
+    "id": "lightning_bolt",
+    "slug": "lightning-bolt",
+    "name_en": "Lightning Bolt",
+    "name_pt": "Relâmpago",
+    "category": "spells",
+    "class": "weapon",
+    "type": "combat_spell",
+    "deck": "search",
+    "sets": [
+      "Black Plague",
+      "White Death"
+    ],
+    "is_black_plague": true,
+    "base_card_ids": [
+      "E65",
+      "E66"
+    ],
+    "stats": {
+      "danger": "blue",
+      "dual": "yes",
+      "noise": "yes",
+      "door": "no",
+      "range": "0-3",
+      "dice": 1,
+      "accuracy": "4+",
+      "damage": 1
+    },
+    "effect_en": "",
+    "effect_pt": "",
+    "image": "equipment/spells/lightning-bolt.webp",
+    "format": "webp",
+    "bytes": 83378
+  },
+  {
+    "id": "lightning_bolt_(chi)",
+    "slug": "lightning-bolt-chi",
+    "name_en": "Lightning Bolt (Chi)",
+    "name_pt": "Relâmpago (Chi)",
+    "category": "spells",
+    "class": "weapon",
+    "type": "combat_spell",
+    "deck": "search",
+    "sets": [
+      "Eternal Empire"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "yes",
+      "noise": "yes",
+      "door": "no",
+      "range": "0-3",
+      "dice": "1/3",
+      "accuracy": "4+",
+      "damage": 1
+    },
+    "effect_en": "",
+    "effect_pt": "",
+    "image": null,
+    "format": null,
+    "bytes": 0
+  },
+  {
+    "id": "longbow",
+    "slug": "longbow",
+    "name_en": "Longbow",
+    "name_pt": "Arco Longo",
+    "category": "ranged",
+    "class": "weapon",
+    "type": "ranged_weapon",
+    "deck": "search",
+    "sets": [
+      "Black Plague",
+      "Green Horde"
+    ],
+    "is_black_plague": true,
+    "base_card_ids": [
+      "E13",
+      "E14"
+    ],
+    "stats": {
+      "danger": "blue",
+      "dual": "no",
+      "noise": "no",
+      "door": "no",
+      "range": "1-3",
+      "dice": 1,
+      "accuracy": "3+",
+      "damage": 1
+    },
+    "effect_en": "ARROWS.",
+    "effect_pt": "FLECHAS.",
+    "image": "equipment/ranged/longbow.webp",
+    "format": "webp",
+    "bytes": 25544
+  },
+  {
+    "id": "mace",
+    "slug": "mace",
+    "name_en": "Mace",
+    "name_pt": "Maça",
+    "category": "melee",
+    "class": "weapon",
+    "type": "melee_weapon",
+    "deck": "search",
+    "sets": [
+      "Friends and Foes"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "yes",
+      "noise": "no",
+      "door": "no",
+      "range": "",
+      "dice": 1,
+      "accuracy": "3+",
+      "damage": 2
+    },
+    "effect_en": "",
+    "effect_pt": "",
+    "image": "equipment/melee/mace.webp",
+    "format": "webp",
+    "bytes": 11820
+  },
+  {
+    "id": "mace_gun",
+    "slug": "mace-gun",
+    "name_en": "Mace Gun",
+    "name_pt": "Pistola-Maça",
+    "category": "mixed",
+    "class": "weapon",
+    "type": "mixed_weapon",
+    "deck": "vault",
+    "sets": [
+      "Horde Box"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "yellow",
+      "dual": "yes",
+      "noise": "no",
+      "door": "no",
+      "range": "0;0-1",
+      "dice": "1;1",
+      "accuracy": "3+;4+",
+      "damage": "1;2"
+    },
+    "effect_en": "",
+    "effect_pt": "",
+    "image": "equipment/mixed/mace-gun.webp",
+    "format": "webp",
+    "bytes": 35616
+  },
+  {
+    "id": "magic_ball_of_destiny",
+    "slug": "magic-ball-of-destiny",
+    "name_en": "Magic Ball of Destiny",
+    "name_pt": "Bola Mágica do Destino",
+    "category": "items",
+    "class": "item",
+    "type": "",
+    "deck": "search",
+    "sets": [
+      "Horde Box"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "",
+      "noise": "",
+      "door": "",
+      "range": "",
+      "dice": "",
+      "accuracy": "",
+      "damage": ""
+    },
+    "effect_en": "Before rolling any Attack, you may roll 1 die: 1 - All 6 are considered as 1. 2-3 - No change to Attack roll. 4-6 - All 1 are considered as 6.",
+    "effect_pt": "Antes de rolar qualquer Ataque, você pode rolar 1 dado. 1: Todos os 6 são considerados 1. 2-3: Nenhuma alteração na rolagem. 4-6: Todos os 1 são considerados 6.",
+    "image": "equipment/items/magic-ball-of-destiny.webp",
+    "format": "webp",
+    "bytes": 56380
+  },
+  {
+    "id": "magog",
+    "slug": "magog",
+    "name_en": "Magog",
+    "name_pt": "Magog",
+    "category": "familiars",
+    "class": "familiar",
+    "type": "",
+    "deck": "search",
+    "sets": [
+      "Friends and Foes"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "",
+      "dual": "",
+      "noise": "",
+      "door": "",
+      "range": "",
+      "dice": 3,
+      "accuracy": "4+",
+      "damage": 1
+    },
+    "effect_en": "Magog has the following Skills: Low profile, Search, Slippery. If Magog is in the same Zone as its handler, that Survivor gains: +1 die: Melee",
+    "effect_pt": "Magog tem as seguintes Habilidades: Esguio, Procura, Liso. Se Magog estiver na mesma Zona que seu treinador, o Sobrevivente ganha: +1 dado: Corpo a Corpo.",
+    "image": "equipment/familiars/magog.webp",
+    "format": "webp",
+    "bytes": 15854
+  },
+  {
+    "id": "maiden_japan",
+    "slug": "maiden-japan",
+    "name_en": "Maiden Japan",
+    "name_pt": "Maiden Japan",
+    "category": "melee",
+    "class": "weapon",
+    "type": "melee_weapon",
+    "deck": "search",
+    "sets": [
+      "Iron Maiden Pack 1"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "no",
+      "noise": "no",
+      "door": "no",
+      "range": "",
+      "dice": 3,
+      "accuracy": "3+",
+      "damage": 1
+    },
+    "effect_en": "",
+    "effect_pt": "",
+    "image": null,
+    "format": null,
+    "bytes": 0
+  },
+  {
+    "id": "mana_blast",
+    "slug": "mana-blast",
+    "name_en": "Mana Blast",
+    "name_pt": "Explosão de Mana",
+    "category": "spells",
+    "class": "weapon",
+    "type": "combat_spell",
+    "deck": "search; starter",
+    "sets": [
+      "Black Plague",
+      "Wulfsburg"
+    ],
+    "is_black_plague": true,
+    "base_card_ids": [
+      "E44",
+      "E45"
+    ],
+    "stats": {
+      "danger": "blue",
+      "dual": "yes",
+      "noise": "yes",
+      "door": "no",
+      "range": "0-1",
+      "dice": 1,
+      "accuracy": "4+",
+      "damage": 1
+    },
+    "effect_en": "",
+    "effect_pt": "",
+    "image": "equipment/spells/mana-blast.webp",
+    "format": "webp",
+    "bytes": 83668
+  },
+  {
+    "id": "michelangelos_nunchakus",
+    "slug": "michelangelos-nunchakus",
+    "name_en": "Michelangelo's Nunchakus",
+    "name_pt": "Nunchakus do Michelangelo",
+    "category": "melee",
+    "class": "weapon",
+    "type": "melee_weapon",
+    "deck": "starter",
+    "sets": [
+      "TMNT Timecrash"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "no",
+      "noise": "no",
+      "door": "no",
+      "range": "",
+      "dice": 3,
+      "accuracy": "5+",
+      "damage": 1
+    },
+    "effect_en": "Roll 6: +1 die: Melee. Take a Pizza token: Flip this card.",
+    "effect_pt": "Resultado 6: +1 Dado: Corpo a Corpo. Pegar uma ficha de Pizza: Vire esta carta.",
+    "image": null,
+    "format": null,
+    "bytes": 0
+  },
+  {
+    "id": "michelangelos_ultimate_nunchakus",
+    "slug": "michelangelos-ultimate-nunchakus",
+    "name_en": "Michelangelo's Ultimate Nunchakus",
+    "name_pt": "Nunchakus Ultimate do Michelangelo",
+    "category": "melee",
+    "class": "weapon",
+    "type": "melee_weapon",
+    "deck": "ultimate",
+    "sets": [
+      "TMNT Timecrash"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "no",
+      "noise": "no",
+      "door": "no",
+      "range": "",
+      "dice": 3,
+      "accuracy": "4+",
+      "damage": 1
+    },
+    "effect_en": "Roll 6: +1 die: Melee. Roll 6: +1 Chi.",
+    "effect_pt": "Resultado 6: +1 Dado: Corpo a Corpo. Resultado 6: +1 Chi.",
+    "image": null,
+    "format": null,
+    "bytes": 0
+  },
+  {
+    "id": "no_dachi_(chi)",
+    "slug": "no-dachi-chi",
+    "name_en": "No-Dachi (Chi)",
+    "name_pt": "No-Dachi (Chi)",
+    "category": "melee",
+    "class": "weapon",
+    "type": "melee_weapon",
+    "deck": "search",
+    "sets": [
+      "Eternal Empire"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "no",
+      "noise": "no",
+      "door": "no",
+      "range": "",
+      "dice": 5,
+      "accuracy": "5+/4+",
+      "damage": 1
+    },
+    "effect_en": "Roll 6: +1 Damage.",
+    "effect_pt": "Resultado 6: Dano +1",
+    "image": null,
+    "format": null,
+    "bytes": 0
+  },
+  {
+    "id": "norse_shield",
+    "slug": "norse-shield",
+    "name_en": "Norse Shield",
+    "name_pt": "Escudo Nórdico",
+    "category": "shields",
+    "class": "shield",
+    "type": "",
+    "deck": "search",
+    "sets": [
+      "Green Horde"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "",
+      "noise": "",
+      "door": "",
+      "range": "",
+      "dice": "",
+      "accuracy": "",
+      "damage": ""
+    },
+    "effect_en": "ARMOR 4+. Add +1 die to another equipped Melee weapon.",
+    "effect_pt": "ARMOR 4+. Adicione +1 dado para outra arma Corpo a Corpo equipada.",
+    "image": "equipment/shields/norse-shield.webp",
+    "format": "webp",
+    "bytes": 82662
+  },
+  {
+    "id": "norse_sword",
+    "slug": "norse-sword",
+    "name_en": "Norse Sword",
+    "name_pt": "Espada Nórdica",
+    "category": "melee",
+    "class": "weapon",
+    "type": "melee_weapon",
+    "deck": "search; starter",
+    "sets": [
+      "Green Horde"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "no",
+      "noise": "no",
+      "door": "yes",
+      "range": "",
+      "dice": 1,
+      "accuracy": "4+",
+      "damage": 2
+    },
+    "effect_en": "Gain +2 dice if another Equipped card is a Norse Shield.",
+    "effect_pt": "Ganhe +2 dados se a outra carta Equipada for o Escudo Nórdico.",
+    "image": "equipment/melee/norse-sword.webp",
+    "format": "webp",
+    "bytes": 19848
+  },
+  {
+    "id": "nucifer",
+    "slug": "nucifer",
+    "name_en": "Nucifer",
+    "name_pt": "Nucifer",
+    "category": "familiars",
+    "class": "familiar",
+    "type": "",
+    "deck": "search",
+    "sets": [
+      "Friends and Foes"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "",
+      "dual": "",
+      "noise": "",
+      "door": "",
+      "range": "",
+      "dice": 1,
+      "accuracy": "3+",
+      "damage": 2
+    },
+    "effect_en": "Nucifer has the following Skills: Low profile, Slippery. If Nucifer is in the same Zone as its handler, that Survivor gains: +2 dice: Melee",
+    "effect_pt": "Nucifer tem as seguintes Habilidades: Esguio, Liso. Se Nucifer estiver na mesma Zona que seu treinador, o Sobrevivente ganha: +2 dados: Corpo a Corpo.",
+    "image": "equipment/familiars/nucifer.webp",
+    "format": "webp",
+    "bytes": 14138
+  },
+  {
+    "id": "orcish_bow",
+    "slug": "orcish-bow",
+    "name_en": "Orcish Bow",
+    "name_pt": "Aco Orc",
+    "category": "mixed",
+    "class": "weapon",
+    "type": "mixed_weapon",
+    "deck": "vault",
+    "sets": [
+      "NPC-1"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "no",
+      "noise": "no",
+      "door": "no",
+      "range": "0;1-3",
+      "dice": "2;2",
+      "accuracy": "3+;3+",
+      "damage": "1;1"
+    },
+    "effect_en": "ARROWS.",
+    "effect_pt": "FLECHAS.",
+    "image": "equipment/mixed/orcish-bow.webp",
+    "format": "webp",
+    "bytes": 39914
+  },
+  {
+    "id": "orcish_crossbow",
+    "slug": "orcish-crossbow",
+    "name_en": "Orcish Crossbow",
+    "name_pt": "Besta Orc",
+    "category": "mixed",
+    "class": "weapon",
+    "type": "mixed_weapon",
+    "deck": "vault",
+    "sets": [
+      "Black Plague"
+    ],
+    "is_black_plague": true,
+    "base_card_ids": [
+      "E24"
+    ],
+    "stats": {
+      "danger": "blue",
+      "dual": "no",
+      "noise": "no",
+      "door": "no",
+      "range": "0;1-2",
+      "dice": "2;2",
+      "accuracy": "3+;3+",
+      "damage": "2;2"
+    },
+    "effect_en": "BOLTS.",
+    "effect_pt": "VIROTES.",
+    "image": "equipment/mixed/orcish-crossbow.webp",
+    "format": "webp",
+    "bytes": 53598
+  },
+  {
+    "id": "panthros_nunchuck",
+    "slug": "panthros-nunchuck",
+    "name_en": "Panthro's Nunchuck",
+    "name_pt": "Nunchuck do Panthro",
+    "category": "melee",
+    "class": "weapon",
+    "type": "melee_weapon",
+    "deck": "search",
+    "sets": [
+      "Thundercats Pack 2"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "yes",
+      "noise": "no",
+      "door": "no",
+      "range": "",
+      "dice": 2,
+      "accuracy": "5+",
+      "damage": 1
+    },
+    "effect_en": "If you have both Nunchucks, add +1 die to each Nunchuck.",
+    "effect_pt": "Se você possuir ambos Nunchuks, adicione +1 dado para cada Nunchuk.",
+    "image": "equipment/melee/panthros-nunchuck.webp",
+    "format": "webp",
+    "bytes": 28328
+  },
+  {
+    "id": "pit_fighter_gloves",
+    "slug": "pit-fighter-gloves",
+    "name_en": "Pit Fighter Gloves",
+    "name_pt": "Luvas de Lutador",
+    "category": "melee",
+    "class": "weapon",
+    "type": "melee_weapon",
+    "deck": "search",
+    "sets": [
+      "Horde Box"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "no",
+      "noise": "no",
+      "door": "no",
+      "range": "",
+      "dice": 1,
+      "accuracy": "3+",
+      "damage": 1
+    },
+    "effect_en": "Gain +1 free Melee Action to use this Weapon. May be used in the Backpack slot.",
+    "effect_pt": "Ganhe +1 Ação grátis Corpo a Corpo com esta arma. Pode ser usada na Mochila.",
+    "image": "equipment/melee/pit-fighter-gloves.webp",
+    "format": "webp",
+    "bytes": 56160
+  },
+  {
+    "id": "plague_mask",
+    "slug": "plague-mask",
+    "name_en": "Plague Mask",
+    "name_pt": "Máscara da Peste",
+    "category": "items",
+    "class": "item",
+    "type": "",
+    "deck": "search",
+    "sets": [
+      "Friends and Foes"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "",
+      "noise": "",
+      "door": "",
+      "range": "",
+      "dice": "",
+      "accuracy": "",
+      "damage": ""
+    },
+    "effect_en": "The Survivor is immune to Tainted Blood Spray.",
+    "effect_pt": "O Sobrevivente é imune ao Esguicho de Sangue Maculado.",
+    "image": "equipment/items/plague-mask.webp",
+    "format": "webp",
+    "bytes": 13384
+  },
+  {
+    "id": "plate_armor",
+    "slug": "plate-armor",
+    "name_en": "Plate Armor",
+    "name_pt": "Armadura de Placas",
+    "category": "armor",
+    "class": "armor",
+    "type": "",
+    "deck": "search",
+    "sets": [
+      "Black Plague",
+      "Green Horde"
+    ],
+    "is_black_plague": true,
+    "base_card_ids": [
+      "E17"
+    ],
+    "stats": {
+      "danger": "blue",
+      "dual": "",
+      "noise": "",
+      "door": "",
+      "range": "",
+      "dice": "",
+      "accuracy": "",
+      "damage": ""
+    },
+    "effect_en": "ARMOR 3+.",
+    "effect_pt": "ARMOR 3+.",
+    "image": "equipment/armor/plate-armor.webp",
+    "format": "webp",
+    "bytes": 77566
+  },
+  {
+    "id": "plenty_of_arrows",
+    "slug": "plenty-of-arrows",
+    "name_en": "Plenty Of Arrows",
+    "name_pt": "Muitas Flechas",
+    "category": "items",
+    "class": "item",
+    "type": "",
+    "deck": "search",
+    "sets": [
+      "Black Plague",
+      "Green Horde"
+    ],
+    "is_black_plague": true,
+    "base_card_ids": [
+      "E56",
+      "E57",
+      "E58"
+    ],
+    "stats": {
+      "danger": "blue",
+      "dual": "",
+      "noise": "",
+      "door": "",
+      "range": "",
+      "dice": "",
+      "accuracy": "",
+      "damage": ""
+    },
+    "effect_en": "You may re-roll all Ranged Attacks once with weapons with the Arrows keyword. The new result takes the place of the previous one.",
+    "effect_pt": "Você pode rerrolar Ataques de Longo Alcance uma vez com armas com a palavra FLECHAS. O novo resultado é o que vale.",
+    "image": "equipment/items/plenty-of-arrows.webp",
+    "format": "webp",
+    "bytes": 55164
+  },
+  {
+    "id": "plenty_of_bolts",
+    "slug": "plenty-of-bolts",
+    "name_en": "Plenty Of Bolts",
+    "name_pt": "Muitos Virotes",
+    "category": "items",
+    "class": "item",
+    "type": "",
+    "deck": "search",
+    "sets": [
+      "Black Plague",
+      "Green Horde"
+    ],
+    "is_black_plague": true,
+    "base_card_ids": [
+      "E59",
+      "E60",
+      "E61"
+    ],
+    "stats": {
+      "danger": "blue",
+      "dual": "",
+      "noise": "",
+      "door": "",
+      "range": "",
+      "dice": "",
+      "accuracy": "",
+      "damage": ""
+    },
+    "effect_en": "You may re-roll all Ranged Attacks once with weapons with the Bolts keyword. The new result takes the place of the previous one.",
+    "effect_pt": "Você pode rerrolar Ataques de Longo Alcance uma vez com armas com a palavra VIROTES. O novo resultado é o que vale.",
+    "image": "equipment/items/plenty-of-bolts.webp",
+    "format": "webp",
+    "bytes": 59338
+  },
+  {
+    "id": "power_blast",
+    "slug": "power-blast",
+    "name_en": "Power Blast",
+    "name_pt": "Explosão de Poder",
+    "category": "spells",
+    "class": "weapon",
+    "type": "combat_spell",
+    "deck": "starter",
+    "sets": [
+      "White Death"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "yes",
+      "noise": "no",
+      "door": "no",
+      "range": "0-1",
+      "dice": 1,
+      "accuracy": "4+",
+      "damage": 1
+    },
+    "effect_en": "+1 die to other equipped Combat spell",
+    "effect_pt": "+1 dado para o outro Feitiço de Combate equipado.",
+    "image": null,
+    "format": null,
+    "bytes": 0
+  },
+  {
+    "id": "power_blast_(chi)",
+    "slug": "power-blast-chi",
+    "name_en": "Power Blast (Chi)",
+    "name_pt": "Explosão de Poder (Chi)",
+    "category": "spells",
+    "class": "weapon",
+    "type": "combat_spell",
+    "deck": "starter",
+    "sets": [
+      "Eternal Empire"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "yes",
+      "noise": "no",
+      "door": "no",
+      "range": "0-1",
+      "dice": "1/3",
+      "accuracy": "4+",
+      "damage": 1
+    },
+    "effect_en": "+1 die to other equipped Combat spell",
+    "effect_pt": "+1 dado para o outro Feitiço de Combate equipado.",
+    "image": null,
+    "format": null,
+    "bytes": 0
+  },
+  {
+    "id": "power_wave",
+    "slug": "power-wave",
+    "name_en": "Power Wave",
+    "name_pt": "Onda de Poder",
+    "category": "spells",
+    "class": "weapon",
+    "type": "combat_spell",
+    "deck": "search",
+    "sets": [
+      "Friends and Foes"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "yes",
+      "noise": "yes",
+      "door": "no",
+      "range": "0-1",
+      "dice": 2,
+      "accuracy": "4+",
+      "damage": 1
+    },
+    "effect_en": "Add +1 die to another Equipped Combat spell.",
+    "effect_pt": "Adicione +1 dado para outro Feitiço de Combate equipado.",
+    "image": "equipment/spells/power-wave.webp",
+    "format": "webp",
+    "bytes": 26628
+  },
+  {
+    "id": "quicksilver_sword",
+    "slug": "quicksilver-sword",
+    "name_en": "Quicksilver Sword",
+    "name_pt": "Espada Mercurial",
+    "category": "melee",
+    "class": "weapon",
+    "type": "melee_weapon",
+    "deck": "search",
+    "sets": [
+      "Wulfsburg"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "yellow",
+      "dual": "no",
+      "noise": "no",
+      "door": "yes",
+      "range": "",
+      "dice": 4,
+      "accuracy": "4+",
+      "damage": 1
+    },
+    "effect_en": "Gain the Lucky Skill.",
+    "effect_pt": "Ganhe a Habilidade Sortudo.",
+    "image": "equipment/melee/quicksilver-sword.webp",
+    "format": "webp",
+    "bytes": 27516
+  },
+  {
+    "id": "raphaels_sai",
+    "slug": "raphaels-sai",
+    "name_en": "Raphael's Sai",
+    "name_pt": "Sai do Rafael",
+    "category": "melee",
+    "class": "weapon",
+    "type": "melee_weapon",
+    "deck": "starter",
+    "sets": [
+      "TMNT Timecrash"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "no",
+      "noise": "no",
+      "door": "no",
+      "range": "",
+      "dice": 1,
+      "accuracy": "4+",
+      "damage": 1
+    },
+    "effect_en": "Armor 5+. Add +1 die to another equipped Melee weapon. Take a Pizza token: Flip this card.",
+    "effect_pt": "ARMADURA 5+. Adicione +1 dado para outra arma Corpo a Corpo equipada. Pegar uma ficha de Pizza: vire esta carta.",
+    "image": null,
+    "format": null,
+    "bytes": 0
+  },
+  {
+    "id": "raphaels_ultimate_sai",
+    "slug": "raphaels-ultimate-sai",
+    "name_en": "Raphael's Ultimate Sai",
+    "name_pt": "Sai Ultimate do Rafael",
+    "category": "melee",
+    "class": "weapon",
+    "type": "melee_weapon",
+    "deck": "ultimate",
+    "sets": [
+      "TMNT Timecrash"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "no",
+      "noise": "no",
+      "door": "no",
+      "range": "",
+      "dice": 3,
+      "accuracy": "4+",
+      "damage": 1
+    },
+    "effect_en": "Armor 5+. Add +1 die to another equipped Melee weapon. Roll 6: +1 Chi.",
+    "effect_pt": "ARMADURA 5+. Adicione +1 dado para outra arma Corpo a Corpo equipada. Resultado 6: +1 Chi.",
+    "image": null,
+    "format": null,
+    "bytes": 0
+  },
+  {
+    "id": "reapers_scythe",
+    "slug": "reapers-scythe",
+    "name_en": "Reaper's Scythe",
+    "name_pt": "Reaper's Scythe",
+    "category": "melee",
+    "class": "weapon",
+    "type": "melee_weapon",
+    "deck": "search",
+    "sets": [
+      "Iron Maiden Pack 1"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "no",
+      "noise": "no",
+      "door": "no",
+      "range": "",
+      "dice": 2,
+      "accuracy": "4+",
+      "damage": 2
+    },
+    "effect_en": "",
+    "effect_pt": "",
+    "image": null,
+    "format": null,
+    "bytes": 0
+  },
+  {
+    "id": "repeating_crossbow",
+    "slug": "repeating-crossbow",
+    "name_en": "Repeating Crossbow",
+    "name_pt": "Besta de Repetição",
+    "category": "ranged",
+    "class": "weapon",
+    "type": "ranged_weapon",
+    "deck": "search",
+    "sets": [
+      "Black Plague",
+      "Green Horde"
+    ],
+    "is_black_plague": true,
+    "base_card_ids": [
+      "E22",
+      "E23"
+    ],
+    "stats": {
+      "danger": "blue",
+      "dual": "yes",
+      "noise": "no",
+      "door": "no",
+      "range": "0-1",
+      "dice": 3,
+      "accuracy": "5+",
+      "damage": 1
+    },
+    "effect_en": "BOLTS.",
+    "effect_pt": "VIROTES.",
+    "image": "equipment/ranged/repeating-crossbow.webp",
+    "format": "webp",
+    "bytes": 42752
+  },
+  {
+    "id": "repeating_crossbow_(chi)",
+    "slug": "repeating-crossbow-chi",
+    "name_en": "Repeating Crossbow (Chi)",
+    "name_pt": "Balestra de Repetição (Chi)",
+    "category": "ranged",
+    "class": "weapon",
+    "type": "ranged_weapon",
+    "deck": "vault",
+    "sets": [
+      "Eternal Empire"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "no",
+      "noise": "no",
+      "door": "no",
+      "range": "1-1/0-2",
+      "dice": 6,
+      "accuracy": "4+/3+",
+      "damage": 1
+    },
+    "effect_en": "",
+    "effect_pt": "",
+    "image": null,
+    "format": null,
+    "bytes": 0
+  },
+  {
+    "id": "repulse",
+    "slug": "repulse",
+    "name_en": "Repulse",
+    "name_pt": "Repulsão",
+    "category": "enchantments",
+    "class": "enchantment",
+    "type": "",
+    "deck": "search",
+    "sets": [
+      "Black Plague",
+      "Green Horde",
+      "White Death"
+    ],
+    "is_black_plague": true,
+    "base_card_ids": [
+      "E64"
+    ],
+    "stats": {
+      "danger": "blue",
+      "dual": "",
+      "noise": "yes",
+      "door": "",
+      "range": "",
+      "dice": "",
+      "accuracy": "",
+      "damage": ""
+    },
+    "effect_en": "Once per Turn. Select a target Zone the Survivor can see, then a destination Zone at Range 1 from it, sharing an open path, and 1 Zone further from the Survivor. Zombies standing in the target Zone are pushed to the destination Zone.",
+    "effect_pt": "Uma vez por Turno. Selecione uma Zona que o Sobrevivente possa ver e então uma Zona destino no Alcance 1 dela. Zumbis na Zona alvo são empurrados para a Zona destino.",
+    "image": "equipment/enchantments/repulse.webp",
+    "format": "webp",
+    "bytes": 83352
+  },
+  {
+    "id": "repulse_(chi)",
+    "slug": "repulse-chi",
+    "name_en": "Repulse (Chi)",
+    "name_pt": "Repulsão (Chi)",
+    "category": "enchantments",
+    "class": "enchantment",
+    "type": "",
+    "deck": "search",
+    "sets": [
+      "Eternal Empire"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "",
+      "noise": "yes",
+      "door": "",
+      "range": "",
+      "dice": "",
+      "accuracy": "",
+      "damage": ""
+    },
+    "effect_en": "Once per Turn. Select a target Zone the Survivor can see, then a destination Zone at Range 1 from it, sharing an open path, and 1 Zone further from the Survivor. Zombies standing in the target Zone are pushed to the destination Zone. Chi: Can be cast a second time.",
+    "effect_pt": "Uma vez por Turno. Selecione uma Zona que o Sobrevivente possa ver e então uma Zona destino no Alcance 1 dela. Zumbis na Zona alvo são empurrados para a Zona destino. Chi: Pode ser usada uma segunda vez.",
+    "image": null,
+    "format": null,
+    "bytes": 0
+  },
+  {
+    "id": "royal_guards_halberd",
+    "slug": "royal-guards-halberd",
+    "name_en": "Royal Guard's Halberd",
+    "name_pt": "Alabarda da Guarda Real",
+    "category": "melee",
+    "class": "weapon",
+    "type": "melee_weapon",
+    "deck": "vault",
+    "sets": [
+      "White Death"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "no",
+      "noise": "no",
+      "door": "no",
+      "range": "1-1",
+      "dice": 3,
+      "accuracy": "4+",
+      "damage": 2
+    },
+    "effect_en": "POLEARM.",
+    "effect_pt": "ARMA DE HASTE.",
+    "image": null,
+    "format": null,
+    "bytes": 0
+  },
+  {
+    "id": "salted_meat",
+    "slug": "salted-meat",
+    "name_en": "Salted Meat",
+    "name_pt": "Carne Seca",
+    "category": "items",
+    "class": "item",
+    "type": "",
+    "deck": "search",
+    "sets": [
+      "Black Plague",
+      "Green Horde",
+      "White Death",
+      "Eternal Empire"
+    ],
+    "is_black_plague": true,
+    "base_card_ids": [
+      "E31",
+      "E32"
+    ],
+    "stats": {
+      "danger": "blue",
+      "dual": "",
+      "noise": "",
+      "door": "",
+      "range": "",
+      "dice": "",
+      "accuracy": "",
+      "damage": ""
+    },
+    "effect_en": "Black Plague / Green Horde: Discard this card: Gain 1 experience point. White Death / Eternal Empire: Discard this card: Gain 3 experience points.",
+    "effect_pt": "Black Plague/ Green Horde: Descarte esta carta: Ganhe 1 ponto de experiência. White Death: Descarte esta carta: Ganhe 3 pontos de adrenalina.",
+    "image": "equipment/items/salted-meat.webp",
+    "format": "webp",
+    "bytes": 55378
+  },
+  {
+    "id": "scimitar",
+    "slug": "scimitar",
+    "name_en": "Scimitar",
+    "name_pt": "Cimtarra",
+    "category": "melee",
+    "class": "weapon",
+    "type": "melee_weapon",
+    "deck": "search",
+    "sets": [
+      "Green Horde"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "no",
+      "noise": "no",
+      "door": "yes",
+      "range": "",
+      "dice": 2,
+      "accuracy": "4+",
+      "damage": 1
+    },
+    "effect_en": "Gain +1 die if Curved Dagger is also equipped.",
+    "effect_pt": "Ganhe +1 dado se Adaga Curva também estiver equipada.",
+    "image": "equipment/melee/scimitar.webp",
+    "format": "webp",
+    "bytes": 17696
+  },
+  {
+    "id": "seth",
+    "slug": "seth",
+    "name_en": "Seth",
+    "name_pt": "Seth",
+    "category": "familiars",
+    "class": "familiar",
+    "type": "",
+    "deck": "search",
+    "sets": [
+      "Friends and Foes"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "",
+      "dual": "",
+      "noise": "",
+      "door": "",
+      "range": "",
+      "dice": 2,
+      "accuracy": "3+",
+      "damage": 1
+    },
+    "effect_en": "Seth has the following Skills: Bird's-eye view, Low profile, Search, Slippery. If Seth is in the same Zone as its handler, that Survivor gains: +1 max Range, Bird's-eye view",
+    "effect_pt": "Seth possui as seguintes Habilidades: Visão Aérea, Esguio, Procura, Liso. Se Seth estiver na mesma Zona que seu treinador, o Sobrevivente ganha: Alcance +1, Visão Aérea.",
+    "image": "equipment/familiars/seth.webp",
+    "format": "webp",
+    "bytes": 17530
+  },
+  {
+    "id": "shashka",
+    "slug": "shashka",
+    "name_en": "Shashka",
+    "name_pt": "Shashka",
+    "category": "melee",
+    "class": "weapon",
+    "type": "melee_weapon",
+    "deck": "starter",
+    "sets": [
+      "White Death"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "yes",
+      "noise": "no",
+      "door": "no",
+      "range": "",
+      "dice": 1,
+      "accuracy": "3+",
+      "damage": 1
+    },
+    "effect_en": "Dual: 2 damage",
+    "effect_pt": "Dupla: Dano 2.",
+    "image": null,
+    "format": null,
+    "bytes": 0
+  },
+  {
+    "id": "shield",
+    "slug": "shield",
+    "name_en": "Shield",
+    "name_pt": "Escudo",
+    "category": "shields",
+    "class": "shield",
+    "type": "",
+    "deck": "search",
+    "sets": [
+      "Black Plague",
+      "Green Horde"
+    ],
+    "is_black_plague": true,
+    "base_card_ids": [
+      "E36",
+      "E37"
+    ],
+    "stats": {
+      "danger": "blue",
+      "dual": "",
+      "noise": "",
+      "door": "",
+      "range": "",
+      "dice": "",
+      "accuracy": "",
+      "damage": ""
+    },
+    "effect_en": "Choose 1: Armor 4+ / Re-roll once Armor rolls made with another equipped armor. The new roll takes the place of the previous one.",
+    "effect_pt": "Escolha1: Armadura 4+ OU Rerrole uma vez rolagens de Armadura realizadas com outra armadura equipada. O novo resultado é o que vale.",
+    "image": "equipment/shields/shield.webp",
+    "format": "webp",
+    "bytes": 71664
+  },
+  {
+    "id": "shield_gauntlet",
+    "slug": "shield-gauntlet",
+    "name_en": "Shield Gauntlet",
+    "name_pt": "Manopla-Escudo",
+    "category": "melee",
+    "class": "weapon",
+    "type": "melee_weapon",
+    "deck": "vault",
+    "sets": [
+      "Horde Box"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "yes",
+      "noise": "no",
+      "door": "no",
+      "range": "",
+      "dice": 1,
+      "accuracy": "3+",
+      "damage": 1
+    },
+    "effect_en": "Add +1 dice to another Equipped Melee weapon. Armor 4+ OR Re-roll other Armor.",
+    "effect_pt": "Adicione +1 dado para outra arma Corpo a Corpo equipada. ARMADURA 4+ OU rerrole outra Armadura.",
+    "image": "equipment/melee/shield-gauntlet.webp",
+    "format": "webp",
+    "bytes": 61302
+  },
+  {
+    "id": "shield_of_ages",
+    "slug": "shield-of-ages",
+    "name_en": "Shield Of Ages",
+    "name_pt": "Escudo das Eras",
+    "category": "shields",
+    "class": "shield",
+    "type": "",
+    "deck": "search",
+    "sets": [
+      "Wulfsburg"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "orange",
+      "dual": "",
+      "noise": "",
+      "door": "",
+      "range": "",
+      "dice": "",
+      "accuracy": "",
+      "damage": ""
+    },
+    "effect_en": "Gain the Shove Skill. Choose one: Armor 4+ OR Re-roll once Armor rolls made with another equipped armor. The new roll takes the place of the previous one.",
+    "effect_pt": "Ganhe a Habilidade Empurrão. Escolha 1: ARMADURA 4+ OU  Rerrole uma vez rolagens de Armadura realizadas com outra armadura equipada. O novo resultado é o que vale.",
+    "image": "equipment/shields/shield-of-ages.webp",
+    "format": "webp",
+    "bytes": 61378
+  },
+  {
+    "id": "short_bow",
+    "slug": "short-bow",
+    "name_en": "Short Bow",
+    "name_pt": "Arco Curto",
+    "category": "ranged",
+    "class": "weapon",
+    "type": "ranged_weapon",
+    "deck": "search; starter",
+    "sets": [
+      "Black Plague",
+      "Wulfsburg",
+      "White Death"
+    ],
+    "is_black_plague": true,
+    "base_card_ids": [
+      "E11",
+      "E12"
+    ],
+    "stats": {
+      "danger": "blue",
+      "dual": "no",
+      "noise": "no",
+      "door": "no",
+      "range": "0-1",
+      "dice": 1,
+      "accuracy": "3+",
+      "damage": 1
+    },
+    "effect_en": "ARROWS.",
+    "effect_pt": "FLECHAS.",
+    "image": "equipment/ranged/short-bow.webp",
+    "format": "webp",
+    "bytes": 24818
+  },
+  {
+    "id": "short_bow_(chi)",
+    "slug": "short-bow-chi",
+    "name_en": "Short Bow (Chi)",
+    "name_pt": "Arco Curto (Chi)",
+    "category": "ranged",
+    "class": "weapon",
+    "type": "ranged_weapon",
+    "deck": "starter",
+    "sets": [
+      "Eternal Empire"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "no",
+      "noise": "no",
+      "door": "no",
+      "range": "0-1",
+      "dice": "1/3",
+      "accuracy": "3+",
+      "damage": 1
+    },
+    "effect_en": "",
+    "effect_pt": "",
+    "image": null,
+    "format": null,
+    "bytes": 0
+  },
+  {
+    "id": "short_sword",
+    "slug": "short-sword",
+    "name_en": "Short Sword",
+    "name_pt": "Espada Curta",
+    "category": "melee",
+    "class": "weapon",
+    "type": "melee_weapon",
+    "deck": "search; starter",
+    "sets": [
+      "Black Plague",
+      "Wulfsburg",
+      "Hero Box-1",
+      "Green Horde"
+    ],
+    "is_black_plague": true,
+    "base_card_ids": [
+      "E40",
+      "E41",
+      "E42",
+      "E43"
+    ],
+    "stats": {
+      "danger": "blue",
+      "dual": "yes",
+      "noise": "no",
+      "door": "yes",
+      "range": "",
+      "dice": 1,
+      "accuracy": "4+",
+      "damage": 1
+    },
+    "effect_en": "",
+    "effect_pt": "",
+    "image": "equipment/melee/short-sword.webp",
+    "format": "webp",
+    "bytes": 26404
+  },
+  {
+    "id": "slithes_battleaxe",
+    "slug": "slithes-battleaxe",
+    "name_en": "Slithe's Battleaxe",
+    "name_pt": "Machado de Batalha do Slithe",
+    "category": "melee",
+    "class": "weapon",
+    "type": "melee_weapon",
+    "deck": "search",
+    "sets": [
+      "Thundercats Pack 1"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "no",
+      "noise": "no",
+      "door": "yes",
+      "range": "",
+      "dice": 4,
+      "accuracy": "5+",
+      "damage": 1
+    },
+    "effect_en": "Roll 6: 2 Damage. Can open doors without rolling dice.",
+    "effect_pt": "Resultado 6: Dano 2. Pode abrir portas sem rolar dados",
+    "image": "equipment/melee/slithes-battleaxe.webp",
+    "format": "webp",
+    "bytes": 21348
+  },
+  {
+    "id": "spear",
+    "slug": "spear",
+    "name_en": "Spear",
+    "name_pt": "Lança",
+    "category": "melee",
+    "class": "weapon",
+    "type": "melee_weapon",
+    "deck": "search",
+    "sets": [
+      "White Death"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "no",
+      "noise": "no",
+      "door": "no",
+      "range": "1-1",
+      "dice": 2,
+      "accuracy": "4+",
+      "damage": 1
+    },
+    "effect_en": "POLEARM.",
+    "effect_pt": "ARMA DE HASTE.",
+    "image": null,
+    "format": null,
+    "bytes": 0
+  },
+  {
+    "id": "speed",
+    "slug": "speed",
+    "name_en": "Speed",
+    "name_pt": "Velocidade",
+    "category": "enchantments",
+    "class": "enchantment",
+    "type": "",
+    "deck": "search",
+    "sets": [
+      "Black Plague",
+      "Green Horde"
+    ],
+    "is_black_plague": true,
+    "base_card_ids": [
+      "E71"
+    ],
+    "stats": {
+      "danger": "blue",
+      "dual": "",
+      "noise": "yes",
+      "door": "",
+      "range": "",
+      "dice": "",
+      "accuracy": "",
+      "damage": ""
+    },
+    "effect_en": "Once per Turn. Select a Survivor in a Zone without Zombies. He may immediately perform a Move Action of up to 2 Zones.",
+    "effect_pt": "Uma vez por Turno: Selecione um Sobrevivente em uma Zona sem Zumbis. Ele pode imediatamente realizar uma Ação de Movimento de até 2 Zonas",
+    "image": "equipment/enchantments/speed.webp",
+    "format": "webp",
+    "bytes": 84890
+  },
+  {
+    "id": "spiked_armor",
+    "slug": "spiked-armor",
+    "name_en": "Spiked Armor",
+    "name_pt": "Armadura de Pontas",
+    "category": "armor",
+    "class": "armor",
+    "type": "",
+    "deck": "vault",
+    "sets": [
+      "Horde Box"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "orange",
+      "dual": "",
+      "noise": "",
+      "door": "",
+      "range": "",
+      "dice": "",
+      "accuracy": "",
+      "damage": ""
+    },
+    "effect_en": "ARMOR 4+ All Zombies attacking the Survivor at Range 0 suffer 1 Damage after the Attack (the Survivor gains the experience).",
+    "effect_pt": "ARMADURA 4+. Todos os Zumbis que atacarem o Sobrevivente no Alcance 0 sofrem Dano 1 após o ataque. (O Sobrevivente ganha experiência).",
+    "image": "equipment/armor/spiked-armor.webp",
+    "format": "webp",
+    "bytes": 82930
+  },
+  {
+    "id": "spiked_bow",
+    "slug": "spiked-bow",
+    "name_en": "Spiked Bow",
+    "name_pt": "Arco com Pontas",
+    "category": "mixed",
+    "class": "weapon",
+    "type": "mixed_weapon",
+    "deck": "search; starter",
+    "sets": [
+      "Green Horde"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "no",
+      "noise": "no",
+      "door": "no",
+      "range": "0;0-1",
+      "dice": "1;1",
+      "accuracy": "4+;4+",
+      "damage": "1;1"
+    },
+    "effect_en": "ARROWS.",
+    "effect_pt": "FLECHAS.",
+    "image": "equipment/mixed/spiked-bow.webp",
+    "format": "webp",
+    "bytes": 25216
+  },
+  {
+    "id": "splinters_cane",
+    "slug": "splinters-cane",
+    "name_en": "Splinter's Cane",
+    "name_pt": "Bengala do Splinter",
+    "category": "melee",
+    "class": "weapon",
+    "type": "melee_weapon",
+    "deck": "starter",
+    "sets": [
+      "TMNT Timecrash"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "no",
+      "noise": "no",
+      "door": "no",
+      "range": "",
+      "dice": 1,
+      "accuracy": "3+",
+      "damage": 1
+    },
+    "effect_en": "Shove. Take a Pizza token: Flip this card.",
+    "effect_pt": "Empurrão. Pegar uma ficha de Pizza: Vire esta carta.",
+    "image": null,
+    "format": null,
+    "bytes": 0
+  },
+  {
+    "id": "splinters_ultimate_cane",
+    "slug": "splinters-ultimate-cane",
+    "name_en": "Splinter's Ultimate Cane",
+    "name_pt": "Bengala Ultimate do Splinter",
+    "category": "melee",
+    "class": "weapon",
+    "type": "melee_weapon",
+    "deck": "ultimate",
+    "sets": [
+      "TMNT Timecrash"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "no",
+      "noise": "no",
+      "door": "no",
+      "range": "0-1",
+      "dice": 1,
+      "accuracy": "3+",
+      "damage": 1
+    },
+    "effect_en": "POLEARM. Shove. Roll 6: +1 Chi.",
+    "effect_pt": "ARMA DE HASTE. Empurrão. Resultado 6: +1 Chi.",
+    "image": null,
+    "format": null,
+    "bytes": 0
+  },
+  {
+    "id": "sprint",
+    "slug": "sprint",
+    "name_en": "Sprint",
+    "name_pt": "Corrida",
+    "category": "enchantments",
+    "class": "enchantment",
+    "type": "",
+    "deck": "search",
+    "sets": [
+      "White Death"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "",
+      "noise": "yes",
+      "door": "",
+      "range": "",
+      "dice": "",
+      "accuracy": "",
+      "damage": ""
+    },
+    "effect_en": "Once per Turn. The targeted Survivor may immediately perform 1 free Action to use the Sprint Skill.",
+    "effect_pt": "Uma vez por Turno: O Sobrevivente alvo pode realizar 1 Ação grátis para utilizar a Habilidade Corrida imediatamente.",
+    "image": null,
+    "format": null,
+    "bytes": 0
+  },
+  {
+    "id": "sprint_(chi)",
+    "slug": "sprint-chi",
+    "name_en": "Sprint (Chi)",
+    "name_pt": "Corrida  (Chi)",
+    "category": "enchantments",
+    "class": "enchantment",
+    "type": "",
+    "deck": "search",
+    "sets": [
+      "Eternal Empire"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "",
+      "noise": "yes",
+      "door": "",
+      "range": "",
+      "dice": "",
+      "accuracy": "",
+      "damage": ""
+    },
+    "effect_en": "Once per Turn. The targeted Survivor may immediately perform 1 free Action to use the Sprint Skill. Chi: Can be cast a second time.",
+    "effect_pt": "Uma vez por Turno: O Sobrevivente alvo pode realizar 1 Ação grátis para utilizar a Habilidade Corrida imediatamente. Chi: Pode ser utilizada uma segunda vez.",
+    "image": null,
+    "format": null,
+    "bytes": 0
+  },
+  {
+    "id": "steel_bow",
+    "slug": "steel-bow",
+    "name_en": "Steel Bow",
+    "name_pt": "Arco de Aço",
+    "category": "ranged",
+    "class": "weapon",
+    "type": "ranged_weapon",
+    "deck": "vault",
+    "sets": [
+      "Green Horde"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "yellow",
+      "dual": "no",
+      "noise": "no",
+      "door": "no",
+      "range": "1-3",
+      "dice": 2,
+      "accuracy": "3+",
+      "damage": 1
+    },
+    "effect_en": "The Survivor can trace Lines of Sight through obstacles that don't block movement, like hedges.",
+    "effect_pt": "O Sobrevivente pode traçar Linha de Visão por obstáculos que não bloqueiam movimento, como sebes.",
+    "image": "equipment/ranged/steel-bow.webp",
+    "format": "webp",
+    "bytes": 20774
+  },
+  {
+    "id": "storm_bow",
+    "slug": "storm-bow",
+    "name_en": "Storm Bow",
+    "name_pt": "Arco da Tempestade",
+    "category": "ranged",
+    "class": "weapon",
+    "type": "ranged_weapon",
+    "deck": "search",
+    "sets": [
+      "Wulfsburg"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "yellow",
+      "dual": "no",
+      "noise": "no",
+      "door": "no",
+      "range": "0-3",
+      "dice": 3,
+      "accuracy": "3+",
+      "damage": 1
+    },
+    "effect_en": "ARROWS. Roll 6: +1 die.",
+    "effect_pt": "FLECHAS. Resultado 6: +1 dado.",
+    "image": "equipment/ranged/storm-bow.webp",
+    "format": "webp",
+    "bytes": 27328
+  },
+  {
+    "id": "storm_crossbow",
+    "slug": "storm-crossbow",
+    "name_en": "Storm Crossbow",
+    "name_pt": "Balestra da Tempestade",
+    "category": "ranged",
+    "class": "weapon",
+    "type": "ranged_weapon",
+    "deck": "vault",
+    "sets": [
+      "White Death"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "no",
+      "noise": "no",
+      "door": "no",
+      "range": "1-4",
+      "dice": 2,
+      "accuracy": "4+",
+      "damage": 2
+    },
+    "effect_en": "Iron rain.",
+    "effect_pt": "Chuva de Ferro.",
+    "image": null,
+    "format": null,
+    "bytes": 0
+  },
+  {
+    "id": "sword",
+    "slug": "sword",
+    "name_en": "Sword",
+    "name_pt": "Espada",
+    "category": "melee",
+    "class": "weapon",
+    "type": "melee_weapon",
+    "deck": "search",
+    "sets": [
+      "Black Plague",
+      "White Death"
+    ],
+    "is_black_plague": true,
+    "base_card_ids": [
+      "E38",
+      "E39"
+    ],
+    "stats": {
+      "danger": "blue",
+      "dual": "yes",
+      "noise": "no",
+      "door": "yes",
+      "range": "",
+      "dice": 2,
+      "accuracy": "4+",
+      "damage": 1
+    },
+    "effect_en": "",
+    "effect_pt": "",
+    "image": "equipment/melee/sword.webp",
+    "format": "webp",
+    "bytes": 22248
+  },
+  {
+    "id": "sword_(chi)",
+    "slug": "sword-chi",
+    "name_en": "Sword (Chi)",
+    "name_pt": "Espada (Chi)",
+    "category": "melee",
+    "class": "weapon",
+    "type": "melee_weapon",
+    "deck": "search",
+    "sets": [
+      "Eternal Empire"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "yes",
+      "noise": "no",
+      "door": "yes",
+      "range": "",
+      "dice": 2,
+      "accuracy": "4+",
+      "damage": "1/2"
+    },
+    "effect_en": "",
+    "effect_pt": "",
+    "image": null,
+    "format": null,
+    "bytes": 0
+  },
+  {
+    "id": "sword_gauntlet",
+    "slug": "sword-gauntlet",
+    "name_en": "Sword Gauntlet",
+    "name_pt": "Manopla-Espada",
+    "category": "melee",
+    "class": "weapon",
+    "type": "melee_weapon",
+    "deck": "vault",
+    "sets": [
+      "Horde Box"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "no",
+      "noise": "no",
+      "door": "no",
+      "range": "",
+      "dice": 4,
+      "accuracy": "4+",
+      "damage": 2
+    },
+    "effect_en": "Grants the Iron hide Skill as long as it is Equipped.",
+    "effect_pt": "Garante a Habilidade Pele de Ferro enquanto estiver equipada.",
+    "image": "equipment/melee/sword-gauntlet.webp",
+    "format": "webp",
+    "bytes": 25776
+  },
+  {
+    "id": "sword_of_omens",
+    "slug": "sword-of-omens",
+    "name_en": "Sword of Omens",
+    "name_pt": "Espada Justiceira",
+    "category": "melee",
+    "class": "weapon",
+    "type": "melee_weapon",
+    "deck": "search",
+    "sets": [
+      "Thundercats Pack 1"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "no",
+      "noise": "no",
+      "door": "no",
+      "range": "",
+      "dice": 2,
+      "accuracy": "4+",
+      "damage": 2
+    },
+    "effect_en": "Once per Turn, you may look at the top card of any deck.",
+    "effect_pt": "Uma vez por turno, você pode olhar a carta do topo de qualquer baralho.",
+    "image": "equipment/melee/sword-of-omens.webp",
+    "format": "webp",
+    "bytes": 22074
+  },
+  {
+    "id": "telekinetic_blast",
+    "slug": "telekinetic-blast",
+    "name_en": "Telekinetic Blast",
+    "name_pt": "Explosão Telecinética",
+    "category": "spells",
+    "class": "weapon",
+    "type": "combat_spell",
+    "deck": "search; starter",
+    "sets": [
+      "Green Horde"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "yes",
+      "noise": "yes",
+      "door": "yes",
+      "range": "0-1",
+      "dice": 1,
+      "accuracy": "4+",
+      "damage": 1
+    },
+    "effect_en": "Spend an Action: Open a door within Range and Line of Sight.",
+    "effect_pt": "Gaste uma Ação: Abra uma porta dentro do Alcance e do Campo de Visão.",
+    "image": "equipment/spells/telekinetic-blast.webp",
+    "format": "webp",
+    "bytes": 83080
+  },
+  {
+    "id": "the_partizan",
+    "slug": "the-partizan",
+    "name_en": "The Partizan",
+    "name_pt": "A Partasana",
+    "category": "melee",
+    "class": "weapon",
+    "type": "melee_weapon",
+    "deck": "vault",
+    "sets": [
+      "White Death"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "no",
+      "noise": "no",
+      "door": "no",
+      "range": "0-1",
+      "dice": 2,
+      "accuracy": "3+",
+      "damage": 2
+    },
+    "effect_en": "POLEARM. Escalation: Melee.",
+    "effect_pt": "ARMA DE HASTE. Reação em Cadeia: Corpo a Corpo.",
+    "image": null,
+    "format": null,
+    "bytes": 0
+  },
+  {
+    "id": "time_machine",
+    "slug": "time-machine",
+    "name_en": "Time Machine",
+    "name_pt": "Máquina do Tempo",
+    "category": "items",
+    "class": "item",
+    "type": "",
+    "deck": "starter",
+    "sets": [
+      "Time Machine PNP"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "",
+      "noise": "",
+      "door": "",
+      "range": "",
+      "dice": "",
+      "accuracy": "",
+      "damage": ""
+    },
+    "effect_en": "If the Survivor holding the Time Machine would die, discard the Time Machine and place the Survivor on the Starting Zone.",
+    "effect_pt": "Se o Sobrevivente segurando a Maquina do tempo for morrer, descarte a Maquina do Tempo e coloque o Sobrevivente na Zona Inicial.",
+    "image": "equipment/items/time-machine.webp",
+    "format": "webp",
+    "bytes": 25116
+  },
+  {
+    "id": "torch",
+    "slug": "torch",
+    "name_en": "Torch",
+    "name_pt": "Tocha",
+    "category": "items",
+    "class": "item",
+    "type": "",
+    "deck": "search",
+    "sets": [
+      "Black Plague",
+      "Green Horde",
+      "White Death",
+      "Eternal Empire"
+    ],
+    "is_black_plague": true,
+    "base_card_ids": [
+      "E67",
+      "E68",
+      "E69",
+      "E70"
+    ],
+    "stats": {
+      "danger": "blue",
+      "dual": "",
+      "noise": "",
+      "door": "",
+      "range": "",
+      "dice": "",
+      "accuracy": "",
+      "damage": ""
+    },
+    "effect_en": "Black Plague / Green Horde: Draw two cards when Searching. Spend an Action, discard the Torch from hand and select a Dragon Bile token at Range 0-1: Resolve a Dragon Fire. White Death / Eternal Empire SEARCH: Draw 2 cards. Spend an Action and discard with a Dragon Bile. Resolve a Dragon Fire at Range 1 and Within Line of Sight. May be used in the Backpack.",
+    "effect_pt": "Black Plague / Green Horde: Compre 2 cartas quando realizar uma Procura. Gaste uma Ação e descarte Tocha de sua mão. Selecione uma ficha de Bile de Dragão no Alcance 0-1: Resolva um Fogo de Dragão. White Death: Gaste uma Ação e descarte com uma Bile de Dragão. Resolva um Fogo de Dragão no Alcance 1 e dentro da Linha de Visão. Pode ser usado na Mochila.",
+    "image": "equipment/items/torch.webp",
+    "format": "webp",
+    "bytes": 33380
+  },
+  {
+    "id": "transmutation",
+    "slug": "transmutation",
+    "name_en": "Transmutation",
+    "name_pt": "Transmutação",
+    "category": "enchantments",
+    "class": "enchantment",
+    "type": "",
+    "deck": "search",
+    "sets": [
+      "Wulfsburg"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "",
+      "noise": "yes",
+      "door": "",
+      "range": "",
+      "dice": "",
+      "accuracy": "",
+      "damage": ""
+    },
+    "effect_en": "Once per Turn. The Survivor discards an Equipment card of your choosing from his inventory. Then, draw an Equipment card for him. He can reorganise his inventory for free. This is not a Search Action. The Aahh!! card is played as usual.",
+    "effect_pt": "Uma vez por turno. O Sobrevivente descarta uma carta de equipamento do seu inventário. Então, compra uma carta de equipamento do baralho. Ele pode reorganizar o inventário de graça. Esta não é uma ação de Procura. Cartas Aahh!! são resolvidas normalmente.",
+    "image": "equipment/enchantments/transmutation.webp",
+    "format": "webp",
+    "bytes": 84080
+  },
+  {
+    "id": "tremor",
+    "slug": "tremor",
+    "name_en": "Tremor",
+    "name_pt": "Tremor",
+    "category": "enchantments",
+    "class": "enchantment",
+    "type": "",
+    "deck": "search",
+    "sets": [
+      "Green Horde"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "",
+      "noise": "yes",
+      "door": "",
+      "range": "",
+      "dice": "",
+      "accuracy": "",
+      "damage": ""
+    },
+    "effect_en": "Once per Turn. Zombies requiring Damage 1 to be eliminated (Walkers, Runners, Wolfz, etc.) in the target Zone are laid down. They spend their next Activation standing up.",
+    "effect_pt": "Uma vez por turno. Zumbis que necessitam de Dano 1 para serem eliminados na Zona alvo são deitados. Eles gastam sua próxima Ativação se levantando",
+    "image": "equipment/enchantments/tremor.webp",
+    "format": "webp",
+    "bytes": 84296
+  },
+  {
+    "id": "triple_crossbow",
+    "slug": "triple-crossbow",
+    "name_en": "Triple Crossbow",
+    "name_pt": "Balestra Composta",
+    "category": "ranged",
+    "class": "weapon",
+    "type": "ranged_weapon",
+    "deck": "search",
+    "sets": [
+      "White Death"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "no",
+      "noise": "no",
+      "door": "no",
+      "range": "0-1",
+      "dice": 3,
+      "accuracy": "3+",
+      "damage": 1
+    },
+    "effect_en": "",
+    "effect_pt": "",
+    "image": null,
+    "format": null,
+    "bytes": 0
+  },
+  {
+    "id": "triple_crossbow_(chi)",
+    "slug": "triple-crossbow-chi",
+    "name_en": "Triple Crossbow (Chi)",
+    "name_pt": "Balestra Composta (Chi)",
+    "category": "ranged",
+    "class": "weapon",
+    "type": "ranged_weapon",
+    "deck": "search",
+    "sets": [
+      "Eternal Empire"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "no",
+      "noise": "no",
+      "door": "no",
+      "range": "0-2",
+      "dice": 3,
+      "accuracy": "3+",
+      "damage": "1/2"
+    },
+    "effect_en": "",
+    "effect_pt": "",
+    "image": null,
+    "format": null,
+    "bytes": 0
+  },
+  {
+    "id": "tygras_bolo_whip",
+    "slug": "tygras-bolo-whip",
+    "name_en": "Tygra's Bolo Whip",
+    "name_pt": "Chicote do Tygra",
+    "category": "melee",
+    "class": "weapon",
+    "type": "melee_weapon",
+    "deck": "search",
+    "sets": [
+      "Thundercats Pack 2"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "no",
+      "noise": "no",
+      "door": "no",
+      "range": "0-1",
+      "dice": 3,
+      "accuracy": "4+",
+      "damage": 1
+    },
+    "effect_en": "Spend 1 Action: 1 Zombie at Range 0-1 can't activate this turn.",
+    "effect_pt": "Gaste 1 ação: 1 Zumbi no Alcance 0-1 não pode ativar este turno.",
+    "image": "equipment/melee/tygras-bolo-whip.webp",
+    "format": "webp",
+    "bytes": 38258
+  },
+  {
+    "id": "vampire_crossbow",
+    "slug": "vampire-crossbow",
+    "name_en": "Vampire Crossbow",
+    "name_pt": "Besta Vampírica",
+    "category": "ranged",
+    "class": "weapon",
+    "type": "ranged_weapon",
+    "deck": "search",
+    "sets": [
+      "Wulfsburg"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "yellow",
+      "dual": "no",
+      "noise": "no",
+      "door": "no",
+      "range": "1-2",
+      "dice": 2,
+      "accuracy": "4+",
+      "damage": 3
+    },
+    "effect_en": "The Survivor heals 1 Wound each time he kills a Zombie with this weapon.",
+    "effect_pt": "O Sobrevivente cura 1 Ferimento cada vez que abate um Zumbi com esta arma.",
+    "image": "equipment/ranged/vampire-crossbow.webp",
+    "format": "webp",
+    "bytes": 54832
+  },
+  {
+    "id": "vanadis",
+    "slug": "vanadis",
+    "name_en": "Vanadis",
+    "name_pt": "Vanadis",
+    "category": "familiars",
+    "class": "familiar",
+    "type": "",
+    "deck": "search",
+    "sets": [
+      "Friends and Foes"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "",
+      "dual": "",
+      "noise": "",
+      "door": "",
+      "range": "",
+      "dice": 2,
+      "accuracy": "3+",
+      "damage": 1
+    },
+    "effect_en": "Vanadis has the following Skills: Bird's-eye view, Low profile, Search, Slippery. If Vanadis is in the same Zone as its handler, that Survivor gains: +1 max Range, Bird's-eye view.",
+    "effect_pt": "Vanadis possui as seguintes Habilidades: Visão Aérea, Esguio, Procura, Liso. Se Vanadis estiver na mesma Zona que seu treinador, o Sobrevivente ganha: Alcance +1, Visão Aérea.",
+    "image": "equipment/familiars/vanadis.webp",
+    "format": "webp",
+    "bytes": 198358
+  },
+  {
+    "id": "vatan",
+    "slug": "vatan",
+    "name_en": "Vatan",
+    "name_pt": "Vatan",
+    "category": "familiars",
+    "class": "familiar",
+    "type": "",
+    "deck": "search",
+    "sets": [
+      "Friends and Foes"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "",
+      "dual": "",
+      "noise": "",
+      "door": "",
+      "range": "",
+      "dice": 1,
+      "accuracy": "3+",
+      "damage": 2
+    },
+    "effect_en": "Vatan has the following Skills: Low profile, Slippery. If Vatan is in the same Zone as its handler, that Survivor gains: +2 dice: Melee.",
+    "effect_pt": "Vatan possui as seguintes Habilidades: Esguio, Liso. Se Vatan estiver na mesma Zona que seu treinador, o Sobrevivente ganha: +2 dados: Corpo a Corpo",
+    "image": "equipment/familiars/vatan.webp",
+    "format": "webp",
+    "bytes": 143562
+  },
+  {
+    "id": "war_bow",
+    "slug": "war-bow",
+    "name_en": "War Bow",
+    "name_pt": "Arco de Guerra",
+    "category": "ranged",
+    "class": "weapon",
+    "type": "ranged_weapon",
+    "deck": "search",
+    "sets": [
+      "White Death"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "no",
+      "noise": "no",
+      "door": "no",
+      "range": "1-3",
+      "dice": 2,
+      "accuracy": "3+",
+      "damage": 1
+    },
+    "effect_en": "",
+    "effect_pt": "",
+    "image": null,
+    "format": null,
+    "bytes": 0
+  },
+  {
+    "id": "war_bow_(chi)",
+    "slug": "war-bow-chi",
+    "name_en": "War Bow (Chi)",
+    "name_pt": "Arco de Guerra (Chi)",
+    "category": "ranged",
+    "class": "weapon",
+    "type": "ranged_weapon",
+    "deck": "search",
+    "sets": [
+      "Eternal Empire"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "no",
+      "noise": "no",
+      "door": "no",
+      "range": "1-3",
+      "dice": "2/4",
+      "accuracy": "3+",
+      "damage": 1
+    },
+    "effect_en": "",
+    "effect_pt": "",
+    "image": null,
+    "format": null,
+    "bytes": 0
+  },
+  {
+    "id": "war_cleaver",
+    "slug": "war-cleaver",
+    "name_en": "War Cleaver",
+    "name_pt": "Cutelo de Batalha",
+    "category": "melee",
+    "class": "weapon",
+    "type": "melee_weapon",
+    "deck": "vault",
+    "sets": [
+      "Green Horde"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "orange",
+      "dual": "no",
+      "noise": "no",
+      "door": "no",
+      "range": "",
+      "dice": 4,
+      "accuracy": "4+",
+      "damage": 2
+    },
+    "effect_en": "Roll 6: +1 die Melee.",
+    "effect_pt": "Resultado 6: +1 dado Corpo a Corpo",
+    "image": "equipment/melee/war-cleaver.webp",
+    "format": "webp",
+    "bytes": 26624
+  },
+  {
+    "id": "water",
+    "slug": "water",
+    "name_en": "Water",
+    "name_pt": "Água",
+    "category": "items",
+    "class": "item",
+    "type": "",
+    "deck": "search",
+    "sets": [
+      "Black Plague",
+      "Green Horde",
+      "White Death",
+      "Eternal Empire"
+    ],
+    "is_black_plague": true,
+    "base_card_ids": [
+      "E09",
+      "E10"
+    ],
+    "stats": {
+      "danger": "",
+      "dual": "",
+      "noise": "",
+      "door": "",
+      "range": "",
+      "dice": "",
+      "accuracy": "",
+      "damage": ""
+    },
+    "effect_en": "Black Plague / Green Horde: Discard this card: Gain 1 experience point. White Death / Eternal Empire: Discard this card: Gain 3 experience points.",
+    "effect_pt": "Black Plague/ Green Horde: Descarte esta carta: Ganhe 1 ponto de experiência. White Death: Descarte esta carta: Ganhe 3 pontos de adrenalina.",
+    "image": "equipment/items/water.webp",
+    "format": "webp",
+    "bytes": 68762
+  },
+  {
+    "id": "wintergrad_fur",
+    "slug": "wintergrad-fur",
+    "name_en": "Wintergrad Fur",
+    "name_pt": "Pelagem de Wintergrad",
+    "category": "armor",
+    "class": "armor",
+    "type": "",
+    "deck": "vault",
+    "sets": [
+      "Frozen Fortress"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "",
+      "noise": "",
+      "door": "",
+      "range": "",
+      "dice": "",
+      "accuracy": "",
+      "damage": ""
+    },
+    "effect_en": "ARMOR 5+. Hoard. Set 1/4. FULL SET: Gain all your Red Skills.",
+    "effect_pt": "ARMADURA 5+. Acumulador. CONJUNTO 1/4. CONJUNTO COMPLETO: Ganhe todas as Habilidades Vermelhas.",
+    "image": "equipment/armor/wintergrad-fur.webp",
+    "format": "webp",
+    "bytes": 16688
+  },
+  {
+    "id": "wintergrad_gloves",
+    "slug": "wintergrad-gloves",
+    "name_en": "Wintergrad Gloves",
+    "name_pt": "Luvas  de Wintergrad",
+    "category": "items",
+    "class": "item",
+    "type": "",
+    "deck": "vault",
+    "sets": [
+      "Frozen Fortress"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "",
+      "noise": "",
+      "door": "",
+      "range": "",
+      "dice": "",
+      "accuracy": "",
+      "damage": ""
+    },
+    "effect_en": "+1 DIE: COMBAT. Set 2/4. FULL SET: Gain all your Red Skills. May be used in the Backpack.",
+    "effect_pt": "+1 Dado Combate. CONJUNTO 2/4. CONJUNTO COMPLETO: Ganhe todas as Habilidades Vermelhas.",
+    "image": "equipment/items/wintergrad-gloves.webp",
+    "format": "webp",
+    "bytes": 11394
+  },
+  {
+    "id": "wintergrad_hat",
+    "slug": "wintergrad-hat",
+    "name_en": "Wintergrad Hat",
+    "name_pt": "Chapéu  de Wintergrad",
+    "category": "items",
+    "class": "item",
+    "type": "",
+    "deck": "vault",
+    "sets": [
+      "Frozen Fortress"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "",
+      "noise": "",
+      "door": "",
+      "range": "",
+      "dice": "",
+      "accuracy": "",
+      "damage": ""
+    },
+    "effect_en": "BORN LEADER. Set 3/4. FULL SET: Gain all your Red Skills. May be used in the Backpack.",
+    "effect_pt": "Líder Nato: CONJUNTO 3/4. CONJUNTO COMPLETO: Ganhe todas as Habilidades Vermelhas.",
+    "image": "equipment/items/wintergrad-hat.webp",
+    "format": "webp",
+    "bytes": 11690
+  },
+  {
+    "id": "wintergrad_shoes",
+    "slug": "wintergrad-shoes",
+    "name_en": "Wintergrad Shoes",
+    "name_pt": "Sapatos de Wintergrad",
+    "category": "items",
+    "class": "item",
+    "type": "",
+    "deck": "vault",
+    "sets": [
+      "Frozen Fortress"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "",
+      "noise": "",
+      "door": "",
+      "range": "",
+      "dice": "",
+      "accuracy": "",
+      "damage": ""
+    },
+    "effect_en": "+1 FREE MOVE ACTION. Set 4/4. FULL SET: Gain all your Red Skills. May be used in the Backpack.",
+    "effect_pt": "+1 Ação de Movimento grátis. CONJUNTO 4/4. CONJUNTO COMPLETO: Ganhe todas as Habilidades Vermelhas.",
+    "image": "equipment/items/wintergrad-shoes.webp",
+    "format": "webp",
+    "bytes": 11988
+  },
+  {
+    "id": "wushu_sword_(chi)",
+    "slug": "wushu-sword-chi",
+    "name_en": "Wushu Sword (Chi)",
+    "name_pt": "Espada Wushu (Chi)",
+    "category": "melee",
+    "class": "weapon",
+    "type": "melee_weapon",
+    "deck": "vault",
+    "sets": [
+      "Eternal Empire"
+    ],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "blue",
+      "dual": "no",
+      "noise": "no",
+      "door": "no",
+      "range": "",
+      "dice": 4,
+      "accuracy": "4+",
+      "damage": 1
+    },
+    "effect_en": "Roll 6: +1 Damage. Chi: +1 to dice roll: Melee",
+    "effect_pt": "Resultado 6: Dano +1. Chi: +1 no Resultado: Corpo a Corpo.",
+    "image": null,
+    "format": null,
+    "bytes": 0
+  },
+  {
+    "id": "sword_of_omens_or_claw_shield",
+    "slug": "sword-of-omens-or-claw-shield",
+    "name_en": "Sword of Omens OR Claw Shield",
+    "name_pt": "Espada Justiceira ou Escudo Garra",
+    "category": "other",
+    "class": "",
+    "type": "",
+    "deck": "",
+    "sets": [],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "",
+      "dual": "",
+      "noise": "",
+      "door": "",
+      "range": "",
+      "dice": "",
+      "accuracy": "",
+      "damage": ""
+    },
+    "effect_en": "",
+    "effect_pt": "",
+    "image": null,
+    "format": null,
+    "bytes": 0
+  },
+  {
+    "id": "any_enchantment",
+    "slug": "any-enchantment",
+    "name_en": "ANY Enchantment",
+    "name_pt": "Qualquer Encantamento",
+    "category": "other",
+    "class": "",
+    "type": "",
+    "deck": "",
+    "sets": [],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "",
+      "dual": "",
+      "noise": "",
+      "door": "",
+      "range": "",
+      "dice": "",
+      "accuracy": "",
+      "damage": ""
+    },
+    "effect_en": "",
+    "effect_pt": "",
+    "image": null,
+    "format": null,
+    "bytes": 0
+  },
+  {
+    "id": "any_combat_spell",
+    "slug": "any-combat-spell",
+    "name_en": "ANY Combat Spell",
+    "name_pt": "Qualquer Feitiço de Combate",
+    "category": "other",
+    "class": "",
+    "type": "",
+    "deck": "",
+    "sets": [],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "",
+      "dual": "",
+      "noise": "",
+      "door": "",
+      "range": "",
+      "dice": "",
+      "accuracy": "",
+      "damage": ""
+    },
+    "effect_en": "",
+    "effect_pt": "",
+    "image": null,
+    "format": null,
+    "bytes": 0
+  },
+  {
+    "id": "any_shield",
+    "slug": "any-shield",
+    "name_en": "ANY Shield",
+    "name_pt": "Qualquer Escudo",
+    "category": "other",
+    "class": "",
+    "type": "",
+    "deck": "",
+    "sets": [],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "",
+      "dual": "",
+      "noise": "",
+      "door": "",
+      "range": "",
+      "dice": "",
+      "accuracy": "",
+      "damage": ""
+    },
+    "effect_en": "",
+    "effect_pt": "",
+    "image": null,
+    "format": null,
+    "bytes": 0
+  },
+  {
+    "id": "any_polearm",
+    "slug": "any-polearm",
+    "name_en": "ANY Polearm",
+    "name_pt": "Qualquer Arma de Haste",
+    "category": "other",
+    "class": "",
+    "type": "",
+    "deck": "",
+    "sets": [],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "",
+      "dual": "",
+      "noise": "",
+      "door": "",
+      "range": "",
+      "dice": "",
+      "accuracy": "",
+      "damage": ""
+    },
+    "effect_en": "",
+    "effect_pt": "",
+    "image": null,
+    "format": null,
+    "bytes": 0
+  },
+  {
+    "id": "any_melee_weapon",
+    "slug": "any-melee-weapon",
+    "name_en": "ANY Melee weapon",
+    "name_pt": "Qualquer Arma Corpo a Corpo",
+    "category": "other",
+    "class": "",
+    "type": "",
+    "deck": "",
+    "sets": [],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "",
+      "dual": "",
+      "noise": "",
+      "door": "",
+      "range": "",
+      "dice": "",
+      "accuracy": "",
+      "damage": ""
+    },
+    "effect_en": "",
+    "effect_pt": "",
+    "image": null,
+    "format": null,
+    "bytes": 0
+  },
+  {
+    "id": "any_dagger",
+    "slug": "any-dagger",
+    "name_en": "ANY Dagger",
+    "name_pt": "Qualquer Adaga",
+    "category": "other",
+    "class": "",
+    "type": "",
+    "deck": "",
+    "sets": [],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "",
+      "dual": "",
+      "noise": "",
+      "door": "",
+      "range": "",
+      "dice": "",
+      "accuracy": "",
+      "damage": ""
+    },
+    "effect_en": "",
+    "effect_pt": "",
+    "image": null,
+    "format": null,
+    "bytes": 0
+  },
+  {
+    "id": "any_axe",
+    "slug": "any-axe",
+    "name_en": "ANY Axe",
+    "name_pt": "Qualquer Machado",
+    "category": "other",
+    "class": "",
+    "type": "",
+    "deck": "",
+    "sets": [],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "",
+      "dual": "",
+      "noise": "",
+      "door": "",
+      "range": "",
+      "dice": "",
+      "accuracy": "",
+      "damage": ""
+    },
+    "effect_en": "",
+    "effect_pt": "",
+    "image": null,
+    "format": null,
+    "bytes": 0
+  },
+  {
+    "id": "any_sword",
+    "slug": "any-sword",
+    "name_en": "ANY Sword",
+    "name_pt": "Qualquer Espada",
+    "category": "other",
+    "class": "",
+    "type": "",
+    "deck": "",
+    "sets": [],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "",
+      "dual": "",
+      "noise": "",
+      "door": "",
+      "range": "",
+      "dice": "",
+      "accuracy": "",
+      "damage": ""
+    },
+    "effect_en": "",
+    "effect_pt": "",
+    "image": null,
+    "format": null,
+    "bytes": 0
+  },
+  {
+    "id": "any_crossbow",
+    "slug": "any-crossbow",
+    "name_en": "ANY Crossbow",
+    "name_pt": "Qualquer Besta",
+    "category": "other",
+    "class": "",
+    "type": "",
+    "deck": "",
+    "sets": [],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "",
+      "dual": "",
+      "noise": "",
+      "door": "",
+      "range": "",
+      "dice": "",
+      "accuracy": "",
+      "damage": ""
+    },
+    "effect_en": "",
+    "effect_pt": "",
+    "image": null,
+    "format": null,
+    "bytes": 0
+  },
+  {
+    "id": "any_equipment",
+    "slug": "any-equipment",
+    "name_en": "ANY Equipment",
+    "name_pt": "Qualquer Equipamento",
+    "category": "other",
+    "class": "",
+    "type": "",
+    "deck": "",
+    "sets": [],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "",
+      "dual": "",
+      "noise": "",
+      "door": "",
+      "range": "",
+      "dice": "",
+      "accuracy": "",
+      "damage": ""
+    },
+    "effect_en": "",
+    "effect_pt": "",
+    "image": null,
+    "format": null,
+    "bytes": 0
+  },
+  {
+    "id": "only_great_axe_or_shield",
+    "slug": "only-great-axe-or-shield",
+    "name_en": "ONLY Great Axe or Shield",
+    "name_pt": "Somente Grão Machado ou Escudo",
+    "category": "other",
+    "class": "",
+    "type": "",
+    "deck": "",
+    "sets": [],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "",
+      "dual": "",
+      "noise": "",
+      "door": "",
+      "range": "",
+      "dice": "",
+      "accuracy": "",
+      "damage": ""
+    },
+    "effect_en": "",
+    "effect_pt": "",
+    "image": null,
+    "format": null,
+    "bytes": 0
+  },
+  {
+    "id": "only_armor",
+    "slug": "only-armor",
+    "name_en": "ONLY Armor",
+    "name_pt": "Somente Armadura",
+    "category": "other",
+    "class": "",
+    "type": "",
+    "deck": "",
+    "sets": [],
+    "is_black_plague": false,
+    "base_card_ids": [],
+    "stats": {
+      "danger": "",
+      "dual": "",
+      "noise": "",
+      "door": "",
+      "range": "",
+      "dice": "",
+      "accuracy": "",
+      "damage": ""
+    },
+    "effect_en": "",
+    "effect_pt": "",
+    "image": null,
+    "format": null,
+    "bytes": 0
+  }
+]

@@ -7,7 +7,7 @@ import { GltfPieceModel } from './GltfPieceModel'
 import { computeEdgeMidpoint } from './positioning'
 import { getOrCreateStandardMaterial, useEffectsResourcePool } from './resources'
 import { getDoorVisualState } from './stateMapping'
-import { TABLETOP_SURFACE_Y, type DoorMarker3DProps } from './types'
+import { DEFAULT_TILE_SIZE, TABLETOP_SURFACE_Y, type DoorMarker3DProps } from './types'
 
 /** Rotação local de abertura do nó `Folha` conforme previews/pecas/README.md */
 export const DOOR_LEAF_OPEN_RAD = -1.59
@@ -21,6 +21,8 @@ export function DoorMarker3D({
   state,
   fromZone,
   toZone,
+  placementOverride,
+  tileSize = DEFAULT_TILE_SIZE,
   color = 'neutral',
   interactive = true,
   highlighted = false,
@@ -38,9 +40,10 @@ export function DoorMarker3D({
   const leafNodeRef = useRef<THREE.Object3D | null>(null)
 
   const placement = useMemo(
-    () => computeEdgeMidpoint(fromZone, toZone, TABLETOP_SURFACE_Y),
-    [fromZone, toZone],
+    () => placementOverride ?? computeEdgeMidpoint(fromZone, toZone, TABLETOP_SURFACE_Y),
+    [placementOverride, fromZone, toZone],
   )
+  const effectiveScale = scale * (tileSize / DEFAULT_TILE_SIZE)
   const visual = useMemo(() => getDoorVisualState(state), [state])
   const isClickable = interactive && visual.canRequestOpen && Boolean(onOpenDoorIntent)
 
@@ -170,7 +173,7 @@ export function DoorMarker3D({
       name={`door-marker-${doorId}`}
       position={placement.position}
       rotation={[0, placement.rotationY, 0]}
-      scale={[scale, scale, scale]}
+      scale={[effectiveScale, effectiveScale, effectiveScale]}
     >
       <GltfPieceModel
         previewPath={doorAsset.path}

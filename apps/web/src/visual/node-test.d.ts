@@ -34,7 +34,15 @@ declare module 'node:fs' {
     path: string,
     options?: { withFileTypes?: boolean },
   ): Array<string | { name: string; isDirectory(): boolean }>
+  export function readFileSync(path: string, encoding: 'utf8'): string
   export function statSync(path: string): { size: number; isDirectory(): boolean }
+  const fsDefault: {
+    existsSync: typeof existsSync
+    readdirSync: typeof readdirSync
+    readFileSync: typeof readFileSync
+    statSync: typeof statSync
+  }
+  export default fsDefault
 }
 
 declare module 'node:path' {
