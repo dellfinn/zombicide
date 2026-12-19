@@ -1,39 +1,62 @@
 # Vigília de Cinzas
 
-Protótipo cooperativo medieval para navegador. Explore a montagem parcial das missões 0–4, inspecione fichas e experimente uma sala com até quatro conexões. Ainda não há missão completa.
+Jogo cooperativo de sobrevivência medieval em desenvolvimento para navegador. Na missão **Farol da Vila**, conduza seu grupo pelas ruas, acenda o farol e alcance a saída enquanto os zumbis chegam pelos portais.
 
-## Rodar
+[![Mesa 3D na segunda rodada de Farol da Vila. Um rastro luminoso liga os dois portais que receberam reforços.](docs/ambientacao/onda.jpg)](docs/ambientacao/onda.jpg)
 
-Com Node 24 e npm 11, na raiz
+*Segunda rodada de Farol da Vila. O rastro entre os portais mostra onde surgiram reforços.*
+
+[Ver e baixar as quatro capturas](docs/ambientacao/README.md) · [Rodar localmente](#rodar-localmente) · [Arquitetura](#arquitetura) · [Contribuir](CONTRIBUTING.md)
+
+## A mesa em jogo
+
+Observe o cômodo de Clovis no canto superior esquerdo. Quando ele abre a porta, a luz alcança o piso e a mesa. A sala ao lado continua na penumbra.
+
+| Porta fechada | Porta aberta |
+| :---: | :---: |
+| [![Clovis junto à porta fechada, com a sala escura e a rua iluminada](docs/ambientacao/porta-fechada.jpg)](docs/ambientacao/porta-fechada.jpg) | [![A luz ilumina a sala de Clovis após a abertura da porta](docs/ambientacao/porta-aberta.jpg)](docs/ambientacao/porta-aberta.jpg) |
+
+**Equipamento e combate.** Os itens encontrados ficam na mochila até serem equipados. A miniatura mostra os equipamentos compatíveis nas mãos. Ao eliminar um inimigo, o XP ganho aparece sobre a posição dele.
+
+[![Clovis elimina um Lerdo com a espada curta. Os dados mostram 5 e 2 e o grupo vê o ganho de 1 XP.](docs/ambientacao/combate-xp.jpg)](docs/ambientacao/combate-xp.jpg)
+
+*Captura de combate anterior ao ajuste de penumbra.*
+
+## Rodar localmente
+
+Com Node.js 24 e npm 11, instale as dependências e inicie o jogo na raiz do repositório.
 
 ```sh
 npm ci
 npm run dev
 ```
 
-Abra http://localhost:5173/?sala=ponte em duas abas. Use o mesmo código para compartilhar cartas distribuídas e ordem de turno. O mapa e a seleção são locais. Cada aba é um jogador novo. Sair devolve as cartas e a última saída apaga a sala. O código identifica a sala sem autenticação.
+1. Abra [a tela inicial](http://localhost:5173/) e escolha os sobreviventes.
+2. Selecione **Missão 1 · Farol da Vila** para ver o cenário das capturas. Para aprender os controles, comece pela **Missão 0 · Portão da Vigília**.
+3. Escolha a dificuldade e clique em **Iniciar Partida Solo**. Para retomar uma partida salva, use **Continuar Partida** no mesmo navegador.
+
+Para testar o lobby, abra [a sala ponte](http://localhost:5173/?sala=ponte) em duas abas. O código identifica a sala sem autenticação. Use o lobby em ambiente de teste.
+
+## Estado atual
+
+- **Modo solo.** O seletor reúne 11 missões, de 0 a 10. A mesa permite mover sobreviventes, buscar e equipar itens, abrir portas, combater e acompanhar as ondas de zumbis.
+- **Cenário 3D.** A névoa, as luzes e os portais acompanham a mesa. A distribuição de muralhas, mesas, barris, caixas e escombros cobre as quatro faces usadas em Farol da Vila.
+- **Em desenvolvimento.** Ainda faltam a compra de cartas ao abrir prédios no modo solo, os objetos de cenário nas demais faces e a sincronização completa da partida 3D entre jogadores.
 
 ## Arquitetura
 
 | Módulo | Responsabilidade |
 |---|---|
-| [Web](apps/web/README.md) | React, Vite e Canvas 2D para as faces. Protótipo 3D separado em Three.js. |
-| [Servidor](apps/server/README.md) | Node e Socket.IO. Identidade da conexão, isolamento e envio do estado. |
-| [Motor](packages/engine/README.md) | TypeScript. Transições de estado e limites físicos. |
-| [Plano](docs/README.md) | Inventário de referência, lacunas e [14 cartões](docs/casos.md). |
+| [Web](apps/web/README.md) | React e Vite. A mesa usa Three.js e React Three Fiber para exibir o mapa, as miniaturas e os [efeitos visuais](apps/web/src/visual/effects/README.md). |
+| [Servidor](apps/server/README.md) | Node.js e Socket.IO para conexões, isolamento de salas e distribuição de estado. |
+| [Motor](packages/engine/README.md) | Regras em TypeScript para turnos, movimento, combate, inventário e limites de peças. |
+| [Plano](docs/README.md) | Inventário de referência, lacunas e [casos de uso](docs/casos.md). |
 
-O cliente envia intenção e revisão. O servidor valida a conexão e chama o motor. Uma alteração válida incrementa a revisão e gera um estado para a sala. O proxy Vite encaminha /socket.io à porta 3001. Em produção, servir apps/web/dist por HTTPS e encaminhar essa rota com suporte a WebSocket. O servidor atual mantém as mãos visíveis no protocolo e o estado em memória. Usar em ambiente de teste.
-
-## Incrementos
-
-1. Validar câmera, zonas, fichas e cartas. A cena usa geometria procedural e retratos SVG.
-2. Unificar a cena local e a partida. Mover mapa, posições e personagens para o motor. Renderizar peças com base no estado da sala.
-3. Implementar deslocamento, visão, combate e comportamento dos inimigos, com testes determinísticos.
-4. Completar uma missão, salvar revisões em PostgreSQL com Prisma e restaurar assentos por sessão. Adiar física de dados e áudio até validar o ciclo completo.
+O modo solo executa as regras no navegador e salva o progresso localmente. Para as salas, o proxy do Vite encaminha `/socket.io` à porta 3001. Em produção, sirva `apps/web/dist` por HTTPS e encaminhe essa rota com suporte a WebSocket.
 
 ## Verificação
 
-`npm test` cobre o motor e a comunicação. `npm run build` verifica os tipos e gera a aplicação. Com o servidor de desenvolvimento ativo e Chromium instalado, rode `npx playwright test`.
+`npm test` cobre o motor, a comunicação e o estado visual da mesa. `npm run build` verifica os tipos e gera a aplicação. Com o servidor de desenvolvimento ativo e Chromium instalado, rode `npx playwright test`.
 
 ## Mesa em container
 
@@ -42,17 +65,15 @@ docker compose up --build --wait
 curl -fsS http://localhost:3030/health
 ```
 
-Abra http://localhost:3030/?sala=ponte. O mesmo processo Node serve o frontend compilado e o Socket.IO. A porta fica limitada à máquina local. Para parar, rode `docker compose down`. A imagem final roda com o usuário node. O build valida tipos e testes antes de copiar o frontend.
+Abra [a mesa solo](http://localhost:3030/) ou [a sala de teste](http://localhost:3030/?sala=ponte). O mesmo processo Node serve o frontend compilado e o Socket.IO. A porta fica limitada à máquina local. Para parar, rode `docker compose down`. A imagem final roda com o usuário node. O build valida tipos e testes antes de copiar o frontend.
 
 ## Colaboração
 
 Veja [CONTRIBUTING.md](CONTRIBUTING.md) e [AGENTS.md](AGENTS.md). GitHub Actions monta e testa o container em cada push ou pull request. Para publicar a main local com GitHub CLI autenticado em uma conta com permissão, execute `./scripts/publicar.sh`. O destino público fixo é dellfinn/zombicide. O script recusa outro origin e nunca força o envio.
 
-![Captura da mesa](docs/missoes.png)
-
 O argumento opcional de `./scripts/publicar.sh USUARIO` envia convite de escrita após o push e lista os convites pendentes. Use apenas com o nome confirmado pelo proprietário.
 
-Em redes com certificado corporativo, o build aceita uma cadeia de confiança via segredo BuildKit. Exemplo para Linux com o arquivo de CAs do sistema já configurado e confiável
+Em redes com certificado corporativo, use um segredo do BuildKit para fornecer a cadeia de confiança. No Linux, os comandos abaixo usam o arquivo de certificados confiáveis do sistema.
 
 ```sh
 docker build --secret id=ca,src=/etc/ssl/certs/ca-certificates.crt -t vigilia-mesa .
