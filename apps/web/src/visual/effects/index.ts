@@ -20,6 +20,20 @@ export {
 } from './DoorMarker3D'
 export { GltfPieceModel, type GltfPieceModelProps } from './GltfPieceModel'
 export { NoiseToken3D } from './NoiseToken3D'
+export { OutskirtsRing, type OutskirtsRingProps } from './OutskirtsRing'
+export {
+  OUTSKIRTS_MAX_LIGHTS,
+  OUTSKIRTS_MODEL_BASE_URL,
+  OUTSKIRTS_SAFETY_MARGIN,
+  OUTSKIRTS_TORCH_COLOR,
+  computeBoardClearance,
+  computeOutskirtsPlacements,
+  extractOutskirtsLights,
+  fnv1a32,
+  type OutskirtsCategory,
+  type OutskirtsPlacement,
+  type OutskirtsTorchLight,
+} from './outskirtsLayout'
 export {
   ObjectiveBeacon3D,
   type ObjectiveBeacon3DExtendedProps,
