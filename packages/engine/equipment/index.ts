@@ -3,6 +3,7 @@ export type {
   DrawCardOptions,
   DrawCardResult,
   EquipmentDeck,
+  EquipmentSlotRestriction,
   ItemCategory,
   ItemDefinition,
   ItemDefinitionId,
@@ -11,8 +12,11 @@ export type {
 } from './types.ts'
 
 export {
+  countDeckCards,
   createEquipmentDeck,
   discardEquipmentCard,
   drawEquipmentCard,
+  isAaahhCard,
+  isVaultCard,
   shuffleInstances,
 } from './deck.ts'

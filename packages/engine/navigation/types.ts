@@ -11,6 +11,7 @@ export type CommandId = string
 export type ZoneCategory =
   | 'street'
   | 'building'
+  | 'room'
   | 'corridor'
   | 'vault'
   | 'spawn'
@@ -269,11 +270,21 @@ export interface PathResult {
 export interface LineOfSightOptions {
   readonly maxRange?: number
   readonly requireStraightDirection?: boolean
+  readonly enforceBuildingLimit?: boolean
+  readonly enforceVaultBlock?: boolean
   readonly blockedZoneIds?: readonly ZoneId[]
   readonly canSeeThroughConnection?: (
     connection: Connection,
     graph: NavigationGraph,
   ) => boolean
+}
+
+export interface MultiZoneMoveTraceResult {
+  readonly stoppedZoneId: ZoneId
+  readonly stepsTaken: number
+  readonly stoppedByZombie: boolean
+  readonly enteredZombieZoneId?: ZoneId
+  readonly traversedZoneIds: readonly ZoneId[]
 }
 
 export interface LineOfSightBlock {

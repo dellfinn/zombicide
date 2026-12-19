@@ -36,6 +36,7 @@ export type {
   MovementRejectedEvent,
   MovementResult,
   MovingEntity,
+  MultiZoneMoveTraceResult,
   NavigationEvent,
   NavigationGraph,
   NavigationState,
@@ -82,10 +83,16 @@ export {
   createNavigationState,
   getMovementCost,
   moveEntity,
+  traceMultiZoneMove,
 } from './movement.ts'
 
 export { canOpenDoor, getDoorConnections, openDoor } from './doors.ts'
 
 export { findShortestPath, getDistance } from './pathfinding.ts'
 
-export { evaluateLineOfSight, hasLineOfSight } from './visibility.ts'
+export {
+  evaluateLineOfSight,
+  hasLineOfSight,
+  isBuildingZone,
+  isVaultZone,
+} from './visibility.ts'
