@@ -56,6 +56,44 @@ export class NavigationResourcePool {
   }
 
   /**
+   * Cria ou reutiliza uma moldura retangular plana vazada (ShapeGeometry com furo),
+   * eliminando sobreposição/z-fighting nos cantos e dropouts sub-pixel.
+   */
+  getZoneFrameGeometry(width: number, depth: number, thickness: number): THREE.ShapeGeometry {
+    const w = Math.max(0.2, width)
+    const d = Math.max(0.2, depth)
+    const t = Math.min(thickness, Math.min(w, d) * 0.25)
+    const key = `frame-${w.toFixed(3)}-${d.toFixed(3)}-${t.toFixed(3)}`
+    const cached = this.geometries.get(key)
+    if (cached) return cached as THREE.ShapeGeometry
+
+    const hw = w / 2
+    const hd = d / 2
+    const ihw = Math.max(0.02, hw - t)
+    const ihd = Math.max(0.02, hd - t)
+
+    const outer = new THREE.Shape()
+    outer.moveTo(-hw, -hd)
+    outer.lineTo(hw, -hd)
+    outer.lineTo(hw, hd)
+    outer.lineTo(-hw, hd)
+    outer.closePath()
+
+    const hole = new THREE.Path()
+    hole.moveTo(-ihw, -ihd)
+    hole.lineTo(-ihw, ihd)
+    hole.lineTo(ihw, ihd)
+    hole.lineTo(ihw, -ihd)
+    hole.closePath()
+    outer.holes.push(hole)
+
+    const geom = new THREE.ShapeGeometry(outer)
+    geom.rotateX(-Math.PI / 2)
+    this.geometries.set(key, geom)
+    return geom
+  }
+
+  /**
    * Cria ou reutiliza uma geometria poligonal plana em XZ centrada na origem local da zona.
    */
   getZonePolygonGeometry(bounds: ZoneWorldBounds): THREE.BufferGeometry {

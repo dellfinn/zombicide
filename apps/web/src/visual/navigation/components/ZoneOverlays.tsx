@@ -46,7 +46,6 @@ export function ZoneOverlays({
     invalidate()
   }, [zones, theme, invalidate])
 
-  const borderBarGeom = pool.getUnitBorderBarGeometry()
   const rangeRingGeom = pool.getUnitRingGeometry(0.4, 0.48)
 
   const handlePointerDown = (event: ThreeEvent<PointerEvent>) => {
@@ -88,11 +87,10 @@ export function ZoneOverlays({
             ? pool.getPatternMaterial(zone.cue.pattern, zone.color, theme.opacity.pattern)
             : null
         const showBorder = zone.selected || zone.hovered || zone.role !== 'neutral'
-        const useCornerBrackets = showBorder && !zone.hovered && !zone.selected
-        const borderInsetW = Math.max(0.2, zone.bounds.width - 0.14)
-        const borderInsetD = Math.max(0.2, zone.bounds.depth - 0.14)
-        const bracketLen = Math.min(0.46, Math.min(borderInsetW, borderInsetD) * 0.24)
-        const borderThickness = zone.selected || zone.hovered ? 0.62 : 0.44
+        const frameW = Math.max(0.24, zone.bounds.width - 0.2)
+        const frameD = Math.max(0.24, zone.bounds.depth - 0.2)
+        const frameThickness = zone.selected || zone.hovered ? 0.085 : 0.06
+        const frameGeom = showBorder ? pool.getZoneFrameGeometry(frameW, frameD, frameThickness) : null
         const isPathDestination = pathDestinationZoneId === zone.zoneId
         const hasMeaningfulBadgeText =
           (zone.movementCost !== null && zone.isAccessibleDestination) ||
@@ -138,65 +136,14 @@ export function ZoneOverlays({
               />
             )}
 
-            {/* Borda de destaque sutil: cantoneiras nos 4 cantos em repouso, caixa fina no hover/seleção (Y = 0.036) */}
-            {showBorder && !useCornerBrackets && (
-              <group position={[0, NAVIGATION_LAYER_Y.ZONE_BORDER, 0]}>
-                <mesh
-                  position={[0, 0, -borderInsetD / 2]}
-                  scale={[borderInsetW, 1, borderThickness]}
-                  geometry={borderBarGeom}
-                  material={borderMat}
-                  raycast={() => {}}
-                />
-                <mesh
-                  position={[0, 0, borderInsetD / 2]}
-                  scale={[borderInsetW, 1, borderThickness]}
-                  geometry={borderBarGeom}
-                  material={borderMat}
-                  raycast={() => {}}
-                />
-                <mesh
-                  position={[-borderInsetW / 2, 0, 0]}
-                  rotation={[0, Math.PI / 2, 0]}
-                  scale={[borderInsetD, 1, borderThickness]}
-                  geometry={borderBarGeom}
-                  material={borderMat}
-                  raycast={() => {}}
-                />
-                <mesh
-                  position={[borderInsetW / 2, 0, 0]}
-                  rotation={[0, Math.PI / 2, 0]}
-                  scale={[borderInsetD, 1, borderThickness]}
-                  geometry={borderBarGeom}
-                  material={borderMat}
-                  raycast={() => {}}
-                />
-              </group>
-            )}
-            {useCornerBrackets && (
-              <group position={[0, NAVIGATION_LAYER_Y.ZONE_BORDER, 0]}>
-                {([-1, 1] as const).map(sx =>
-                  ([-1, 1] as const).map(sz => (
-                    <group key={`corner-${sx}-${sz}`}>
-                      <mesh
-                        position={[sx * (borderInsetW / 2 - bracketLen / 2), 0, sz * (borderInsetD / 2)]}
-                        scale={[bracketLen, 1, borderThickness]}
-                        geometry={borderBarGeom}
-                        material={borderMat}
-                        raycast={() => {}}
-                      />
-                      <mesh
-                        position={[sx * (borderInsetW / 2), 0, sz * (borderInsetD / 2 - bracketLen / 2)]}
-                        rotation={[0, Math.PI / 2, 0]}
-                        scale={[bracketLen, 1, borderThickness]}
-                        geometry={borderBarGeom}
-                        material={borderMat}
-                        raycast={() => {}}
-                      />
-                    </group>
-                  )),
-                )}
-              </group>
+            {/* Moldura plana única sem sobreposição de cantos ou z-fighting (Y = 0.036) */}
+            {frameGeom && (
+              <mesh
+                position={[0, NAVIGATION_LAYER_Y.ZONE_BORDER, 0]}
+                geometry={frameGeom}
+                material={borderMat}
+                raycast={() => {}}
+              />
             )}
 
             {/* Anel de alcance (Y = 0.036) */}
