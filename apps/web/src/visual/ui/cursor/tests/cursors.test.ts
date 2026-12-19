@@ -22,14 +22,15 @@ test('todos os 5 arquivos SVG de cursor existem, são válidos e respeitam limit
     assert.equal(fs.existsSync(filePath), true, `SVG ausente: ${filePath}`)
 
     const sizeBytes = fs.statSync(filePath).size
-    assert.ok(sizeBytes > 500, `${spec.filename} parece vazio (${sizeBytes} bytes)`)
-    assert.ok(sizeBytes < 12_000, `${spec.filename} grande demais para cursor (${sizeBytes} bytes)`)
+    assert.ok(sizeBytes > 10_000, `${spec.filename} parece incompleto (${sizeBytes} bytes)`)
+    assert.ok(sizeBytes < 450_000, `${spec.filename} grande demais para cursor (${sizeBytes} bytes)`)
 
     const content = fs.readFileSync(filePath, 'utf8')
     assert.match(content, /^<svg\b[^>]*xmlns="http:\/\/www\.w3\.org\/2000\/svg"/, `${spec.filename} sem namespace SVG`)
     assert.match(content, /\bwidth="32"/, `${spec.filename} deve declarar width="32"`)
     assert.match(content, /\bheight="32"/, `${spec.filename} deve declarar height="32"`)
-    assert.match(content, /\bviewBox="0 0 64 64"/, `${spec.filename} deve usar viewBox="0 0 64 64"`)
+    assert.match(content, /\bviewBox="0 0 256 256"/, `${spec.filename} deve usar viewBox="0 0 256 256"`)
+    assert.equal(content.includes('<image'), false, `${spec.filename} deve ser 100% vetorial (sem <image>)`)
     assert.match(content, /<\/svg>\s*$/, `${spec.filename} não fecha tag </svg>`)
 
     assert.ok(
@@ -42,11 +43,11 @@ test('todos os 5 arquivos SVG de cursor existem, são válidos e respeitam limit
 test('buildCursorCssValue monta URL, hotspot e fallback corretamente', () => {
   assert.equal(
     buildCursorCssValue('default'),
-    'url("/cursors/cursor-default.svg") 4 3, auto',
+    'url("/cursors/cursor-default.svg") 3 2, auto',
   )
   assert.equal(
     buildCursorCssValue('pointer'),
-    'url("/cursors/cursor-pointer.svg") 7 5, pointer',
+    'url("/cursors/cursor-pointer.svg") 3 3, pointer',
   )
   assert.equal(
     buildCursorCssValue('grab'),
@@ -54,7 +55,7 @@ test('buildCursorCssValue monta URL, hotspot e fallback corretamente', () => {
   )
   assert.equal(
     buildCursorCssValue('attack'),
-    'url("/cursors/cursor-attack.svg") 4 4, crosshair',
+    'url("/cursors/cursor-attack.svg") 3 2, crosshair',
   )
   assert.equal(
     buildCursorCssValue('disabled'),
@@ -62,7 +63,7 @@ test('buildCursorCssValue monta URL, hotspot e fallback corretamente', () => {
   )
   assert.equal(
     buildCursorCssValue('attack', '/vigilia/'),
-    'url("/vigilia/cursors/cursor-attack.svg") 4 4, crosshair',
+    'url("/vigilia/cursors/cursor-attack.svg") 3 2, crosshair',
   )
 })
 

@@ -1,8 +1,8 @@
 :root {
-  --game-cursor-default: url('/cursors/cursor-default.svg') 4 3, auto;
-  --game-cursor-pointer: url('/cursors/cursor-pointer.svg') 7 5, pointer;
+  --game-cursor-default: url('/cursors/cursor-default.svg') 3 2, auto;
+  --game-cursor-pointer: url('/cursors/cursor-pointer.svg') 3 3, pointer;
   --game-cursor-grab: url('/cursors/cursor-grab.svg') 16 16, grab;
-  --game-cursor-attack: url('/cursors/cursor-attack.svg') 4 4, crosshair;
+  --game-cursor-attack: url('/cursors/cursor-attack.svg') 3 2, crosshair;
   --game-cursor-disabled: url('/cursors/cursor-disabled.svg') 16 16, not-allowed;
 }
 
