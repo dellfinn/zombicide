@@ -44,10 +44,15 @@ it('mantém item encontrado na mochila fora dos modelos ativos até ser equipado
   const buildingZoneId = Object.values(base.match.navigation.graph.zones).find(
     z => z.category === 'building' && !base.match.enemies.some(e => e.zoneId === z.id),
   )!.id
+  // Garante que o teste de arma na mão não compre munição ou comida.
+  const deck = base.match.equipmentDeck
+  const dagger = deck.drawPile.find(item => item.definitionId === 'dagger')!
+  assert.ok(dagger)
   const initial = {
     ...base,
     match: {
       ...base.match,
+      equipmentDeck: { ...deck, drawPile: [dagger, ...deck.drawPile.filter(item => item !== dagger)] },
       characters: {
         ...base.match.characters,
         clovis: { ...base.match.characters.clovis, zoneId: buildingZoneId },

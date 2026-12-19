@@ -131,7 +131,7 @@
 .diceDock {
   position: fixed;
   left: 50%;
-  top: 132px;
+  top: 182px;
   transform: translateX(-50%);
   z-index: 18000000;
   pointer-events: auto;

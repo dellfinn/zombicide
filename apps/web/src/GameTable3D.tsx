@@ -132,13 +132,25 @@ export interface GameTable3DProps {
   readonly floorRenderMode?: FloorRenderMode
 }
 
-type InteractionMode = 'move' | 'attack' | 'door'
+type InteractionMode = 'inspect' | 'move' | 'attack' | 'door'
+
+function hordeNotice(round: NonNullable<SoloMatchState['lastRoundResolution']>, match: PlayableMatchState) {
+  const damage = new Map<string, number>()
+  for (const hit of round.enemyAttacks) {
+    const id = hit.targetSurvivorId
+    damage.set(id, (damage.get(id) ?? 0) + hit.damageApplied)
+  }
+  const wounds = Array.from(damage, ([id, amount]) => `${match.characterDefinitions[id]?.name ?? id} −${amount} PV`)
+  return [`Horda · Rodada ${round.roundCompleted}`, ...wounds,
+    `${round.enemyAttacks.length} ataque(s)`, `${round.spawnedEnemies.length} reforço(s)`].join(' · ')
+}
 
 interface ActiveDiceRoll {
   readonly id: string
   readonly rolls: readonly number[]
   readonly threshold: number
   readonly hits: number
+  readonly title?: string
   readonly subtitle: string
 }
 
@@ -233,7 +245,7 @@ export function GameTable3D({
     }
   }, [isSinglePlayer, onSoloStateChange, soloState])
 
-  const [interactionMode, setInteractionMode] = useState<InteractionMode>('move')
+  const [interactionMode, setInteractionMode] = useState<InteractionMode>('inspect')
   const [zombiePhaseNotice, setZombiePhaseNotice] = useState<string | null>(null)
   const [enemyMovements, setEnemyMovements] = useState<Readonly<Record<string, ZoneId>>>({})
   const [selectedZoneId, setSelectedZoneId] = useState<ZoneId | null>(null)
@@ -290,16 +302,16 @@ export function GameTable3D({
     [match.round],
   )
 
-  // Reseta o modo para 'move' com Escape ou ao trocar de turno ativo
+  // Volta à inspeção com Escape ou ao trocar de turno ativo
   useEffect(() => {
-    setInteractionMode('move')
+    setInteractionMode('inspect')
     setTargetedEnemyId(null)
   }, [match.activePlayerId, match.round])
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
-        setInteractionMode('move')
+        setInteractionMode('inspect')
         setTargetedEnemyId(null)
       }
     }
@@ -456,8 +468,8 @@ export function GameTable3D({
   }, [match, soloState, boardView.accessibleDestinationIds.length])
 
   const selectedSheet = useMemo(
-    () => sheets.find(s => s.characterId === selectedCharacterId) ?? sheets[0] ?? null,
-    [sheets, selectedCharacterId],
+    () => sheets.find(s => s.characterId === activeCharacterId) ?? sheets[0] ?? null,
+    [sheets, activeCharacterId],
   )
 
   const survivorEntries = useMemo<readonly SurvivorVisualEntry[]>(() => {
@@ -631,9 +643,7 @@ export function GameTable3D({
     }
     if (autoEndResult.roundResolution) {
       const rr = autoEndResult.roundResolution
-      setZombiePhaseNotice(
-        `Fase dos Zumbis (Rodada ${rr.roundCompleted}): ${rr.activatedEnemyCount} ativação(ões), ${rr.enemyAttacks.length} ataque(s), ${rr.spawnedEnemies.length} reforço(s).`,
-      )
+      setZombiePhaseNotice(hordeNotice(rr, match))
     }
     setSoloState(autoEndResult.state)
     const nextActive = autoEndResult.state.match.participants.find(
@@ -660,6 +670,8 @@ export function GameTable3D({
         settings,
       )
 
+      setDiceRoll(null)
+      setCombatBanner(null)
       if (!result.ok) {
         const msg = result.errorCode
           ? explainCommandRejection(result.errorCode, result.message)
@@ -680,32 +692,31 @@ export function GameTable3D({
 
       const resolvedRound = result.roundResolution ?? autoEndResult?.roundResolution
       if (resolvedRound) {
-        setZombiePhaseNotice(
-          `Fase dos Zumbis (Rodada ${resolvedRound.roundCompleted}): ${resolvedRound.activatedEnemyCount} ativação(ões), ${resolvedRound.enemyAttacks.length} ataque(s), ${resolvedRound.spawnedEnemies.length} reforço(s).`,
-        )
+        setZombiePhaseNotice(hordeNotice(resolvedRound, match))
       }
 
       if (command.type === 'move') {
         setSelectedZoneId(command.targetZoneId)
         appendLog('action', result.message, actorName, undefined, result.state.match.round)
       } else if (command.type === 'open_door') {
-        setInteractionMode('move')
+        setInteractionMode('inspect')
         if (result.doorAttempt && result.doorAttempt.mode === 'roll') {
           const da = result.doorAttempt
           setDiceRoll({
             id: da.attemptId,
+            title: 'Abrir porta',
             rolls: da.rolls,
             threshold: da.accuracy ?? 4,
-            hits: da.opened ? 1 : 0,
+            hits: da.rolls.filter(value => value >= (da.accuracy ?? 4)).length,
             subtitle: da.opened
-              ? `${da.actorName} (${da.itemName}) — Porta ABERTA!`
+              ? `${da.actorName} (${da.itemName}) — Porta aberta${da.noisy ? ' • +1 barulho' : ''}`
               : `${da.actorName} (${da.itemName}) — Falhou ao arrombar${da.noisy ? ' (Barulho!)' : ''}`,
           })
         }
         appendLog('action', result.message, actorName, undefined, result.state.match.round)
       } else if (command.type === 'attack' && result.combat) {
         const c = result.combat
-        setInteractionMode('move')
+        setInteractionMode('inspect')
         setDiceRoll({
           id: c.attackId,
           rolls: c.rolls,
@@ -771,6 +782,7 @@ export function GameTable3D({
     (targetZoneId: ZoneId) => {
       // Proteção definitiva contra Bug #7: em modo ataque ou porta, clique em zona NUNCA move!
       if (interactionMode !== 'move') return
+      setInteractionMode('inspect')
       executeCommand({ type: 'move', targetZoneId })
     },
     [interactionMode, executeCommand],
@@ -845,7 +857,7 @@ export function GameTable3D({
       if (match.mission.status !== 'in_progress') return
 
       if (intent.type === 'move') {
-        setInteractionMode('move')
+        setInteractionMode(prev => prev === 'move' ? 'inspect' : 'move')
         setTargetedEnemyId(null)
         if (boardView.accessibleDestinationIds.length === 0) {
           appendLog('rejection', 'Nenhuma zona adjacente acessível no momento.', actorName)
@@ -876,13 +888,13 @@ export function GameTable3D({
       }
 
       if (intent.type === 'search') {
-        setInteractionMode('move')
+        setInteractionMode('inspect')
         executeCommand({ type: 'search', preferSlot: 'backpack' })
         return
       }
 
       if (intent.type === 'equip') {
-        setInteractionMode('move')
+        setInteractionMode('inspect')
         const inv = match.inventories[activeCharacterId]
         const firstBackpack = inv?.backpack[0]
         if (firstBackpack) {
@@ -917,18 +929,18 @@ export function GameTable3D({
           return
         }
         // Múltiplos alvos válidos: entra em modo ataque sem mover o personagem
-        setInteractionMode(prev => (prev === 'attack' ? 'move' : 'attack'))
+        setInteractionMode(prev => (prev === 'attack' ? 'inspect' : 'attack'))
         return
       }
 
       if (intent.type === 'interact') {
-        setInteractionMode('move')
+        setInteractionMode('inspect')
         executeCommand({ type: 'interact' })
         return
       }
 
       if (intent.type === 'end_turn') {
-        setInteractionMode('move')
+        setInteractionMode('inspect')
         executeCommand({ type: 'end_turn' })
       }
     },
@@ -973,12 +985,11 @@ export function GameTable3D({
     hasTargetedEnemy: interactionMode === 'attack' || targetedEnemyId !== null,
   })
 
-  const modeHint =
-    interactionMode === 'attack'
-      ? `MODO ATAQUE — Clique em um zumbi no alcance (ESC cancela)`
-      : interactionMode === 'door'
-        ? `MODO PORTA — Clique na porta adjacente para abrir (ESC cancela)`
-        : `FASE DOS JOGADORES · Vez de ${activeCharacterName} (${activeCharacterActions} PA)`
+  const prompt = interactionMode === 'attack' ? 'Escolha um zumbi ao alcance'
+    : interactionMode === 'door' ? 'Escolha a porta adjacente'
+    : interactionMode === 'move' ? 'Escolha o destino' : ''
+  const modeHint = `Vez de ${activeCharacterName} · ${activeCharacterActions} ${activeCharacterActions === 1 ? 'ação' : 'ações'}` +
+    (prompt ? ` · ${prompt} (Esc cancela)` : '')
 
   return (
     <div className={styles.stage}>
@@ -1011,7 +1022,7 @@ export function GameTable3D({
               lighting={{ preset: 'twilight' }}
               showTableFrame={false}
             >
-              <Scenery tiles={boardTiles} tileSize={DEFAULT_TILE_SIZE} />
+              <Scenery tiles={boardTiles} connections={match.navigation.graph.connections} tileSize={DEFAULT_TILE_SIZE} />
               <BoardDecalsLayer
                 bounds={boardBounds}
                 zoneBoundsById={zoneBoundsById}
@@ -1359,6 +1370,7 @@ export function GameTable3D({
         <div className={styles.diceDock}>
           <DiceTrayOverlay
             rollId={diceRoll.id}
+            title={diceRoll.title}
             rolls={diceRoll.rolls}
             threshold={diceRoll.threshold}
             hits={diceRoll.hits}

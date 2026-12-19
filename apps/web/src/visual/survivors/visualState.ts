@@ -18,22 +18,8 @@ function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value))
 }
 
-/**
- * Deriva uma sigla curta e legível (2 a 3 caracteres) para identificar a miniatura
- * na mesa sem poluir a visão do tabuleiro.
- */
 export function deriveShortTag(name: string, explicitShortTag?: string): string {
-  const custom = explicitShortTag?.trim()
-  if (custom && custom.length > 0) {
-    return custom.slice(0, 4).toUpperCase()
-  }
-  const cleaned = name.trim()
-  if (!cleaned) return 'SV'
-  const parts = cleaned.split(/\s+/).filter(Boolean)
-  if (parts.length >= 2) {
-    return `${parts[0][0] ?? ''}${parts[1][0] ?? ''}`.toUpperCase()
-  }
-  return cleaned.slice(0, 3).toUpperCase()
+  return (explicitShortTag?.trim() || name.trim() || 'Sobrevivente').toUpperCase()
 }
 
 /**
