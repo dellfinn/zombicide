@@ -1,0 +1,262 @@
+{
+  "version": 1,
+  "resolution": 1024,
+  "decalResolution": 512,
+  "texelScaleMeters": 2.5,
+  "variants": [
+    {
+      "id": "street_cobble_dry",
+      "category": "street",
+      "materialFamily": "cobblestone",
+      "weight": 1,
+      "allowMirror": true,
+      "albedo": "/textures/floor/street_cobble_dry_albedo.webp",
+      "normal": "/textures/floor/street_cobble_dry_normal.webp",
+      "roughness": "/textures/floor/street_cobble_dry_roughness.webp",
+      "metrics": {
+        "meanLuminance": 0.2802,
+        "meanSaturation": 0.1212,
+        "maxEdgeSeamDelta": 2.62
+      }
+    },
+    {
+      "id": "street_cobble_moss",
+      "category": "street",
+      "materialFamily": "cobblestone",
+      "weight": 0.75,
+      "allowMirror": true,
+      "albedo": "/textures/floor/street_cobble_moss_albedo.webp",
+      "normal": "/textures/floor/street_cobble_moss_normal.webp",
+      "roughness": "/textures/floor/street_cobble_moss_roughness.webp",
+      "metrics": {
+        "meanLuminance": 0.2654,
+        "meanSaturation": 0.1524,
+        "maxEdgeSeamDelta": 2.58
+      }
+    },
+    {
+      "id": "street_cobble_cracked",
+      "category": "street",
+      "materialFamily": "cobblestone",
+      "weight": 0.65,
+      "allowMirror": true,
+      "albedo": "/textures/floor/street_cobble_cracked_albedo.webp",
+      "normal": "/textures/floor/street_cobble_cracked_normal.webp",
+      "roughness": "/textures/floor/street_cobble_cracked_roughness.webp",
+      "metrics": {
+        "meanLuminance": 0.2701,
+        "meanSaturation": 0.1046,
+        "maxEdgeSeamDelta": 3.03
+      }
+    },
+    {
+      "id": "street_cobble_damp",
+      "category": "street",
+      "materialFamily": "cobblestone",
+      "weight": 0.6,
+      "allowMirror": true,
+      "albedo": "/textures/floor/street_cobble_damp_albedo.webp",
+      "normal": "/textures/floor/street_cobble_damp_normal.webp",
+      "roughness": "/textures/floor/street_cobble_damp_roughness.webp",
+      "metrics": {
+        "meanLuminance": 0.2506,
+        "meanSaturation": 0.0915,
+        "maxEdgeSeamDelta": 2.28
+      }
+    },
+    {
+      "id": "street_earth_gravel",
+      "category": "street",
+      "materialFamily": "packed-earth",
+      "weight": 0.55,
+      "allowMirror": true,
+      "albedo": "/textures/floor/street_earth_gravel_albedo.webp",
+      "normal": "/textures/floor/street_earth_gravel_normal.webp",
+      "roughness": "/textures/floor/street_earth_gravel_roughness.webp",
+      "metrics": {
+        "meanLuminance": 0.2746,
+        "meanSaturation": 0.2294,
+        "maxEdgeSeamDelta": 1.18
+      }
+    },
+    {
+      "id": "building_wood_dark",
+      "category": "building",
+      "materialFamily": "wood-planks",
+      "weight": 1,
+      "allowMirror": true,
+      "albedo": "/textures/floor/building_wood_dark_albedo.webp",
+      "normal": "/textures/floor/building_wood_dark_normal.webp",
+      "roughness": "/textures/floor/building_wood_dark_roughness.webp",
+      "metrics": {
+        "meanLuminance": 0.2206,
+        "meanSaturation": 0.2505,
+        "maxEdgeSeamDelta": 2.28
+      }
+    },
+    {
+      "id": "building_wood_worn",
+      "category": "building",
+      "materialFamily": "wood-planks",
+      "weight": 0.75,
+      "allowMirror": true,
+      "albedo": "/textures/floor/building_wood_worn_albedo.webp",
+      "normal": "/textures/floor/building_wood_worn_normal.webp",
+      "roughness": "/textures/floor/building_wood_worn_roughness.webp",
+      "metrics": {
+        "meanLuminance": 0.2354,
+        "meanSaturation": 0.2498,
+        "maxEdgeSeamDelta": 2.39
+      }
+    },
+    {
+      "id": "building_stone_flagstone",
+      "category": "building",
+      "materialFamily": "interior-stone",
+      "weight": 1,
+      "allowMirror": true,
+      "albedo": "/textures/floor/building_stone_flagstone_albedo.webp",
+      "normal": "/textures/floor/building_stone_flagstone_normal.webp",
+      "roughness": "/textures/floor/building_stone_flagstone_roughness.webp",
+      "metrics": {
+        "meanLuminance": 0.25,
+        "meanSaturation": 0.0889,
+        "maxEdgeSeamDelta": 0.45
+      }
+    },
+    {
+      "id": "building_stone_straw",
+      "category": "building",
+      "materialFamily": "interior-stone",
+      "weight": 0.6,
+      "allowMirror": true,
+      "albedo": "/textures/floor/building_stone_straw_albedo.webp",
+      "normal": "/textures/floor/building_stone_straw_normal.webp",
+      "roughness": "/textures/floor/building_stone_straw_roughness.webp",
+      "metrics": {
+        "meanLuminance": 0.2553,
+        "meanSaturation": 0.1008,
+        "maxEdgeSeamDelta": 0.9
+      }
+    },
+    {
+      "id": "vault_carved_slate",
+      "category": "vault",
+      "materialFamily": "carved-stone",
+      "weight": 1,
+      "allowMirror": true,
+      "albedo": "/textures/floor/vault_carved_slate_albedo.webp",
+      "normal": "/textures/floor/vault_carved_slate_normal.webp",
+      "roughness": "/textures/floor/vault_carved_slate_roughness.webp",
+      "metrics": {
+        "meanLuminance": 0.2101,
+        "meanSaturation": 0.1659,
+        "maxEdgeSeamDelta": 0.55
+      }
+    },
+    {
+      "id": "corridor_worn_brick",
+      "category": "corridor",
+      "materialFamily": "carved-stone",
+      "weight": 1,
+      "allowMirror": true,
+      "albedo": "/textures/floor/corridor_worn_brick_albedo.webp",
+      "normal": "/textures/floor/corridor_worn_brick_normal.webp",
+      "roughness": "/textures/floor/corridor_worn_brick_roughness.webp",
+      "metrics": {
+        "meanLuminance": 0.2455,
+        "meanSaturation": 0.2108,
+        "maxEdgeSeamDelta": 0.7
+      }
+    },
+    {
+      "id": "exit_sanctum_stone",
+      "category": "exit",
+      "materialFamily": "carved-stone",
+      "weight": 1,
+      "allowMirror": true,
+      "albedo": "/textures/floor/exit_sanctum_stone_albedo.webp",
+      "normal": "/textures/floor/exit_sanctum_stone_normal.webp",
+      "roughness": "/textures/floor/exit_sanctum_stone_roughness.webp",
+      "metrics": {
+        "meanLuminance": 0.2558,
+        "meanSaturation": 0.0484,
+        "maxEdgeSeamDelta": 0.4
+      }
+    }
+  ],
+  "decals": [
+    {
+      "id": "decal_puddle",
+      "allowedCategories": [
+        "street",
+        "corridor"
+      ],
+      "albedo": "/textures/floor/decals/decal_puddle.webp",
+      "minScale": 0.25,
+      "maxScale": 0.55,
+      "opacity": 0.65
+    },
+    {
+      "id": "decal_moss_patch",
+      "allowedCategories": [
+        "street",
+        "corridor",
+        "vault"
+      ],
+      "albedo": "/textures/floor/decals/decal_moss_patch.webp",
+      "minScale": 0.22,
+      "maxScale": 0.5,
+      "opacity": 0.72
+    },
+    {
+      "id": "decal_cracks",
+      "allowedCategories": [
+        "street",
+        "building",
+        "corridor",
+        "vault",
+        "exit"
+      ],
+      "albedo": "/textures/floor/decals/decal_cracks.webp",
+      "minScale": 0.2,
+      "maxScale": 0.48,
+      "opacity": 0.7
+    },
+    {
+      "id": "decal_soot",
+      "allowedCategories": [
+        "street",
+        "building",
+        "corridor",
+        "vault"
+      ],
+      "albedo": "/textures/floor/decals/decal_soot.webp",
+      "minScale": 0.24,
+      "maxScale": 0.52,
+      "opacity": 0.6
+    },
+    {
+      "id": "decal_leaves",
+      "allowedCategories": [
+        "street",
+        "corridor",
+        "exit"
+      ],
+      "albedo": "/textures/floor/decals/decal_leaves.webp",
+      "minScale": 0.25,
+      "maxScale": 0.55,
+      "opacity": 0.75
+    },
+    {
+      "id": "decal_cart_tracks",
+      "allowedCategories": [
+        "street"
+      ],
+      "albedo": "/textures/floor/decals/decal_cart_tracks.webp",
+      "minScale": 0.35,
+      "maxScale": 0.65,
+      "opacity": 0.58
+    }
+  ]
+}

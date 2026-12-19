@@ -9,6 +9,13 @@ import {
   computeBoardGridMetrics,
   tileCoordToWorldCenter,
 } from './coordinates'
+import type {
+  BoardFloorPlan,
+  FloorRenderMode,
+  FloorTextureManifest,
+} from './floor/types'
+import { ModularFloorRenderer } from './modular/ModularFloorRenderer'
+import type { ModularTextureStateEvent } from './modular/contractTypes'
 import { createPlaceholderTextureStore } from './placeholderTextures'
 import type { BoardTextureCache } from './textureCache'
 import { createThreeBoardTextureCache } from './threeTextureLoader'
@@ -24,6 +31,16 @@ export interface BoardRendererProps {
   readonly tiles: readonly BoardTileData[]
   readonly tileSize?: number
   readonly tileThickness?: number
+  /**
+   * Modo de renderização do piso:
+   * - `'reference-scan'` (padrão quando `floorPlan` é omitido): renderiza as texturas oficiais digitalizadas via `BoardTile`.
+   * - `'modular-pbr'` (padrão quando `floorPlan` é fornecido): renderiza o piso PBR em 3 camadas via `ModularFloorRenderer`.
+   */
+  readonly renderMode?: FloorRenderMode
+  /** Plano determinístico de piso produzido por `resolveBoardFloorPlan`. */
+  readonly floorPlan?: BoardFloorPlan
+  /** Manifesto PBR opcional (por padrão usa o catálogo público em `/textures/floor/manifest.json`). */
+  readonly floorManifest?: FloorTextureManifest
   /** Cache compartilhado opcional; se omitido, o BoardRenderer cria e descarta um cache próprio. */
   readonly textureCache?: BoardTextureCache<THREE.Texture>
   /** Iluminação medieval configurável; passe `false` para controlar iluminação externamente. */
@@ -36,6 +53,7 @@ export interface BoardRendererProps {
   readonly onTileClick?: (event: BoardTileInteractionEvent) => void
   readonly onTileHover?: (event: BoardTileInteractionEvent | null) => void
   readonly onTileLoadingStateChange?: (event: BoardTileLoadingChangeEvent) => void
+  readonly onModularTextureStateChange?: (event: ModularTextureStateEvent) => void
   /** Permite montar overlays de navegação, miniaturas e efeitos no mesmo espaço do tabuleiro. */
   readonly children?: ReactNode
 }
@@ -46,6 +64,7 @@ const FRAME_THICKNESS = 0.24
 /**
  * Renderizador tridimensional modular do tabuleiro em React Three Fiber.
  * - Centraliza qualquer dimensão (1×2, 2×2, 2×3, 3×3, ...) em (0, 0, 0) com topo em Y = 0.
+ * - Suporta modo duplo: `'reference-scan'` (padrão retrocompatível) e `'modular-pbr'` (3 camadas PBR).
  * - Gerencia cache de texturas e descarte (`dispose`) ao desmontar ou trocar configuração.
  * - Aceita `children` para composição direta com os demais agentes no mesmo `<Canvas>`.
  */
@@ -53,6 +72,9 @@ export function BoardRenderer({
   tiles,
   tileSize = DEFAULT_TILE_SIZE,
   tileThickness = DEFAULT_TILE_THICKNESS,
+  renderMode,
+  floorPlan,
+  floorManifest,
   textureCache: externalTextureCache,
   lighting,
   showTableFrame = true,
@@ -62,9 +84,15 @@ export function BoardRenderer({
   onTileClick,
   onTileHover,
   onTileLoadingStateChange,
+  onModularTextureStateChange,
   children,
 }: BoardRendererProps) {
   const invalidate = useThree(state => state.invalidate)
+
+  const effectiveRenderMode: FloorRenderMode =
+    renderMode ?? (floorPlan ? 'modular-pbr' : 'reference-scan')
+  const useModularFloor =
+    effectiveRenderMode === 'modular-pbr' && floorPlan !== undefined
 
   const ownsTextureCache = externalTextureCache === undefined
   const textureCache = useMemo(
@@ -143,12 +171,12 @@ export function BoardRenderer({
     invalidate()
   }, [bounds, onBoundsChange, invalidate])
 
-  // Ao trocar a configuração do tabuleiro, descarta texturas que não pertencem mais ao conjunto ativo
+  // Ao trocar a configuração do tabuleiro ou alternar para PBR modular, descarta texturas de scan não ativas
   useEffect(() => {
-    const activeRefs = tiles.map(tile => tile.textureRef)
+    const activeRefs = useModularFloor ? [] : tiles.map(tile => tile.textureRef)
     textureCache.syncActiveRefs(activeRefs)
     invalidate()
-  }, [tiles, textureCache, invalidate])
+  }, [tiles, textureCache, useModularFloor, invalidate])
 
   const positionedTiles = useMemo(
     () =>
@@ -189,27 +217,40 @@ export function BoardRenderer({
         </group>
       ) : null}
 
-      <group name="board-tiles">
-        {positionedTiles.map(({ tile, worldCenter }) => (
-          <BoardTile
-            key={tile.id}
-            tile={tile}
-            worldCenter={worldCenter}
-            tileSize={tileSize}
-            tileThickness={tileThickness}
-            textureCache={textureCache}
-            placeholderStore={placeholderStore}
-            sharedUnitPlane={sharedResources.unitPlane}
-            sharedUnitBox={sharedResources.unitBox}
-            sharedBodyMaterial={sharedResources.bodyMaterial}
-            receiveShadow={receiveShadow}
-            castShadow={castShadow}
-            onTileClick={onTileClick}
-            onTileHover={onTileHover}
-            onLoadingStateChange={onTileLoadingStateChange}
-          />
-        ))}
-      </group>
+      {useModularFloor ? (
+        <ModularFloorRenderer
+          plan={floorPlan}
+          tiles={tiles}
+          manifest={floorManifest}
+          tileSize={tileSize}
+          tileThickness={tileThickness}
+          receiveShadow={receiveShadow}
+          castShadow={castShadow}
+          onTextureStateChange={onModularTextureStateChange}
+        />
+      ) : (
+        <group name="board-tiles">
+          {positionedTiles.map(({ tile, worldCenter }) => (
+            <BoardTile
+              key={tile.id}
+              tile={tile}
+              worldCenter={worldCenter}
+              tileSize={tileSize}
+              tileThickness={tileThickness}
+              textureCache={textureCache}
+              placeholderStore={placeholderStore}
+              sharedUnitPlane={sharedResources.unitPlane}
+              sharedUnitBox={sharedResources.unitBox}
+              sharedBodyMaterial={sharedResources.bodyMaterial}
+              receiveShadow={receiveShadow}
+              castShadow={castShadow}
+              onTileClick={onTileClick}
+              onTileHover={onTileHover}
+              onLoadingStateChange={onTileLoadingStateChange}
+            />
+          ))}
+        </group>
+      )}
 
       {children ? <group name="board-children">{children}</group> : null}
     </group>
