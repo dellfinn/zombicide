@@ -1,3 +1,4 @@
+import { DEFAULT_EQUIPMENT_ATTACHMENTS } from '../equipment/attachmentConfig.ts'
 import {
   ALL_ASSET_MANIFEST_ENTRIES,
   ANIMATION_MANIFEST,
@@ -131,6 +132,7 @@ const ENGINE_ITEM_TO_EQUIPMENT_ASSET: Readonly<Record<string, EquipmentAssetId>>
   martelo: 'martelo',
   short_bow: 'arco-curto',
   'arco-curto': 'arco-curto',
+  longbow: 'arco-longo',
   long_bow: 'arco-longo',
   bow: 'arco-longo',
   'arco-longo': 'arco-longo',
@@ -148,6 +150,7 @@ const ENGINE_ITEM_TO_EQUIPMENT_ASSET: Readonly<Record<string, EquipmentAssetId>>
   bolt: 'virote',
   plenty_of_bolts: 'virote',
   virote: 'virote',
+  buckler: 'escudo',
   shield: 'escudo',
   escudo: 'escudo',
   leather_armor: 'armadura-de-couro',
@@ -183,11 +186,26 @@ const ENGINE_ITEM_TO_EQUIPMENT_ASSET: Readonly<Record<string, EquipmentAssetId>>
 
 export function getEquipmentAsset(itemDefinitionId: string): AssetManifestEntry | undefined {
   const key = itemDefinitionId.trim().toLowerCase()
-  const mapped = ENGINE_ITEM_TO_EQUIPMENT_ASSET[key]
+  const mapped = ENGINE_ITEM_TO_EQUIPMENT_ASSET[key] ?? ENGINE_ITEM_TO_EQUIPMENT_ASSET[key.replaceAll('-', '_')]
   if (mapped) {
     return EQUIPMENT_MANIFEST[mapped]
   }
   return (EQUIPMENT_MANIFEST as Record<string, AssetManifestEntry>)[key]
+}
+
+export function equippedModels(inventory?: {
+  hands: readonly {definitionId: string}[]
+  armor?: {definitionId: string} | null
+}): string[] {
+  const hands = inventory?.hands.map(item => item.definitionId) ?? []
+  const armor = inventory?.armor?.definitionId
+  if (armor && getEquipmentAsset(armor)?.id === 'escudo' && hands.length < 2) {
+    const first = hands[0] && getEquipmentAsset(hands[0])?.id
+    if (!first || DEFAULT_EQUIPMENT_ATTACHMENTS[first as EquipmentAssetId].boneName !== 'LeftHand') {
+      hands.push(armor)
+    }
+  }
+  return hands
 }
 
 export function getEnvironmentAsset(id: EnvironmentAssetId): AssetManifestEntry {

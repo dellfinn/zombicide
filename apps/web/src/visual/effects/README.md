@@ -111,3 +111,10 @@ npm run build -w @vigilia/web
 - Este módulo não edita `apps/web/src/Board.tsx`, `apps/web/src/Mission.tsx` ou `apps/web/src/main.tsx`; a montagem final dentro do `<Canvas>` compartilhado e a conexão com o socket (`useRoom.ts`) ocorrerão na etapa de integração dos módulos visuais.
 - Para compartilhar um único pool de geometrias e materiais WebGL entre todos os marcadores da cena (recomendado em tabuleiros densos), envolva os marcadores com `<EffectsResourceContext.Provider value={pool}>` e chame `disposeEffectsResourcePool(pool)` ao desmontar.
 - Sem provider explícito, cada marcador cria e descarta seu próprio pool local automaticamente ao desmontar.
+
+## Ambientação da mesa 3D
+
+- `Atmosphere` desenha madeira e névoa exterior com oito amostras por raio, uma camada de neblina na borda e poeira. O relógio ambiental solicita até 24 quadros por segundo, independentemente das animações das miniaturas. Com movimento reduzido, névoa e brasas ficam estáticas, o XP aparece fixo e o rastro e os flashes ficam desativados.
+- `PortalAura` acompanha o marcador existente. `boardEvents` lê somente resultados confirmados. Uma onda ilumina as zonas que efetivamente receberam zumbis, na ordem do resultado e sem repetição. O arco é um efeito visual entre essas zonas. O XP aparece na última posição do alvo ou no centro da zona para um inimigo agrupado. Retomar a partida não repete efeitos antigos.
+- `Scenery` posiciona os GLBs nas faces 1V, 2R, 8V e 9V da primeira missão. Coordenadas relativas a miniaturas de referência de 430 × 430, antes da rotação da peça. Paredes baixas, móveis e escombros são visuais e não alteram o grafo ou as texturas. Só incluir novas posições após conferir a face em `references/map/tiles`.
+- `RoomShadows` usa contornos locais dos pisos das referências de 170 px. `darkInteriors` seleciona as peças com zona interna fechada, vazia e sem outra entrada aberta. O grafo atual tem no máximo uma zona interna por peça. As máscaras são aproximações visuais, independentes dos limites de deslocamento. A abertura aceita pelo motor retira a penumbra mesmo quando não há inimigos. O comando solo de abertura ainda não compra cartas.

@@ -93,6 +93,7 @@ export interface TileSurfaceLayout {
 
 /** Presets de iluminação medieval configurável. */
 export type BoardLightingPreset =
+  | 'twilight'
   | 'medieval-warm'
   | 'torchlight'
   | 'neutral-inspection'
