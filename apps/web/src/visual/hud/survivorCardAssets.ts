@@ -107,22 +107,11 @@ export interface EquipmentCardStats {
   readonly noisy: boolean
 }
 
-const KNOWN_ITEM_STATS: Readonly<Record<string, Partial<EquipmentCardStats>>> = {
-  'short-sword': { range: '0', dice: '1', accuracy: '4+', damage: '1', noisy: false },
-  'battle-axe': { range: '0', dice: '2', accuracy: '4+', damage: '2', noisy: true },
-  dagger: { range: '0', dice: '1', accuracy: '4+', damage: '1', noisy: false },
-  longbow: { range: '1-2', dice: '2', accuracy: '3+', damage: '1', noisy: false },
-  crossbow: { range: '1-2', dice: '1', accuracy: '4+', damage: '2', noisy: false },
-  'fire-bolt': { range: '1-2', dice: '2', accuracy: '4+', damage: '1', noisy: true },
-  buckler: { armorText: 'ARMADURA 4+', noisy: false },
-  chainmail: { armorText: 'ARMADURA 4+', noisy: false },
-  torch: { armorText: 'ILUMINA ZONA', noisy: false },
-  lantern: { armorText: 'ILUMINA ZONA', noisy: false },
-  elixir: { armorText: 'CURA +1 VIDA', noisy: false },
-}
+import { DEFAULT_ITEM_DEFINITIONS } from '../../../../../packages/engine/scenarios'
 
 export function getEquipmentCardStats(item: EquippedItemView): EquipmentCardStats {
-  const known = KNOWN_ITEM_STATS[item.definitionId] ?? {}
+  const def = DEFAULT_ITEM_DEFINITIONS[item.definitionId]
+  const meta = def?.metadata as Record<string, unknown> | undefined
   const categoryLabels: Record<string, string> = {
     weapon: 'Arma',
     armor: 'Armadura',
@@ -130,13 +119,52 @@ export function getEquipmentCardStats(item: EquippedItemView): EquipmentCardStat
     utility: 'Utilitário',
     consumable: 'Consumível',
   }
+
+  let range = item.category === 'weapon' || item.category === 'spell' ? '0' : '—'
+  let dice = item.category === 'weapon' || item.category === 'spell' ? '1' : '—'
+  let accuracy = item.category === 'weapon' || item.category === 'spell' ? '4+' : '—'
+  let damage = item.category === 'weapon' || item.category === 'spell' ? '1' : '—'
+  let armorText: string | null = null
+
+  if (meta) {
+    const armorRoll = meta.armorRoll ?? meta.armorValue ?? meta.armor ?? meta.saveThreshold
+    if (typeof armorRoll === 'number' || typeof armorRoll === 'string') {
+      armorText = `ARMADURA ${armorRoll}+`
+    } else if (meta.illuminates) {
+      armorText = 'ILUMINA ZONA'
+    } else if (typeof meta.heal === 'number') {
+      armorText = `CURA +${meta.heal} VIDA`
+    } else if (typeof meta.xpBonus === 'number') {
+      armorText = `+${meta.xpBonus} XP`
+    } else if (meta.enchantment) {
+      armorText = 'ENCANTAMENTO'
+    } else if (meta.ammoReroll === 'arrows') {
+      armorText = 'RERROLA FLECHAS'
+    } else if (meta.ammoReroll === 'bolts') {
+      armorText = 'RERROLA VIROTES'
+    }
+
+    if (typeof meta.rangeMin === 'number' && typeof meta.rangeMax === 'number') {
+      range = meta.rangeMin === meta.rangeMax ? `${meta.rangeMin}` : `${meta.rangeMin}-${meta.rangeMax}`
+    }
+    if (typeof meta.dice === 'number' || typeof meta.dice === 'string') {
+      dice = String(meta.dice)
+    }
+    if (typeof meta.accuracy === 'number' || typeof meta.accuracy === 'string') {
+      accuracy = `${meta.accuracy}+`
+    }
+    if (typeof meta.damage === 'number' || typeof meta.damage === 'string') {
+      damage = String(meta.damage)
+    }
+  }
+
   return {
-    range: known.range ?? (item.category === 'weapon' || item.category === 'spell' ? '0' : '—'),
-    dice: known.dice ?? (item.category === 'weapon' || item.category === 'spell' ? '1' : '—'),
-    accuracy: known.accuracy ?? (item.category === 'weapon' || item.category === 'spell' ? '4+' : '—'),
-    damage: known.damage ?? (item.category === 'weapon' || item.category === 'spell' ? '1' : '—'),
-    armorText: known.armorText ?? null,
+    range,
+    dice,
+    accuracy,
+    damage,
+    armorText,
     categoryLabel: categoryLabels[item.category] ?? item.category,
-    noisy: known.noisy ?? false,
+    noisy: Boolean(def?.noisy),
   }
 }

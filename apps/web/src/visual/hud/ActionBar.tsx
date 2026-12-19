@@ -555,7 +555,11 @@ export function ActionBar({
                   </span>
                 </span>
                 <span className={styles.equipStatStrip}>
-                  <span className={styles.armorBottomLabel}>ARMADURA</span>
+                  {bodyArmor ? (
+                    renderStatBar(bodyArmor, 'ARMADURA')
+                  ) : (
+                    <span className={styles.armorBottomLabel}>ARMADURA</span>
+                  )}
                 </span>
               </button>
             </div>
