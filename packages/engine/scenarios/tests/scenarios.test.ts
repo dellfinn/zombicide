@@ -89,7 +89,7 @@ test('Catálogo contém cenários 0–10 com peças da tabela oficial, 0 mismatc
   }
 })
 
-test('Cenários 1, 2 e 3 preservam contratos oficiais de missions/scenarios.ts (C11 e C13)', () => {
+test('Cenários 1, 2 e 3 preservam IDs e níveis oficiais enquanto aplicam regras oficiais das Quests', () => {
   const s1Base = createScenario1BeaconExit()
   const s2Base = createScenario2CartEscort()
   const s3Base = createScenario3HoldTwoBeacons()
@@ -97,20 +97,22 @@ test('Cenários 1, 2 e 3 preservam contratos oficiais de missions/scenarios.ts (
   const s1 = getScenarioSpec(1)
   assert.equal(s1.id, s1Base.id)
   assert.equal(s1.level, s1Base.level)
-  assert.equal(s1.objective.kind, s1Base.objective.kind)
-  assert.deepEqual(s1.initialResources, s1Base.initialResources)
+  assert.equal(s1.officialQuest.kind, 'official_quest')
+  assert.equal(s1.officialQuest.questNumber, 1)
 
   const s2 = getScenarioSpec('scenario-2-cart-escort')
   assert.equal(s2.id, s2Base.id)
-  assert.equal(s2.level, s2Base.level)
-  assert.equal(s2.objective.kind, s2Base.objective.kind)
-  assert.deepEqual(s2.initialResources, s2Base.initialResources)
+  assert.equal(s2.level, 1) // Quest 2 (The Black Book) é oficialmente Easy
+  assert.equal(s2.officialQuest.kind, 'official_quest')
+  assert.equal(s2.officialQuest.questNumber, 2)
+  assert.equal(s2.officialQuest.difficulty, 'easy')
 
   const s3 = getScenarioSpec(3)
   assert.equal(s3.id, s3Base.id)
-  assert.equal(s3.level, s3Base.level)
-  assert.equal(s3.objective.kind, s3Base.objective.kind)
-  assert.deepEqual(s3.initialResources, s3Base.initialResources)
+  assert.equal(s3.level, 2) // Quest 3 (The Shepherds) é oficialmente Medium
+  assert.equal(s3.officialQuest.kind, 'official_quest')
+  assert.equal(s3.officialQuest.questNumber, 3)
+  assert.equal(s3.officialQuest.difficulty, 'medium')
 })
 
 test('createPlayableMatch é 100% determinístico com a mesma seed e serializável em JSON', () => {
