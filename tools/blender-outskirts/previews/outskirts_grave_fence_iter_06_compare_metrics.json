@@ -1,0 +1,54 @@
+{
+  "mode": "asset_3panel",
+  "label": "outskirts_grave_fence | iter 06 | 600 tris",
+  "output_png": "/Volumes/SSD/Projects/zombicide/.worktrees/outskirts-03-props/tools/blender-outskirts/previews/outskirts_grave_fence_iter_06_compare.png",
+  "panels": [
+    "reference_crop",
+    "render_3_4",
+    "render_iso_game_angle"
+  ],
+  "iso_vs_ref": {
+    "ref": {
+      "mean_luma": 0.1171,
+      "std_luma": 0.064,
+      "mean_sat": 0.2517,
+      "mean_r": 0.1097,
+      "mean_g": 0.1182,
+      "mean_b": 0.1272
+    },
+    "candidate": {
+      "mean_luma": 0.0625,
+      "std_luma": 0.0234,
+      "mean_sat": 0.3493,
+      "mean_r": 0.0583,
+      "mean_g": 0.0624,
+      "mean_b": 0.0758
+    },
+    "luma_delta": -0.0546,
+    "sat_delta": 0.0976,
+    "rgb_distance": 0.0916,
+    "palette_status": "PASS"
+  },
+  "r34_vs_ref": {
+    "ref": {
+      "mean_luma": 0.1171,
+      "std_luma": 0.064,
+      "mean_sat": 0.2517,
+      "mean_r": 0.1097,
+      "mean_g": 0.1182,
+      "mean_b": 0.1272
+    },
+    "candidate": {
+      "mean_luma": 0.0574,
+      "std_luma": 0.0273,
+      "mean_sat": 0.3948,
+      "mean_r": 0.0538,
+      "mean_g": 0.0572,
+      "mean_b": 0.0701
+    },
+    "luma_delta": -0.0597,
+    "sat_delta": 0.1431,
+    "rgb_distance": 0.1005,
+    "palette_status": "PASS"
+  }
+}
