@@ -1,7 +1,7 @@
 import { Html } from '@react-three/drei'
 import { useFrame } from '@react-three/fiber'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { AdditiveBlending, PointLight, QuadraticBezierCurve3, Vector3 } from 'three'
+import { AdditiveBlending, PointLight, ShaderMaterial, QuadraticBezierCurve3, Vector3 } from 'three'
 import type { PlayableMatchState } from '../../../../../packages/engine/scenarios'
 import type { SoloCommandResult } from '../../../../../packages/engine/singleplayer'
 import { computeEnemySlotOffsets } from '../enemies/layout'
@@ -62,8 +62,8 @@ const trailFragment = `
   void main() {
     float d = head-along;
     float alpha = smoothstep(-.04,.03,d)*(1.-smoothstep(.12,1.,d));
-    float core = pow(face,64.);
-    float spark = exp(-abs(d)*26.);
+    float core = pow(face,24.);
+    float spark = exp(-abs(d)*32.);
     vec3 light = vec3(1.,.17,.055)*pow(face,3.)*.58 + vec3(1.,.72,.32)*(core+spark);
     gl_FragColor = vec4(light*alpha,1.);
   }`
@@ -71,15 +71,16 @@ const trailFragment = `
 function Arc({ curve, start, elapsed }: {
   curve: QuadraticBezierCurve3; start: number; elapsed: {current: number}
 }) {
+  const material = useRef<ShaderMaterial>(null)
   const uniforms = useMemo(() => ({ head: {value: 0} }), [])
   useFrame(() => {
     const t = (elapsed.current-start)/1.12
-    uniforms.head.value = t > 1 ? 1 + (t-1)*1.7 : t
+    if (material.current) material.current.uniforms.head.value = t > 1 ? 1 + (t-1)*1.7 : t
   })
   return (
     <mesh>
-      <tubeGeometry args={[curve, 54, .072, 12, false]} />
-      <shaderMaterial transparent depthWrite={false} blending={AdditiveBlending}
+      <tubeGeometry args={[curve, 64, .093, 16, false]} />
+      <shaderMaterial ref={material} transparent depthWrite={false} blending={AdditiveBlending}
         uniforms={uniforms} vertexShader={trailVertex} fragmentShader={trailFragment} />
     </mesh>
   )

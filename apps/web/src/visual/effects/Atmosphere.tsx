@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react'
-import { useFrame, useThree } from '@react-three/fiber'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import type { BoardBounds } from '../board'
 import mist from './mist.glsl?raw'
@@ -13,6 +13,15 @@ export function useReducedMotion() {
     return () => media.removeEventListener('change', update)
   }, [media])
   return reduce
+}
+
+// R3F copies the initial uniforms into each material. Update the live uniform
+// immediately before Three uploads it, including after a React re-render.
+export function useShaderClock(reduced: boolean) {
+  const clock = useThree(s => s.clock)
+  return useCallback(function (this: THREE.ShaderMaterial) {
+    this.uniforms.time.value = reduced ? 0 : clock.elapsedTime
+  }, [clock, reduced])
 }
 
 // Local deterministic noise, independent of match RNG.
@@ -91,20 +100,20 @@ export function Atmosphere({ bounds }: { bounds: BoardBounds }) {
     }, 1000 / 24)
     return () => window.clearInterval(timer)
   }, [invalidate, reduced])
-  useFrame(({ clock }) => { uniforms.time.value = reduced ? 0 : clock.elapsedTime })
+  const tick = useShaderClock(reduced)
   return (
     <group name="twilight">
     <mesh position={[0,-.41,0]} rotation={[-Math.PI/2,0,0]} renderOrder={10}>
       <planeGeometry args={[180,180]} />
-      <shaderMaterial uniforms={uniforms} vertexShader={worldVertex} fragmentShader={mist} />
+      <shaderMaterial onBeforeRender={tick} uniforms={uniforms} vertexShader={worldVertex} fragmentShader={mist} />
     </mesh>
     <mesh position={[0,.22,0]} rotation={[-Math.PI/2,0,0]}>
       <planeGeometry args={[bounds.width+4,bounds.depth+4]} />
-      <shaderMaterial transparent depthWrite={false} uniforms={uniforms} vertexShader={worldVertex} fragmentShader={veil} />
+      <shaderMaterial onBeforeRender={tick} transparent depthWrite={false} uniforms={uniforms} vertexShader={worldVertex} fragmentShader={veil} />
     </mesh>
     <points frustumCulled={false}>
       <bufferGeometry><primitive object={dust} attach="attributes-position" /></bufferGeometry>
-      <shaderMaterial transparent depthWrite={false} uniforms={uniforms} blending={THREE.AdditiveBlending}
+      <shaderMaterial onBeforeRender={tick} transparent depthWrite={false} uniforms={uniforms} blending={THREE.AdditiveBlending}
         vertexShader={dustVertex} fragmentShader={dustFragment} />
     </points>
     </group>

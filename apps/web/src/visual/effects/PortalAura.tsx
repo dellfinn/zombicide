@@ -1,8 +1,7 @@
 import { Billboard } from '@react-three/drei'
-import { useFrame } from '@react-three/fiber'
 import { useMemo } from 'react'
 import { AdditiveBlending, BufferAttribute, Color } from 'three'
-import { useReducedMotion } from './Atmosphere'
+import { useReducedMotion, useShaderClock } from './Atmosphere'
 
 const vertex = `
   varying vec2 v;
@@ -66,8 +65,8 @@ export function PortalAura({ purple }: { purple: boolean }) {
   }), [purple])
   const sparks = useMemo(() => new BufferAttribute(Float32Array.from({ length: 90 }, (_, i) =>
     i%3 === 0 ? i*2.399 : i%3 === 1 ? (i*.618)%1 : .08+.28*((i*.315)%1)), 3), [])
-  useFrame(({clock}) => { uniforms.time.value = reduced ? 0 : clock.elapsedTime })
-  const fx = { uniforms, transparent: true, depthWrite: false, blending: AdditiveBlending }
+  const tick = useShaderClock(reduced)
+  const fx = { onBeforeRender: tick, uniforms, transparent: true, depthWrite: false, blending: AdditiveBlending }
   return (
     <group name="portal-aura">
       <mesh rotation={[-Math.PI/2,0,0]} position={[0,.11,0]}>

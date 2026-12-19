@@ -1,3 +1,5 @@
+import { RoomShadows } from './visual/effects/RoomShadows'
+import { darkInteriors } from './visual/effects/roomLight'
 import { Scenery } from './visual/effects/Scenery'
 import { EventEffects, useBoardEffects } from './visual/effects/EventEffects'
 import { equippedModels } from './visual/assets/assetRegistry'
@@ -730,6 +732,7 @@ export function GameTable3D({
             <Atmosphere bounds={boardBounds} />
             <BoardRenderer tiles={boardTiles} lighting={{preset: "twilight"}} showTableFrame>
               <Scenery tiles={boardTiles} />
+              <RoomShadows tiles={boardTiles} dark={darkInteriors(match)} />
               {cues.map(cue => <EventEffects key={cue.id} cue={cue} finish={finish} />)}
               {doorPlacements.slice(0, 4).map(door => (
                 <pointLight key={door.doorId}
