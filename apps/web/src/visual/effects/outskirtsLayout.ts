@@ -330,8 +330,8 @@ export function extractOutskirtsLights(
       id: `light:${item.id}`,
       position: [item.position[0], isBrazier ? 1.15 : 1.55, item.position[2]],
       color: OUTSKIRTS_TORCH_COLOR,
-      intensity: isBrazier ? 11.5 : 9.5,
-      distance: isBrazier ? 10.5 : 9.5,
+      intensity: isBrazier ? 14.0 : 11.0,
+      distance: isBrazier ? 10.5 : 9.2,
     })
   }
   return lights

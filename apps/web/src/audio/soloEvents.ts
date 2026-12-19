@@ -1,16 +1,25 @@
-import {DEFAULT_ITEM_DEFINITIONS, type PlayableMatchState} from '../../../../packages/engine/scenarios'
-import type {SoloCommand, SoloCommandResult} from '../../../../packages/engine/singleplayer'
-import type {AudioEvent, WeaponCue} from './events'
+import {DEFAULT_ITEM_DEFINITIONS, type PlayableMatchState} from '../../../../packages/engine/scenarios/index.ts'
+import type {SoloCommand, SoloCommandResult} from '../../../../packages/engine/singleplayer/index.ts'
+import type {AudioEvent, WeaponCue} from './events.ts'
 
 function weaponCue(id:string, category:string | undefined, maxRange:number):WeaponCue {
   if (category === 'spell') return 'magic'
   if (category === 'weapon') {
     switch (id) {
-      case 'short-sword': return 'sword'
-      case 'battle-axe': return 'axe'
-      case 'dagger': return 'dagger'
-      case 'longbow': return 'bow'
-      case 'crossbow': return 'crossbow'
+      case 'short-sword':
+      case 'great-sword':
+        return 'sword'
+      case 'battle-axe':
+      case 'axe':
+      case 'hammer':
+        return 'axe'
+      case 'dagger':
+        return 'dagger'
+      case 'longbow':
+      case 'short-bow':
+        return 'bow'
+      case 'crossbow':
+        return 'crossbow'
     }
   }
   return maxRange > 0 ? 'ranged' : 'melee'
@@ -35,7 +44,15 @@ export function audioForSoloResult(before:PlayableMatchState, command:SoloComman
   if (!result.ok) return []
   const events:AudioEvent[] = []
   if (command.type === 'move') events.push({type:'move'})
-  if (command.type === 'open_door') events.push({type:'door'})
+  if (command.type === 'open_door') {
+    events.push({type:'door'})
+    if (result.doorAttempt && result.doorAttempt.spawnedEnemies.length > 0) {
+      events.push({
+        type: 'horde',
+        enemies: result.doorAttempt.spawnedEnemies.map(enemy => enemy.typeId),
+      })
+    }
+  }
   if (command.type === 'search') {
     events.push({type:'search'})
     const characterId = before.participants.find(participant => participant.playerId === before.activePlayerId)?.characterId

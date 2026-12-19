@@ -84,8 +84,8 @@ const veil = `
     vec3 p = world * (.029 + layerSeed * .004) + drift;
     float w = texture(field, p).r * .58 + texture(field, p * 2.2 - drift * 0.6).r * .42;
     float wisps = smoothstep(.32, .82, w);
-    float alpha = fade * layerOpacity * (.08 + .62 * wisps * wisps);
-    gl_FragColor = vec4(.16, .24, .30, alpha);
+    float alpha = fade * layerOpacity * (.06 + .58 * wisps * wisps);
+    gl_FragColor = vec4(.065, .098, .128, alpha);
   }`
 
 const dustVertex = `
@@ -151,13 +151,13 @@ export function Atmosphere({ bounds }: { bounds: BoardBounds }) {
     )
 
     const mat = new THREE.MeshStandardMaterial({
-      color: '#9aa4b0',
+      color: '#6b7582',
       map,
       normalMap,
-      normalScale: new THREE.Vector2(0.85, 0.85),
+      normalScale: new THREE.Vector2(1.05, 1.05),
       roughnessMap,
-      roughness: 0.90,
-      metalness: 0.04,
+      roughness: 0.72,
+      metalness: 0.08,
     })
 
     const halfW = bounds.width / 2
@@ -189,10 +189,10 @@ export function Atmosphere({ bounds }: { bounds: BoardBounds }) {
            // Low-frequency organic tonal variation to break tile repetition
            float _macro = 0.84 + 0.16 * sin(vGroundWorld.x * 0.21 + sin(vGroundWorld.z * 0.17))
                                       * cos(vGroundWorld.z * 0.19 - cos(vGroundWorld.x * 0.13));
-           // Gentle darkening beyond the board + wider readable halo before horizon vignette
-           float _stepDown = mix(1.0, 0.86, smoothstep(0.0, 2.4, _gDist));
-           float _vig = 1.0 - smoothstep(6.5, 17.5, _gDist);
-           vec3 _horizon = vec3(0.014, 0.020, 0.027);
+           // Moody dark gothic falloff beyond the board into wet night cobblestone
+           float _stepDown = mix(1.0, 0.76, smoothstep(0.0, 2.2, _gDist));
+           float _vig = 1.0 - smoothstep(5.5, 16.0, _gDist);
+           vec3 _horizon = vec3(0.008, 0.011, 0.016);
            gl_FragColor.rgb = mix(_horizon, gl_FragColor.rgb * _macro * _stepDown, _vig);`,
         )
     }
@@ -216,9 +216,9 @@ export function Atmosphere({ bounds }: { bounds: BoardBounds }) {
   }), [bounds.width, bounds.depth, bounds.center])
 
   const fogLayers = useMemo(() => [
-    { key: 'low',  y: 0.16, seed: 0.0, opacity: 0.62 },
-    { key: 'mid',  y: 0.72, seed: 1.7, opacity: 0.42 },
-    { key: 'high', y: 1.38, seed: 3.3, opacity: 0.24 },
+    { key: 'low',  y: 0.16, seed: 0.0, opacity: 0.40 },
+    { key: 'mid',  y: 0.72, seed: 1.7, opacity: 0.25 },
+    { key: 'high', y: 1.38, seed: 3.3, opacity: 0.14 },
   ].map((layer) => ({
     ...layer,
     uniforms: {

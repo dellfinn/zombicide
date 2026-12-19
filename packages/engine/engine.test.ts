@@ -2,15 +2,23 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
   act,
+  createBlackPlagueGame,
   createGame,
   createGraph,
+  deserializeBlackPlagueGame,
+  dispatchBlackPlagueCommand,
+  getAccessibleZones,
   getPlayerAccessibleDestinations,
   getPlayerActionsRemaining,
   getPlayerZoneId,
   hasLineOfSight,
   join,
+  joinBlackPlagueGame,
   leave,
+  leaveBlackPlagueGame,
+  serializeBlackPlagueGame,
   snapshot,
+  snapshotBlackPlagueGame,
   supply,
 } from './engine.ts'
 import { createSimpleMapInput } from './navigation/fixtures/simple-map.ts'
@@ -200,4 +208,197 @@ test('configuração autoEndTurnWhenOutOfActions pode ser alternada em tempo de 
   act(g, 'p2', { type: 'move', to: 'B', revision: g.revision })
   assert.equal(g.active, 'p1')
   assert.equal(getPlayerActionsRemaining(g, 'p1'), 1)
+})
+
+test('Multiplayer Black Plague: cria partida, valida revisão, turno, idempotência e serialização JSON', () => {
+  let game = createBlackPlagueGame({
+    scenarioId: 0,
+    seats: [
+      { playerId: 'alice', characterId: 'nelly', displayName: 'Alice (Nelly)' },
+      { playerId: 'bob', characterId: 'samson', displayName: 'Bob (Samson)' },
+    ],
+    seed: 9001,
+    skipDifficultyInitialWave: true,
+  })
+
+  assert.equal(game.mode, 'multiplayer')
+  assert.equal(game.revision, 0)
+  assert.equal(game.activePlayerId, 'alice')
+
+  const snap = snapshotBlackPlagueGame(game)
+  assert.equal(snap.activePlayerId, 'alice')
+  assert.ok(snap.equipmentDrawRemaining > 0)
+  assert.ok(snap.zombieDrawRemaining > 0)
+
+  // Jogador fora do turno (bob) não pode agir
+  const outOfTurn = dispatchBlackPlagueCommand(game, 'bob', {
+    type: 'make_noise',
+    revision: game.revision,
+  })
+  assert.equal(outOfTurn.ok, false)
+  assert.equal(outOfTurn.errorCode, 'NOT_YOUR_TURN')
+  assert.equal(outOfTurn.game.revision, 0)
+
+  // Revisão desatualizada é rejeitada
+  const stale = dispatchBlackPlagueCommand(game, 'alice', {
+    type: 'make_noise',
+    revision: 99,
+  })
+  assert.equal(stale.ok, false)
+  assert.equal(stale.errorCode, 'STALE_REVISION')
+
+  // Alice executa make_noise com commandId -> revisão sobe para 1
+  const noise1 = dispatchBlackPlagueCommand(game, 'alice', {
+    type: 'make_noise',
+    revision: game.revision,
+    commandId: 'mp-cmd-1',
+  })
+  assert.equal(noise1.ok, true)
+  assert.equal(noise1.game.revision, 1)
+  game = noise1.game
+
+  // Idempotência: repetir mesmo commandId falha sem alterar estado
+  const dup = dispatchBlackPlagueCommand(game, 'alice', {
+    type: 'make_noise',
+    revision: game.revision,
+    commandId: 'mp-cmd-1',
+  })
+  assert.equal(dup.ok, false)
+  assert.equal(dup.errorCode, 'DUPLICATE_COMMAND')
+  assert.equal(dup.game.revision, 1)
+
+  // Leave / Join atualiza connectedPlayerIds e revisão
+  game = leaveBlackPlagueGame(game, 'bob')
+  assert.deepEqual(game.connectedPlayerIds, ['alice'])
+  game = joinBlackPlagueGame(game, 'bob')
+  assert.deepEqual(game.connectedPlayerIds, ['alice', 'bob'])
+
+  // Serialização JSON round-trip preservando 100% do estado
+  const raw = serializeBlackPlagueGame(game)
+  const restored = deserializeBlackPlagueGame(raw)
+  assert.deepEqual(restored, game)
+})
+
+test('Multiplayer Black Plague: combate, fase dos zumbis, spawn 54 cartas e rotação de First Player', () => {
+  let game = createBlackPlagueGame({
+    scenarioId: 0,
+    seats: [
+      { playerId: 'p1', characterId: 'baldric' },
+      { playerId: 'p2', characterId: 'clovis' },
+    ],
+    seed: 9002,
+    skipDifficultyInitialWave: true,
+  })
+
+  const zone = game.core.match.characters.baldric.zoneId
+  const adj = getAccessibleZones(game.core.match.navigation.graph, zone)[0]
+
+  game = {
+    ...game,
+    core: {
+      ...game.core,
+      match: {
+        ...game.core.match,
+        enemies: [{ id: 'mp-w1', typeId: 'walker', zoneId: adj, health: 1 }],
+      },
+    },
+  }
+
+  // Combate mágico (Spellcaster free action -> mantém 3 AP)
+  const atk = dispatchBlackPlagueCommand(game, 'p1', {
+    type: 'attack',
+    targetZoneId: adj,
+    revision: game.revision,
+  })
+  assert.equal(atk.ok, true)
+  assert.ok(atk.combat)
+  assert.equal(atk.game.core.match.characters.baldric.actionsRemaining, 3)
+  game = atk.game
+
+  // P1 encerra turno -> passa para P2 (Clovis)
+  const end1 = dispatchBlackPlagueCommand(game, 'p1', {
+    type: 'end_turn',
+    revision: game.revision,
+  })
+  assert.equal(end1.ok, true)
+  assert.equal(end1.game.activePlayerId, 'p2')
+  game = end1.game
+
+  // P2 faz barulho e encerra turno -> Fase dos Zumbis + Spawn 54 cartas + rotaciona First Player para p2
+  const noise2 = dispatchBlackPlagueCommand(game, 'p2', {
+    type: 'make_noise',
+    revision: game.revision,
+  })
+  assert.equal(noise2.ok, true)
+  game = noise2.game
+
+  const end2 = dispatchBlackPlagueCommand(game, 'p2', {
+    type: 'end_turn',
+    revision: game.revision,
+  })
+  assert.equal(end2.ok, true)
+  assert.ok(end2.roundResolution)
+  assert.equal(end2.game.core.match.round, 2)
+  assert.equal(end2.game.activePlayerId, 'p2')
+})
+
+test('Multiplayer Black Plague: suporta ordem livre de ativação, Dragon Fire, Vault e escolha de Skill', () => {
+  let game = createBlackPlagueGame({
+    scenarioId: 3,
+    seats: [
+      { playerId: 'p1', characterId: 'ann' },
+      { playerId: 'p2', characterId: 'silas' },
+    ],
+    seed: 9003,
+    skipDifficultyInitialWave: true,
+  })
+
+  // Ordem livre: seleciona Silas (p2) antes de Ann (p1)
+  const switchTurn = dispatchBlackPlagueCommand(game, 'p1', {
+    type: 'select_active_survivor',
+    characterId: 'silas',
+    revision: game.revision,
+  })
+  assert.equal(switchTurn.ok, true)
+  assert.equal(switchTurn.game.activePlayerId, 'p2')
+  game = switchTurn.game
+
+  // Coloca Silas dentro de um Vault da Quest 3 -> Search bloqueado, pickup_vault_artifact permitido
+  const vaultEntry = Object.values(game.core.match.mission.vaults ?? {})[0]
+  assert.ok(vaultEntry)
+  game = {
+    ...game,
+    core: {
+      ...game.core,
+      match: {
+        ...game.core.match,
+        characters: {
+          ...game.core.match.characters,
+          silas: { ...game.core.match.characters.silas, zoneId: vaultEntry.zoneId },
+        },
+        navigation: {
+          ...game.core.match.navigation,
+          entities: {
+            ...game.core.match.navigation.entities,
+            silas: { ...game.core.match.navigation.entities.silas, zoneId: vaultEntry.zoneId },
+          },
+        },
+      },
+    },
+  }
+
+  const blockedSearch = dispatchBlackPlagueCommand(game, 'p2', {
+    type: 'search',
+    revision: game.revision,
+  })
+  assert.equal(blockedSearch.ok, false)
+  assert.equal(blockedSearch.errorCode, 'SEARCH_NOT_ALLOWED_IN_VAULT')
+
+  const vaultPick = dispatchBlackPlagueCommand(game, 'p2', {
+    type: 'pickup_vault_artifact',
+    vaultId: vaultEntry.id,
+    revision: game.revision,
+  })
+  assert.equal(vaultPick.ok, true)
+  assert.equal(vaultPick.game.revision, game.revision + 1)
 })

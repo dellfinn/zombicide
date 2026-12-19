@@ -14,21 +14,21 @@ Módulo independente e puro em TypeScript para grafo de zonas, movimentação de
 | `graph.ts` | `createGraph`, `validateGraph`, `getZone`, `getZonesByTile`, `getDoor`, `serializeGraph`, `deserializeGraph`. |
 | `connections.ts` | `getNeighbors`, `getAccessibleZones`, `getConnection`, `getConnectionsForZone`, `invertDirection`. |
 | `validation.ts` | `validateCommandContext` (comando duplicado, turno ativo, entidade e controlador). |
-| `movement.ts` | `createNavigationState`, `getMovementCost`, `canMove`, `moveEntity`. |
+| `movement.ts` | `createNavigationState`, `getMovementCost`, `canMove`, `moveEntity`, `traceMultiZoneMove` (parada imediata ao entrar em zona com zumbi). |
 | `doors.ts` | `getDoorConnections`, `canOpenDoor`, `openDoor`. |
 | `pathfinding.ts` | `findShortestPath` (BFS para custos uniformes, Dijkstra para pesos variados) e `getDistance`. |
-| `visibility.ts` | `hasLineOfSight` e `evaluateLineOfSight` (visibilidade desacoplada de passagem). |
+| `visibility.ts` | `hasLineOfSight` e `evaluateLineOfSight` (LoS ortogonal por padrão, limite 1 zona em prédios e bloqueio total em Vaults). |
 | `fixtures/` | Mapas sintéticos em memória (`simple-map.ts`, `blocked-map.ts`, `complex-map.ts`). |
-| `tests/` | Suíte unitária e teste de aceite executável do PR 1 (`acceptance-c06.test.ts`). |
+| `tests/` | Suíte unitária, de regressão (Black Plague) e teste de aceite executável do PR 1 (`acceptance-c06.test.ts`). |
 
 ## Contratos públicos
 
 - **Grafo**: `createGraph(input)`, `validateGraph(input)`, `getZone(graph, id)`, `getZonesByTile(graph, tileId)`, `getDoor(graph, id)`, `serializeGraph(graph)`, `deserializeGraph(json)`.
 - **Conexões**: `getNeighbors(graph, zoneId)`, `getAccessibleZones(graph, zoneId, options?)`, `getConnection(graph, from, to)`, `getConnectionsForZone(graph, zoneId)`.
-- **Movimentação**: `createNavigationState(input)`, `getMovementCost(state, entity, conn, policy?)`, `canMove(state, cmd, options?)`, `moveEntity(state, cmd, options?)`.
+- **Movimentação**: `createNavigationState(input)`, `getMovementCost(state, entity, conn, policy?)`, `canMove(state, cmd, options?)`, `moveEntity(state, cmd, options?)`, `traceMultiZoneMove(board, fromZoneId, pathZoneIds, occupiedByZombieZoneIds)`.
 - **Portas**: `canOpenDoor(state, cmd, options?)`, `openDoor(state, cmd, options?)`.
 - **Pathfinding**: `findShortestPath(graph, from, to, options?)`, `getDistance(graph, from, to, options?)`.
-- **Visibilidade**: `hasLineOfSight(graph, from, to, options?)`, `evaluateLineOfSight(graph, from, to, options?)`.
+- **Visibilidade**: `hasLineOfSight(graph, from, to, options?)` (default `requireStraightDirection: true`, limite de 1 zona em prédios e bloqueio total em Vaults), `evaluateLineOfSight(graph, from, to, options?)`, `isBuildingZone(zone)`, `isVaultZone(zone)`.
 
 ### Códigos de erro estáveis (`NAVIGATION_ERROR_CODES`)
 

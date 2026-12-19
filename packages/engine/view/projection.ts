@@ -210,6 +210,11 @@ const REJECTION_MESSAGES: Readonly<Record<string, string>> = {
   [COMBAT_ERROR_CODES.OUT_OF_RANGE]: 'Alvo fora do alcance da arma equipada.',
   [COMBAT_ERROR_CODES.NO_LINE_OF_SIGHT]: 'Sem linha de visão até o alvo.',
   [COMBAT_ERROR_CODES.TARGET_ALREADY_DEFEATED]: 'Este inimigo já foi derrotado.',
+  NO_DOOR_OPENER: 'Equipe uma arma ou ferramenta compatível na mão para abrir portas.',
+  NO_WEAPON_EQUIPPED: 'Equipe uma arma ou magia na mão antes de atacar.',
+  SEARCH_NOT_IN_BUILDING: 'Só é possível buscar equipamentos dentro de um edifício ou câmara.',
+  SEARCH_ZOMBIES_IN_ZONE: 'Não é possível buscar equipamentos com zumbis na mesma zona.',
+  SEARCH_ALREADY_USED: 'Este sobrevivente já realizou uma busca neste turno.',
 }
 
 export function explainCommandRejection(

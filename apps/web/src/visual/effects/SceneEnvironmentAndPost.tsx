@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { Environment, Lightformer } from '@react-three/drei'
 import { useThree } from '@react-three/fiber'
-import { Bloom, EffectComposer, ToneMapping } from '@react-three/postprocessing'
+import { Bloom, EffectComposer, ToneMapping, Vignette } from '@react-three/postprocessing'
 import { ToneMappingMode } from 'postprocessing'
 
 export interface SceneEnvironmentAndPostProps {
@@ -12,21 +12,20 @@ export interface SceneEnvironmentAndPostProps {
 }
 
 /**
- * Procedural Image-Based Lighting (IBL) + selective Bloom + AgX tone mapping.
+ * Dark-fantasy (Path of Exile inspired) procedural IBL + selective Bloom + Vignette + AgX.
  *
- * Uses a single-frame baked PMREM (<Environment frames={1}>) with moonlit sky
- * and warm ground-bounce Lightformers so all PBR materials (stone, wood, metal,
- * miniatures, ruined houses) receive indirect bounce lighting at ~0 per-frame
- * GPU cost while preserving `frameloop="demand"`.
+ * Uses a single-frame baked PMREM (<Environment frames={1}>) with restrained,
+ * directional moonlit rim and warm firelight bounce Lightformers so PBR stone,
+ * metal, miniatures, and ruined roofs retain rich chiaroscuro contrast and wet
+ * specular highlights without washing out shadows.
  */
 export function SceneEnvironmentAndPost({
-  environmentIntensity = 0.85,
+  environmentIntensity = 0.34,
   enableBloom = true,
 }: SceneEnvironmentAndPostProps) {
   const invalidate = useThree((state) => state.invalidate)
 
   useEffect(() => {
-    // Ensure demand-mode canvas renders once the PMREM environment & composer mount
     const raf = window.requestAnimationFrame(() => invalidate())
     return () => window.cancelAnimationFrame(raf)
   }, [invalidate, environmentIntensity, enableBloom])
@@ -34,41 +33,41 @@ export function SceneEnvironmentAndPost({
   return (
     <>
       <Environment resolution={256} frames={1} environmentIntensity={environmentIntensity}>
-        {/* Cool moonlit zenith dome — lifts roofs, walls, cobblestones, and mini silhouettes */}
+        {/* Restrained cool moonlit sky dome — keeps shadows deep while giving wet stone specular */}
         <Lightformer
           form="rect"
-          intensity={1.45}
-          color="#bfd6f4"
+          intensity={0.68}
+          color="#728eb2"
           position={[0, 12, 0]}
           rotation={[Math.PI / 2, 0, 0]}
-          scale={[24, 24, 1]}
+          scale={[18, 18, 1]}
         />
-        {/* Back-left moonlight rim — separates dark ruined silhouettes from the horizon */}
-        <Lightformer
-          form="rect"
-          intensity={1.75}
-          color="#a4c8f8"
-          position={[-12, 6, -10]}
-          target={[0, 0, 0]}
-          scale={[14, 8, 1]}
-        />
-        {/* Front-right warm amber bounce — mimics torch/brazier GI off stone surfaces */}
+        {/* Crisp cold moonlight rim — carves architectural edges & mini silhouettes */}
         <Lightformer
           form="rect"
           intensity={1.25}
-          color="#ffc07c"
-          position={[11, 4, 10]}
+          color="#94baf0"
+          position={[-12, 6, -10]}
           target={[0, 0, 0]}
-          scale={[14, 6, 1]}
+          scale={[12, 6, 1]}
         />
-        {/* Subtle warm-neutral floor bounce — prevents pitch-black undersides */}
+        {/* Localized warm amber firelight bounce — enriches stone & armor facing torches */}
         <Lightformer
           form="rect"
-          intensity={0.8}
-          color="#5c4e44"
+          intensity={0.55}
+          color="#d9823b"
+          position={[11, 3.5, 10]}
+          target={[0, 0, 0]}
+          scale={[10, 5, 1]}
+        />
+        {/* Very subtle dark ground bounce — lifts pure-black undersides slightly */}
+        <Lightformer
+          form="rect"
+          intensity={0.22}
+          color="#2c241e"
           position={[0, -6, 0]}
           rotation={[-Math.PI / 2, 0, 0]}
-          scale={[26, 26, 1]}
+          scale={[22, 22, 1]}
         />
       </Environment>
 
@@ -76,14 +75,15 @@ export function SceneEnvironmentAndPost({
         {enableBloom ? (
           <Bloom
             mipmapBlur
-            luminanceThreshold={1.08}
-            luminanceSmoothing={0.28}
-            intensity={0.55}
-            radius={0.62}
+            luminanceThreshold={1.12}
+            luminanceSmoothing={0.22}
+            intensity={0.62}
+            radius={0.58}
           />
         ) : (
           <></>
         )}
+        <Vignette eskil={false} offset={0.22} darkness={0.58} />
         <ToneMapping mode={ToneMappingMode.AGX} />
       </EffectComposer>
     </>

@@ -1,10 +1,30 @@
+export {
+  SOLO_DIFFICULTY_META,
+  SOLO_SCHEMA_VERSION,
+  canSurvivorSearch,
+  createSoloMatch,
+  deserializeSoloMatch,
+  dispatchSoloCommand,
+  getAdjacentClosedDoors,
+  getBestDoorOpener,
+  getEquippedWeaponProfiles,
+  getMovementCostForZone,
+  getSoloDifficultyMeta,
+  getValidAttackTargetIds,
+  serializeSoloMatch,
+  type DoorOpenerCapability,
+  type SearchEligibility,
+} from './solo.ts'
+
 export type {
+  PendingSearchLoot,
   SerializedSoloMatch,
   SoloCombatSummary,
   SoloCommand,
   SoloCommandResult,
   SoloDifficulty,
   SoloDifficultyMeta,
+  SoloDoorAttemptSummary,
   SoloEnemyAttackRecord,
   SoloMatchConfig,
   SoloMatchState,
@@ -12,13 +32,3 @@ export type {
   SoloSpawnedEnemySummary,
   SoloStats,
 } from './types.ts'
-
-export {
-  SOLO_DIFFICULTY_META,
-  SOLO_SCHEMA_VERSION,
-  createSoloMatch,
-  deserializeSoloMatch,
-  dispatchSoloCommand,
-  getSoloDifficultyMeta,
-  serializeSoloMatch,
-} from './solo.ts'

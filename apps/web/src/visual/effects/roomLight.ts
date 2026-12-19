@@ -1,18 +1,28 @@
 import type { PlayableMatchState } from '../../../../../packages/engine/scenarios'
 
 /**
- * Retorna os `tileId`s que ainda possuem cômodos fechados sem luz (nenhuma porta aberta
- * ligada ao componente do cômodo e nenhuma miniatura viva dentro dele).
+ * Retorna os `zoneId`s de cômodos fechados que ainda não foram revelados/iluminados
+ * (não estão em `revealedZones`, nenhuma porta aberta ligada ao componente do prédio
+ * e nenhuma miniatura viva dentro dele).
  */
-export function darkInteriors(match: PlayableMatchState): Set<string> {
+export function darkInteriorZones(match: PlayableMatchState): Set<string> {
   const { graph, entities } = match.navigation
-  const lit = new Set(match.enemies.filter(e => e.health > 0).map(e => e.zoneId))
+  const lit = new Set<string>(match.revealedZones ?? [])
+
+  for (const enemy of match.enemies) {
+    if (enemy.health > 0) lit.add(enemy.zoneId)
+  }
   for (const { characterId } of match.participants) {
     const zone = entities[characterId]?.zoneId
     if (zone) lit.add(zone)
   }
 
   const gated = new Set<string>()
+  for (const zone of Object.values(graph.zones)) {
+    if (zone.category === 'building' || zone.category === 'vault') {
+      gated.add(zone.id)
+    }
+  }
   for (const door of Object.values(graph.doors)) {
     for (const id of door.zones) {
       const zone = graph.zones[id]
@@ -42,5 +52,19 @@ export function darkInteriors(match: PlayableMatchState): Set<string> {
     }
   }
 
-  return new Set([...gated].filter(id => !lit.has(id)).map(id => graph.zones[id].tileId))
+  return new Set([...gated].filter(id => !lit.has(id)))
+}
+
+/**
+ * Retorna os `tileId`s que ainda possuem ao menos um cômodo fechado sem luz.
+ */
+export function darkInteriors(match: PlayableMatchState): Set<string> {
+  const { zones } = match.navigation.graph
+  const darkZones = darkInteriorZones(match)
+  const tiles = new Set<string>()
+  for (const zoneId of darkZones) {
+    const tileId = zones[zoneId]?.tileId
+    if (tileId) tiles.add(tileId)
+  }
+  return tiles
 }

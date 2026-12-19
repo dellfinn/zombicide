@@ -1,5 +1,5 @@
-import { useMemo, useRef } from 'react'
-import { useFrame } from '@react-three/fiber'
+import { useEffect, useMemo, useRef } from 'react'
+import { useFrame, useThree } from '@react-three/fiber'
 import { MathUtils, ShaderMaterial, Shape } from 'three'
 import {
   computeBoardGridMetrics,
@@ -25,51 +25,84 @@ const shade = `
     vec2 q = floorPos*4.;
     float wisp = .5+.5*sin(q.x+time*.25+sin(q.y*1.4-time*.17));
     float cloud = wisp*(.5+.5*cos(q.y*2.+sin(q.x*2.4)+time*.33));
-    vec3 cool = mix(vec3(.017,.029,.058),vec3(.105,.165,.213),cloud*.72);
-    gl_FragColor = vec4(cool,darkness*(.76+.09*wisp));
+    vec3 cool = mix(vec3(.004,.005,.009),vec3(.020,.028,.040),cloud*.72);
+    gl_FragColor = vec4(cool,darkness*(.82+.08*wisp));
   }`
 
-function Shadow({ face, dark, reduced, tileSize }: { face: string; dark: boolean; reduced: boolean; tileSize: number }) {
+function ZoneShadow({
+  rect,
+  dark,
+  reduced,
+  tileSize,
+}: {
+  rect: { readonly u0: number; readonly v0: number; readonly u1: number; readonly v1: number }
+  dark: boolean
+  reduced: boolean
+  tileSize: number
+}) {
+  const invalidate = useThree(state => state.invalidate)
   const material = useRef<ShaderMaterial>(null)
-  const shapes = useMemo(() => {
-    const spec = TILE_ARCHITECTURE[face]
-    if (!spec || spec.buildingZones.length === 0) return []
+  const shape = useMemo(() => {
     const inset = WALL_EDGE_INSET_UV
-    return spec.buildingZones.map(quadrant => {
-      const rect = spec.zoneRegions[quadrant]
-      const u0 = Math.max(inset, rect.u0)
-      const v0 = Math.max(inset, rect.v0)
-      const u1 = Math.min(1 - inset, rect.u1)
-      const v1 = Math.min(1 - inset, rect.v1)
+    const u0 = Math.max(inset, rect.u0)
+    const v0 = Math.max(inset, rect.v0)
+    const u1 = Math.min(1 - inset, rect.u1)
+    const v1 = Math.min(1 - inset, rect.v1)
 
-      const x0 = (u0 - 0.5) * tileSize
-      const x1 = (u1 - 0.5) * tileSize
-      const y0 = (0.5 - v0) * tileSize
-      const y1 = (0.5 - v1) * tileSize
+    const x0 = (u0 - 0.5) * tileSize
+    const x1 = (u1 - 0.5) * tileSize
+    const y0 = (0.5 - v0) * tileSize
+    const y1 = (0.5 - v1) * tileSize
 
-      const shape = new Shape()
-      shape.moveTo(x0, y0)
-      shape.lineTo(x1, y0)
-      shape.lineTo(x1, y1)
-      shape.lineTo(x0, y1)
-      shape.closePath()
-      return shape
-    })
-  }, [face, tileSize])
+    const s = new Shape()
+    s.moveTo(x0, y0)
+    s.lineTo(x1, y0)
+    s.lineTo(x1, y1)
+    s.lineTo(x0, y1)
+    s.closePath()
+    return s
+  }, [rect, tileSize])
+
   const amount = useRef(dark ? 1 : 0)
-  const uniforms = useMemo(() => ({ darkness: { value: 0 }, time: { value: 0 } }), [])
+  const uniforms = useMemo(
+    () => ({ darkness: { value: dark ? 1 : 0 }, time: { value: 0 } }),
+    [],
+  )
+
+  // Sob frameloop="demand", qualquer mudança em `dark` precisa acordar o loop de renderização
+  useEffect(() => {
+    if (reduced) {
+      amount.current = dark ? 1 : 0
+      if (material.current) {
+        material.current.uniforms.darkness.value = amount.current
+      }
+    }
+    invalidate()
+  }, [dark, reduced, invalidate])
+
   useFrame(({ clock }, dt) => {
     if (!material.current) return
     const goal = dark ? 1 : 0
-    amount.current = reduced ? goal : MathUtils.damp(amount.current, goal, 3, Math.min(dt, 0.1))
+    if (reduced) {
+      amount.current = goal
+    } else {
+      amount.current = MathUtils.damp(amount.current, goal, 7, Math.min(dt, 0.1))
+      if (Math.abs(amount.current - goal) < 0.008) {
+        amount.current = goal
+      }
+    }
     material.current.uniforms.darkness.value = amount.current
     material.current.uniforms.time.value = reduced ? 0 : clock.elapsedTime
+    if (Math.abs(amount.current - goal) > 0.008) {
+      invalidate()
+    }
   })
-  if (shapes.length === 0) return null
+
   return (
-    <mesh position={[0, 0.012, 0]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={-2}>
-      <shapeGeometry args={[shapes]} />
+    <mesh position={[0, 0.012, 0]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={-2} raycast={() => {}}>
+      <shapeGeometry args={[shape]} />
       <shaderMaterial
+        key={shade}
         ref={material}
         uniforms={uniforms}
         transparent
@@ -84,10 +117,12 @@ function Shadow({ face, dark, reduced, tileSize }: { face: string; dark: boolean
 export function RoomShadows({
   tiles,
   dark,
+  darkZones,
   tileSize = DEFAULT_TILE_SIZE,
 }: {
   tiles: readonly BoardTileData[]
   dark: Set<string>
+  darkZones?: Set<string>
   tileSize?: number
 }) {
   const reduced = useReducedMotion()
@@ -97,18 +132,26 @@ export function RoomShadows({
       {tiles.map(tile => {
         const spec = TILE_ARCHITECTURE[tile.face]
         if (!spec || spec.buildingZones.length === 0 || tile.isPartialReference) return null
+        const resolvedSize = tile.size ?? tile.dimension ?? grid.tileSize
         return (
           <group
             key={tile.id}
             position={tileCoordToWorldCenter(tile.coord, grid)}
             rotation={[0, quarterTurnToRadians(tile.orientation), 0]}
           >
-            <Shadow
-              face={tile.face}
-              dark={dark.has(tile.id)}
-              reduced={reduced}
-              tileSize={tile.size ?? tile.dimension ?? grid.tileSize}
-            />
+            {spec.buildingZones.map(quadrant => {
+              const zoneId = `${tile.id}:${quadrant}`
+              const isZoneDark = darkZones ? darkZones.has(zoneId) : dark.has(tile.id)
+              return (
+                <ZoneShadow
+                  key={zoneId}
+                  rect={spec.zoneRegions[quadrant]}
+                  dark={isZoneDark}
+                  reduced={reduced}
+                  tileSize={resolvedSize}
+                />
+              )
+            })}
           </group>
         )
       })}

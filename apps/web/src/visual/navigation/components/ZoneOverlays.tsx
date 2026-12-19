@@ -19,6 +19,7 @@ export interface ZoneOverlaysProps {
   readonly dragThresholdPx?: number
   readonly showInlineBadges?: boolean
   readonly pathDestinationZoneId?: ZoneId | null
+  readonly allowMoveOnClick?: boolean
   readonly onHoverZone?: (zoneId: ZoneId | null) => void
   readonly onSelectZone?: (zoneId: ZoneId) => void
   readonly onRequestMove?: (targetZoneId: ZoneId) => void
@@ -35,6 +36,7 @@ export function ZoneOverlays({
   dragThresholdPx = DEFAULT_DRAG_THRESHOLD_PX,
   showInlineBadges = true,
   pathDestinationZoneId = null,
+  allowMoveOnClick = true,
   onHoverZone,
   onSelectZone,
   onRequestMove,
@@ -66,7 +68,7 @@ export function ZoneOverlays({
     }
 
     onSelectZone?.(zone.zoneId)
-    if (zone.isAccessibleDestination && !zone.isBlocked) {
+    if (allowMoveOnClick && zone.isAccessibleDestination && !zone.isBlocked) {
       onRequestMove?.(zone.zoneId)
     }
     invalidate()

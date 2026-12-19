@@ -57,10 +57,16 @@ export function SurvivorGroup({
 
   return (
     <group name={`survivor-zone-group-${zoneBounds.zoneId}`}>
-      {layout.assignments.map((slot) => {
+      {layout.assignments.map((slot, slotIndex) => {
         if (!slot.visible) return null
         const entry = entryById.get(slot.entityId)
         if (!entry) return null
+        const staggeredHeight =
+          layout.assignments.length > 1
+            ? entry.state.isActiveTurn
+              ? 1.56
+              : 1.04 + (slotIndex % 3) * 0.28
+            : 1.12
 
         return (
           <SurvivorMiniature
@@ -70,6 +76,7 @@ export function SurvivorGroup({
             position={slot.worldPosition}
             scale={slot.scaleFactor}
             labelMode={labelMode}
+            labelHeight={staggeredHeight}
             reducedMotion={reducedMotion}
             moveLerpSpeed={moveLerpSpeed}
             resourcePool={pool}

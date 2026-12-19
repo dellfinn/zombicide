@@ -35,12 +35,32 @@ it('usa só equipamento ativo, sem sobrepor o escudo à mão ocupada', () => {
 })
 
 it('mantém item encontrado na mochila fora dos modelos ativos até ser equipado e remove ao guardar', () => {
-  const initial = createSoloMatch({
+  const base = createSoloMatch({
     scenarioId: 1,
     characterIds: ['clovis', 'nelly', 'baldric'],
     difficulty: 'normal',
     seed: 2,
   })
+  const buildingZoneId = Object.values(base.match.navigation.graph.zones).find(
+    z => z.category === 'building' && !base.match.enemies.some(e => e.zoneId === z.id),
+  )!.id
+  const initial = {
+    ...base,
+    match: {
+      ...base.match,
+      characters: {
+        ...base.match.characters,
+        clovis: { ...base.match.characters.clovis, zoneId: buildingZoneId },
+      },
+      navigation: {
+        ...base.match.navigation,
+        entities: {
+          ...base.match.navigation.entities,
+          clovis: { ...base.match.navigation.entities.clovis, zoneId: buildingZoneId },
+        },
+      },
+    },
+  }
   assert.deepEqual(equippedModels(initial.match.inventories.clovis), ['short-sword'])
 
   const search = dispatchSoloCommand(initial, { type: 'search', preferSlot: 'backpack' })

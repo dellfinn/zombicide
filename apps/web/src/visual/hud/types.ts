@@ -242,6 +242,7 @@ export interface GameHudLayoutProps {
 export interface PartyTurnRailProps {
   readonly sheets: readonly CharacterSheetViewModel[]
   readonly selectedCharacterId: string | null
+  readonly completedTurnPlayerIds?: readonly string[]
   readonly onSelectCharacter: (characterId: string) => void
   readonly className?: string
 }
