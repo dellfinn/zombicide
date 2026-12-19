@@ -10,3 +10,5 @@ Registro tipado, cache compartilhado e carregador GLTF para todos os modelos 3D 
 
 ## Disponibilização em dev, build e Docker
 O plugin `vigilia-previews-assets` em `apps/web/vite.config.ts` serve `/previews/*.glb` diretamente da pasta raiz em `npm run dev` e copia automaticamente os GLBs ativos para `apps/web/dist/previews/` em `npm run build` (eliminando cópias versionadas duplicadas no Git).
+
+`getEquipmentAsset` aceita os IDs do motor incluindo short-sword, battle-axe, longbow, fire-bolt e buckler. `equippedModels` lê as mãos equipadas e exibe o escudo do espaço de armadura quando a mão esquerda está livre. Objetos na mochila não são anexados ao esqueleto. Lanterna e elixir ainda não têm modelos próprios.

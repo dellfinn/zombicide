@@ -21,6 +21,12 @@ interface PresetValues {
 }
 
 const PRESETS: Readonly<Record<BoardLightingPreset, PresetValues>> = {
+  twilight: {
+    skyColor: '#a9c3df', groundColor: '#524042', hemiIntensity: 0.64,
+    keyColor: '#ffe1bc', keyIntensity: 0.53,
+    fillColor: '#8ebaff', fillIntensity: 0.41,
+    torchColor: '#ff914a', torchIntensity: 4.5, defaultTorches: false,
+  },
   'medieval-warm': {
     skyColor: '#fff1dc',
     groundColor: '#2a3142',

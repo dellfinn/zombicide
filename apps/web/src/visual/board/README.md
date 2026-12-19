@@ -119,3 +119,5 @@ npm run build -w @vigilia/web
   - `CameraController` (consumindo `BoardBounds` via `onBoundsChange`),
   - Overlays de navegação (usando `buildBoardZonesWorldBounds` / `ZoneWorldBounds` em `Y ∈ [0.02, 0.06]`),
   - Miniaturas de sobreviventes e inimigos (apoiadas em `Y = 0` nos centros retornados por `ZoneWorldBounds`).
+
+O preset opcional `twilight` combina luz ambiente fria e luz direcional quente. A mesa de jogo acrescenta luz local às primeiras quatro portas da missão e preserva as imagens originais. Outras visualizações mantêm o preset anterior.

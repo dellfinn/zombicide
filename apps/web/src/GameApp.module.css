@@ -445,3 +445,12 @@
 .partySetup > button {
   margin: 0.2rem 0.4rem 0.2rem 0;
 }
+
+/* The HUD stays outside the vignette. */
+.canvasHost::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 50% 47%, transparent 28%, rgba(3, 8, 15, .16) 53%, rgba(2, 4, 9, .82) 88%);
+}

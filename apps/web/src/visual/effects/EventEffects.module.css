@@ -1,0 +1,7 @@
+.xp {
+  display: block;
+  white-space: nowrap;
+  color: #fff4b7;
+  font: 700 clamp(17px, 1.55vw, 26px) Georgia, serif;
+  text-shadow: 0 2px 3px #170b02, 0 0 6px #804305, 0 0 14px #ffb128;
+}

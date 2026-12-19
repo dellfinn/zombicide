@@ -1,3 +1,7 @@
+import { Scenery } from './visual/effects/Scenery'
+import { EventEffects, useBoardEffects } from './visual/effects/EventEffects'
+import { equippedModels } from './visual/assets/assetRegistry'
+import { Atmosphere } from './visual/effects/Atmosphere'
 import { Canvas } from '@react-three/fiber'
 import { Menu, Volume2 } from './visual/icons'
 import { useCallback, useEffect, useMemo, useState } from 'react'
@@ -19,6 +23,7 @@ import {
 } from './visual/assets'
 import {
   BoardToken3D,
+  computeEdgeMidpoint,
   DiceTrayOverlay,
   DoorMarker3D,
   ObjectiveBeacon3D,
@@ -282,6 +287,8 @@ export function GameTable3D({
     [match.board.placements],
   )
 
+  const { cues, finish, showEffects } = useBoardEffects(match, zoneBoundsById)
+
   const activeParticipant = useMemo(
     () => match.participants.find(p => p.playerId === match.activePlayerId) ?? match.participants[0],
     [match.participants, match.activePlayerId],
@@ -353,7 +360,7 @@ export function GameTable3D({
           isActiveTurn: participant.playerId === match.activePlayerId,
           isSelected: participant.characterId === selectedCharacterId,
           isDefeated: charState.health <= 0,
-          equippedHandItemIds: inventory?.hands.map(item => item.definitionId) ?? [],
+          equippedHandItemIds: equippedModels(inventory),
         },
         model: preset,
       }
@@ -465,6 +472,7 @@ export function GameTable3D({
     const actorName = match.characterDefinitions[activeCharacterId]?.name ?? activeCharacterId
     const autoEndResult = dispatchSoloCommand(soloState, { type: 'end_turn' })
     if (!autoEndResult.ok) return
+    showEffects(autoEndResult)
     for (const event of audioForSoloResult(soloState.match, {type:'end_turn'}, autoEndResult)) audio.emit(event)
     const moves = computeEnemyMovements(soloState.match.enemies, autoEndResult.state.match.enemies)
     if (Object.keys(moves).length > 0) {
@@ -484,7 +492,7 @@ export function GameTable3D({
       undefined,
       autoEndResult.state.match.round,
     )
-  }, [soloState, settings, match.characterDefinitions, activeCharacterId, appendLog, audio.emit])
+  }, [soloState, settings, match.characterDefinitions, activeCharacterId, appendLog, audio.emit, showEffects])
 
   const executeCommand = useCallback(
     (command: SoloCommand) => {
@@ -503,6 +511,8 @@ export function GameTable3D({
         return
       }
 
+      showEffects(result)
+      if (autoEndResult) showEffects(autoEndResult)
       for (const event of audioForSoloResult(soloState.match, command, result)) audio.emit(event)
       if (autoEndResult) {
         for (const event of audioForSoloResult(result.state.match, {type:'end_turn'}, autoEndResult)) audio.emit(event)
@@ -575,7 +585,7 @@ export function GameTable3D({
         )
       }
     },
-    [soloState, settings, match.characterDefinitions, activeCharacterId, targetedEnemyId, appendLog, audio.emit],
+    [soloState, settings, match.characterDefinitions, activeCharacterId, targetedEnemyId, appendLog, audio.emit, showEffects],
   )
 
   const handleRequestMove = useCallback(
@@ -716,8 +726,16 @@ export function GameTable3D({
             camera={{ position: [8, 22, 16], near: 0.1, far: 150 }}
           >
             <color attach="background" args={['#110e0c']} />
-            <CameraController boardBounds={boardBounds} />
-            <BoardRenderer tiles={boardTiles} showTableFrame>
+            <CameraController boardBounds={boardBounds} config={{defaultPolarAngle: .83, defaultAzimuthAngle: -.49, fitPadding: 1.29}} />
+            <Atmosphere bounds={boardBounds} />
+            <BoardRenderer tiles={boardTiles} lighting={{preset: "twilight"}} showTableFrame>
+              <Scenery tiles={boardTiles} />
+              {cues.map(cue => <EventEffects key={cue.id} cue={cue} finish={finish} />)}
+              {doorPlacements.slice(0, 4).map(door => (
+                <pointLight key={door.doorId}
+                  position={computeEdgeMidpoint(door.fromZone, door.toZone, 1.05).position}
+                  color="#ff9e50" intensity={door.state === 'open' ? 3.3 : 1.9} distance={2.8} />
+              ))}
               <NavigationLayer
                 boardView={boardView}
                 zoneBounds={zoneBoundsById}

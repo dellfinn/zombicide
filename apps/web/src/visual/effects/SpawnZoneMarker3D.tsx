@@ -1,3 +1,4 @@
+import { PortalAura } from './PortalAura'
 import { Html } from '@react-three/drei'
 import { useThree, type ThreeEvent } from '@react-three/fiber'
 import { useEffect, useMemo } from 'react'
@@ -111,6 +112,7 @@ export function SpawnZoneMarker3D({
         fallback={proceduralFallback}
       />
 
+      {active && <PortalAura purple={variant === 'necromancer'} />}
       {showLabel && (
         <Html position={[0, 0.42, 0]} center distanceFactor={14} style={{ pointerEvents: 'none' }}>
           <div
