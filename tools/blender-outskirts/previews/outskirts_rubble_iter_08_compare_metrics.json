@@ -1,0 +1,54 @@
+{
+  "mode": "asset_3panel",
+  "label": "outskirts_rubble | iter 08 | 968 tris",
+  "output_png": "/Volumes/SSD/Projects/zombicide/.worktrees/outskirts-02-walls/tools/blender-outskirts/previews/outskirts_rubble_iter_08_compare.png",
+  "panels": [
+    "reference_crop",
+    "render_3_4",
+    "render_iso_game_angle"
+  ],
+  "iso_vs_ref": {
+    "ref": {
+      "mean_luma": 0.1183,
+      "std_luma": 0.051,
+      "mean_sat": 0.2585,
+      "mean_r": 0.1077,
+      "mean_g": 0.1198,
+      "mean_b": 0.134
+    },
+    "candidate": {
+      "mean_luma": 0.071,
+      "std_luma": 0.0241,
+      "mean_sat": 0.3246,
+      "mean_r": 0.0682,
+      "mean_g": 0.0707,
+      "mean_b": 0.0831
+    },
+    "luma_delta": -0.0473,
+    "sat_delta": 0.0661,
+    "rgb_distance": 0.081,
+    "palette_status": "PASS"
+  },
+  "r34_vs_ref": {
+    "ref": {
+      "mean_luma": 0.1183,
+      "std_luma": 0.051,
+      "mean_sat": 0.2585,
+      "mean_r": 0.1077,
+      "mean_g": 0.1198,
+      "mean_b": 0.134
+    },
+    "candidate": {
+      "mean_luma": 0.0671,
+      "std_luma": 0.0283,
+      "mean_sat": 0.3722,
+      "mean_r": 0.0659,
+      "mean_g": 0.0663,
+      "mean_b": 0.0781
+    },
+    "luma_delta": -0.0512,
+    "sat_delta": 0.1137,
+    "rgb_distance": 0.0879,
+    "palette_status": "PASS"
+  }
+}
