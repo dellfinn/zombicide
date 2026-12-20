@@ -1,11 +1,17 @@
-import { Flame } from '../../icons'
 import {
   SOLO_DIFFICULTY_META,
   type SoloDifficulty,
 } from '../../../../../../packages/engine/singleplayer'
+import { FiligreeCorners } from './OrnateDecor'
 import styles from './screenKit.module.css'
 
 const DIFFICULTIES: readonly SoloDifficulty[] = ['normal', 'veteran', 'nightmare']
+
+const DIFFICULTY_SUBTITLES: Readonly<Record<SoloDifficulty, string>> = {
+  normal: 'A experiência clássica de sobrevivência. Inimigos padrão.',
+  veteran: '+1 reforço/onda · Inimigos mais agressivos.',
+  nightmare: '+2 reforços/onda · Sem trégua, perigo mortal.',
+}
 
 export interface DifficultySelectorProps {
   readonly value: SoloDifficulty
@@ -50,17 +56,12 @@ export function DifficultySelector({
               .join(' ')}
             onClick={() => onChange(diff)}
           >
-            <div className={styles.difficultyTopRow}>
-              <span className={styles.difficultyLabel}>{meta.label}</span>
-              {layout === 'vertical' ? (
-                <span className={styles.difficultyBadge}>
-                  <Flame size={12} aria-hidden="true" />
-                  +{meta.extraSpawnsPerWave} reforço/onda
-                </span>
-              ) : null}
-            </div>
+            <FiligreeCorners size="md" active={isSelected} />
+            <span className={styles.difficultyLabel}>{meta.label}</span>
             {layout === 'vertical' ? (
-              <span className={styles.difficultySummary}>{meta.summary}</span>
+              <span className={styles.difficultySummary}>
+                {DIFFICULTY_SUBTITLES[diff] ?? meta.summary}
+              </span>
             ) : (
               <span className={styles.difficultyBadge}>
                 +{meta.extraSpawnsPerWave} reforço

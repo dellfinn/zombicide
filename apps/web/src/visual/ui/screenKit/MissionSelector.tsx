@@ -7,6 +7,7 @@ import tile6R from '../../../../../../references/map/tiles/BP-tile-6R.webp'
 import tile7R from '../../../../../../references/map/tiles/BP-tile-7R.webp'
 import tile8R from '../../../../../../references/map/tiles/BP-tile-8R.webp'
 import tile9R from '../../../../../../references/map/tiles/BP-tile-9R.webp'
+import { FiligreeCorners } from './OrnateDecor'
 import styles from './screenKit.module.css'
 
 const MISSION_THUMBS = [
@@ -63,6 +64,8 @@ export function MissionSelector({
             }`}
             onClick={() => onSelect(mission)}
           >
+            {isSelected ? <FiligreeCorners size="sm" active /> : null}
+
             {isSelected ? (
               <img
                 src={thumbUrl}
@@ -75,10 +78,7 @@ export function MissionSelector({
             <div className={styles.missionBody}>
               <div className={styles.missionTopRow}>
                 <span className={styles.missionName}>
-                  Missão {mission.number} · {mission.name}
-                </span>
-                <span className={styles.missionTag}>
-                  {mission.tileCount} peças
+                  Missão {mission.number} · {mission.name} · {mission.tileCount} peças
                 </span>
               </div>
               {isSelected ? (

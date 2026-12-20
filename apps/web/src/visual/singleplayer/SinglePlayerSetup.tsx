@@ -1,13 +1,5 @@
 import { useMemo, useState } from 'react'
-import {
-  Map as MapIcon,
-  Play,
-  RotateCcw,
-  Shield,
-  Skull,
-  Trash2,
-  Users,
-} from '../icons'
+import { Play, RotateCcw, Trash2 } from '../icons'
 import {
   DEFAULT_CHARACTER_CATALOG,
   DEFAULT_ITEM_DEFINITIONS,
@@ -23,6 +15,8 @@ import { DEFAULT_CHARACTERS } from '../lobby/lobbyRules'
 import {
   DifficultySelector,
   MissionSelector,
+  OrnateButton,
+  OrnatePanel,
   ScreenBackdrop,
   SurvivorSelectCard,
   screenKitStyles,
@@ -112,14 +106,9 @@ export function SinglePlayerSetup({
       onBack={onBackHome}
       headerRight={
         onOpenMultiplayer ? (
-          <button
-            type="button"
-            className={screenKitStyles.btnSecondary}
-            onClick={onOpenMultiplayer}
-          >
-            <Users size={15} aria-hidden="true" />
+          <OrnateButton variant="secondary" onClick={onOpenMultiplayer}>
             Multiplayer
-          </button>
+          </OrnateButton>
         ) : null
       }
     >
@@ -127,7 +116,7 @@ export function SinglePlayerSetup({
         <section className={styles.resumeStrip} aria-label="Partida solo salva">
           <div className={styles.resumeInfo}>
             <h2 className={styles.resumeTitle}>
-              <RotateCcw size={16} color="#f5d484" aria-hidden="true" />
+              <RotateCcw size={15} color="#f5d484" aria-hidden="true" />
               Partida Solo em Andamento
             </h2>
             <p className={styles.resumeMeta}>
@@ -138,39 +127,24 @@ export function SinglePlayerSetup({
             </p>
           </div>
           <div className={styles.resumeActions}>
-            <button
-              type="button"
-              className={screenKitStyles.btnGold}
-              onClick={onResumeSaved}
-            >
-              <Play size={15} aria-hidden="true" />
+            <OrnateButton variant="cta" onClick={onResumeSaved}>
+              <Play size={14} aria-hidden="true" />
               Continuar Partida
-            </button>
+            </OrnateButton>
             {onDiscardSaved ? (
-              <button
-                type="button"
-                className={screenKitStyles.btnDanger}
-                onClick={onDiscardSaved}
-              >
+              <OrnateButton variant="danger" onClick={onDiscardSaved}>
                 <Trash2 size={14} aria-hidden="true" />
                 Descartar
-              </button>
+              </OrnateButton>
             ) : null}
           </div>
         </section>
       ) : null}
 
-      <section className={screenKitStyles.panel} aria-label="Escolher sobreviventes do esquadrão">
-        <div className={screenKitStyles.panelHeader}>
-          <h2 className={screenKitStyles.panelTitle}>
-            <Shield size={16} color="#f1cc83" aria-hidden="true" />
-            Escolha seus Sobreviventes ({selectedCharacterIds.length}/6)
-          </h2>
-          <span className={screenKitStyles.panelMeta}>
-            Ordem dos turnos definida pela numeração (#1 a #6)
-          </span>
-        </div>
-
+      <OrnatePanel
+        title={`Escolha seus Sobreviventes (${selectedCharacterIds.length}/6)`}
+        ariaLabel="Escolher sobreviventes do esquadrão"
+      >
         <div className={styles.presetRow} role="group" aria-label="Formações rápidas">
           {SOLO_PARTY_PRESETS.map(preset => {
             const isExactMatch =
@@ -185,7 +159,7 @@ export function SinglePlayerSetup({
                 }`}
                 onClick={() => setSelectedCharacterIds(preset.characterIds)}
               >
-                {preset.label}
+                <span className={styles.presetButtonInner}>{preset.label}</span>
               </button>
             )
           })}
@@ -220,38 +194,26 @@ export function SinglePlayerSetup({
             )
           })}
         </div>
-      </section>
+      </OrnatePanel>
 
       <div className={styles.twoColGrid}>
-        <section className={screenKitStyles.panel} aria-label="Escolher cenário da missão">
-          <div className={screenKitStyles.panelHeader}>
-            <h2 className={screenKitStyles.panelTitle}>
-              <MapIcon size={16} color="#f1cc83" aria-hidden="true" />
-              Cenário da Missão (0 a 10)
-            </h2>
-            <span className={screenKitStyles.panelMeta}>
-              {scenarios.length} missões disponíveis
-            </span>
-          </div>
-
+        <OrnatePanel
+          title="Cenário da Missão (0 a 10)"
+          ariaLabel="Escolher cenário da missão"
+        >
           <MissionSelector
             options={missionOptions}
             selectedId={String(scenarioNumber)}
             onSelect={opt => setScenarioNumber(opt.number as ScenarioNumber)}
           />
-        </section>
+        </OrnatePanel>
 
-        <section className={screenKitStyles.panel} aria-label="Escolher dificuldade">
-          <div className={screenKitStyles.panelHeader}>
-            <h2 className={screenKitStyles.panelTitle}>
-              <Skull size={16} color="#f1cc83" aria-hidden="true" />
-              Dificuldade da Horda
-            </h2>
-            <span className={screenKitStyles.panelMeta}>Ajusta ondas e pressão</span>
-          </div>
-
+        <OrnatePanel
+          title="Dificuldade da Horda"
+          ariaLabel="Escolher dificuldade"
+        >
           <DifficultySelector value={difficulty} onChange={setDifficulty} />
-        </section>
+        </OrnatePanel>
       </div>
 
       <footer className={screenKitStyles.footerBar}>
@@ -264,14 +226,9 @@ export function SinglePlayerSetup({
         </p>
 
         <div className={screenKitStyles.footerActions}>
-          <button
-            type="button"
-            className={screenKitStyles.btnGold}
-            onClick={handleStart}
-          >
-            <Play size={16} aria-hidden="true" />
+          <OrnateButton variant="cta" onClick={handleStart}>
             Iniciar Partida Solo
-          </button>
+          </OrnateButton>
         </div>
       </footer>
     </ScreenBackdrop>

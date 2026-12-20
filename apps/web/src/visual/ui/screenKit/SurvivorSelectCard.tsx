@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react'
 import { getSurvivorCardAsset } from '../../hud/survivorCardAssets'
 import { ActionPips, HealthPips } from '../SurvivorPips'
+import { FiligreeCorners, HeraldicShieldBadge } from './OrnateDecor'
 import styles from './screenKit.module.css'
 
 export interface SurvivorSelectCardProps {
@@ -62,13 +63,13 @@ export function SurvivorSelectCard({
         disabled={disabled || taken}
         onClick={onClick}
       >
-        <div className={styles.portraitStage}>
-          {orderNumber !== null && orderNumber > 0 ? (
-            <span className={styles.orderBadge} title={`Turno #${orderNumber}`}>
-              {orderNumber}
-            </span>
-          ) : null}
+        <FiligreeCorners size="sm" active={selected} />
 
+        {orderNumber !== null && orderNumber > 0 ? (
+          <HeraldicShieldBadge number={orderNumber} title={`Turno #${orderNumber}`} />
+        ) : null}
+
+        <div className={styles.portraitStage}>
           {asset ? (
             <img
               src={asset.portraitUrl}
@@ -80,9 +81,9 @@ export function SurvivorSelectCard({
           <div className={styles.portraitOverlay}>
             <span className={styles.survivorName}>
               {name}
-              {selected ? ' ★' : ''}
+              {selected && orderNumber === 1 ? ' ★' : ''}
             </span>
-            {showPips ? (
+            {showPips && selected ? (
               <div className={styles.survivorPipsRow}>
                 <HealthPips current={3} max={3} />
                 <ActionPips remaining={3} max={3} />
@@ -92,12 +93,14 @@ export function SurvivorSelectCard({
         </div>
 
         <div className={styles.survivorFooterStrip}>
-          <span className={styles.survivorRole}>{role}</span>
           {startingWeapon ? (
             <span className={styles.survivorWeapon} title={startingWeapon}>
+              <span className={styles.weaponIconBox} aria-hidden="true">⚔</span>
               {startingWeapon}
             </span>
-          ) : null}
+          ) : (
+            <span className={styles.survivorRole}>{role}</span>
+          )}
           {blueSkill ? (
             <span className={styles.survivorSkill} title={blueSkill}>
               {blueSkill}
@@ -117,10 +120,10 @@ export function SurvivorSelectCard({
       disabled={disabled || taken}
       onClick={onClick}
     >
+      <FiligreeCorners size="sm" active={selected} />
+
       {orderNumber !== null && orderNumber > 0 ? (
-        <span className={styles.orderBadge} title={`Turno #${orderNumber}`}>
-          {orderNumber}
-        </span>
+        <HeraldicShieldBadge number={orderNumber} title={`Turno #${orderNumber}`} />
       ) : null}
 
       {asset ? (
