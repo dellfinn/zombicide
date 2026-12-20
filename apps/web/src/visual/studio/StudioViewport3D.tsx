@@ -31,6 +31,7 @@ import {
 } from '../survivors/GltfSurvivorModel'
 import {
   STUDIO_CAMERA_PRESETS,
+  resolveStudioEquipmentAssetId,
   type StudioCameraPresetId,
   type StudioClipInfo,
   type StudioLightingPresetId,
@@ -46,6 +47,7 @@ export interface StudioViewport3DProps {
   readonly playbackSpeed: number
   readonly seekTimeSec: number | null
   readonly seekVersion: number
+  readonly clipReplayVersion?: number
   readonly equippedItemIds: readonly string[]
   readonly activeStance?: EquipmentStance
   readonly hidePresentationNodes: boolean
@@ -211,6 +213,7 @@ function StudioCharacterStage({
   playbackSpeed,
   seekTimeSec,
   seekVersion,
+  clipReplayVersion = 0,
   equippedItemIds,
   activeStance,
   hidePresentationNodes,
@@ -421,16 +424,26 @@ function StudioCharacterStage({
     let cancelled = false
     clearAttachedEquipment(scene)
 
+    const safeEquippedIds = equippedItemIds
+      .map((id) => resolveStudioEquipmentAssetId(id) ?? id)
+      .filter(Boolean)
     const loadout = resolveEquipmentLoadoutWithFallback(
       model.id,
-      equippedItemIds,
+      safeEquippedIds,
       effectiveStance,
     )
     if (loadout.length === 0) return
 
     Promise.all(
       loadout.map(async (entry) => {
-        const assetEntry = getEquipmentAsset(entry.assetId)
+        const rawEntry = entry as unknown as {
+          readonly assetId?: string
+          readonly equipmentId?: string
+          readonly itemId?: string
+        }
+        const resolvedId = rawEntry.assetId ?? rawEntry.equipmentId ?? rawEntry.itemId
+        if (!resolvedId) return
+        const assetEntry = getEquipmentAsset(resolvedId)
         if (!assetEntry) return
         try {
           const gltf = await loadGltfAsset(resolveAssetUrl(assetEntry.path))
@@ -509,7 +522,7 @@ function StudioCharacterStage({
 
     activeActionRef.current = action
     onProgressRef.current(0, chosenClip.duration)
-  }, [loadedRoot, selectedClipName, effectiveStance, model.kind, forceLoop])
+  }, [loadedRoot, selectedClipName, effectiveStance, model.kind, forceLoop, clipReplayVersion])
 
   // 5. Play / Pause e Velocidade
   useEffect(() => {
@@ -654,6 +667,7 @@ export function StudioViewport3D(props: StudioViewport3DProps) {
           playbackSpeed={props.playbackSpeed}
           seekTimeSec={props.seekTimeSec}
           seekVersion={props.seekVersion}
+          clipReplayVersion={props.clipReplayVersion}
           equippedItemIds={props.equippedItemIds}
           activeStance={props.activeStance}
           hidePresentationNodes={props.hidePresentationNodes}

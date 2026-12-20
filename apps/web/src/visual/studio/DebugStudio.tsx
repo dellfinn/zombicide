@@ -3,7 +3,6 @@ import { ChevronLeft, Play, RefreshCw, RotateCcw, Sparkles } from '../icons'
 import { GameLoadingOverlay } from '../ui/GameLoadingOverlay'
 import {
   EQUIPMENT_STANCE_LABELS,
-  resolveEquipmentStanceWithFallback,
   type EquipmentStance,
 } from '../survivors/GltfSurvivorModel'
 import { GameplayLoopSimulator } from './GameplayLoopSimulator'
@@ -11,7 +10,7 @@ import { PipelineQaPanel } from './PipelineQaPanel'
 import { StudioViewport3D } from './StudioViewport3D'
 import {
   STUDIO_CAMERA_PRESETS,
-  STUDIO_EQUIPMENT_OPTIONS,
+  STUDIO_EQUIPMENT_GROUPS,
   STUDIO_LIGHTING_PRESETS,
   STUDIO_MODELS,
   STUDIO_SPEED_PRESETS,
@@ -22,9 +21,12 @@ import {
   formatTimeSec,
   getStudioModelById,
   parseStudioTabFromSearch,
+  resolveStudioEquipmentStance,
+  resolveWeaponTestClip,
   type StudioCameraPresetId,
   type StudioCategoryFilter,
   type StudioLightingPresetId,
+  type StudioLoadoutPreset,
   type StudioModelTelemetry,
   type StudioRightTab,
 } from './studioCatalog'
@@ -35,13 +37,7 @@ export interface DebugStudioProps {
   readonly onBack: () => void
 }
 
-export interface StudioLoadoutPreset {
-  readonly id: string
-  readonly label: string
-  readonly rightHandItem: string
-  readonly leftHandItem: string
-  readonly expectedStance: EquipmentStance
-}
+export type { StudioLoadoutPreset }
 
 export const STUDIO_LOADOUT_PRESETS: readonly StudioLoadoutPreset[] = [
   { id: 'unarmed', label: 'Desarmado', rightHandItem: '', leftHandItem: '', expectedStance: 'unarmed' },
@@ -53,10 +49,62 @@ export const STUDIO_LOADOUT_PRESETS: readonly StudioLoadoutPreset[] = [
     leftHandItem: 'escudo',
     expectedStance: 'sword_shield',
   },
-  { id: 'bow', label: 'Arco', rightHandItem: 'arco-curto', leftHandItem: '', expectedStance: 'bow' },
+  {
+    id: 'longsword',
+    label: 'Espada Longa',
+    rightHandItem: 'espada-longa',
+    leftHandItem: '',
+    expectedStance: 'heavy_2h',
+  },
   { id: 'dagger', label: 'Adaga', rightHandItem: 'adaga', leftHandItem: '', expectedStance: 'sword_1h' },
+  {
+    id: 'dual-daggers',
+    label: 'Adagas Duplas',
+    rightHandItem: 'adaga',
+    leftHandItem: 'adaga',
+    expectedStance: 'sword_1h',
+  },
+  { id: 'axe', label: 'Machado', rightHandItem: 'machado', leftHandItem: '', expectedStance: 'sword_1h' },
   { id: 'hammer', label: 'Martelo', rightHandItem: 'martelo', leftHandItem: '', expectedStance: 'heavy_2h' },
+  { id: 'short-bow', label: 'Arco Curto', rightHandItem: 'arco-curto', leftHandItem: '', expectedStance: 'bow' },
+  { id: 'long-bow', label: 'Arco Longo', rightHandItem: 'arco-longo', leftHandItem: '', expectedStance: 'bow' },
+  { id: 'crossbow', label: 'Besta', rightHandItem: 'besta', leftHandItem: '', expectedStance: 'crossbow' },
+  {
+    id: 'hand-crossbow',
+    label: 'Besta de Mão',
+    rightHandItem: 'besta-de-mao',
+    leftHandItem: '',
+    expectedStance: 'crossbow',
+  },
+  {
+    id: 'repeating-crossbow',
+    label: 'Besta de Repetição',
+    rightHandItem: 'besta-de-repeticao',
+    leftHandItem: '',
+    expectedStance: 'crossbow',
+  },
+  {
+    id: 'orc-crossbow',
+    label: 'Besta Orc',
+    rightHandItem: 'besta-orc',
+    leftHandItem: '',
+    expectedStance: 'crossbow',
+  },
   { id: 'magic', label: 'Magia', rightHandItem: 'grimorio', leftHandItem: '', expectedStance: 'magic' },
+  {
+    id: 'spell-scroll',
+    label: 'Feitiço (Pergaminho)',
+    rightHandItem: 'pergaminho-feitico',
+    leftHandItem: '',
+    expectedStance: 'magic',
+  },
+  {
+    id: 'torch-bile',
+    label: 'Tocha + Bile',
+    rightHandItem: 'tocha',
+    leftHandItem: 'bilis-de-dragao',
+    expectedStance: 'magic',
+  },
 ]
 
 const FRAME_STEP_SEC = 1 / 30
@@ -105,6 +153,7 @@ export function DebugStudio({ initialModelId, onBack }: DebugStudioProps) {
   const [durationSec, setDurationSec] = useState(0)
   const [seekTimeSec, setSeekTimeSec] = useState<number | null>(null)
   const [seekVersion, setSeekVersion] = useState(0)
+  const [clipReplayVersion, setClipReplayVersion] = useState(0)
 
   // Controles de câmera e debug visual
   const [cameraPreset, setCameraPreset] = useState<StudioCameraPresetId>('front')
@@ -243,7 +292,7 @@ export function DebugStudio({ initialModelId, onBack }: DebugStudioProps) {
   const activeStance = useMemo<EquipmentStance>(
     () =>
       selectedModel.kind === 'hero'
-        ? resolveEquipmentStanceWithFallback(equippedItemIds)
+        ? resolveStudioEquipmentStance(equippedItemIds)
         : 'unarmed',
     [selectedModel.kind, equippedItemIds],
   )
@@ -265,6 +314,20 @@ export function DebugStudio({ initialModelId, onBack }: DebugStudioProps) {
     () => new Set(availableClipNames.map((n) => n.toLowerCase())),
     [availableClipNames],
   )
+
+  const weaponTestResolution = useMemo(
+    () => resolveWeaponTestClip(equippedItemIds, availableClipNames),
+    [equippedItemIds, availableClipNames],
+  )
+
+  const handleTestWeaponAnimation = useCallback(() => {
+    setAutoCycle(false)
+    setSelectedClipName(weaponTestResolution.resolvedClip)
+    setSeekTimeSec(0)
+    setCurrentTimeSec(0)
+    setClipReplayVersion((v) => v + 1)
+    setIsPlaying(true)
+  }, [weaponTestResolution.resolvedClip])
 
   const coverage = useMemo(
     () => evaluateClipCoverage(selectedModel.expectedClips, availableClipNames),
@@ -498,6 +561,7 @@ export function DebugStudio({ initialModelId, onBack }: DebugStudioProps) {
                 playbackSpeed={playbackSpeed}
                 seekTimeSec={seekTimeSec}
                 seekVersion={seekVersion}
+                clipReplayVersion={clipReplayVersion}
                 equippedItemIds={equippedItemIds}
                 activeStance={activeStance}
                 hidePresentationNodes={hidePresentationNodes}
@@ -744,6 +808,18 @@ export function DebugStudio({ initialModelId, onBack }: DebugStudioProps) {
                 <span className={styles.statValue}>Postura: {activeStanceLabel}</span>
               </div>
 
+              <button
+                type="button"
+                className={`${styles.ctrlBtn} ${styles.ctrlBtnPrimary}`}
+                data-testid="btn-test-weapon-animation"
+                disabled={telemetry.clips.length === 0}
+                onClick={handleTestWeaponAnimation}
+                title={`Executa o clipe ${weaponTestResolution.resolvedClip} para a postura ${activeStance}`}
+              >
+                <Play size={12} aria-hidden="true" />
+                Testar Animação da Arma ({weaponTestResolution.resolvedClip})
+              </button>
+
               <div className={styles.toggleGrid} role="group" aria-label="Presets rápidos de equipamento">
                 {STUDIO_LOADOUT_PRESETS.map((preset) => {
                   const isActivePreset =
@@ -769,14 +845,19 @@ export function DebugStudio({ initialModelId, onBack }: DebugStudioProps) {
                   Mão Direita (Slot 1)
                   <select
                     className={styles.selectInput}
+                    data-testid="select-right-hand"
                     value={rightHandItem}
                     onChange={(e) => setRightHandItem(e.target.value)}
                   >
                     <option value="">— Sem equipamento —</option>
-                    {STUDIO_EQUIPMENT_OPTIONS.map((eq) => (
-                      <option key={eq.id} value={eq.id}>
-                        {eq.label} ({eq.id})
-                      </option>
+                    {STUDIO_EQUIPMENT_GROUPS.map((group) => (
+                      <optgroup key={group.id} label={group.label}>
+                        {group.options.map((eq) => (
+                          <option key={eq.id} value={eq.id}>
+                            {eq.label} ({eq.id})
+                          </option>
+                        ))}
+                      </optgroup>
                     ))}
                   </select>
                 </label>
@@ -785,14 +866,19 @@ export function DebugStudio({ initialModelId, onBack }: DebugStudioProps) {
                   Mão Esquerda (Slot 2)
                   <select
                     className={styles.selectInput}
+                    data-testid="select-left-hand"
                     value={leftHandItem}
                     onChange={(e) => setLeftHandItem(e.target.value)}
                   >
                     <option value="">— Sem equipamento —</option>
-                    {STUDIO_EQUIPMENT_OPTIONS.map((eq) => (
-                      <option key={eq.id} value={eq.id}>
-                        {eq.label} ({eq.id})
-                      </option>
+                    {STUDIO_EQUIPMENT_GROUPS.map((group) => (
+                      <optgroup key={group.id} label={group.label}>
+                        {group.options.map((eq) => (
+                          <option key={eq.id} value={eq.id}>
+                            {eq.label} ({eq.id})
+                          </option>
+                        ))}
+                      </optgroup>
                     ))}
                   </select>
                 </label>

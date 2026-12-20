@@ -14,6 +14,43 @@ export type StudioCameraPresetId = 'front' | 'isometric' | 'side' | 'back' | 'fa
 export type StudioLightingPresetId = 'studio' | 'tabletop' | 'contrast'
 export type StudioRightTab = 'inspector' | 'pipeline' | 'simulator'
 
+export type StudioEquipmentCategoryId = 'melee' | 'ranged' | 'magic' | 'defense'
+
+export type StudioEquipmentId =
+  | 'adaga'
+  | 'espada-curta'
+  | 'espada'
+  | 'espada-longa'
+  | 'machado'
+  | 'machado-duplo'
+  | 'martelo'
+  | 'arco-curto'
+  | 'arco-longo'
+  | 'besta'
+  | 'besta-de-mao'
+  | 'besta-de-repeticao'
+  | 'besta-orc'
+  | 'pergaminho-feitico'
+  | 'pergaminho-encantamento'
+  | 'pergaminho'
+  | 'grimorio'
+  | 'grimorio-azul'
+  | 'escudo'
+  | 'tocha'
+  | 'bilis-de-dragao'
+  | 'armadura-de-couro'
+  | 'cota-de-malha'
+  | 'armadura-de-placas'
+
+export type StudioEquipmentStance =
+  | 'unarmed'
+  | 'sword_1h'
+  | 'heavy_2h'
+  | 'sword_shield'
+  | 'bow'
+  | 'crossbow'
+  | 'magic'
+
 export interface StudioModelEntry {
   readonly id: string
   readonly label: string
@@ -30,9 +67,39 @@ export interface StudioVisualStateOption {
   readonly clipName: CharacterClipName
 }
 
-export interface StudioEquipmentOption {
-  readonly id: EquipmentAssetId
+export interface StudioEquipmentCategory {
+  readonly id: StudioEquipmentCategoryId
   readonly label: string
+}
+
+export interface StudioEquipmentOption {
+  readonly id: StudioEquipmentId
+  readonly label: string
+  readonly category: StudioEquipmentCategoryId
+  readonly categoryLabel: string
+  readonly fallbackAssetId: EquipmentAssetId
+  readonly engineItemId: string
+  readonly slotKind: 'hand' | 'armor'
+}
+
+export interface StudioEquipmentGroup {
+  readonly id: StudioEquipmentCategoryId
+  readonly label: string
+  readonly options: readonly StudioEquipmentOption[]
+}
+
+export interface StudioLoadoutPreset {
+  readonly id: string
+  readonly label: string
+  readonly rightHandItem: StudioEquipmentId | ''
+  readonly leftHandItem: StudioEquipmentId | ''
+  readonly expectedStance: StudioEquipmentStance
+}
+
+export interface WeaponTestAnimationResolution {
+  readonly baseClip: CharacterClipName
+  readonly resolvedClip: string
+  readonly stance: StudioEquipmentStance
 }
 
 export interface StudioCameraPreset {
@@ -145,38 +212,191 @@ const ENEMY_LABELS: Readonly<Record<string, { label: string; subtitle: string }>
   necromante: { label: 'Necromante', subtitle: 'Inimigo Especial · Necromancer' },
 }
 
-const EQUIPMENT_LABELS: Readonly<Record<EquipmentAssetId, string>> = {
-  adaga: 'Adaga',
-  agua: 'Água',
-  'arco-curto': 'Arco Curto',
-  'arco-longo': 'Arco Longo',
-  'armadura-de-couro': 'Armadura de Couro',
-  'armadura-de-placas': 'Armadura de Placas',
-  besta: 'Besta',
-  'besta-de-mao': 'Besta de Mão',
-  'besta-de-repeticao': 'Besta de Repetição',
-  'besta-orc': 'Besta Orc',
-  'bilis-de-dragao': 'Bilis de Dragão',
-  'carne-seca': 'Carne Seca',
-  'cota-de-malha': 'Cota de Malha',
-  escudo: 'Escudo',
-  espada: 'Espada',
-  'espada-curta': 'Espada Curta',
-  'espada-longa': 'Espada Longa',
-  flecha: 'Flecha',
-  grimorio: 'Grimório',
-  'grimorio-azul': 'Grimório Azul',
-  macas: 'Maçãs',
-  machado: 'Machado',
-  'machado-duplo': 'Machado Duplo',
-  martelo: 'Martelo',
-  pao: 'Pão',
-  pergaminho: 'Pergaminho',
-  'pergaminho-encantamento': 'Pergaminho de Encantamento',
-  'pergaminho-feitico': 'Pergaminho de Feitiço',
-  suprimentos: 'Suprimentos',
-  tocha: 'Tocha',
-  virote: 'Virote',
+export const STUDIO_EQUIPMENT_CATEGORIES: readonly StudioEquipmentCategory[] = [
+  { id: 'melee', label: 'Corpo a corpo' },
+  { id: 'ranged', label: 'Arcos & Bestas' },
+  { id: 'magic', label: 'Magia & Pergaminhos' },
+  { id: 'defense', label: 'Escudo & Itens' },
+]
+
+const CATEGORY_LABEL_BY_ID: Readonly<Record<StudioEquipmentCategoryId, string>> = {
+  melee: 'Corpo a corpo',
+  ranged: 'Arcos & Bestas',
+  magic: 'Magia & Pergaminhos',
+  defense: 'Escudo & Itens',
+}
+
+interface RawEquipmentSpec {
+  readonly id: StudioEquipmentId
+  readonly label: string
+  readonly category: StudioEquipmentCategoryId
+  readonly fallbackAssetId: EquipmentAssetId
+  readonly engineItemId: string
+  readonly slotKind?: 'hand' | 'armor'
+}
+
+const RAW_STUDIO_EQUIPMENT_SPECS: readonly RawEquipmentSpec[] = [
+  // Corpo a corpo
+  { id: 'adaga', label: 'Adaga', category: 'melee', fallbackAssetId: 'adaga', engineItemId: 'dagger' },
+  { id: 'espada-curta', label: 'Espada Curta', category: 'melee', fallbackAssetId: 'espada-curta', engineItemId: 'short_sword' },
+  { id: 'espada', label: 'Espada', category: 'melee', fallbackAssetId: 'espada', engineItemId: 'sword' },
+  { id: 'espada-longa', label: 'Espada Longa', category: 'melee', fallbackAssetId: 'espada', engineItemId: 'great_sword' },
+  { id: 'machado', label: 'Machado', category: 'melee', fallbackAssetId: 'machado', engineItemId: 'axe' },
+  { id: 'machado-duplo', label: 'Machado Duplo', category: 'melee', fallbackAssetId: 'machado-duplo', engineItemId: 'great_axe' },
+  { id: 'martelo', label: 'Martelo', category: 'melee', fallbackAssetId: 'martelo', engineItemId: 'hammer' },
+  // Arcos & Bestas
+  { id: 'arco-curto', label: 'Arco Curto', category: 'ranged', fallbackAssetId: 'arco-curto', engineItemId: 'short_bow' },
+  { id: 'arco-longo', label: 'Arco Longo', category: 'ranged', fallbackAssetId: 'arco-longo', engineItemId: 'longbow' },
+  { id: 'besta', label: 'Besta', category: 'ranged', fallbackAssetId: 'besta', engineItemId: 'crossbow' },
+  { id: 'besta-de-mao', label: 'Besta de Mão', category: 'ranged', fallbackAssetId: 'besta-de-mao', engineItemId: 'hand_crossbow' },
+  { id: 'besta-de-repeticao', label: 'Besta de Repetição', category: 'ranged', fallbackAssetId: 'besta-de-repeticao', engineItemId: 'repeating_crossbow' },
+  { id: 'besta-orc', label: 'Besta Orc', category: 'ranged', fallbackAssetId: 'besta-orc', engineItemId: 'orcish_crossbow' },
+  // Magia & Pergaminhos
+  { id: 'pergaminho-feitico', label: 'Pergaminho de Feitiço', category: 'magic', fallbackAssetId: 'pergaminho', engineItemId: 'fireball' },
+  { id: 'pergaminho-encantamento', label: 'Pergaminho de Encantamento', category: 'magic', fallbackAssetId: 'pergaminho', engineItemId: 'healing' },
+  { id: 'pergaminho', label: 'Pergaminho', category: 'magic', fallbackAssetId: 'pergaminho', engineItemId: 'healing' },
+  { id: 'grimorio', label: 'Grimório', category: 'magic', fallbackAssetId: 'grimorio', engineItemId: 'fireball' },
+  { id: 'grimorio-azul', label: 'Grimório Azul', category: 'magic', fallbackAssetId: 'grimorio-azul', engineItemId: 'mana_blast' },
+  // Escudo & Itens
+  { id: 'escudo', label: 'Escudo', category: 'defense', fallbackAssetId: 'escudo', engineItemId: 'shield' },
+  { id: 'tocha', label: 'Tocha', category: 'defense', fallbackAssetId: 'tocha', engineItemId: 'torch' },
+  { id: 'bilis-de-dragao', label: 'Bilis de Dragão', category: 'defense', fallbackAssetId: 'bilis-de-dragao', engineItemId: 'dragon_bile' },
+  { id: 'armadura-de-couro', label: 'Armadura de Couro', category: 'defense', fallbackAssetId: 'armadura-de-couro', engineItemId: 'leather_armor', slotKind: 'armor' },
+  { id: 'cota-de-malha', label: 'Cota de Malha', category: 'defense', fallbackAssetId: 'cota-de-malha', engineItemId: 'chainmail', slotKind: 'armor' },
+  { id: 'armadura-de-placas', label: 'Armadura de Placas', category: 'defense', fallbackAssetId: 'armadura-de-placas', engineItemId: 'plate_armor', slotKind: 'armor' },
+]
+
+export const STUDIO_EQUIPMENT_OPTIONS: readonly StudioEquipmentOption[] =
+  RAW_STUDIO_EQUIPMENT_SPECS.map((spec) => ({
+    id: spec.id,
+    label: spec.label,
+    category: spec.category,
+    categoryLabel: CATEGORY_LABEL_BY_ID[spec.category],
+    fallbackAssetId: spec.fallbackAssetId,
+    engineItemId: spec.engineItemId,
+    slotKind: spec.slotKind ?? 'hand',
+  }))
+
+export const STUDIO_EQUIPMENT_GROUPS: readonly StudioEquipmentGroup[] =
+  STUDIO_EQUIPMENT_CATEGORIES.map((category) => ({
+    id: category.id,
+    label: category.label,
+    options: STUDIO_EQUIPMENT_OPTIONS.filter((opt) => opt.category === category.id),
+  }))
+
+const EQUIPMENT_OPTION_BY_ID: Readonly<Record<string, StudioEquipmentOption>> = Object.fromEntries(
+  STUDIO_EQUIPMENT_OPTIONS.map((opt) => [opt.id, opt]),
+)
+
+export function getStudioEquipmentOption(id: string | null | undefined): StudioEquipmentOption | undefined {
+  if (!id) return undefined
+  return EQUIPMENT_OPTION_BY_ID[id.trim().toLowerCase()]
+}
+
+/**
+ * Resolve o ID de asset GLB seguro para o equipamento escolhido no Debug Studio.
+ * Usa o ID direto se ele existir no EQUIPMENT_MANIFEST (ex.: quando Task 04 for mesclada),
+ * ou recorre ao fallbackAssetId para garantir build e renderização limpos em branches isoladas.
+ */
+export function resolveStudioEquipmentAssetId(itemId: string): EquipmentAssetId | null {
+  const normalized = itemId.trim().toLowerCase()
+  if (!normalized) return null
+  if (normalized in EQUIPMENT_MANIFEST) {
+    return normalized as EquipmentAssetId
+  }
+  const opt = EQUIPMENT_OPTION_BY_ID[normalized]
+  if (opt && opt.fallbackAssetId in EQUIPMENT_MANIFEST) {
+    return opt.fallbackAssetId
+  }
+  return null
+}
+
+const SWORD_1H_STUDIO_ITEMS = new Set(['espada', 'espada-curta', 'adaga', 'machado'])
+const HEAVY_2H_STUDIO_ITEMS = new Set(['espada-longa', 'martelo', 'machado-duplo'])
+const BOW_STUDIO_ITEMS = new Set(['arco-curto', 'arco-longo'])
+const CROSSBOW_STUDIO_ITEMS = new Set([
+  'besta',
+  'besta-de-mao',
+  'besta-de-repeticao',
+  'besta-orc',
+])
+const MAGIC_CAST_STUDIO_ITEMS = new Set([
+  'grimorio',
+  'grimorio-azul',
+  'pergaminho',
+  'pergaminho-feitico',
+  'pergaminho-encantamento',
+])
+const MAGIC_STANCE_STUDIO_ITEMS = new Set([
+  ...MAGIC_CAST_STUDIO_ITEMS,
+  'tocha',
+  'bilis-de-dragao',
+])
+
+/**
+ * Deriva a postura (`EquipmentStance`) para qualquer equipamento do catálogo completo da caixa base,
+ * incluindo novos IDs (`espada-longa`, `pergaminho-feitico`, `pergaminho-encantamento`).
+ */
+export function resolveStudioEquipmentStance(
+  equippedItemIds: readonly string[] | undefined,
+): StudioEquipmentStance {
+  const items = (equippedItemIds ?? [])
+    .map((id) => id.trim().toLowerCase())
+    .filter(Boolean)
+
+  if (items.length === 0) return 'unarmed'
+  if (items.some((id) => CROSSBOW_STUDIO_ITEMS.has(id))) return 'crossbow'
+  if (items.some((id) => BOW_STUDIO_ITEMS.has(id))) return 'bow'
+  if (items.some((id) => HEAVY_2H_STUDIO_ITEMS.has(id))) return 'heavy_2h'
+  if (items.includes('escudo')) return 'sword_shield'
+  if (items.some((id) => MAGIC_STANCE_STUDIO_ITEMS.has(id))) return 'magic'
+  if (items.some((id) => SWORD_1H_STUDIO_ITEMS.has(id))) return 'sword_1h'
+  return 'unarmed'
+}
+
+/**
+ * Resolve qual clipe de ataque/conjuração deve ser reproduzido ao clicar em
+ * "Testar Animação da Arma", priorizando variantes específicas de postura presentes no GLB
+ * e fazendo fallback seguro para o clipe base (`magia` ou `atacar`).
+ */
+export function resolveWeaponTestClip(
+  equippedItemIds: readonly string[] | undefined,
+  availableClipNames: readonly string[] = [],
+): WeaponTestAnimationResolution {
+  const items = (equippedItemIds ?? [])
+    .map((id) => id.trim().toLowerCase())
+    .filter(Boolean)
+  const stance = resolveStudioEquipmentStance(items)
+  const isSpellcasterLoadout =
+    stance === 'magic' && items.some((id) => MAGIC_CAST_STUDIO_ITEMS.has(id))
+  const baseClip: CharacterClipName = isSpellcasterLoadout ? 'magia' : 'atacar'
+
+  if (availableClipNames.length === 0) {
+    return { baseClip, resolvedClip: baseClip, stance }
+  }
+
+  const byLower = new Map(availableClipNames.map((name) => [name.trim().toLowerCase(), name]))
+  const candidates: string[] = []
+
+  if (stance !== 'unarmed') {
+    candidates.push(`${baseClip}_${stance}`, `${baseClip}-${stance}`)
+    if (baseClip === 'magia') {
+      candidates.push(`atacar_${stance}`, `atacar-${stance}`)
+    }
+  }
+  candidates.push(baseClip)
+  if (baseClip === 'magia') {
+    candidates.push('atacar')
+  }
+
+  for (const candidate of candidates) {
+    const match = byLower.get(candidate)
+    if (match) {
+      return { baseClip, resolvedClip: match, stance }
+    }
+  }
+
+  return { baseClip, resolvedClip: baseClip, stance }
 }
 
 export const STUDIO_MODELS: readonly StudioModelEntry[] = [
@@ -217,15 +437,6 @@ export const STUDIO_VISUAL_STATES: readonly StudioVisualStateOption[] = [
   { state: 'DYING', label: 'Morrer', clipName: VISUAL_STATE_TO_CLIP.DYING },
   { state: 'DEAD', label: 'Morto (Final)', clipName: VISUAL_STATE_TO_CLIP.DEAD },
 ]
-
-export const STUDIO_EQUIPMENT_OPTIONS: readonly StudioEquipmentOption[] = (
-  Object.keys(EQUIPMENT_MANIFEST) as EquipmentAssetId[]
-)
-  .map((id) => ({
-    id,
-    label: EQUIPMENT_LABELS[id] ?? id,
-  }))
-  .sort((a, b) => a.label.localeCompare(b.label, 'pt-BR'))
 
 export const STUDIO_CAMERA_PRESETS: readonly StudioCameraPreset[] = [
   { id: 'front', label: 'Frontal', position: [0, 1.4, 3.65], target: [0, 0.95, 0] },
