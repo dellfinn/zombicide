@@ -96,5 +96,28 @@ export type {
 export { InteriorWallLayer } from './InteriorWallLayer'
 export type { InteriorWallLayerProps } from './InteriorWallLayer'
 
+export {
+  ROAD_MASK_EAST,
+  ROAD_MASK_NORTH,
+  ROAD_MASK_SOUTH,
+  ROAD_MASK_WEST,
+  ROAD_NETWORK_Y,
+  ROAD_TEXTURE_BASE_URL,
+  ROAD_VARIANT_IDS,
+  computeRoadNetworkPlacements,
+  getRoadVariantPbrUrls,
+  resolveRoadVariantAndRotation,
+} from './roadOverlayMath'
+export type {
+  RoadExteriorCategory,
+  RoadNetworkPlacement,
+  RoadPbrUrls,
+  RoadVariantId,
+  RoadVariantResolution,
+} from './roadOverlayMath'
+
+export { RoadNetworkLayer } from './RoadNetworkLayer'
+export type { RoadNetworkLayerProps } from './RoadNetworkLayer'
+
 export { ModularFloorRenderer } from './ModularFloorRenderer'
 export type { ModularFloorRendererProps } from './ModularFloorRenderer'
