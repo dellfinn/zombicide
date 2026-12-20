@@ -5,7 +5,7 @@ import { createGame, join, leave, act, snapshot, type Game } from '../../package
 import { RoomManager, attachMultiplayerHandlers } from './src/index.ts'
 
 export function createHost() {
-  const assets = process.env.WEB_DIST ? sirv(process.env.WEB_DIST) : null
+  const assets = process.env.WEB_DIST ? sirv(process.env.WEB_DIST, { single: true }) : null
   const http = createServer((req, res) => {
     if (req.url !== '/health') {
       if (assets) return assets(req, res)
