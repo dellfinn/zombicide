@@ -12,15 +12,13 @@ import {
   loadGltfAsset,
   loadModelWithAnimations,
   resolveAssetUrl,
-  type EquipmentAssetId,
 } from '../assets'
-import * as equipmentModule from '../equipment'
+import { resolveEquipmentLoadoutWithFallback } from '../equipment/handModels'
+export { resolveEquipmentLoadoutWithFallback, type EquipmentLoadoutEntry } from '../equipment/handModels'
 import {
   attachEquipmentToSkeleton,
   clearAttachedEquipment,
   prepareCharacterGltfHierarchy,
-  resolveEquipmentAttachment,
-  type EquipmentAttachmentConfig,
 } from '../equipment'
 import { DEFAULT_MINIATURE_BASE_HEIGHT } from './constants'
 import { ProceduralSurvivorMesh } from './ProceduralSurvivorMesh'
@@ -53,12 +51,6 @@ export const EQUIPMENT_STANCE_LABELS: Readonly<Record<EquipmentStance, string>> 
   bow: 'Arco',
   crossbow: 'Besta',
   magic: 'Magia',
-}
-
-export interface EquipmentLoadoutEntry {
-  readonly itemId: string
-  readonly assetId: EquipmentAssetId
-  readonly config: EquipmentAttachmentConfig
 }
 
 type AnimationControllerWithStance = CharacterAnimationController & {
@@ -115,95 +107,6 @@ export function resolveEquipmentStanceWithFallback(
   if (items.some((id) => MAGIC_ITEMS.has(id))) return 'magic'
   if (items.some((id) => SWORD_1H_ITEMS.has(id))) return 'sword_1h'
   return 'unarmed'
-}
-
-/**
- * Resolve os encaixes ósseos de até 2 equipamentos equipados sem colisão na mesma mão.
- * Usa `resolveEquipmentLoadout` de `../equipment` quando disponível (Agente 3),
- * com fallback para `resolveEquipmentAttachment` + prevenção de colisão.
- */
-export function resolveEquipmentLoadoutWithFallback(
-  characterId: string,
-  equippedItemIds: readonly string[] | undefined,
-  stance: EquipmentStance,
-): readonly EquipmentLoadoutEntry[] {
-  const validItems = (equippedItemIds ?? []).filter(Boolean).slice(0, 2)
-  if (validItems.length === 0) return []
-
-  const mappedEntries: Array<{ readonly itemId: string; readonly assetId: EquipmentAssetId }> = []
-  for (const itemId of validItems) {
-    const assetEntry = getEquipmentAsset(itemId)
-    if (!assetEntry) continue
-    mappedEntries.push({ itemId, assetId: assetEntry.id as EquipmentAssetId })
-  }
-  if (mappedEntries.length === 0) return []
-
-  const externalLoadoutFn = (
-    equipmentModule as unknown as {
-      resolveEquipmentLoadout?: (
-        charId: string,
-        ids: readonly EquipmentAssetId[],
-        activeStance: EquipmentStance,
-      ) => readonly {
-        readonly equipmentId: EquipmentAssetId
-        readonly slotIndex: number
-        readonly config: EquipmentAttachmentConfig
-      }[]
-    }
-  ).resolveEquipmentLoadout
-
-  if (typeof externalLoadoutFn === 'function') {
-    const resolved = externalLoadoutFn(
-      characterId,
-      mappedEntries.map((entry) => entry.assetId),
-      stance,
-    )
-    if (Array.isArray(resolved)) {
-      return resolved
-        .filter((slot) => slot?.config?.visibleWhenEquipped !== false)
-        .map((slot) => ({
-          itemId: mappedEntries[slot.slotIndex]?.itemId ?? slot.equipmentId,
-          assetId: slot.equipmentId,
-          config: slot.config,
-        }))
-    }
-  }
-
-  const initial: EquipmentLoadoutEntry[] = []
-  for (let slotIndex = 0; slotIndex < mappedEntries.length; slotIndex++) {
-    const { itemId, assetId } = mappedEntries[slotIndex]
-    const config = resolveEquipmentAttachment(characterId, assetId, slotIndex)
-    if (!config.visibleWhenEquipped) continue
-    initial.push({ itemId, assetId, config })
-  }
-
-  // Reserva ossos fixos primeiro (ex.: escudo -> LeftHand) para evitar que
-  // combinações como ['escudo', 'espada'] ou ['adaga', 'adaga'] colidam na mesma mão.
-  const occupiedHandBones = new Set<string>()
-  for (const entry of initial) {
-    if (entry.config.handedness === 'left' || entry.config.handedness === 'right') {
-      occupiedHandBones.add(entry.config.boneName)
-    }
-  }
-
-  return initial.map((entry) => {
-    const { config } = entry
-    if (config.handedness !== 'either') {
-      return entry
-    }
-    let boneName = config.boneName
-    if (occupiedHandBones.has(boneName)) {
-      boneName = boneName === 'RightHand' ? 'LeftHand' : 'RightHand'
-    }
-    occupiedHandBones.add(boneName)
-    if (boneName === config.boneName) {
-      return entry
-    }
-    return {
-      ...entry,
-      config: { ...config, boneName },
-    }
-  })
 }
 
 export interface GltfSurvivorModelProps {

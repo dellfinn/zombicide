@@ -124,6 +124,14 @@ describe('tileArchitecture 3×3 — integridade geométrica, acessibilidade, spa
         if (seenPairs.has(pairKey)) continue
         seenPairs.add(pairKey)
 
+        // Criptas são zonas externas à grade. Só a entrada pertence à peça.
+        if (conn.metadata?.isVaultDoor === true) {
+          assert.ok(bounds[conn.from], `Cenário ${num}: entrada da cripta fora do tabuleiro`)
+          assert.equal(match.navigation.graph.zones[conn.to].category, 'vault')
+          assert.equal(conn.kind, 'door')
+          assert.equal(conn.passage, 'blocked')
+          continue
+        }
         const fromB = bounds[conn.from]
         const toB = bounds[conn.to]
         assert.ok(fromB && toB, `Cenário ${num}: bounds ausentes para ${conn.from} / ${conn.to}`)
@@ -276,7 +284,15 @@ describe('tileArchitecture 3×3 — integridade geométrica, acessibilidade, spa
       const grid = computeBoardGridMetrics(tiles, DEFAULT_TILE_SIZE)
 
       for (const door of Object.values(match.navigation.graph.doors)) {
-        if (door.id.startsWith('vault-door-')) continue
+        if (door.metadata?.isVaultDoor === true) {
+          const [entrance, vault] = door.zones
+          const definition = spec.vaults?.find(v => v.zoneId === vault)
+          assert.ok(definition, `Cenário ${num}: cripta ausente para ${door.id}`)
+          assert.ok(definition.linkedBoardZones.includes(entrance))
+          assert.ok(tiles.some(tile => tile.id === match.navigation.graph.zones[entrance].tileId))
+          assert.equal(match.navigation.graph.zones[vault].category, 'vault')
+          continue
+        }
         const placement = resolveBoardDoorPlacement(door.id, tiles, DEFAULT_TILE_SIZE)
         assert.ok(placement, `Cenário ${num}: porta ${door.id} sem âncora em TILE_ARCHITECTURE`)
 

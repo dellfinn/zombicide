@@ -68,3 +68,7 @@ O acervo também mostra as referências em references/characters para inspeção
 A busca de Collection.tsx usa cardNames.json com ID e par de nomes PT e EN. A fonte é docs/cartas.csv (ID, Carta ou categoria, Nome ou categoria em inglês). Mantenha os mesmos 125 IDs ao atualizar a lista. A pesquisa ignora capitalização e acentos. As entradas usam categorias traduzidas. O catálogo de expansões fica separado.
 
 Para completar visualmente as missões 0–4 em desenvolvimento local, use o [acervo opcional](../../references/map/README.md#referências-completas-usadas-apenas-localmente), fora do build e da distribuição. O modo `?referencias=base` mostra somente as referências versionadas e quaisquer arquivos importados naquela aba.
+
+### Controles solo
+
+A barra de ações acompanha a vez indicada no topo, mesmo ao inspecionar outra ficha. Selecione **Mover** antes do destino. Para atacar, selecione o inimigo e **Atacar**, ou **Atacar** e o alvo. **Porta** usa a porta adjacente ou pede a escolha quando há várias. **Buscar** compra equipamento em uma construção livre uma vez por turno. A horda age depois do último sobrevivente e o aviso mostra os pontos de vida perdidos.

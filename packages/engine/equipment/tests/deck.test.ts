@@ -101,7 +101,7 @@ test('regressão BP-01: cartas vault:true descartadas NUNCA reaparecem após ree
     removedVaultCards: [{ instanceId: 'orcish-crossbow#1', definitionId: 'orcish-crossbow' }],
   }
 
-  let current = poisonedDeck
+  let current: typeof deck = poisonedDeck
   for (let round = 0; round < 10; round++) {
     const draw = drawEquipmentCard(current, { random: rng })
     assert.equal(draw.ok, true)
