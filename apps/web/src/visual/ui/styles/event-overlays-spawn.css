@@ -1,0 +1,619 @@
+/* ==========================================================================
+   Event Overlays — Todos os 8 Estados Visuais (Fidelidade 01..08)
+   ========================================================================== */
+
+.overlayStage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  perspective: 1100px;
+}
+
+.cardFlipIn {
+  animation: bpCardFlipIn 360ms cubic-bezier(0.22, 1, 0.36, 1);
+  transform-style: preserve-3d;
+}
+
+.aaahhShake {
+  animation: bpAaahhShake 440ms cubic-bezier(0.36, 0.07, 0.19, 0.97);
+}
+
+/* ---------- 1 & 2. Cartas Oficiais de Spawn Zombicide & Double Spawn (x2 / x4) ---------- */
+
+.spawnCardsRow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.zombicideCard {
+  position: relative;
+  width: 282px;
+  padding: 16px 14px 15px;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1.5px solid rgba(255, 250, 240, 0.34);
+  background:
+    radial-gradient(110% 38% at 50% 0%, rgba(246, 244, 240, 0.96) 0%, rgba(214, 210, 203, 0.88) 54%, transparent 100%),
+    radial-gradient(95% 45% at 15% 48%, rgba(72, 66, 62, 0.42), transparent 68%),
+    radial-gradient(95% 48% at 88% 52%, rgba(78, 68, 62, 0.38), transparent 66%),
+    linear-gradient(
+      180deg,
+      #e5e2dc 0%,
+      #d4d0c9 20%,
+      #9a8780 35%,
+      #8e1a16 54%,
+      #77120f 78%,
+      #590b09 100%
+    );
+  box-shadow:
+    0 24px 54px rgba(0, 0, 0, 0.86),
+    0 0 0 1px rgba(10, 6, 5, 0.92),
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    inset 0 -18px 28px rgba(34, 4, 4, 0.42);
+  color: #151210;
+  user-select: none;
+}
+
+.zombicideCardCompact {
+  width: 238px;
+  padding: 13px 11px 12px;
+  border-radius: 12px;
+}
+
+.zombicideCardScratches {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+  opacity: 0.32;
+  background-image:
+    repeating-linear-gradient(
+      -62deg,
+      transparent 0px,
+      transparent 17px,
+      rgba(255, 255, 255, 0.55) 17px,
+      rgba(255, 255, 255, 0.55) 18px,
+      transparent 18px,
+      transparent 43px
+    ),
+    repeating-linear-gradient(
+      24deg,
+      transparent 0px,
+      transparent 29px,
+      rgba(255, 255, 255, 0.32) 29px,
+      rgba(255, 255, 255, 0.32) 30px,
+      transparent 30px,
+      transparent 71px
+    ),
+    radial-gradient(circle at 18% 24%, rgba(40, 34, 30, 0.14) 0%, transparent 24%),
+    radial-gradient(circle at 78% 82%, rgba(255, 255, 255, 0.14) 0%, transparent 28%);
+}
+
+.zombicideCardStamp {
+  position: absolute;
+  top: 7px;
+  right: 10px;
+  z-index: 2;
+  font-family: Impact, 'Arial Narrow', 'Franklin Gothic Condensed', sans-serif;
+  font-size: 1.5rem;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: rgba(112, 108, 104, 0.62);
+  transform: rotate(12deg);
+  pointer-events: none;
+}
+
+.zombicideCardCompact .zombicideCardStamp {
+  font-size: 1.24rem;
+  top: 6px;
+  right: 8px;
+}
+
+.zombicideCardHeader {
+  position: relative;
+  z-index: 3;
+  text-align: center;
+  padding: 2px 20px 10px;
+}
+
+.zombicideCardCompact .zombicideCardHeader {
+  padding: 1px 16px 8px;
+}
+
+.zombicideCardTitle {
+  font-family: Impact, 'Arial Narrow', 'Franklin Gothic Condensed', system-ui, sans-serif;
+  font-size: 1.16rem;
+  font-weight: 900;
+  line-height: 1.06;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: #14110f;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.48);
+}
+
+.zombicideCardCompact .zombicideCardTitle {
+  font-size: 0.96rem;
+}
+
+.zombicideCardZone {
+  margin-top: 4px;
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: rgba(20, 16, 14, 0.12);
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #3a312c;
+}
+
+.zombicideBands {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.zombicideCardCompact .zombicideBands {
+  gap: 6px;
+}
+
+.zombicideBand {
+  position: relative;
+  display: grid;
+  grid-template-columns: 56% 44%;
+  min-height: 62px;
+  border-radius: 2px;
+  overflow: hidden;
+  box-shadow: -3px 3px 0 rgba(12, 6, 5, 0.68);
+  transition: transform 160ms ease, box-shadow 160ms ease, opacity 160ms ease;
+}
+
+.zombicideCardCompact .zombicideBand {
+  min-height: 50px;
+}
+
+.zombicideBandInactive {
+  opacity: 0.78;
+  filter: saturate(0.92);
+}
+
+.zombicideBandActive {
+  opacity: 1;
+  z-index: 5;
+  transform: scale(1.04);
+  outline: 2.5px solid #fde047;
+  outline-offset: -1px;
+  box-shadow:
+    0 0 0 2px rgba(253, 224, 71, 0.85),
+    0 0 22px rgba(250, 204, 21, 0.72),
+    -3px 4px 10px rgba(0, 0, 0, 0.78);
+}
+
+.zombicideBandTextPane {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 8px;
+  text-align: center;
+  background:
+    radial-gradient(circle at 65% 22%, rgba(92, 84, 78, 0.14), transparent 55%),
+    linear-gradient(180deg, #faf9f6 0%, #eeece7 100%);
+}
+
+.zombicideBandValue {
+  font-family: Impact, 'Arial Narrow', 'Franklin Gothic Condensed', system-ui, sans-serif;
+  font-size: 0.96rem;
+  font-weight: 900;
+  line-height: 1.08;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: #13100e;
+  word-break: break-word;
+}
+
+.zombicideCardCompact .zombicideBandValue {
+  font-size: 0.8rem;
+}
+
+.zombicideBandArtPane {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  overflow: hidden;
+  padding: 2px 4px 0;
+}
+
+.spawnBandRed {
+  background: linear-gradient(180deg, #d1201a 0%, #b51813 100%);
+}
+
+.spawnBandOrange {
+  background: linear-gradient(180deg, #ec6a16 0%, #d4550e 100%);
+}
+
+.spawnBandYellow {
+  background: linear-gradient(180deg, #f8c216 0%, #e3a70b 100%);
+}
+
+.spawnBandBlue {
+  background: linear-gradient(180deg, #4296be 0%, #317da3 100%);
+}
+
+.zombicideSilhouette {
+  width: 96%;
+  height: 58px;
+  object-fit: contain;
+  object-position: center bottom;
+  display: block;
+  pointer-events: none;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.32));
+}
+
+.zombicideCardCompact .zombicideSilhouette {
+  height: 46px;
+}
+
+/* ---------- 2. Double Spawn ×2 / ×4 ---------- */
+
+.doubleSpawnArena {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+
+.doubleSpawnOriginCard {
+  width: 192px;
+  text-align: center;
+  transform: rotate(-4deg);
+  box-shadow:
+    0 22px 48px rgba(0, 0, 0, 0.86),
+    0 0 36px rgba(249, 115, 22, 0.52);
+}
+
+.doubleSpawnHeader {
+  position: relative;
+  z-index: 3;
+  text-align: center;
+  padding: 2px 10px 4px;
+}
+
+.doubleSpawnTitle {
+  font-family: Impact, 'Arial Narrow', 'Franklin Gothic Condensed', system-ui, sans-serif;
+  font-size: 1.06rem;
+  font-weight: 900;
+  line-height: 1.05;
+  letter-spacing: 0.03em;
+  color: #16110e;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+.doubleSpawnSealWrap {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 26px 0;
+}
+
+.multiplierSeal {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 78px;
+  height: 78px;
+  border-radius: 50%;
+  font-family: Impact, Georgia, serif;
+  font-size: 2rem;
+  font-weight: 900;
+  color: #fffbe6;
+  background: radial-gradient(circle at 38% 32%, #fb923c, #dc2626 62%, #450a0a 100%);
+  border: 2.5px solid #fde047;
+  box-shadow:
+    0 0 0 4px rgba(234, 88, 12, 0.35),
+    0 0 32px rgba(251, 146, 60, 0.88),
+    inset 0 2px 8px rgba(255, 250, 205, 0.5);
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85);
+  animation: bpPulseFire 1.5s ease-in-out infinite;
+}
+
+.doubleSpawnFoot {
+  position: relative;
+  z-index: 3;
+  padding: 7px 8px;
+  border-radius: 2px;
+  background: #f5f3ee;
+  box-shadow: -3px 3px 0 rgba(12, 6, 5, 0.65);
+  font-family: Impact, 'Arial Narrow', 'Franklin Gothic Condensed', system-ui, sans-serif;
+  font-size: 0.82rem;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  color: #14110f;
+}
+
+.doubleSpawnArc {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(251, 146, 60, 0.45), rgba(220, 38, 38, 0.08) 70%);
+  box-shadow: 0 0 24px rgba(251, 146, 60, 0.7);
+  animation: bpPulseFire 1.3s ease-in-out infinite;
+}
+
+.doubleSpawnTargets {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.doubleSpawnOverlaySeal {
+  position: absolute;
+  bottom: -14px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 6;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  font-family: Impact, Georgia, serif;
+  font-size: 1.2rem;
+  font-weight: 900;
+  color: #fffbe6;
+  background: radial-gradient(circle at 35% 30%, #fb923c, #b91c1c 68%, #450a0a);
+  border: 2px solid #fde047;
+  box-shadow: 0 0 22px rgba(249, 115, 22, 0.88);
+}
+
+.fanCards {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+}
+
+.fanCardsWide {
+  gap: 8px;
+  flex-wrap: wrap;
+  max-width: 520px;
+}
+
+.fanLeft {
+  transform: rotate(-3.5deg);
+}
+
+.fanRight {
+  transform: rotate(3.5deg);
+}
+
+/* ---------- 3. Ativação Extra (03-extra-activation.jpg) ---------- */
+
+.extraActivationWrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  max-width: 100%;
+}
+
+.extraActivationCard {
+  position: relative;
+  width: 106px;
+  height: 142px;
+  flex-shrink: 0;
+  border-radius: 6px;
+  overflow: hidden;
+  transform: rotate(-6deg);
+  margin-right: -14px;
+  z-index: 3;
+  border: 2px solid #dc4437;
+  box-shadow:
+    0 16px 34px rgba(0, 0, 0, 0.85),
+    0 0 28px rgba(220, 38, 38, 0.68);
+}
+
+.extraActivationArt {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.extraActivationCardFrame {
+  position: absolute;
+  inset: 4px;
+  border: 1px solid rgba(254, 202, 202, 0.45);
+  border-radius: 3px;
+  pointer-events: none;
+}
+
+.extraActivationRibbon {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 15px 24px 15px 30px;
+  min-width: min(440px, 80vw);
+  background:
+    linear-gradient(180deg, rgba(72, 15, 17, 0.96) 0%, rgba(36, 9, 11, 0.98) 55%, rgba(22, 6, 8, 0.98) 100%);
+  border-top: 2px solid #b84b3c;
+  border-bottom: 2px solid #b84b3c;
+  border-right: 2px solid #b84b3c;
+  border-left: 1px solid rgba(220, 68, 55, 0.4);
+  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 0 100%);
+  box-shadow:
+    0 18px 40px rgba(0, 0, 0, 0.85),
+    0 0 30px rgba(220, 38, 38, 0.42),
+    inset 0 1px 0 rgba(254, 202, 202, 0.32),
+    inset 0 -1px 0 rgba(254, 202, 202, 0.22);
+}
+
+.extraActivationRibbonInner {
+  flex: 1;
+  text-align: left;
+}
+
+.extraActivationHeadline {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 1.08rem;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  color: #fff0e0;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.95), 0 0 14px rgba(239, 68, 68, 0.55);
+}
+
+.extraActivationSub {
+  margin-top: 4px;
+  font-size: 0.76rem;
+  color: #f3c8c8;
+  line-height: 1.38;
+}
+
+/* ---------- 4. Necromante (04-spawn-necromancer.jpg) ---------- */
+
+.necromancerTopBanner {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 26px;
+  font-family: Georgia, serif;
+  font-size: 0.96rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: #f5e2ba;
+  background: linear-gradient(180deg, #271a33 0%, #150d1e 100%);
+  border: 1.5px solid #b58c47;
+  clip-path: polygon(12px 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 12px 100%, 0 50%);
+  box-shadow:
+    0 10px 26px rgba(0, 0, 0, 0.78),
+    0 0 24px rgba(168, 85, 247, 0.45);
+}
+
+.necromancerFan {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  padding: 6px 0;
+}
+
+.necromancerMainCard {
+  width: 214px;
+  overflow: hidden;
+  transform: rotate(-5deg);
+  z-index: 3;
+  box-shadow:
+    0 22px 44px rgba(0, 0, 0, 0.86),
+    0 0 38px rgba(168, 85, 247, 0.65),
+    0 0 18px rgba(16, 185, 129, 0.35);
+}
+
+.necromancerCardTop {
+  padding: 8px 10px 6px;
+  text-align: center;
+  background: linear-gradient(180deg, rgba(24, 12, 38, 0.96), rgba(14, 8, 22, 0.9));
+  border-bottom: 1px solid rgba(192, 132, 252, 0.38);
+}
+
+.necromancerCardName {
+  font-family: Georgia, serif;
+  font-size: 0.92rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #f5d996;
+}
+
+.necromancerCardType {
+  font-size: 0.65rem;
+  color: #a7f3d0;
+  letter-spacing: 0.04em;
+  margin-top: 2px;
+}
+
+.necromancerArtBox {
+  position: relative;
+  height: 228px;
+  overflow: hidden;
+}
+
+.necromancerArt {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.necromancerArtCaption {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  padding: 18px 10px 8px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 1.35;
+  color: #d1fae5;
+  text-align: center;
+  background: linear-gradient(180deg, transparent 0%, rgba(12, 6, 20, 0.94) 55%);
+}
+
+.necromancerBonusCard {
+  width: 178px;
+  margin-left: -18px;
+  margin-top: 28px;
+  transform: rotate(9deg);
+  z-index: 2;
+  text-align: center;
+}
+
+.necromancerBonusBadge {
+  display: inline-block;
+  padding: 3px 8px;
+  border-radius: 3px;
+  background: rgba(16, 185, 129, 0.18);
+  border: 1px solid rgba(110, 231, 183, 0.55);
+  font-size: 0.64rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #6ee7b7;
+}
+
+.necromancerBonusBody {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 14px 4px 6px;
+}
+
+.necromancerBonusText {
+  font-family: Georgia, serif;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #f3e8ff;
+}
+
+.necromancerBonusHint {
+  font-size: 0.68rem;
+  color: #c4b5fd;
+  line-height: 1.35;
+}

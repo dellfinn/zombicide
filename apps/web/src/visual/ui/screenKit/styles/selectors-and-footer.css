@@ -1,0 +1,264 @@
+/* ==========================================================================
+   MISSION SELECTOR
+   ========================================================================== */
+.missionList {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 256px;
+  overflow-y: auto;
+  padding-right: 6px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(196, 156, 88, 0.55) rgba(12, 16, 22, 0.7);
+}
+
+.missionList::-webkit-scrollbar {
+  width: 6px;
+}
+
+.missionList::-webkit-scrollbar-track {
+  background: rgba(12, 16, 22, 0.7);
+  border-radius: 999px;
+}
+
+.missionList::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #b88e47, #7a5b28);
+  border-radius: 999px;
+}
+
+.missionItem {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  padding: 9px 14px;
+  border-radius: 4px;
+  border: 1px solid rgba(182, 146, 86, 0.26);
+  background: linear-gradient(180deg, rgba(18, 23, 30, 0.9), rgba(12, 16, 22, 0.94));
+  color: #dfd2b8;
+  cursor: pointer;
+  transition: border-color 140ms ease, background 140ms ease, box-shadow 140ms ease;
+}
+
+.missionItem:hover:not(:disabled) {
+  border-color: rgba(236, 194, 108, 0.62);
+  background: linear-gradient(180deg, rgba(34, 30, 24, 0.94), rgba(20, 18, 16, 0.96));
+}
+
+.missionItem:disabled {
+  cursor: default;
+}
+
+.missionItemSelected {
+  padding: 12px 14px;
+  border-color: #efca74;
+  background:
+    radial-gradient(ellipse 80% 70% at 30% 50%, rgba(164, 118, 44, 0.32), transparent 72%),
+    linear-gradient(180deg, #4b381d 0%, #2d2213 55%, #1d160d 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 238, 190, 0.34),
+    inset 0 0 0 3px rgba(24, 18, 10, 0.62),
+    0 0 20px rgba(239, 202, 116, 0.26);
+}
+
+.missionThumb {
+  width: 92px;
+  height: 62px;
+  border-radius: 4px;
+  object-fit: cover;
+  border: 1px solid rgba(240, 198, 112, 0.78);
+  flex-shrink: 0;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.75);
+}
+
+.missionBody {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  flex: 1;
+}
+
+.missionTopRow {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.missionTag {
+  font-size: 11px;
+  font-weight: 700;
+  color: #e2be74;
+  letter-spacing: 0.03em;
+  flex-shrink: 0;
+}
+
+.missionName {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 13px;
+  font-weight: 600;
+  color: #f3e4c4;
+}
+
+.missionItemSelected .missionName {
+  font-weight: 700;
+  color: #fff4d8;
+}
+
+.missionDesc {
+  font-size: 11px;
+  color: #d6c7aa;
+  line-height: 1.4;
+}
+
+/* ==========================================================================
+   DIFFICULTY SELECTOR — Sculpted Baroque Bronze Plaques (.webp)
+   ========================================================================== */
+.difficultyVertical {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.difficultyHorizontal {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.difficultyCard {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 4px;
+  min-height: 80px;
+  padding: 14px 44px;
+  border: none !important;
+  border-radius: 0;
+  background: transparent url('../../assets/screenKit/difficulty-card-idle.webp') center / 100% 100% no-repeat !important;
+  box-shadow: none;
+  color: #ede0c6;
+  cursor: pointer;
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.72));
+  transition: filter 150ms ease, transform 110ms ease;
+}
+
+.difficultyHorizontal .difficultyCard {
+  padding: 12px 18px;
+  min-height: 68px;
+}
+
+.difficultyCard:hover:not(:disabled) {
+  filter: brightness(1.12) drop-shadow(0 6px 16px rgba(0, 0, 0, 0.78));
+}
+
+.difficultyCard:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.difficultyCardSelected {
+  background: transparent url('../../assets/screenKit/difficulty-card-active.webp') center / 100% 100% no-repeat !important;
+  filter: drop-shadow(0 0 18px rgba(244, 198, 102, 0.36)) drop-shadow(0 6px 16px rgba(0, 0, 0, 0.78));
+}
+
+.difficultyCardSelected:hover:not(:disabled) {
+  filter: brightness(1.08) drop-shadow(0 0 22px rgba(244, 198, 102, 0.48)) drop-shadow(0 6px 16px rgba(0, 0, 0, 0.8));
+}
+
+.difficultyCardNightmare.difficultyCardSelected {
+  filter: sepia(0.2) hue-rotate(-24deg) saturate(1.55) drop-shadow(0 0 18px rgba(235, 104, 86, 0.42)) drop-shadow(0 6px 16px rgba(0, 0, 0, 0.8));
+}
+
+.difficultyLabel {
+  position: relative;
+  z-index: 2;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 16px;
+  font-weight: 700;
+  color: #fff4d6;
+  letter-spacing: 0.05em;
+  text-shadow: 0 2px 5px rgba(0, 0, 0, 0.95);
+}
+
+.difficultyBadge {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 11px;
+  color: #f3c16e;
+  font-weight: 600;
+}
+
+.difficultySummary {
+  position: relative;
+  z-index: 2;
+  font-size: 12px;
+  color: #d6c8ae;
+  line-height: 1.38;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.92);
+}
+
+.difficultyCardSelected .difficultySummary {
+  color: #f8ebd0;
+}
+
+/* ==========================================================================
+   FULL-WIDTH BOTTOM FOOTER BAR
+   ========================================================================== */
+.footerBar {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 8px 22px;
+  border-radius: 6px;
+  background: linear-gradient(180deg, rgba(22, 19, 16, 0.96), rgba(11, 10, 10, 0.99));
+  border: 1px solid rgba(206, 166, 94, 0.56);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 232, 174, 0.14),
+    inset 0 0 0 3px rgba(10, 9, 9, 0.82),
+    0 12px 28px rgba(0, 0, 0, 0.64);
+}
+
+.footerSummary {
+  margin: 0;
+  font-size: 12px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #c8b99e;
+}
+
+.footerSummary strong {
+  color: #f8de9f;
+}
+
+.footerActions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 900px) {
+  .topHeader {
+    grid-template-columns: 1fr;
+    justify-items: center;
+  }
+
+  .headerLeft,
+  .headerRight {
+    justify-self: center;
+  }
+}
