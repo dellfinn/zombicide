@@ -2236,6 +2236,8 @@ export function GameTable3D({
                     zone={bounds}
                     status={isLit ? 'lit' : 'unlit'}
                     variant="beacon"
+                    objectiveKind="beacon"
+                    tileSize={DEFAULT_TILE_SIZE}
                   />
                 )
               })}
@@ -2245,6 +2247,7 @@ export function GameTable3D({
                 .map(token => {
                   const bounds = zoneBoundsById[token.zoneId]
                   if (!bounds) return null
+                  const isBlackBook = token.id === 'q2-black-book'
                   const displayColor = token.revealed ? token.color : 'red'
                   const isHeroHere = activeZoneId === token.zoneId
                   const colorSuffix = token.revealed
@@ -2254,9 +2257,13 @@ export function GameTable3D({
                         ? ' Verde'
                         : ' Vermelho'
                     : ''
-                  const tokenLabel = isHeroHere
-                    ? `Objetivo${colorSuffix} (+5 XP) · Clique para coletar`
-                    : `Objetivo${colorSuffix} (+5 XP)`
+                  const tokenLabel = isBlackBook
+                    ? isHeroHere
+                      ? 'O Livro Negro (+5 XP) · Clique para coletar'
+                      : 'O Livro Negro (+5 XP)'
+                    : isHeroHere
+                      ? `Objetivo${colorSuffix} (+5 XP) · Clique para coletar`
+                      : `Objetivo${colorSuffix} (+5 XP)`
                   return (
                     <ObjectiveBeacon3D
                       key={`objective-token-${token.id}`}
@@ -2265,6 +2272,8 @@ export function GameTable3D({
                       status={isHeroHere ? 'lit' : 'unlit'}
                       variant="beacon"
                       objectiveColor={displayColor}
+                      objectiveKind={isBlackBook ? 'black_book' : 'token'}
+                      tileSize={DEFAULT_TILE_SIZE}
                       label={tokenLabel}
                       onSelect={() => {
                         if (match.mission.status !== 'in_progress') return
@@ -2381,6 +2390,7 @@ export function GameTable3D({
                         : 'unlit'
                   }
                   variant="exit"
+                  tileSize={DEFAULT_TILE_SIZE}
                   slot="southeast"
                   label={
                     activeZoneId === effectiveExitZoneId
