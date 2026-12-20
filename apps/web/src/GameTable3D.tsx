@@ -2380,7 +2380,7 @@ export function GameTable3D({
                       id={`${vault.id}-${entryZoneId}`}
                       kind={kind}
                       zone={bounds}
-                      slot="northwest"
+                      slot="center"
                       showLabel={isHeroHere}
                       onSelect={() => {
                         if (match.mission.status !== 'in_progress') return
@@ -2420,7 +2420,7 @@ export function GameTable3D({
                   }
                   variant="exit"
                   tileSize={DEFAULT_TILE_SIZE}
-                  slot="southeast"
+                  slot="center"
                   label={
                     activeZoneId === effectiveExitZoneId
                       ? 'Saída · Clique para escapar'
