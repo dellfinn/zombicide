@@ -1,0 +1,190 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <filter id="outerGlow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="12" result="blur1"/>
+      <feGaussianBlur stdDeviation="4.5" result="blur2"/>
+      <feMerge>
+        <feMergeNode in="blur1"/>
+        <feMergeNode in="blur2"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <filter id="softGlow" x="-25%" y="-25%" width="150%" height="150%">
+      <feGaussianBlur stdDeviation="6.5" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <filter id="centerShadow" x="-25%" y="-25%" width="150%" height="150%">
+      <feDropShadow dx="0" dy="10" stdDeviation="10" flood-color="#050304" flood-opacity="0.72"/>
+    </filter>
+    <radialGradient id="haloBg" cx="50%" cy="50%" r="50%">
+      <stop offset="52%" stop-color="#ff4830" stop-opacity="0.06"/>
+      <stop offset="72%" stop-color="#ff4830" stop-opacity="0.28"/>
+      <stop offset="86%" stop-color="#ff4830" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#ff4830" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffd0a8"/>
+      <stop offset="35%" stop-color="#ff5a45"/>
+      <stop offset="70%" stop-color="#c9382e"/>
+      <stop offset="100%" stop-color="#ff5a45"/>
+    </linearGradient>
+    <linearGradient id="runeStroke" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ff5a45"/>
+      <stop offset="50%" stop-color="#ffd0a8"/>
+      <stop offset="100%" stop-color="#c9382e"/>
+    </linearGradient>
+    <linearGradient id="coreStroke" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="55%" stop-color="#ffd0a8"/>
+      <stop offset="100%" stop-color="#ff5a45"/>
+    </linearGradient>
+    <radialGradient id="waxOuterGrad" cx="38%" cy="32%" r="68%">
+      <stop offset="0%" stop-color="#f25744"/>
+      <stop offset="38%" stop-color="#c92a20"/>
+      <stop offset="76%" stop-color="#8f1812"/>
+      <stop offset="100%" stop-color="#570b08"/>
+    </radialGradient>
+    <radialGradient id="waxInnerGrad" cx="42%" cy="38%" r="62%">
+      <stop offset="0%" stop-color="#d63327"/>
+      <stop offset="65%" stop-color="#9e1c15"/>
+      <stop offset="100%" stop-color="#68100c"/>
+    </radialGradient>
+    <linearGradient id="waxRimLight" x1="15%" y1="10%" x2="85%" y2="90%">
+      <stop offset="0%" stop-color="#ffb699" stop-opacity="0.92"/>
+      <stop offset="35%" stop-color="#e34d39" stop-opacity="0.55"/>
+      <stop offset="70%" stop-color="#7a120d" stop-opacity="0.7"/>
+      <stop offset="100%" stop-color="#400705" stop-opacity="0.95"/>
+    </linearGradient>
+    <linearGradient id="xTopFace" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffe0c4"/>
+      <stop offset="45%" stop-color="#f58c64"/>
+      <stop offset="100%" stop-color="#cf4934"/>
+    </linearGradient>
+    <linearGradient id="xHighlight" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#fff0dc"/>
+      <stop offset="100%" stop-color="#e86d4d"/>
+    </linearGradient>
+  </defs>
+  <!-- Halo difuso no piso -->
+  <circle cx="512" cy="512" r="468" fill="url(#haloBg)"/>
+
+  <!-- Anel rúnico duplo com glow -->
+  <g filter="url(#outerGlow)">
+    <!-- Brilho base dos anéis -->
+    <circle cx="512" cy="512" r="382" fill="none" stroke="#ff4830" stroke-width="20" opacity="0.45"/>
+    <circle cx="512" cy="512" r="286" fill="none" stroke="#ff4830" stroke-width="17" opacity="0.42"/>
+
+    <!-- Anel externo e interno principais -->
+    <circle cx="512" cy="512" r="382" fill="none" stroke="url(#ringGrad)" stroke-width="11.5"/>
+    <circle cx="512" cy="512" r="382" fill="none" stroke="url(#coreStroke)" stroke-width="3.6" opacity="0.92"/>
+
+    <circle cx="512" cy="512" r="286" fill="none" stroke="url(#ringGrad)" stroke-width="10"/>
+    <circle cx="512" cy="512" r="286" fill="none" stroke="url(#coreStroke)" stroke-width="3.2" opacity="0.9"/>
+
+    <!-- Faixa interna sutil entre os anéis -->
+    <circle cx="512" cy="512" r="370" fill="none" stroke="#ffd0a8" stroke-width="1.4" opacity="0.42"/>
+    <circle cx="512" cy="512" r="297" fill="none" stroke="#ffd0a8" stroke-width="1.4" opacity="0.42"/>
+
+    <!-- Runas medievais entre os anéis -->
+    <g>
+      <g transform="translate(604.06 190.94) rotate(16) scale(1.36)"><path d="M -11 -2 A 7 7 0 1 0 3 -2 A 7 7 0 1 0 -11 -2 M 6 -16 L 6 16 M 0 -6 L 14 -9" fill="none" stroke="url(#runeStroke)" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M -11 -2 A 7 7 0 1 0 3 -2 A 7 7 0 1 0 -11 -2 M 6 -16 L 6 16 M 0 -6 L 14 -9" fill="none" stroke="url(#coreStroke)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" opacity="0.88"/></g>
+      <g transform="translate(684.02 225.71) rotate(31) scale(1.36)"><path d="M -13 -14 L 12 -14 L -11 13 L 13 13" fill="none" stroke="url(#runeStroke)" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M -13 -14 L 12 -14 L -11 13 L 13 13" fill="none" stroke="url(#coreStroke)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" opacity="0.88"/></g>
+      <g transform="translate(752.26 279.98) rotate(46) scale(1.36)"><path d="M 0 -16 L 13 0 L 0 16 L -13 0 Z M -15 0 L 15 0" fill="none" stroke="url(#runeStroke)" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M 0 -16 L 13 0 L 0 16 L -13 0 Z M -15 0 L 15 0" fill="none" stroke="url(#coreStroke)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" opacity="0.88"/></g>
+      <g transform="translate(801.25 345) rotate(60) scale(1.36)"><path d="M -12 -14 L 12 -14 M 0 -14 L 0 15 M -8 4 L 8 4" fill="none" stroke="url(#runeStroke)" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M -12 -14 L 12 -14 M 0 -14 L 0 15 M -8 4 L 8 4" fill="none" stroke="url(#coreStroke)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" opacity="0.88"/></g>
+      <g transform="translate(833.06 419.94) rotate(74) scale(1.36)"><path d="M -9 -16 L -9 16 M -9 -15 L 11 -4 L -9 6 M 5 11 L 12 11" fill="none" stroke="url(#runeStroke)" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M -9 -16 L -9 16 M -9 -15 L 11 -4 L -9 6 M 5 11 L 12 11" fill="none" stroke="url(#coreStroke)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" opacity="0.88"/></g>
+      <g transform="translate(833.06 604.06) rotate(106) scale(1.36)"><path d="M -12 14 L -12 -13 L 11 -13 L 11 14 M -3 -2 L 3 -2" fill="none" stroke="url(#runeStroke)" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M -12 14 L -12 -13 L 11 -13 L 11 14 M -3 -2 L 3 -2" fill="none" stroke="url(#coreStroke)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" opacity="0.88"/></g>
+      <g transform="translate(795.25 688.99) rotate(122) scale(1.36)"><path d="M -8 -16 L 9 -6 L -6 6 L 10 16 M -11 12 L -5 12" fill="none" stroke="url(#runeStroke)" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M -8 -16 L 9 -6 L -6 6 L 10 16 M -11 12 L -5 12" fill="none" stroke="url(#coreStroke)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" opacity="0.88"/></g>
+      <g transform="translate(735.49 760.21) rotate(138) scale(1.36)"><path d="M -11 -15 L -11 15 M -11 -3 L 11 -12 M 4 -9 L 4 15 M -4 9 L 12 5" fill="none" stroke="url(#runeStroke)" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M -11 -15 L -11 15 M -11 -3 L 11 -12 M 4 -9 L 4 15 M -4 9 L 12 5" fill="none" stroke="url(#coreStroke)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" opacity="0.88"/></g>
+      <g transform="translate(658.42 812.2) rotate(154) scale(1.36)"><path d="M -10 -15 L -10 14 L 11 14 M 2 -14 L 11 -4 L 2 4" fill="none" stroke="url(#runeStroke)" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M -10 -15 L -10 14 L 11 14 M 2 -14 L 11 -4 L 2 4" fill="none" stroke="url(#coreStroke)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" opacity="0.88"/></g>
+      <g transform="translate(587.13 837.44) rotate(167) scale(1.36)"><path d="M -6 -16 L 8 15 M -11 2 L 9 -5" fill="none" stroke="url(#runeStroke)" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M -6 -16 L 8 15 M -11 2 L 9 -5" fill="none" stroke="url(#coreStroke)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" opacity="0.88"/></g>
+      <g transform="translate(419.94 833.06) rotate(196) scale(1.36)"><path d="M 0 -16 L 0 16 M -12 -6 L 12 5 M -10 10 L 6 10" fill="none" stroke="url(#runeStroke)" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M 0 -16 L 0 16 M -12 -6 L 12 5 M -10 10 L 6 10" fill="none" stroke="url(#coreStroke)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" opacity="0.88"/></g>
+      <g transform="translate(335.01 795.25) rotate(212) scale(1.36)"><path d="M 11 -14 L -9 -4 L 9 6 L -10 15 M 11 12 L 13 12" fill="none" stroke="url(#runeStroke)" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M 11 -14 L -9 -4 L 9 6 L -10 15 M 11 12 L 13 12" fill="none" stroke="url(#coreStroke)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" opacity="0.88"/></g>
+      <g transform="translate(263.79 735.49) rotate(228) scale(1.36)"><path d="M -11 -15 L 11 -15 L 11 15 M -11 -2 L 11 -2 M -11 14 L 1 4" fill="none" stroke="url(#runeStroke)" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M -11 -15 L 11 -15 L 11 15 M -11 -2 L 11 -2 M -11 14 L 1 4" fill="none" stroke="url(#coreStroke)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" opacity="0.88"/></g>
+      <g transform="translate(211.8 658.42) rotate(244) scale(1.36)"><path d="M -9 -16 L -9 16 M -9 -14 L 10 -6 L -2 5 L 11 15" fill="none" stroke="url(#runeStroke)" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M -9 -16 L -9 16 M -9 -14 L 10 -6 L -2 5 L 11 15" fill="none" stroke="url(#coreStroke)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" opacity="0.88"/></g>
+      <g transform="translate(186.56 587.13) rotate(257) scale(1.36)"><path d="M -11 -12 L 11 -12 M 0 -12 L 0 15 M -9 4 L 9 12" fill="none" stroke="url(#runeStroke)" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M -11 -12 L 11 -12 M 0 -12 L 0 15 M -9 4 L 9 12" fill="none" stroke="url(#coreStroke)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" opacity="0.88"/></g>
+      <g transform="translate(190.94 419.94) rotate(286) scale(1.36)"><path d="M -10 -15 L -10 15 M -10 -14 L 10 -2 L -10 7 M 2 2 L 12 15" fill="none" stroke="url(#runeStroke)" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M -10 -15 L -10 15 M -10 -14 L 10 -2 L -10 7 M 2 2 L 12 15" fill="none" stroke="url(#coreStroke)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" opacity="0.88"/></g>
+      <g transform="translate(228.75 335.01) rotate(302) scale(1.36)"><path d="M -12 13 L 0 -15 L 12 13 M -7 2 L 7 2" fill="none" stroke="url(#runeStroke)" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M -12 13 L 0 -15 L 12 13 M -7 2 L 7 2" fill="none" stroke="url(#coreStroke)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" opacity="0.88"/></g>
+      <g transform="translate(288.51 263.79) rotate(318) scale(1.36)"><path d="M -11 -15 L -11 15 L 11 15 M 11 -15 L 11 15 M -11 -2 L 11 -10" fill="none" stroke="url(#runeStroke)" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M -11 -15 L -11 15 L 11 15 M 11 -15 L 11 15 M -11 -2 L 11 -10" fill="none" stroke="url(#coreStroke)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" opacity="0.88"/></g>
+      <g transform="translate(365.58 211.8) rotate(334) scale(1.36)"><path d="M -12 -14 L 11 -14 L 0 0 L 12 14 M -10 10 L -3 10" fill="none" stroke="url(#runeStroke)" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M -12 -14 L 11 -14 L 0 0 L 12 14 M -10 10 L -3 10" fill="none" stroke="url(#coreStroke)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" opacity="0.88"/></g>
+      <g transform="translate(431.2 187.92) rotate(346) scale(1.36)"><path d="M -6 -16 L -6 16 M -12 -4 L 10 -11 M -6 3 L 10 12" fill="none" stroke="url(#runeStroke)" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M -6 -16 L -6 16 M -12 -4 L 10 -11 M -6 3 L 10 12" fill="none" stroke="url(#coreStroke)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" opacity="0.88"/></g>
+      <circle cx="638.6" cy="213.76" r="3.4" fill="url(#coreStroke)" opacity="0.85"/>
+      <circle cx="715.9" cy="260.2" r="3.4" fill="url(#coreStroke)" opacity="0.85"/>
+      <circle cx="770.76" cy="317.01" r="3.4" fill="url(#coreStroke)" opacity="0.85"/>
+      <circle cx="810.24" cy="385.4" r="3.4" fill="url(#coreStroke)" opacity="0.85"/>
+      <circle cx="826.26" cy="651.92" r="3.4" fill="url(#coreStroke)" opacity="0.85"/>
+      <circle cx="775.52" cy="733.12" r="3.4" fill="url(#coreStroke)" opacity="0.85"/>
+      <circle cx="704.36" cy="797.19" r="3.4" fill="url(#coreStroke)" opacity="0.85"/>
+      <circle cx="617.48" cy="818.35" r="3.4" fill="url(#coreStroke)" opacity="0.85"/>
+      <circle cx="372.08" cy="826.26" r="3.4" fill="url(#coreStroke)" opacity="0.85"/>
+      <circle cx="290.88" cy="775.52" r="3.4" fill="url(#coreStroke)" opacity="0.85"/>
+      <circle cx="226.81" cy="704.36" r="3.4" fill="url(#coreStroke)" opacity="0.85"/>
+      <circle cx="188.75" cy="629.65" r="3.4" fill="url(#coreStroke)" opacity="0.85"/>
+      <circle cx="197.74" cy="372.08" r="3.4" fill="url(#coreStroke)" opacity="0.85"/>
+      <circle cx="248.48" cy="290.88" r="3.4" fill="url(#coreStroke)" opacity="0.85"/>
+      <circle cx="319.64" cy="226.81" r="3.4" fill="url(#coreStroke)" opacity="0.85"/>
+      <circle cx="394.35" cy="188.75" r="3.4" fill="url(#coreStroke)" opacity="0.85"/>
+    </g>
+
+    <!-- Pontas cardeais góticas -->
+    <g transform="rotate(0 512 512)">
+      <path d="M 512 26 L 533.06 102 Q 536.84 134 550.34 136 Q 531.44 148 529.55 162 L 512 248 L 494.45 162 Q 492.56 148 473.66 136 Q 487.16 134 490.94 102 Z" fill="url(#ringGrad)" stroke="url(#coreStroke)" stroke-width="4.5" stroke-linejoin="miter"/>
+      <path d="M 512 60 L 523.34 124 L 512 222 L 500.66 124 Z" fill="#0a090c" fill-opacity="0.72" stroke="url(#coreStroke)" stroke-width="3"/>
+      <line x1="512" y1="32" x2="512" y2="60" stroke="url(#coreStroke)" stroke-width="3.2" stroke-linecap="round"/>
+    </g>
+    <g transform="rotate(90 512 512)">
+      <path d="M 512 26 L 533.06 102 Q 536.84 134 550.34 136 Q 531.44 148 529.55 162 L 512 248 L 494.45 162 Q 492.56 148 473.66 136 Q 487.16 134 490.94 102 Z" fill="url(#ringGrad)" stroke="url(#coreStroke)" stroke-width="4.5" stroke-linejoin="miter"/>
+      <path d="M 512 60 L 523.34 124 L 512 222 L 500.66 124 Z" fill="#0a090c" fill-opacity="0.72" stroke="url(#coreStroke)" stroke-width="3"/>
+      <line x1="512" y1="32" x2="512" y2="60" stroke="url(#coreStroke)" stroke-width="3.2" stroke-linecap="round"/>
+    </g>
+    <g transform="rotate(180 512 512)">
+      <path d="M 512 26 L 533.06 102 Q 536.84 134 550.34 136 Q 531.44 148 529.55 162 L 512 248 L 494.45 162 Q 492.56 148 473.66 136 Q 487.16 134 490.94 102 Z" fill="url(#ringGrad)" stroke="url(#coreStroke)" stroke-width="4.5" stroke-linejoin="miter"/>
+      <path d="M 512 60 L 523.34 124 L 512 222 L 500.66 124 Z" fill="#0a090c" fill-opacity="0.72" stroke="url(#coreStroke)" stroke-width="3"/>
+      <line x1="512" y1="32" x2="512" y2="60" stroke="url(#coreStroke)" stroke-width="3.2" stroke-linecap="round"/>
+    </g>
+    <g transform="rotate(270 512 512)">
+      <path d="M 512 26 L 533.06 102 Q 536.84 134 550.34 136 Q 531.44 148 529.55 162 L 512 248 L 494.45 162 Q 492.56 148 473.66 136 Q 487.16 134 490.94 102 Z" fill="url(#ringGrad)" stroke="url(#coreStroke)" stroke-width="4.5" stroke-linejoin="miter"/>
+      <path d="M 512 60 L 523.34 124 L 512 222 L 500.66 124 Z" fill="#0a090c" fill-opacity="0.72" stroke="url(#coreStroke)" stroke-width="3"/>
+      <line x1="512" y1="32" x2="512" y2="60" stroke="url(#coreStroke)" stroke-width="3.2" stroke-linecap="round"/>
+    </g>
+
+  </g>
+  <!-- Selo de cera carmesim com borda orgânica e X chanfrado em relevo -->
+  <g filter="url(#centerShadow)">
+    <!-- Corpo de cera orgânico -->
+    <path d="M 736.88 493.11 Q 747.54 512 748.37 532.91 Q 749.2 553.83 739.8 572.66 Q 730.39 591.49 716.64 606.85 Q 702.89 622.21 689.42 635.89 Q 675.94 649.56 662.3 662.21 Q 648.66 674.86 632.92 684.52 Q 617.18 694.18 599.77 699.76 Q 582.37 705.34 564.81 708.65 Q 547.26 711.97 529.63 714.6 Q 512 717.23 493.85 717.58 Q 475.69 717.92 457.88 713.76 Q 440.08 709.6 423.36 702.04 Q 406.65 694.48 389.59 686.35 Q 372.53 678.21 354.03 669.14 Q 335.53 660.07 319.15 646.44 Q 302.76 632.8 295.01 613.3 Q 287.26 593.8 290.09 572.21 Q 292.92 550.63 300.41 531.31 Q 307.9 512 312.7 494.85 Q 317.49 477.7 318.93 459.98 Q 320.37 442.25 323.8 423.79 Q 327.23 405.33 336.51 388.92 Q 345.78 372.52 359.55 359.63 Q 373.32 346.73 388.72 335.93 Q 404.12 325.14 420.63 315.73 Q 437.14 306.32 455.38 300.36 Q 473.63 294.4 492.82 293.64 Q 512 292.87 530.8 295.82 Q 549.6 298.76 567.97 303.24 Q 586.35 307.73 604.05 314.81 Q 621.76 321.89 636.31 334.2 Q 650.86 346.51 660.06 363.28 Q 669.26 380.04 675.62 396.95 Q 681.97 413.87 691.05 428.7 Q 700.14 443.52 713.18 458.87 Q 726.23 474.23 736.88 493.11 Z" fill="url(#waxOuterGrad)" stroke="#4a0907" stroke-width="7"/>
+    <!-- Brilho chanfrado da borda de cera -->
+    <path d="M 736.88 493.11 Q 747.54 512 748.37 532.91 Q 749.2 553.83 739.8 572.66 Q 730.39 591.49 716.64 606.85 Q 702.89 622.21 689.42 635.89 Q 675.94 649.56 662.3 662.21 Q 648.66 674.86 632.92 684.52 Q 617.18 694.18 599.77 699.76 Q 582.37 705.34 564.81 708.65 Q 547.26 711.97 529.63 714.6 Q 512 717.23 493.85 717.58 Q 475.69 717.92 457.88 713.76 Q 440.08 709.6 423.36 702.04 Q 406.65 694.48 389.59 686.35 Q 372.53 678.21 354.03 669.14 Q 335.53 660.07 319.15 646.44 Q 302.76 632.8 295.01 613.3 Q 287.26 593.8 290.09 572.21 Q 292.92 550.63 300.41 531.31 Q 307.9 512 312.7 494.85 Q 317.49 477.7 318.93 459.98 Q 320.37 442.25 323.8 423.79 Q 327.23 405.33 336.51 388.92 Q 345.78 372.52 359.55 359.63 Q 373.32 346.73 388.72 335.93 Q 404.12 325.14 420.63 315.73 Q 437.14 306.32 455.38 300.36 Q 473.63 294.4 492.82 293.64 Q 512 292.87 530.8 295.82 Q 549.6 298.76 567.97 303.24 Q 586.35 307.73 604.05 314.81 Q 621.76 321.89 636.31 334.2 Q 650.86 346.51 660.06 363.28 Q 669.26 380.04 675.62 396.95 Q 681.97 413.87 691.05 428.7 Q 700.14 443.52 713.18 458.87 Q 726.23 474.23 736.88 493.11 Z" fill="none" stroke="url(#waxRimLight)" stroke-width="11" transform="translate(512 512) scale(0.95) translate(-512 -512)"/>
+    <!-- Sulco estampado do sinete -->
+    <circle cx="512" cy="512" r="168" fill="#590b08" opacity="0.88"/>
+    <circle cx="512" cy="512" r="160" fill="url(#waxInnerGrad)" stroke="#eb5a44" stroke-width="5.5"/>
+    <circle cx="512" cy="512" r="154" fill="none" stroke="#ffad8f" stroke-width="2" opacity="0.55"/>
+    <!-- Reflexos especulares orgânicos na borda superior-esquerda da cera -->
+    <path d="M 358 370 Q 420 315 500 310" fill="none" stroke="#ffcbb5" stroke-width="6" stroke-linecap="round" opacity="0.48"/>
+    <path d="M 318 468 Q 316 420 342 386" fill="none" stroke="#ffb394" stroke-width="5" stroke-linecap="round" opacity="0.38"/>
+
+    <!-- X chanfrado em relevo 3D -->
+    <g transform="translate(512 512) rotate(45)">
+      <!-- Sombra projetada do X -->
+      <g transform="translate(8 10)" opacity="0.65">
+        <rect x="-112" y="-26" width="224" height="52" rx="6" fill="#3a0605"/>
+        <rect x="-26" y="-112" width="52" height="224" rx="6" fill="#3a0605"/>
+      </g>
+      <!-- Base chanfrada escura do X -->
+      <path d="M -112 -26 L -26 -26 L -26 -112 L 26 -112 L 26 -26 L 112 -26 L 112 26 L 26 26 L 26 112 L -26 112 L -26 26 L -112 26 Z"
+            fill="#8c1812" stroke="#5c0c09" stroke-width="5" stroke-linejoin="round"/>
+      <!-- Face intermediária em relevo -->
+      <path d="M -105 -20 L -20 -20 L -20 -105 L 20 -105 L 20 -20 L 105 -20 L 105 20 L 20 20 L 20 105 L -20 105 L -20 20 L -105 20 Z"
+            fill="url(#xTopFace)"/>
+      <!-- Crista superior brilhante chanfrada -->
+      <path d="M -98 -13 L -13 -13 L -13 -98 L 13 -98 L 13 -13 L 98 -13 L 98 13 L 13 13 L 13 98 L -13 98 L -13 13 L -98 13 Z"
+            fill="url(#xHighlight)" opacity="0.92"/>
+      <!-- Arestas de luz (chanfro 3D) -->
+      <polyline points="-104,-20 -20,-20 -20,-104 20,-104" fill="none" stroke="#fff4e6" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.88"/>
+      <polyline points="20,-20 104,-20" fill="none" stroke="#ffe4c9" stroke-width="3" stroke-linecap="round" opacity="0.72"/>
+      <polyline points="104,20 20,20 20,104 -20,104" fill="none" stroke="#78130e" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.82"/>
+    </g>
+  </g>
+</svg>
