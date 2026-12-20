@@ -70,6 +70,54 @@ describe('visual/equipment skeleton attachment', () => {
     assert.equal(leftHand.children.length, 0)
   })
 
+  it('normaliza escala e posição do holder quando o osso pai possui escala não unitária sem cancelar escala externa da miniatura', () => {
+    const tabletopMiniatureWrapper = new THREE.Group()
+    tabletopMiniatureWrapper.scale.setScalar(0.5)
+
+    const characterRoot = new THREE.Group()
+    const armature = new THREE.Group()
+    armature.name = 'Armature'
+    armature.scale.setScalar(0.01) // típico de exportações FBX/Mixamo em cm
+    const rightHand = new THREE.Bone()
+    rightHand.name = 'RightHand'
+    rightHand.scale.set(2, 1.5, 0.5) // escala não uniforme adicional no osso
+
+    armature.add(rightHand)
+    characterRoot.add(armature)
+    tabletopMiniatureWrapper.add(characterRoot)
+
+    const cfg = resolveEquipmentAttachment('samson', 'besta-orc', 0, 'crossbow')
+    const equipMesh = new THREE.Group()
+    const attached = attachEquipmentToSkeleton(characterRoot, equipMesh, 'besta-orc', cfg)
+    assert.equal(attached, true)
+
+    tabletopMiniatureWrapper.updateMatrixWorld(true)
+    const worldScale = new THREE.Vector3()
+    equipMesh.getWorldScale(worldScale)
+
+    // Escala mundial esperada: cfg.scale (0.78) * tabletopMiniatureWrapper (0.5) = 0.39 uniforme
+    const expectedWorldScale = cfg.scale * 0.5
+    assert.ok(Math.abs(worldScale.x - expectedWorldScale) < 1e-4, `worldScale.x=${worldScale.x}`)
+    assert.ok(Math.abs(worldScale.y - expectedWorldScale) < 1e-4, `worldScale.y=${worldScale.y}`)
+    assert.ok(Math.abs(worldScale.z - expectedWorldScale) < 1e-4, `worldScale.z=${worldScale.z}`)
+
+    // Distância do ponto de empunhadura até a origem do osso em coordenadas do personagem preservada
+    const boneWorldPos = new THREE.Vector3()
+    const equipWorldPos = new THREE.Vector3()
+    rightHand.getWorldPosition(boneWorldPos)
+    equipMesh.getWorldPosition(equipWorldPos)
+    const distInCharacterSpace = boneWorldPos.distanceTo(equipWorldPos) / 0.5
+    const expectedOffsetNorm = Math.hypot(
+      cfg.positionOffset[0],
+      cfg.positionOffset[1],
+      cfg.positionOffset[2],
+    )
+    assert.ok(
+      Math.abs(distInCharacterSpace - expectedOffsetNorm) < 1e-4,
+      `dist=${distInCharacterSpace}, expected=${expectedOffsetNorm}`,
+    )
+  })
+
   it('encaixa Cajado em RightHand e Caveira em LeftHand no Necromante', () => {
     const root = new THREE.Group()
     const staff = new THREE.Group()
@@ -135,11 +183,14 @@ describe('visual/equipment skeleton attachment', () => {
     assert.notEqual(right.config.rotationOffset[1], left.config.rotationOffset[1])
   })
 
-  it('orienta arco-curto na LeftHand com orientação vertical (+Y cima, corda -X)', () => {
+  it('orienta arco-curto na LeftHand com rotação calibrada para postura bow', () => {
     const loadout = resolveEquipmentLoadout('silas', ['arco-curto'], 'bow')
     assert.equal(loadout.length, 1)
     assert.equal(loadout[0].config.boneName, 'LeftHand')
-    assert.deepEqual(loadout[0].config.rotationOffset, [0, Math.PI * 0.5, 0])
+    assert.deepEqual(
+      loadout[0].config.rotationOffset,
+      STANCE_ATTACHMENT_OVERRIDES.bow?.['arco-curto']?.rotationOffset,
+    )
   })
 
   it('permite que todos os 6 heróis equipem qualquer arma com escala proporcional uniforme', () => {
@@ -151,6 +202,7 @@ describe('visual/equipment skeleton attachment', () => {
       'grimorio',
       'martelo',
       'adaga',
+      'besta-orc',
     ]
 
     for (const hero of heroes) {
@@ -164,7 +216,11 @@ describe('visual/equipment skeleton attachment', () => {
       }
     }
 
-    assert.ok(CHARACTER_SCALE_OVERRIDES.samson >= 0.88 && CHARACTER_SCALE_OVERRIDES.samson <= 0.92)
+    assert.ok(
+      CHARACTER_SCALE_OVERRIDES.samson >= 0.74 && CHARACTER_SCALE_OVERRIDES.samson <= 0.82,
+      `samson (1.37m) deve ter escala proporcional reduzida, recebido ${CHARACTER_SCALE_OVERRIDES.samson}`,
+    )
+    assert.ok(CHARACTER_SCALE_OVERRIDES.samson < CHARACTER_SCALE_OVERRIDES.ann)
     assert.equal(CHARACTER_SCALE_OVERRIDES.silas, 1.02)
   })
 
