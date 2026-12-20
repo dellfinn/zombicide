@@ -178,8 +178,8 @@ export function computeObjectiveSealMetrics(
   const safeDiameterScale = Number.isFinite(diameterScale) && diameterScale > 0 ? diameterScale : 1
   const scaleFactor = safeTileSize / DEFAULT_TILE_SIZE
 
-  // Mesma lógica de folga segura de spawnSealConfig.ts para o selo jamais entrar sob paredes
-  const wallClearance = 0.44 * scaleFactor
+  // Folga segura para o selo jamais entrar sob paredes ou arcos de porta mesmo em células 3×3 (1.667m)
+  const wallClearance = 0.5 * scaleFactor
   const desiredDiameter = OBJECTIVE_SEAL_BASE_DIAMETER * scaleFactor * safeDiameterScale
   const maxSafeDiameter =
     zoneBounds && Number.isFinite(zoneBounds.width) && Number.isFinite(zoneBounds.depth)

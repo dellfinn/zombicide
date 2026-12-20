@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import {fileURLToPath} from 'node:url'
 import {describe, it} from 'node:test'
 import {cuePriority, cuesForEvent, selectMusic} from '../audio/events.ts'
 import {cueFiles, tracks} from '../audio/catalog.ts'
@@ -194,6 +196,20 @@ describe('áudio da partida', () => {
     const anotherMatch = {...state.match, matchId:'another-match'}
     const anotherResult = {...result, state:{...result.state, match:{...result.state.match, matchId:'another-match'}}}
     assert.ok(gate(anotherMatch, command, anotherResult).length > 0)
+  })
+
+  it('regressão: inicia o áudio ativado por padrão com desbloqueio automático de autoplay', () => {
+    const source = readFileSync(
+      fileURLToPath(new URL('../audio/useGameAudio.ts', import.meta.url)),
+      'utf8',
+    )
+    assert.match(source, /export const DEFAULT_AUDIO_ENABLED = true/)
+    assert.match(source, /useState\(DEFAULT_AUDIO_ENABLED\)/)
+    assert.match(source, /new GameAudio\(setError, DEFAULT_AUDIO_ENABLED\)/)
+    assert.match(source, /NotAllowedError/)
+    assert.match(source, /unlockFromGesture/)
+    assert.match(source, /window\.addEventListener\('pointerdown', unlock/)
+    assert.match(source, /window\.addEventListener\('keydown', unlock/)
   })
 
 })

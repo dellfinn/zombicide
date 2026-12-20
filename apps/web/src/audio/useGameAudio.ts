@@ -5,8 +5,17 @@ import type {MissionStatus} from '../../../../packages/engine/missions/types'
 
 const url = (file:string) => `${import.meta.env.BASE_URL}audio/${file}`
 
+export const DEFAULT_AUDIO_ENABLED = true
+
+function isAudioDomError(error:unknown, name:string): boolean {
+  return (
+    (typeof DOMException !== 'undefined' && error instanceof DOMException && error.name === name) ||
+    (typeof error === 'object' && error !== null && 'name' in error && (error as {name?:unknown}).name === name)
+  )
+}
+
 export class GameAudio {
-  private enabled = false
+  private enabled:boolean
   private volume = 0.5
   private music:HTMLAudioElement | null = null
   private track:MusicTrack | null = null
@@ -19,8 +28,18 @@ export class GameAudio {
   private duckTimer:ReturnType<typeof setInterval> | null = null
   private voices = new Map<HTMLAudioElement, Cue>()
   private hidden = false
+  private awaitingUserGesture = false
 
-  constructor(private readonly onError:(message:string) => void) {}
+  constructor(
+    private readonly onError:(message:string) => void,
+    initialEnabled:boolean = DEFAULT_AUDIO_ENABLED,
+  ) {
+    this.enabled = initialEnabled
+  }
+
+  isEnabled() {
+    return this.enabled
+  }
 
   setVolume(volume:number) {
     this.volume = volume
@@ -31,12 +50,22 @@ export class GameAudio {
   setEnabled(enabled:boolean) {
     this.enabled = enabled
     if (!enabled) {
+      this.awaitingUserGesture = false
       this.stopFade()
       this.music?.pause()
       for (const voice of this.voices.keys()) voice.pause()
       this.voices.clear()
       this.resetDucking()
     } else if (!this.hidden) {
+      this.awaitingUserGesture = false
+      this.resumeMusic()
+    }
+  }
+
+  unlockFromGesture() {
+    if (!this.awaitingUserGesture) return
+    this.awaitingUserGesture = false
+    if (this.enabled && !this.hidden) {
       this.resumeMusic()
     }
   }
@@ -102,6 +131,10 @@ export class GameAudio {
     if (this.music.ended && this.track !== 'victory' && this.track !== 'defeat') {
       this.nextMusic(this.track)
     } else if (!this.music.ended) {
+      if (!this.fade) {
+        this.fadeProgress = 1
+        this.updateMusicVolumes()
+      }
       this.play(this.music)
     }
   }
@@ -134,7 +167,14 @@ export class GameAudio {
   private play(audio:HTMLAudioElement) {
     void audio.play().catch(error => {
       this.removeVoice(audio)
-      if (error instanceof DOMException && error.name === 'AbortError') return
+      if (isAudioDomError(error, 'AbortError')) return
+      if (isAudioDomError(error, 'NotAllowedError')) {
+        if (audio === this.music) {
+          this.awaitingUserGesture = true
+          this.stopFade()
+        }
+        return
+      }
       this.onError(`Não foi possível reproduzir o áudio: ${String(error)}`)
     })
   }
@@ -184,6 +224,7 @@ export class GameAudio {
   }
 
   dispose() {
+    this.awaitingUserGesture = false
     this.stopFade()
     this.music?.pause()
     for (const voice of this.voices.keys()) voice.pause()
@@ -194,7 +235,7 @@ export class GameAudio {
 
 export function useGameAudio(status:MissionStatus, enemies:number, critical:boolean, enemyTypes:readonly string[]) {
   const player = useRef<GameAudio | null>(null)
-  const [enabled, setEnabled] = useState(false)
+  const [enabled, setEnabled] = useState(DEFAULT_AUDIO_ENABLED)
   const [volume, setVolume] = useState(0.5)
   const [error, setError] = useState('')
   const [combat, setCombat] = useState(false)
@@ -202,13 +243,18 @@ export function useGameAudio(status:MissionStatus, enemies:number, critical:bool
   const music = selectMusic(status, enemies, critical, combat, enemyTypes)
 
   useEffect(() => {
-    const audio = new GameAudio(setError)
+    const audio = new GameAudio(setError, DEFAULT_AUDIO_ENABLED)
     player.current = audio
     const visibility = () => audio.setHidden(document.hidden)
+    const unlock = () => audio.unlockFromGesture()
     visibility()
     document.addEventListener('visibilitychange', visibility)
+    window.addEventListener('pointerdown', unlock, {passive:true})
+    window.addEventListener('keydown', unlock, {passive:true})
     return () => {
       document.removeEventListener('visibilitychange', visibility)
+      window.removeEventListener('pointerdown', unlock)
+      window.removeEventListener('keydown', unlock)
       if (combatTimer.current) clearTimeout(combatTimer.current)
       audio.dispose()
       player.current = null

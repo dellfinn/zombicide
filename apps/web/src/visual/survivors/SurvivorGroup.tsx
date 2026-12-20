@@ -117,6 +117,7 @@ export function SurvivorGroup({
 export function SurvivorsLayer({
   survivors,
   zoneBoundsById,
+  contestedZoneIds,
   baseRadius = DEFAULT_MINIATURE_BASE_RADIUS,
   layoutOptions,
   labelMode = 'always',
@@ -153,7 +154,11 @@ export function SurvivorsLayer({
           zoneBounds={zoneBoundsById[zoneId]}
           survivors={entries}
           baseRadius={baseRadius}
-          layoutOptions={layoutOptions}
+          layoutOptions={
+            contestedZoneIds?.has(zoneId)
+              ? { ...layoutOptions, leaveRoomForEnemies: true }
+              : layoutOptions
+          }
           labelMode={labelMode}
           reducedMotion={reducedMotion}
           moveLerpSpeed={moveLerpSpeed}

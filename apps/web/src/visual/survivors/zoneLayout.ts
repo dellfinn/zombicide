@@ -175,6 +175,7 @@ function solveLayoutForCount(
   edgeMargin: number,
   minGap: number,
   minScale: number,
+  leaveRoomForEnemies: boolean,
 ): CandidateLayout | null {
   if (visibleCount <= 0) {
     return { offsets: [], scaleFactor: 1, minCenterDistance: Infinity }
@@ -190,6 +191,21 @@ function solveLayoutForCount(
     const halfD = Math.max(0, zoneBounds.depth * 0.5 - effectiveRadius - edgeMargin)
 
     if (visibleCount === 1) {
+      if (leaveRoomForEnemies && (halfW > EPSILON || halfD > EPSILON)) {
+        const shifted = clampToZoneBounds(
+          -halfW * 0.72,
+          halfD * 0.72,
+          halfW,
+          halfD,
+          zoneBounds.center,
+          zoneBounds.polygon,
+        )
+        return {
+          offsets: [shifted],
+          scaleFactor,
+          minCenterDistance: Infinity,
+        }
+      }
       return {
         offsets: [[0, 0]],
         scaleFactor,
@@ -244,6 +260,7 @@ export function computeZoneSlotOffsets(
   const minScale = Math.max(0.35, Math.min(1, options.minScaleFactor ?? DEFAULT_MIN_SCALE))
   const maxVisibleSlots = Math.max(1, Math.floor(options.maxVisibleSlots ?? DEFAULT_MAX_VISIBLE_SLOTS))
   const crowdThreshold = Math.max(2, Math.floor(options.crowdThreshold ?? DEFAULT_CROWD_THRESHOLD))
+  const leaveRoomForEnemies = Boolean(options.leaveRoomForEnemies)
 
   if (safeCount === 0) {
     return {
@@ -272,6 +289,7 @@ export function computeZoneSlotOffsets(
       edgeMargin,
       minGap,
       minScale,
+      leaveRoomForEnemies,
     )
     if (solved !== null) break
     visibleCount -= 1
@@ -379,4 +397,52 @@ export function assignEntitiesToZoneSlots(
     byEntityId,
     summary: layout.summary,
   }
+}
+
+export interface SurvivorOccupiedSlot {
+  readonly id: string
+  readonly position: WorldVec3
+  readonly radius: number
+}
+
+/**
+ * Calcula exatamente os slots ocupados pelos sobreviventes em cada zona para que
+ * `EnemyHordeGroup` posicione zumbis sem sobrepor nenhum personagem.
+ */
+export function buildSurvivorOccupiedSlotsByZone(
+  survivors: readonly { readonly state: { readonly entityId: string; readonly zoneId: string } }[],
+  zoneBoundsById: Readonly<Record<string, ZoneWorldBounds>>,
+  contestedZoneIds?: ReadonlySet<string>,
+  baseRadius: number = 0.28,
+  layoutOptions?: ZoneSlotLayoutOptions,
+): Readonly<Record<string, readonly SurvivorOccupiedSlot[]>> {
+  const idsByZone = new Map<string, string[]>()
+  for (const entry of survivors) {
+    const zoneId = entry.state.zoneId
+    if (!zoneBoundsById[zoneId]) continue
+    const list = idsByZone.get(zoneId)
+    if (list) {
+      list.push(entry.state.entityId)
+    } else {
+      idsByZone.set(zoneId, [entry.state.entityId])
+    }
+  }
+
+  const occupiedByZone: Record<string, SurvivorOccupiedSlot[]> = {}
+  for (const [zoneId, ids] of idsByZone.entries()) {
+    const zoneBounds = zoneBoundsById[zoneId]
+    const effectiveOptions: ZoneSlotLayoutOptions | undefined = contestedZoneIds?.has(zoneId)
+      ? { ...layoutOptions, leaveRoomForEnemies: true }
+      : layoutOptions
+    const layout = assignEntitiesToZoneSlots(ids, zoneBounds, baseRadius, effectiveOptions)
+    occupiedByZone[zoneId] = layout.assignments
+      .filter((slot) => slot.visible)
+      .map((slot) => ({
+        id: slot.entityId,
+        position: slot.worldPosition,
+        radius: Math.max(0.22, Number((baseRadius * slot.scaleFactor).toFixed(4))),
+      }))
+  }
+
+  return occupiedByZone
 }

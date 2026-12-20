@@ -203,6 +203,8 @@ export interface ZoneSlotLayoutOptions {
   readonly maxVisibleSlots?: number
   /** Limiar a partir do qual a zona é considerada aglomerada (padrão 5). */
   readonly crowdThreshold?: number
+  /** Quando true, desloca um sobrevivente solitário do centro para deixar espaço livre para inimigos na mesma zona. */
+  readonly leaveRoomForEnemies?: boolean
 }
 
 export interface ZoneSlotOffset {
@@ -283,6 +285,7 @@ export interface SurvivorGroupProps extends SurvivorInteractionHandlers {
 export interface SurvivorsLayerProps extends SurvivorInteractionHandlers {
   readonly survivors: readonly SurvivorVisualEntry[]
   readonly zoneBoundsById: Readonly<Record<string, ZoneWorldBounds>>
+  readonly contestedZoneIds?: ReadonlySet<string>
   readonly baseRadius?: number
   readonly layoutOptions?: ZoneSlotLayoutOptions
   readonly labelMode?: SurvivorLabelMode

@@ -47,7 +47,7 @@ export const ENEMY_ARCHETYPE_SPECS: Readonly<Record<EnemyArchetype, EnemyVisualS
     label: 'Caminhante',
     shortLabel: 'Cam',
     scale: 1.0,
-    baseRadius: 0.24,
+    baseRadius: 0.26,
     baseHeight: 0.08,
     bodyHeight: 0.74,
     shoulderWidth: 0.3,
@@ -67,7 +67,7 @@ export const ENEMY_ARCHETYPE_SPECS: Readonly<Record<EnemyArchetype, EnemyVisualS
     label: 'Corredor',
     shortLabel: 'Cor',
     scale: 0.92,
-    baseRadius: 0.21,
+    baseRadius: 0.23,
     baseHeight: 0.07,
     bodyHeight: 0.65,
     shoulderWidth: 0.26,
@@ -87,7 +87,7 @@ export const ENEMY_ARCHETYPE_SPECS: Readonly<Record<EnemyArchetype, EnemyVisualS
     label: 'Balofo',
     shortLabel: 'Bal',
     scale: 1.24,
-    baseRadius: 0.31,
+    baseRadius: 0.32,
     baseHeight: 0.09,
     bodyHeight: 0.86,
     shoulderWidth: 0.44,
@@ -107,7 +107,7 @@ export const ENEMY_ARCHETYPE_SPECS: Readonly<Record<EnemyArchetype, EnemyVisualS
     label: 'Necromante',
     shortLabel: 'Nec',
     scale: 1.15,
-    baseRadius: 0.26,
+    baseRadius: 0.28,
     baseHeight: 0.09,
     bodyHeight: 0.94,
     shoulderWidth: 0.32,
@@ -147,7 +147,7 @@ export const ENEMY_ARCHETYPE_SPECS: Readonly<Record<EnemyArchetype, EnemyVisualS
     label: 'Inimigo',
     shortLabel: 'Ini',
     scale: 0.98,
-    baseRadius: 0.24,
+    baseRadius: 0.26,
     baseHeight: 0.08,
     bodyHeight: 0.72,
     shoulderWidth: 0.28,
@@ -395,6 +395,34 @@ export function summarizeEnemyCrowd(
  * sobreviventes (`occupiedSlots` / `reservedAreas`) nem colidir bases entre si,
  * respeitando `ZoneWorldBounds` e apoiando todas as bases exatamente em `Y = 0`.
  */
+function computeMinClearance(
+  x: number,
+  z: number,
+  radius: number,
+  occupied: readonly OccupiedSlot[],
+  reservedAreas: readonly ReservedZoneArea[],
+): number {
+  let minClearance = Infinity
+  for (const slot of occupied) {
+    const dist = Math.hypot(x - slot.position[0], z - slot.position[2])
+    const clearance = dist - (radius + slot.radius)
+    if (clearance < minClearance) minClearance = clearance
+  }
+  for (const area of reservedAreas) {
+    if (area.kind === 'circle') {
+      const dist = Math.hypot(x - area.center[0], z - area.center[2])
+      const clearance = dist - (radius + area.radius)
+      if (clearance < minClearance) minClearance = clearance
+    } else {
+      const dx = Math.max(0, Math.abs(x - area.center[0]) - area.width / 2)
+      const dz = Math.max(0, Math.abs(z - area.center[2]) - area.depth / 2)
+      const clearance = Math.hypot(dx, dz) - radius
+      if (clearance < minClearance) minClearance = clearance
+    }
+  }
+  return minClearance
+}
+
 export function computeEnemySlotOffsets(
   zoneBounds: ZoneWorldBounds,
   enemies: readonly EnemyLayoutInput[],
@@ -408,7 +436,11 @@ export function computeEnemySlotOffsets(
     1,
     options.crowdThreshold ?? DEFAULT_CROWD_THRESHOLD,
   )
-  const margin = Math.max(0, options.margin ?? DEFAULT_ZONE_MARGIN)
+  // Mantém DEFAULT_ZONE_MARGIN (0.24) em zonas amplas (>= 3u) e adapta proporcionalmente em células compactas (1.667u).
+  const margin =
+    options.margin !== undefined
+      ? Math.max(0, options.margin)
+      : Math.min(DEFAULT_ZONE_MARGIN, Math.min(zoneBounds.width, zoneBounds.depth) * 0.08)
   const padding = Math.max(0, options.padding ?? DEFAULT_SLOT_PADDING)
   const initialOccupied = options.occupiedSlots ?? []
   const reservedAreas = options.reservedAreas ?? []
@@ -457,56 +489,111 @@ export function computeEnemySlotOffsets(
     const radius = enemy.baseRadius ?? spec.baseRadius
     const archetype = resolveEnemyArchetype(enemy.typeId)
 
+    const usableHalfW = Math.max(0, zoneBounds.width / 2 - margin - radius)
+    const usableHalfD = Math.max(0, zoneBounds.depth / 2 - margin - radius)
+
     let foundX: number | null = null
     let foundZ: number | null = null
 
-    const candidateCenters: Array<readonly [number, number]> = [
-      [zoneBounds.center[0], zoneBounds.center[2]],
-    ]
+    const isSoloInClearZone =
+      sortedEnemies.length === 1 &&
+      placedOccupied.length === 0 &&
+      reservedAreas.length === 0
 
-    const radialStep = Math.max(0.14, radius * 0.45)
-    for (let ring = 1; ring <= 14; ring++) {
-      const dist = ring * radialStep
-      if (dist > maxSearchRadius) break
-      const samples = Math.max(8, ring * 8)
-      for (let s = 0; s < samples; s++) {
-        const angle =
-          zoneAngleSeed +
-          (s / samples) * Math.PI * 2 +
-          ring * GOLDEN_ANGLE_RAD
-        const cx = zoneBounds.center[0] + Math.cos(angle) * dist
-        const cz = zoneBounds.center[2] + Math.sin(angle) * dist
-        candidateCenters.push([cx, cz])
+    if (
+      isSoloInClearZone &&
+      fitsWithinZoneBounds(zoneBounds.center[0], zoneBounds.center[2], radius, zoneBounds, margin)
+    ) {
+      foundX = zoneBounds.center[0]
+      foundZ = zoneBounds.center[2]
+    } else {
+      const candidateCenters: Array<readonly [number, number]> = [
+        [zoneBounds.center[0], zoneBounds.center[2]],
+      ]
+
+      if (usableHalfW > 0 || usableHalfD > 0) {
+        // Cantos e pontos médios das bordas utilizáveis para aproveitamento máximo de células compactas
+        candidateCenters.push(
+          [zoneBounds.center[0] - usableHalfW, zoneBounds.center[2] - usableHalfD],
+          [zoneBounds.center[0] + usableHalfW, zoneBounds.center[2] - usableHalfD],
+          [zoneBounds.center[0] - usableHalfW, zoneBounds.center[2] + usableHalfD],
+          [zoneBounds.center[0] + usableHalfW, zoneBounds.center[2] + usableHalfD],
+          [zoneBounds.center[0], zoneBounds.center[2] - usableHalfD],
+          [zoneBounds.center[0], zoneBounds.center[2] + usableHalfD],
+          [zoneBounds.center[0] - usableHalfW, zoneBounds.center[2]],
+          [zoneBounds.center[0] + usableHalfW, zoneBounds.center[2]],
+        )
       }
-    }
 
-    const usableHalfW = Math.max(0, zoneBounds.width / 2 - margin - radius)
-    const usableHalfD = Math.max(0, zoneBounds.depth / 2 - margin - radius)
-    if (usableHalfW > 0 && usableHalfD > 0) {
-      const gridStep = Math.max(0.18, radius * 0.6)
-      for (let gx = -usableHalfW; gx <= usableHalfW + 1e-6; gx += gridStep) {
-        for (let gz = -usableHalfD; gz <= usableHalfD + 1e-6; gz += gridStep) {
-          candidateCenters.push([
-            zoneBounds.center[0] + gx,
-            zoneBounds.center[2] + gz,
-          ])
+      const radialStep = Math.max(0.14, radius * 0.45)
+      for (let ring = 1; ring <= 14; ring++) {
+        const dist = ring * radialStep
+        if (dist > maxSearchRadius) break
+        const samples = Math.max(8, ring * 8)
+        for (let s = 0; s < samples; s++) {
+          const angle =
+            zoneAngleSeed +
+            (s / samples) * Math.PI * 2 +
+            ring * GOLDEN_ANGLE_RAD
+          const cx = zoneBounds.center[0] + Math.cos(angle) * dist
+          const cz = zoneBounds.center[2] + Math.sin(angle) * dist
+          candidateCenters.push([cx, cz])
         }
       }
-    }
 
-    for (const [cx, cz] of candidateCenters) {
-      if (!fitsWithinZoneBounds(cx, cz, radius, zoneBounds, margin)) {
-        continue
+      if (usableHalfW > 0 && usableHalfD > 0) {
+        const gridStep = Math.max(0.14, Math.min(radius * 0.55, Math.min(usableHalfW, usableHalfD) * 0.5))
+        for (let gx = -usableHalfW; gx <= usableHalfW + 1e-6; gx += gridStep) {
+          for (let gz = -usableHalfD; gz <= usableHalfD + 1e-6; gz += gridStep) {
+            candidateCenters.push([
+              zoneBounds.center[0] + gx,
+              zoneBounds.center[2] + gz,
+            ])
+          }
+        }
       }
-      if (collidesWithReservedArea(cx, cz, radius, reservedAreas, padding)) {
-        continue
+
+      const hasObstacles = placedOccupied.length > 0 || reservedAreas.length > 0
+
+      if (!hasObstacles && sortedEnemies.length >= 2 && (usableHalfW > 0 || usableHalfD > 0)) {
+        // Primeiro zumbi de um grupo em zona livre: ancora fora do centro para permitir distribuição equilibrada
+        const anchorDist = Math.min(Math.max(usableHalfW, usableHalfD), Math.max(radius * 1.35, Math.min(usableHalfW, usableHalfD) * 0.68))
+        const ax = zoneBounds.center[0] + Math.cos(zoneAngleSeed) * Math.min(anchorDist, usableHalfW)
+        const az = zoneBounds.center[2] + Math.sin(zoneAngleSeed) * Math.min(anchorDist, usableHalfD)
+        if (fitsWithinZoneBounds(ax, az, radius, zoneBounds, margin)) {
+          foundX = ax
+          foundZ = az
+        }
       }
-      if (collidesWithOccupied(cx, cz, radius, placedOccupied, padding)) {
-        continue
+
+      if (foundX === null || foundZ === null) {
+        // Farthest-point / máxima folga: prioriza espalhar miniaturas usando o espaço livre do quadrado
+        const idealClearance = Math.max(0.32, radius * 1.4)
+        let bestScore = -Infinity
+
+        for (const [cx, cz] of candidateCenters) {
+          if (!fitsWithinZoneBounds(cx, cz, radius, zoneBounds, margin)) {
+            continue
+          }
+          if (collidesWithReservedArea(cx, cz, radius, reservedAreas, padding)) {
+            continue
+          }
+          if (collidesWithOccupied(cx, cz, radius, placedOccupied, padding)) {
+            continue
+          }
+          const distToCenter = Math.hypot(cx - zoneBounds.center[0], cz - zoneBounds.center[2])
+          const minClearance = hasObstacles
+            ? computeMinClearance(cx, cz, radius, placedOccupied, reservedAreas)
+            : idealClearance
+          const cappedClearance = Math.min(minClearance, idealClearance)
+          const score = cappedClearance - distToCenter * 0.08
+          if (score > bestScore) {
+            bestScore = score
+            foundX = cx
+            foundZ = cz
+          }
+        }
       }
-      foundX = cx
-      foundZ = cz
-      break
     }
 
     if (foundX === null || foundZ === null) {
