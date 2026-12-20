@@ -140,6 +140,12 @@ export function getSoloFreeActionOptions(state: SoloMatchState): UsableFreeActio
     unloadedWeaponIds: state.unloadedWeaponIds,
     castEnchantmentCopyIdsThisTurn: state.castEnchantmentCopyIdsThisTurn,
     speedBonusMoves: activeCharId ? (state.speedBonusMovesByChar[activeCharId] ?? 0) : 0,
+    freeReorganizeAllowed: Boolean(
+      activeCharId && state.freeReorganizeAllowedForCharId === activeCharId,
+    ),
+    hasPendingSearchLoot: Boolean(
+      activeCharId && state.pendingSearchLoot?.survivorId === activeCharId,
+    ),
   }
 }
 

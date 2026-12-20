@@ -732,6 +732,8 @@ export interface UsableFreeActionOptions {
   readonly unloadedWeaponIds?: readonly string[]
   readonly castEnchantmentCopyIdsThisTurn?: readonly string[]
   readonly speedBonusMoves?: number
+  readonly freeReorganizeAllowed?: boolean
+  readonly hasPendingSearchLoot?: boolean
 }
 
 function hasReachableAttackForModes(
@@ -892,6 +894,11 @@ export function hasUsableTypedFreeAction(
 ): boolean {
   const survivor = match.characters[characterId]
   if (!survivor || survivor.health <= 0) return false
+
+  // Regra oficial Black Plague (p. 19): após Buscar (ou com loot pendente), o sobrevivente pode reorganizar o inventário gratuitamente.
+  if (options.freeReorganizeAllowed || options.hasPendingSearchLoot) {
+    return true
+  }
 
   const originZone = match.navigation.entities[characterId]?.zoneId ?? survivor.zoneId
   if (!originZone) return false
@@ -2760,7 +2767,7 @@ export function dispatchSoloCommand(
       ok: true,
       state: {
         ...state,
-        freeReorganizeAllowedForCharId: null,
+        freeReorganizeAllowedForCharId: isFree ? state.freeReorganizeAllowedForCharId : null,
         match: {
           ...state.match,
           revision: state.match.revision + 1,

@@ -245,7 +245,7 @@ describe('Zombicide: Black Plague — Suíte E2E Completa (Grupos 1 a 10)', () =
       resolveLoot.state.match.equipmentDeck.discardPile.some(i => i.instanceId === 'bp4'),
     )
 
-    // 3) Trade assimétrico (Clovis entrega maçã para Samson sem receber nada de volta) + Reorganize grátis
+    // 3) Trade assimétrico (Clovis entrega maçã para Samson sem receber nada de volta) + Reorganize grátis (múltiplos movimentos a 0 PA)
     const tradeRes = dispatchSoloCommand(resolveLoot.state, {
       type: 'trade',
       targetCharacterId: 'samson',
@@ -256,6 +256,21 @@ describe('Zombicide: Black Plague — Suíte E2E Completa (Grupos 1 a 10)', () =
     assert.ok(
       tradeRes.state.match.inventories.samson.backpack.some(i => i.instanceId === 'bp1'),
       'Samson deve receber item na troca assimétrica',
+    )
+    assert.equal(tradeRes.state.freeReorganizeAllowedForCharId, 'clovis')
+    const reorgAfterTrade = dispatchSoloCommand(tradeRes.state, {
+      type: 'reorganize',
+      operations: [{ type: 'swap', instanceIdA: 'drawn-loot-1', instanceIdB: 'h2' }],
+    })
+    assert.equal(reorgAfterTrade.ok, true)
+    assert.equal(
+      reorgAfterTrade.state.freeReorganizeAllowedForCharId,
+      'clovis',
+      'Reorganização gratuita pós-busca/troca deve permanecer ativa para múltiplos ajustes até outra ação ou fim de turno',
+    )
+    assert.ok(
+      reorgAfterTrade.state.match.inventories.clovis.hands.some(i => i.instanceId === 'drawn-loot-1'),
+      'Item trocado via reorganize grátis deve ir para a mão sem gastar PA',
     )
 
     // 4) consume_food: Clovis consome água (bp2) -> +1 XP e descarta carta

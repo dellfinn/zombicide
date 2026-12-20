@@ -475,4 +475,155 @@ describe('GameSettings e encerramento automático de turno', () => {
       true,
     )
   })
+
+  it('não encerra o turno automaticamente após vasculhar no último PA, permitindo equipar/reorganizar o item encontrado grátis (Black Plague p. 19)', async () => {
+    const { createSoloMatch } = await import('../../../../packages/engine/singleplayer/index.ts')
+    const { dispatchSoloCommandWithAutoEnd, getSoloFreeActionOptions } = await import(
+      '../gameSettings.ts'
+    )
+
+    const initial = createSoloMatch({
+      scenarioId: 4,
+      characterIds: ['clovis', 'baldric'],
+      difficulty: 'normal',
+      seed: 2026,
+      skipDifficultyInitialWave: true,
+    })
+
+    const buildingZone = Object.values(initial.match.navigation.graph.zones).find(
+      z => z.category === 'building',
+    )
+    assert.ok(buildingZone, 'Cenário deve possuir uma zona de edifício para busca')
+
+    const firstPlayerId = initial.match.activePlayerId
+    const secondPlayerId = initial.match.turnOrder[1]
+
+    // Posiciona Clovis em um cômodo com apenas 1 PA restante e garante um item equipável no topo do baralho
+    const readyToSearch = {
+      ...initial,
+      match: {
+        ...initial.match,
+        enemies: [],
+        characters: {
+          ...initial.match.characters,
+          clovis: {
+            ...initial.match.characters.clovis,
+            zoneId: buildingZone.id,
+            actionsRemaining: 1,
+          },
+        },
+        navigation: {
+          ...initial.match.navigation,
+          entities: {
+            ...initial.match.navigation.entities,
+            clovis: {
+              ...initial.match.navigation.entities.clovis,
+              zoneId: buildingZone.id,
+              actionsRemaining: 1,
+            },
+          },
+        },
+        equipmentDeck: {
+          ...initial.match.equipmentDeck,
+          drawPile: [
+            { instanceId: 'found-axe-1', definitionId: 'axe' },
+            ...initial.match.equipmentDeck.drawPile,
+          ],
+        },
+      },
+    }
+
+    // 1) Vasculha gastando o último PA (1 -> 0): NÃO deve encerrar o turno automaticamente
+    const afterSearch = dispatchSoloCommandWithAutoEnd(
+      readyToSearch,
+      { type: 'search', preferSlot: 'backpack' },
+      DEFAULT_GAME_SETTINGS,
+    )
+    assert.equal(afterSearch.result.ok, true)
+    assert.equal(afterSearch.autoEndResult, null)
+    assert.equal(afterSearch.finalState.match.activePlayerId, firstPlayerId)
+    assert.equal(afterSearch.finalState.match.characters.clovis.actionsRemaining, 0)
+    assert.equal(afterSearch.finalState.freeReorganizeAllowedForCharId, 'clovis')
+    assert.equal(
+      shouldAutoEndTurn(
+        afterSearch.finalState.match,
+        DEFAULT_GAME_SETTINGS,
+        getSoloFreeActionOptions(afterSearch.finalState),
+      ),
+      false,
+    )
+
+    // 2) Equipa o item encontrado na mão via reorganize (como faz o drag/drop ou clique na HUD) a 0 PA -> continua grátis e não encerra antes do jogador concluir
+    const afterReorgEquip = dispatchSoloCommandWithAutoEnd(
+      afterSearch.finalState,
+      {
+        type: 'reorganize',
+        operations: [{ type: 'move', instanceId: 'found-axe-1', to: 'rightHand' }],
+        free: true,
+      },
+      DEFAULT_GAME_SETTINGS,
+    )
+    assert.equal(afterReorgEquip.result.ok, true)
+    assert.equal(afterReorgEquip.autoEndResult, null)
+    assert.equal(afterReorgEquip.finalState.match.activePlayerId, firstPlayerId)
+    assert.equal(afterReorgEquip.finalState.match.characters.clovis.actionsRemaining, 0)
+    assert.equal(afterReorgEquip.finalState.freeReorganizeAllowedForCharId, 'clovis')
+    assert.ok(
+      afterReorgEquip.finalState.match.inventories.clovis.hands.some(
+        i => i.instanceId === 'found-axe-1',
+      ),
+      'Item encontrado na busca deve estar equipado nas mãos sem custo de PA',
+    )
+
+    // 3) Encerramento manual avança normalmente para o próximo sobrevivente e limpa a janela de reorganização grátis
+    const afterManualEnd = dispatchSoloCommandWithAutoEnd(
+      afterReorgEquip.finalState,
+      { type: 'end_turn' },
+      DEFAULT_GAME_SETTINGS,
+    )
+    assert.equal(afterManualEnd.result.ok, true)
+    assert.equal(afterManualEnd.finalState.match.activePlayerId, secondPlayerId)
+    assert.equal(afterManualEnd.finalState.freeReorganizeAllowedForCharId, null)
+  })
+
+  it('mantém o turno aberto em 0 PA enquanto houver pendingSearchLoot aguardando descarte (inventário cheio)', async () => {
+    const { createSoloMatch } = await import('../../../../packages/engine/singleplayer/index.ts')
+    const { getSoloFreeActionOptions } = await import('../gameSettings.ts')
+
+    const initial = createSoloMatch({
+      scenarioId: 4,
+      characterIds: ['clovis', 'baldric'],
+      difficulty: 'normal',
+      seed: 2026,
+      skipDifficultyInitialWave: true,
+    })
+
+    const withPendingLoot = {
+      ...initial,
+      pendingSearchLoot: {
+        survivorId: 'clovis',
+        drawnCard: { instanceId: 'pending-sword-1', definitionId: 'great-sword' },
+        remainingDraws: 0,
+      },
+      match: {
+        ...initial.match,
+        characters: {
+          ...initial.match.characters,
+          clovis: {
+            ...initial.match.characters.clovis,
+            actionsRemaining: 0,
+          },
+        },
+      },
+    }
+
+    assert.equal(
+      shouldAutoEndTurn(
+        withPendingLoot.match,
+        DEFAULT_GAME_SETTINGS,
+        getSoloFreeActionOptions(withPendingLoot),
+      ),
+      false,
+    )
+  })
 })
