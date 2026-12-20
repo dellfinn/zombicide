@@ -1,4 +1,14 @@
 export { GrimoireScreen, type GrimoireScreenProps } from './GrimoireScreen'
+export { GRIMOIRE_CATALOG_COUNTS } from './catalogCounts'
+export {
+  clearGrimoireCatalogCache,
+  getCachedEnemyCatalog,
+  getCachedExpansionCatalog,
+  getCachedSurvivorCatalog,
+  loadEnemyCatalog,
+  loadExpansionCatalog,
+  loadSurvivorCatalog,
+} from './catalogLoader'
 export {
   ENEMY_CARD_CATALOG,
   ENEMY_CATEGORY_LABELS,
@@ -27,6 +37,7 @@ export {
   type UnifiedPdfMetadata,
 } from './unifiedExpansionCatalog'
 export {
+  GRIMOIRE_EXPANSION_META,
   GRIMOIRE_RULE_SECTIONS,
   buildGrimoireEnemyEntries,
   buildGrimoireEquipmentEntries,
@@ -45,3 +56,9 @@ export {
   type GrimoireSurvivorFilter,
   type GrimoireZombieCardEntry,
 } from './grimoireData'
+export type {
+  GrimoireCatalogCounts,
+  GrimoireExpansionBundle,
+  GrimoireExpansionMeta,
+  GrimoireTab,
+} from './types'
