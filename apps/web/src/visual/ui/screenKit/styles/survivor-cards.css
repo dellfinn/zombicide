@@ -1,0 +1,263 @@
+/* ==========================================================================
+   SURVIVOR SELECT CARD + SCULPTED HERALDIC SHIELD BADGE
+   ========================================================================== */
+.survivorCard {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  text-align: center;
+  padding: 6px;
+  border-radius: 6px;
+  border: 1px solid rgba(182, 146, 86, 0.44);
+  background: linear-gradient(180deg, #1b1a18 0%, #111112 100%);
+  color: #f3e6cb;
+  cursor: pointer;
+  overflow: visible;
+  transition: transform 140ms ease, border-color 140ms ease, box-shadow 140ms ease, filter 140ms ease;
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 232, 174, 0.06),
+    inset 0 0 0 3px rgba(10, 10, 11, 0.85),
+    0 10px 22px rgba(0, 0, 0, 0.58);
+}
+
+.survivorCard:not(.survivorCardSelected):not(.survivorCardHorizontal) {
+  filter: brightness(0.84) saturate(0.82);
+}
+
+.survivorCard:hover:not(:disabled) {
+  transform: translateY(-2px);
+  filter: brightness(1.03) saturate(1);
+  border-color: rgba(244, 202, 118, 0.85);
+}
+
+.survivorCardSelected {
+  border-color: #f4cc74;
+  background: linear-gradient(180deg, #5d431e 0%, #2a1f12 54%, #17120c 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 240, 198, 0.42),
+    inset 0 0 0 3px rgba(24, 17, 9, 0.72),
+    0 0 26px rgba(244, 204, 116, 0.36),
+    0 10px 24px rgba(0, 0, 0, 0.68);
+}
+
+.survivorCardTaken {
+  opacity: 0.64;
+  cursor: not-allowed;
+  filter: saturate(0.45);
+}
+
+.survivorCardHorizontal {
+  flex-direction: row;
+  align-items: center;
+  text-align: left;
+  padding: 10px 12px;
+  gap: 12px;
+}
+
+/* Escudo Heráldico Pontiagudo esculpido (shield-badge-gold.webp) */
+.orderShieldWrap {
+  position: absolute;
+  top: -11px;
+  left: -9px;
+  width: 38px;
+  height: 50px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 6;
+  pointer-events: none;
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.88));
+}
+
+.orderShieldImg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+}
+
+.orderShieldNumber {
+  position: relative;
+  z-index: 2;
+  margin-top: -5px;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 17px;
+  font-weight: 800;
+  color: #fce9b8;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.96);
+  line-height: 1;
+}
+
+.portraitStage {
+  position: relative;
+  width: 100%;
+  height: 152px;
+  border-radius: 3px;
+  overflow: hidden;
+  border: 1px solid rgba(196, 156, 88, 0.44);
+  background: #100f0e;
+}
+
+.survivorCardSelected .portraitStage {
+  border-color: rgba(246, 208, 126, 0.82);
+}
+
+.portraitStage::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(0, 0, 0, 0.04) 0%,
+    rgba(0, 0, 0, 0.14) 52%,
+    rgba(12, 10, 8, 0.94) 100%
+  );
+  pointer-events: none;
+}
+
+.portraitOverlay {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  bottom: 8px;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.portraitWrap {
+  position: relative;
+  width: 68px;
+  height: 68px;
+  border-radius: 6px;
+  overflow: hidden;
+  border: 2px solid var(--peg-color, rgba(212, 170, 96, 0.68));
+  background: #141210;
+  flex-shrink: 0;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.65);
+}
+
+.portraitImg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
+  display: block;
+}
+
+.survivorFooterStrip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 7px 6px 5px;
+  background: linear-gradient(180deg, rgba(16, 14, 12, 0.95), rgba(10, 9, 9, 0.98));
+  border-top: 1px solid rgba(208, 166, 94, 0.28);
+}
+
+.survivorMeta {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  flex: 1;
+}
+
+.survivorName {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #fce9be;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.95);
+}
+
+.survivorRole {
+  font-size: 10px;
+  color: #cbb896;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.survivorPipsRow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.survivorCardHorizontal .survivorPipsRow {
+  justify-content: flex-start;
+  margin-top: 2px;
+}
+
+.survivorWeapon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  max-width: 100%;
+  font-size: 11px;
+  color: #e6d7ba;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.weaponIconBox {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 3px;
+  font-size: 10px;
+  color: #d9eeff;
+  background: linear-gradient(180deg, #2b4c72, #182b42);
+  border: 1px solid rgba(154, 198, 240, 0.45);
+  flex-shrink: 0;
+}
+
+.survivorSkill {
+  font-size: 10px;
+  color: #8cc4ff;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ownerPill {
+  margin-top: 5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3px 9px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  border: 1px solid rgba(208, 166, 94, 0.36);
+  background: rgba(15, 13, 11, 0.88);
+  color: #cbbba0;
+}
+
+.ownerPillSelf {
+  border-color: #f3cd78;
+  background: linear-gradient(180deg, rgba(164, 114, 34, 0.45), rgba(88, 58, 16, 0.6));
+  color: #fff0c6;
+}
+
+.ownerPillTaken {
+  border-color: rgba(176, 136, 78, 0.4);
+  background: rgba(54, 40, 22, 0.72);
+  color: #dfb982;
+}

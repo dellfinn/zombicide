@@ -1,0 +1,143 @@
+/* ---------- OrnateFrame (Acabamento Esculpido + Filigranas nos 4 Cantos) ---------- */
+
+.frame {
+  position: relative;
+  color: var(--bp-ink);
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  border: 2px solid #8a642c;
+  outline: 1px solid rgba(12, 9, 6, 0.92);
+  background-color: #16120e;
+  background-image:
+    radial-gradient(125% 95% at 50% 0%, rgba(214, 168, 83, 0.16), transparent 62%),
+    radial-gradient(95% 80% at 50% 100%, rgba(0, 0, 0, 0.6), transparent 72%),
+    linear-gradient(180deg, rgba(44, 34, 22, 0.45) 0%, rgba(18, 14, 10, 0.85) 100%),
+    url('../assets/texture-obsidian.svg');
+  background-size: cover, cover, cover, 220px 220px;
+  background-blend-mode: screen, normal, normal, normal;
+  box-shadow:
+    0 20px 48px rgba(0, 0, 0, 0.78),
+    0 0 0 1px rgba(245, 217, 150, 0.28),
+    inset 0 0 0 3px rgba(15, 11, 8, 0.9),
+    inset 0 0 0 4px rgba(176, 134, 62, 0.42),
+    inset 0 2px 12px rgba(255, 224, 150, 0.1),
+    inset 0 0 28px rgba(0, 0, 0, 0.78);
+  border-radius: 5px;
+}
+
+.frameInner {
+  position: relative;
+  z-index: 1;
+}
+
+.frameCorner {
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  background-repeat: no-repeat;
+  background-size: contain;
+  pointer-events: none;
+  z-index: 3;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.85));
+}
+
+.frameCornerTL {
+  top: -3px;
+  left: -3px;
+}
+
+.frameCornerTR {
+  top: -3px;
+  right: -3px;
+  transform: scaleX(-1);
+}
+
+.frameCornerBL {
+  bottom: -3px;
+  left: -3px;
+  transform: scaleY(-1);
+}
+
+.frameCornerBR {
+  bottom: -3px;
+  right: -3px;
+  transform: scale(-1, -1);
+}
+
+.cornerGold {
+  background-image: url('../assets/overlays/corner-filigree-gold.svg');
+}
+
+.cornerCrimson {
+  background-image: url('../assets/overlays/corner-filigree-crimson.svg');
+}
+
+.cornerArcane {
+  background-image: url('../assets/overlays/corner-filigree-arcane.svg');
+}
+
+.frameParchment {
+  border-color: #9b7338;
+  background-color: #241c14;
+  background-image:
+    radial-gradient(115% 85% at 50% 8%, rgba(245, 217, 150, 0.18), transparent 68%),
+    linear-gradient(180deg, rgba(64, 48, 30, 0.5) 0%, rgba(25, 19, 13, 0.88) 100%),
+    url('../assets/texture-parchment.svg');
+  background-size: cover, cover, 240px 240px;
+}
+
+.frameCrimson {
+  border-color: #9e2a23;
+  background-color: #1c0b0c;
+  background-image:
+    radial-gradient(120% 90% at 50% 0%, rgba(239, 68, 68, 0.26), transparent 68%),
+    linear-gradient(180deg, rgba(72, 16, 18, 0.52) 0%, rgba(20, 8, 9, 0.92) 100%),
+    url('../assets/texture-obsidian.svg');
+  box-shadow:
+    0 20px 48px rgba(0, 0, 0, 0.84),
+    0 0 32px rgba(220, 38, 38, 0.36),
+    inset 0 0 0 3px rgba(24, 8, 8, 0.92),
+    inset 0 0 0 4px rgba(220, 68, 55, 0.44),
+    inset 0 0 28px rgba(127, 29, 29, 0.48);
+}
+
+.frameArcane {
+  border-color: #8b46cc;
+  background-color: #130b1f;
+  background-image:
+    radial-gradient(120% 90% at 50% 0%, rgba(168, 85, 247, 0.28), transparent 65%),
+    radial-gradient(90% 80% at 80% 100%, rgba(16, 185, 129, 0.2), transparent 70%),
+    url('../assets/texture-obsidian.svg');
+  box-shadow:
+    0 20px 48px rgba(0, 0, 0, 0.84),
+    0 0 34px rgba(168, 85, 247, 0.42),
+    inset 0 0 0 3px rgba(18, 8, 30, 0.92),
+    inset 0 0 0 4px rgba(192, 132, 252, 0.44),
+    inset 0 0 28px rgba(88, 28, 135, 0.5);
+}
+
+.frameGlowGold {
+  border-color: #c89a4b;
+  box-shadow:
+    0 20px 48px rgba(0, 0, 0, 0.78),
+    0 0 30px rgba(230, 179, 85, 0.36),
+    0 0 0 1px rgba(255, 232, 175, 0.32),
+    inset 0 0 0 3px rgba(15, 11, 8, 0.9),
+    inset 0 0 0 4px rgba(214, 168, 83, 0.54),
+    inset 0 0 24px rgba(0, 0, 0, 0.65);
+}
+
+.padNone {
+  padding: 0;
+}
+
+.padSm {
+  padding: 10px 12px;
+}
+
+.padMd {
+  padding: 15px 17px;
+}
+
+.padLg {
+  padding: 20px 22px;
+}

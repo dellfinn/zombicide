@@ -1,0 +1,236 @@
+/* ---------- OrnateButton ---------- */
+
+.btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #f3e6cc;
+  cursor: pointer;
+  border-radius: 5px;
+  border: 1px solid rgba(214, 168, 83, 0.6);
+  background:
+    linear-gradient(180deg, rgba(64, 49, 32, 0.96) 0%, rgba(28, 21, 15, 0.98) 100%);
+  box-shadow:
+    0 4px 12px rgba(0, 0, 0, 0.6),
+    inset 0 1px 0 rgba(255, 232, 175, 0.28),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.55);
+  transition:
+    transform 120ms ease,
+    border-color 140ms ease,
+    box-shadow 140ms ease,
+    filter 140ms ease;
+  user-select: none;
+}
+
+.btn:hover:not(:disabled) {
+  border-color: #f5d996;
+  color: #fff6df;
+  filter: brightness(1.1);
+  box-shadow:
+    0 6px 16px rgba(0, 0, 0, 0.65),
+    0 0 14px rgba(214, 168, 83, 0.32),
+    inset 0 1px 0 rgba(255, 240, 198, 0.42);
+  transform: translateY(-1px);
+}
+
+.btn:active:not(:disabled) {
+  transform: translateY(1px);
+  filter: brightness(0.96);
+}
+
+.btn:focus-visible {
+  outline: 2px solid #f5d996;
+  outline-offset: 2px;
+}
+
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  filter: grayscale(0.45);
+}
+
+.btnPrimary {
+  border-color: #f2cf84;
+  color: #fff8e6;
+  background:
+    linear-gradient(180deg, #b88435 0%, #7d5319 56%, #59380f 100%);
+  box-shadow:
+    0 6px 18px rgba(0, 0, 0, 0.62),
+    0 0 16px rgba(214, 168, 83, 0.3),
+    inset 0 1px 0 rgba(255, 243, 204, 0.52),
+    inset 0 -2px 0 rgba(45, 25, 5, 0.72);
+}
+
+.btnDanger {
+  border-color: rgba(248, 113, 113, 0.72);
+  color: #ffecec;
+  background:
+    linear-gradient(180deg, #991b1b 0%, #611214 60%, #3d0b0d 100%);
+  box-shadow:
+    0 6px 16px rgba(0, 0, 0, 0.62),
+    0 0 16px rgba(220, 38, 38, 0.34),
+    inset 0 1px 0 rgba(254, 202, 202, 0.34);
+}
+
+.btnArcane {
+  border-color: rgba(192, 132, 252, 0.74);
+  color: #f5ebff;
+  background:
+    linear-gradient(180deg, #6b21a8 0%, #3b0764 68%, #1e1033 100%);
+  box-shadow:
+    0 6px 16px rgba(0, 0, 0, 0.62),
+    0 0 18px rgba(168, 85, 247, 0.38),
+    inset 0 1px 0 rgba(233, 213, 255, 0.38);
+}
+
+.btnShield {
+  border-color: #f2d58b;
+  color: #f0f9ff;
+  background:
+    linear-gradient(180deg, #2563a8 0%, #1a4375 58%, #112b4d 100%);
+  box-shadow:
+    0 6px 18px rgba(0, 0, 0, 0.65),
+    0 0 20px rgba(96, 165, 250, 0.45),
+    inset 0 1px 0 rgba(224, 242, 254, 0.48),
+    inset 0 -2px 0 rgba(10, 25, 47, 0.78);
+}
+
+.btnGhost {
+  background: rgba(22, 18, 14, 0.82);
+  border-color: rgba(214, 168, 83, 0.34);
+}
+
+.btnActive {
+  border-color: #ffe29d;
+  box-shadow:
+    0 0 0 1px rgba(255, 226, 157, 0.55),
+    0 0 18px rgba(214, 168, 83, 0.42),
+    inset 0 1px 0 rgba(255, 243, 204, 0.45);
+}
+
+.btnSm {
+  padding: 6px 12px;
+  font-size: 0.76rem;
+}
+
+.btnMd {
+  padding: 9px 15px;
+  font-size: 0.84rem;
+}
+
+.btnLg {
+  padding: 12px 20px;
+  font-size: 0.94rem;
+}
+
+.btnBadgeRow {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.shortcutKey {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 4px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.66rem;
+  font-weight: 700;
+  color: #f5d996;
+  background: rgba(12, 9, 6, 0.85);
+  border: 1px solid rgba(214, 168, 83, 0.45);
+}
+
+.apChip {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-family: system-ui, sans-serif;
+  font-size: 0.65rem;
+  font-weight: 700;
+  color: #bae6fd;
+  background: rgba(14, 116, 144, 0.32);
+  border: 1px solid rgba(56, 189, 248, 0.48);
+}
+
+/* ---------- EndTurnButton (BG3 Circular Medallion) ---------- */
+
+.endTurnBtn {
+  position: relative;
+  width: 84px;
+  height: 84px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: #fff6dc;
+  transition: transform 140ms ease, filter 140ms ease;
+  user-select: none;
+}
+
+.endTurnBtn:hover:not(:disabled) {
+  transform: scale(1.05);
+  filter: brightness(1.12);
+}
+
+.endTurnBtn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.endTurnBtn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  filter: grayscale(0.5);
+}
+
+.endTurnEmblem {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.72));
+}
+
+.endTurnPulse .endTurnEmblem {
+  animation: bpPulseGold 1.8s ease-in-out infinite;
+}
+
+.endTurnLabel {
+  position: relative;
+  z-index: 1;
+  font-family: Georgia, serif;
+  font-size: 0.72rem;
+  font-weight: 800;
+  line-height: 1.08;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-align: center;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85);
+}
+
+.endTurnHint {
+  position: relative;
+  z-index: 1;
+  margin-top: 2px;
+  font-size: 0.58rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #ffe8b3;
+  opacity: 0.88;
+}

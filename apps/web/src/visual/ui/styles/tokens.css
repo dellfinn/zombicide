@@ -1,0 +1,21 @@
+/* ==========================================================================
+   Vigília de Cinzas — Kit UI Medieval Sombrio (Inspiração Baldur's Gate 3)
+   9-slice SVG + Filigranas nos 4 Cantos + Texturas Tileable + 8 Overlays
+   ========================================================================== */
+
+:root {
+  --bp-gold-bright: #f5d996;
+  --bp-gold: #d6a853;
+  --bp-bronze: #8e6429;
+  --bp-obsidian: #15120f;
+  --bp-parchment: #282017;
+  --bp-ink: #efe4cf;
+  --bp-ink-muted: #b6a68d;
+  --bp-danger-blue: #3b82f6;
+  --bp-danger-yellow: #eab308;
+  --bp-danger-orange: #f97316;
+  --bp-danger-red: #dc2626;
+  --bp-arcane-violet: #a855f7;
+  --bp-arcane-emerald: #10b981;
+  --bp-shield-ice: #7dd3fc;
+}
