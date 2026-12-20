@@ -6,17 +6,22 @@
   <title>Zombicide Outskirts — Antes vs. Depois (Casas em Ruínas)</title>
   <style>
     :root {
-      --bg: #0c1015;
-      --surface: #141a22;
-      --surface-2: #1b232e;
-      --border: #2a3442;
-      --text: #e6ebf2;
-      --muted: #93a1b5;
-      --accent: #e8893a;
-      --accent-soft: rgba(232, 137, 58, 0.16);
+      --bg: #0f141b;
+      --surface: #171e28;
+      --surface-2: #202a38;
+      --border: #313e50;
+      --text: #eef2f7;
+      --muted: #9eb0c7;
+      --accent: #f09441;
+      --accent-soft: rgba(240, 148, 65, 0.16);
       --ok: #5bc27e;
       --ok-soft: rgba(91, 194, 126, 0.14);
       --radius: 12px;
+      --stage-bg: #cfd7e0;
+    }
+
+    body.lighting-night {
+      --stage-bg: #0b0f14;
     }
 
     * {
@@ -27,14 +32,14 @@
 
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
-      background: radial-gradient(circle at top, #151d27 0%, var(--bg) 60%);
+      background: radial-gradient(circle at top, #18212d 0%, var(--bg) 60%);
       color: var(--text);
       line-height: 1.5;
       padding: 28px 24px 56px;
     }
 
     .container {
-      max-width: 1340px;
+      max-width: 1360px;
       margin: 0 auto;
     }
 
@@ -44,20 +49,20 @@
       justify-content: space-between;
       align-items: flex-end;
       gap: 16px;
-      margin-bottom: 24px;
+      margin-bottom: 22px;
       padding-bottom: 18px;
       border-bottom: 1px solid var(--border);
     }
 
     h1 {
-      font-size: 1.65rem;
+      font-size: 1.6rem;
       font-weight: 700;
       letter-spacing: -0.02em;
     }
 
     .subtitle {
       color: var(--muted);
-      font-size: 0.92rem;
+      font-size: 0.9rem;
       margin-top: 4px;
     }
 
@@ -81,9 +86,9 @@
       background: transparent;
       color: var(--muted);
       border: none;
-      padding: 7px 14px;
+      padding: 7px 13px;
       border-radius: 7px;
-      font-size: 0.84rem;
+      font-size: 0.82rem;
       font-weight: 600;
       cursor: pointer;
       transition: background 0.15s ease, color 0.15s ease;
@@ -174,14 +179,13 @@
 
     .badge.accent {
       background: var(--accent-soft);
-      border-color: rgba(232, 137, 58, 0.35);
+      border-color: rgba(240, 148, 65, 0.35);
       color: var(--accent);
     }
 
-    /* Slider mode */
     .stage-grid {
       display: grid;
-      grid-template-columns: minmax(0, 1.35fr) minmax(260px, 0.65fr);
+      grid-template-columns: minmax(0, 1.4fr) minmax(260px, 0.6fr);
       gap: 18px;
       align-items: start;
     }
@@ -196,8 +200,8 @@
       position: relative;
       width: 100%;
       aspect-ratio: 1 / 1;
-      max-height: 540px;
-      background: #0b0f14;
+      max-height: 580px;
+      background: var(--stage-bg);
       border: 1px solid var(--border);
       border-radius: 10px;
       overflow: hidden;
@@ -212,7 +216,8 @@
       height: 100%;
       object-fit: contain;
       pointer-events: none;
-      background: #0b0f14;
+      background: var(--stage-bg);
+      transition: filter 0.15s ease;
     }
 
     .compare-after-wrap {
@@ -228,7 +233,7 @@
       left: 50%;
       width: 2px;
       background: var(--accent);
-      box-shadow: 0 0 12px rgba(232, 137, 58, 0.8);
+      box-shadow: 0 0 12px rgba(240, 148, 65, 0.85);
       pointer-events: none;
     }
 
@@ -243,32 +248,31 @@
       background: var(--accent);
       color: #11161c;
       font-weight: 800;
-      font-size: 0.9rem;
+      font-size: 0.92rem;
       display: flex;
       align-items: center;
       justify-content: center;
-      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.6);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
       pointer-events: none;
     }
 
     .corner-tag {
       position: absolute;
       top: 12px;
-      padding: 4px 10px;
+      padding: 5px 11px;
       border-radius: 6px;
       font-size: 0.74rem;
       font-weight: 700;
       letter-spacing: 0.04em;
       text-transform: uppercase;
-      background: rgba(12, 16, 21, 0.82);
-      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(15, 20, 27, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.16);
       pointer-events: none;
     }
 
-    .corner-tag.left { left: 12px; color: #c7d2e0; }
+    .corner-tag.left { left: 12px; color: #e2eaf4; }
     .corner-tag.right { right: 12px; color: var(--accent); }
 
-    /* Side-by-side mode */
     .side-by-side {
       display: none;
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -279,7 +283,7 @@
     body.mode-side .side-by-side { display: grid; }
 
     .panel-box {
-      background: #0b0f14;
+      background: var(--stage-bg);
       border: 1px solid var(--border);
       border-radius: 10px;
       overflow: hidden;
@@ -290,6 +294,7 @@
       width: 100%;
       aspect-ratio: 1 / 1;
       object-fit: contain;
+      transition: filter 0.15s ease;
     }
 
     .panel-caption {
@@ -297,6 +302,7 @@
       font-size: 0.78rem;
       font-weight: 600;
       color: var(--muted);
+      background: var(--surface-2);
       border-top: 1px solid var(--border);
       display: flex;
       justify-content: space-between;
@@ -393,17 +399,26 @@
       <div>
         <h1>Outskirts — Casas em Ruínas (Antes vs. Depois)</h1>
         <p class="subtitle">
-          Pipeline Blender 5.3 atualizado em <code>style_kit.py</code> + <code>build_houses.py</code> + preservação de <code>aoMap</code> no Three.js
+          Fundo claro de estúdio para inspeção de bevel, normais e AO — alterne para Noturno (Jogo) quando quiser conferir o clima real
         </p>
       </div>
       <div class="controls">
+        <div class="pill-group" role="group" aria-label="Iluminação do preview">
+          <button class="pill-btn active" data-lighting="studio">Estúdio Claro</button>
+          <button class="pill-btn" data-lighting="night">Noturno (Jogo)</button>
+        </div>
         <div class="pill-group" role="group" aria-label="Ângulo de visualização">
           <button class="pill-btn active" data-view="34">3/4 Close-up</button>
           <button class="pill-btn" data-view="iso">Isométrica (Jogo)</button>
         </div>
         <div class="pill-group" role="group" aria-label="Modo de comparação">
-          <button class="pill-btn active" data-mode="slider">Slider Interativo</button>
+          <button class="pill-btn active" data-mode="slider">Slider</button>
           <button class="pill-btn" data-mode="side">Lado a Lado</button>
+        </div>
+        <div class="pill-group" role="group" aria-label="Boost de exposição">
+          <button class="pill-btn active" data-boost="1">100%</button>
+          <button class="pill-btn" data-boost="1.25">+25%</button>
+          <button class="pill-btn" data-boost="1.5">+50%</button>
         </div>
       </div>
     </header>
@@ -434,10 +449,8 @@
       <div>
         <h2>Referência Alvo (references/outskirts/crop_houses.png)</h2>
         <p>
-          As 3 casas compartilham exatamente o mesmo <code>style_kit.py</code>: mesma paleta medieval dessaturada,
-          mesmo texel density em metros (<code>uv0</code>), mesmo bevel/auto-smooth de 30° e o mesmo bake de
-          Ambient Occlusion em 1024×1024 (<code>uv1</code> → <code>occlusionTexture</code>) respeitado em
-          <code>outskirtsMaterials.ts</code> com <code>aoMapIntensity = 0.9</code>.
+          O modo <strong>Estúdio Claro</strong> usa fundo neutro <code>#d2dae3</code> e iluminação 3 pontos apenas no preview
+          para destacar bevels, normais ponderadas e sombras de Ambient Occlusion sem alterar a paleta escura dos GLBs no jogo.
         </p>
       </div>
     </section>
@@ -480,13 +493,29 @@
       },
     ];
 
+    let currentLighting = 'studio';
     let currentView = '34';
+    let currentBoost = 1;
+
+    function getFolders() {
+      return currentLighting === 'studio'
+        ? { before: 'before_studio', after: 'after_studio' }
+        : { before: 'before', after: 'after' };
+    }
+
+    function applyBoost() {
+      const filter = currentBoost === 1 ? 'none' : `brightness(${currentBoost}) contrast(1.06)`;
+      document.querySelectorAll('.compare-slider img, .panel-box img').forEach((img) => {
+        img.style.filter = filter;
+      });
+    }
 
     function renderHouses() {
       const root = document.getElementById('houses-root');
+      const { before, after } = getFolders();
       root.innerHTML = HOUSES.map((h) => {
-        const beforeSrc = `./before/${h.id}_${currentView}.png`;
-        const afterSrc = `./after/${h.id}_${currentView}.png`;
+        const beforeSrc = `./${before}/${h.id}_${currentView}.png`;
+        const afterSrc = `./${after}/${h.id}_${currentView}.png`;
         const aoSrc = `./ao/${h.id}_ao.png`;
         return `
           <article class="house-card" data-house="${h.id}">
@@ -548,6 +577,7 @@
       }).join('');
 
       document.querySelectorAll('.compare-slider').forEach(attachSliderEvents);
+      applyBoost();
     }
 
     function attachSliderEvents(el) {
@@ -576,6 +606,16 @@
       el.addEventListener('pointercancel', () => { dragging = false; });
     }
 
+    document.querySelectorAll('[data-lighting]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-lighting]').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentLighting = btn.dataset.lighting;
+        document.body.classList.toggle('lighting-night', currentLighting === 'night');
+        renderHouses();
+      });
+    });
+
     document.querySelectorAll('[data-view]').forEach((btn) => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('[data-view]').forEach((b) => b.classList.remove('active'));
@@ -590,6 +630,15 @@
         document.querySelectorAll('[data-mode]').forEach((b) => b.classList.remove('active'));
         btn.classList.add('active');
         document.body.classList.toggle('mode-side', btn.dataset.mode === 'side');
+      });
+    });
+
+    document.querySelectorAll('[data-boost]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-boost]').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentBoost = parseFloat(btn.dataset.boost);
+        applyBoost();
       });
     });
 
