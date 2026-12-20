@@ -14,6 +14,8 @@ playwright-report/
 .DS_Store
 .cache/
 .worktrees/
+__pycache__/
+*.pyc
 
 # Offline development references (unlicensed for redistribution)
 /references/map/local-official/

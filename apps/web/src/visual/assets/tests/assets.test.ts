@@ -18,6 +18,7 @@ import {
   listAllManifestPaths,
   resolveEnemyVariantAsset,
 } from '../assetRegistry.ts'
+import { resolveDracoDecoderPath } from '../assetLoader.ts'
 
 const repoRoot = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -103,5 +104,20 @@ describe('visual/assets manifest & deterministic registry', () => {
     }
     const door = getDoorPieceAsset('neutral', false)
     assert.ok(door.scale > 0.38 && door.scale <= 0.52, `Escala de porta fora da proporção: ${door.scale}`)
+  })
+
+  it('configura DRACOLoader com caminho local /draco/ e garante os arquivos do decoder no Three.js', () => {
+    assert.equal(resolveDracoDecoderPath('/'), '/draco/')
+    assert.equal(resolveDracoDecoderPath('/vigilia'), '/vigilia/draco/')
+    assert.equal(resolveDracoDecoderPath('/vigilia/'), '/vigilia/draco/')
+
+    const dracoDir = path.join(repoRoot, 'node_modules/three/examples/jsm/libs/draco/gltf')
+    for (const file of ['draco_decoder.js', 'draco_decoder.wasm', 'draco_wasm_wrapper.js']) {
+      assert.equal(
+        fs.existsSync(path.join(dracoDir, file)),
+        true,
+        `Arquivo de decoder Draco ausente: ${file}`,
+      )
+    }
   })
 })

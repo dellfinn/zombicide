@@ -59,3 +59,31 @@ Com `npm run dev` rodando, acesse diretamente:
 - **Abominação (Pipeline QA):** `http://localhost:5173/debug/studio?modelo=abominacao&aba=pipeline`
 - **Samson (Pipeline QA):** `http://localhost:5173/debug/studio?modelo=samson&aba=pipeline`
 - **Inspetor 3D padrão:** `http://localhost:5173/debug/studio?modelo=abominacao`
+
+## Geração Gratuita Image-to-3D + Otimização Web (Three.js + Draco/WebP)
+
+Para malhas orgânicas de alta qualidade (miniaturas, monstros e personagens) sem depender de GPU local nem esculpir por código puro, o repositório disponibiliza um fluxo gratuito via **Hugging Face ZeroGPU** + **Blender 5.3 headless** + **`DRACOLoader` local no Three.js**:
+
+```sh
+# 1. Conferir disponibilidade ao vivo dos Spaces gratuitos (Hunyuan3D-2.1, 2mv, 2 e TRELLIS.2)
+npm run 3d:check-spaces
+
+# 2. Gerar um .glb bruto a partir de imagem limpa (com fallback automático entre Spaces)
+npm run 3d:generate -- --provider hunyuan3d-2.1 --fallback \
+  --image references/cards/zombies/mAbomination-BP.webp \
+  --out previews/pipeline/generated/abom_raw.glb
+
+# 3. Otimizar um .glb existente para Three.js (escala do arquétipo, pés em Y=0, decimação, Draco + WebP)
+npm run 3d:optimize -- \
+  --input previews/pipeline/generated/abom_raw.glb \
+  --output previews/pipeline/generated/abom_web.glb \
+  --archetype humanoid_brute
+
+# 4. Executar o pipeline completo em um único comando (sem sobrescrever os 106 GLBs ativos)
+npm run 3d:pipeline -- --id abominacao_v2 --archetype humanoid_brute --fallback \
+  --image references/cards/zombies/mAbomination-BP.webp
+```
+
+- **Cota ZeroGPU:** sem login a cota anônima é limitada; para mais gerações diárias gratuitas, crie uma conta na Hugging Face e exporte `HF_TOKEN=hf_...` antes de rodar `3d:generate` / `3d:pipeline`.
+- **Carregamento Draco no Three.js:** `apps/web/src/visual/assets/assetLoader.ts` configura `DRACOLoader` apontando para `/draco/`, e o plugin `vigilia-draco-decoders` em `apps/web/vite.config.ts` serve/copia `draco_decoder.js`, `draco_decoder.wasm` e `draco_wasm_wrapper.js` localmente (sem CDN externo).
+- **Segurança dos assets ativos:** a saída padrão vai para `previews/pipeline/generated/`, preservando os 106 GLBs ativos em `previews/`.
