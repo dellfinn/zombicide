@@ -238,14 +238,16 @@ function StudioCharacterStage({
   const onEndedRef = useRef(onClipEnded)
   onEndedRef.current = onClipEnded
 
-  const modelUrl = useMemo(() => resolveAssetUrl(model.manifest.path), [model.manifest.path])
-  const animationUrl = useMemo(
-    () =>
-      model.manifest.animationPath
-        ? resolveAssetUrl(model.manifest.animationPath)
-        : undefined,
-    [model.manifest.animationPath],
-  )
+  const devCacheBust = useMemo(() => (import.meta.env.DEV ? Date.now() : 0), [model.id])
+  const modelUrl = useMemo(() => {
+    const base = resolveAssetUrl(model.manifest.path)
+    return devCacheBust ? `${base}?t=${devCacheBust}` : base
+  }, [model.manifest.path, devCacheBust])
+  const animationUrl = useMemo(() => {
+    if (!model.manifest.animationPath) return undefined
+    const base = resolveAssetUrl(model.manifest.animationPath)
+    return devCacheBust ? `${base}?t=${devCacheBust}` : base
+  }, [model.manifest.animationPath, devCacheBust])
 
   const baseHeightOffset = showBase ? DEFAULT_MINIATURE_BASE_HEIGHT : 0
 
