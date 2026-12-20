@@ -1,9 +1,15 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.1.0",
   "iterationPolicy": {
     "minIterations": 5,
-    "maxIterations": 10,
-    "description": "Cada etapa visual ou auditoria de modelo/animação deve iterar no mínimo 5 vezes (quando houver refinamento pendente) e no máximo 10 vezes, parando antecipadamente somente quando todos os gates atingirem PASS após a iteração mínima."
+    "maxIterations": 20,
+    "description": "Cada etapa visual ou auditoria de modelo/animação deve iterar no mínimo 5 vezes e no máximo 20 vezes, parando antecipadamente somente quando TODOS os gates (incluindo landmarks visuais, clusters de cor e artefatos de animação) atingirem PASS após a iteração mínima."
+  },
+  "officialReferenceDiscovery": {
+    "zombiesDir": "references/cards/zombies",
+    "survivorsDir": "references/cards/clean/survivors/black-plague",
+    "miniaturePattern": "m*-BP*.webp",
+    "conceptPattern": "f*-BP*.webp"
   },
   "coordinateSystem": {
     "upAxis": "+Y",

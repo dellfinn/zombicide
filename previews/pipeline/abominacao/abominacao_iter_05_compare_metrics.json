@@ -1,83 +1,273 @@
 {
-  "mode": "character_4panel_turnaround",
+  "mode": "character_5panel_turnaround",
   "label": "abominacao | iter 05/05 | 25604 tris",
-  "output_png": "previews/pipeline/abominacao/abominacao_iter_05_compare.png",
+  "output_png": "/Volumes/SSD/Projects/zombicide/previews/pipeline/abominacao/abominacao_iter_05_compare.png",
   "panels": [
     "reference_concept",
+    "official_miniature_bp",
     "render_front",
     "render_3_4",
     "render_iso_game_angle"
   ],
   "front_vs_ref": {
     "ref": {
-      "foreground_ratio": 0.4264,
-      "mean_luma": 0.388,
-      "std_luma": 0.2149,
-      "mean_sat": 0.4388,
-      "mean_r": 0.4926,
-      "mean_g": 0.3668,
-      "mean_b": 0.2902
+      "foreground_ratio": 0.9484,
+      "mean_luma": 0.2838,
+      "std_luma": 0.1711,
+      "mean_sat": 0.6209,
+      "mean_r": 0.4816,
+      "mean_g": 0.2346,
+      "mean_b": 0.1883,
+      "color_hist": {
+        "neutral_white_grey": 0.0253,
+        "neutral_charcoal_iron": 0.0171,
+        "crimson_blood": 0.5752,
+        "warm_skin_flesh": 0.1736,
+        "warm_brown_leather": 0.2018,
+        "green_olive_undead": 0.001,
+        "slate_blue": 0.0,
+        "other_accent": 0.0059
+      },
+      "silhouette_bands": {
+        "head": 1.0,
+        "shoulders": 1.0,
+        "waist": 1.0,
+        "hips": 1.0,
+        "feet": 1.0,
+        "waist_to_shoulder_ratio": 1.0
+      }
     },
     "candidate": {
-      "foreground_ratio": 0.2347,
-      "mean_luma": 0.2972,
-      "std_luma": 0.1336,
-      "mean_sat": 0.2156,
-      "mean_r": 0.3196,
-      "mean_g": 0.295,
-      "mean_b": 0.254
+      "foreground_ratio": 0.2361,
+      "mean_luma": 0.2981,
+      "std_luma": 0.1348,
+      "mean_sat": 0.2179,
+      "mean_r": 0.3205,
+      "mean_g": 0.296,
+      "mean_b": 0.2537,
+      "color_hist": {
+        "neutral_white_grey": 0.0302,
+        "neutral_charcoal_iron": 0.3177,
+        "crimson_blood": 0.0016,
+        "warm_skin_flesh": 0.2122,
+        "warm_brown_leather": 0.3998,
+        "green_olive_undead": 0.0072,
+        "slate_blue": 0.0106,
+        "other_accent": 0.0207
+      },
+      "silhouette_bands": {
+        "head": 0.4375,
+        "shoulders": 0.5781,
+        "waist": 0.5938,
+        "hips": 0.5938,
+        "feet": 1.0,
+        "waist_to_shoulder_ratio": 1.027
+      }
     },
-    "luma_delta": -0.0908,
-    "sat_delta": -0.2232,
-    "rgb_distance": 0.1908,
-    "palette_status": "PASS"
+    "luma_delta": 0.0143,
+    "sat_delta": -0.403,
+    "rgb_distance": 0.1844,
+    "hist_distance": 0.5736,
+    "signature_checks": [
+      {
+        "bucket": "warm_skin_flesh",
+        "label": "Pele p\u00e1lida/necr\u00f3tica bege",
+        "actualRatio": 0.2122,
+        "minRatio": 0.18,
+        "maxRatio": 0.85,
+        "status": "PASS"
+      },
+      {
+        "bucket": "crimson_blood",
+        "label": "Sangue nos punhos, boca e peito",
+        "actualRatio": 0.0016,
+        "minRatio": 0.03,
+        "maxRatio": 0.45,
+        "status": "FAIL"
+      },
+      {
+        "bucket": "green_olive_undead",
+        "label": "Limite de verde-orc (evitar pele esverdeada gen\u00e9rica)",
+        "actualRatio": 0.0072,
+        "minRatio": 0.0,
+        "maxRatio": 0.22,
+        "status": "PASS"
+      }
+    ],
+    "palette_status": "FAIL"
   },
   "r34_vs_ref": {
     "ref": {
-      "foreground_ratio": 0.4264,
-      "mean_luma": 0.388,
-      "std_luma": 0.2149,
-      "mean_sat": 0.4388,
-      "mean_r": 0.4926,
-      "mean_g": 0.3668,
-      "mean_b": 0.2902
+      "foreground_ratio": 0.9484,
+      "mean_luma": 0.2838,
+      "std_luma": 0.1711,
+      "mean_sat": 0.6209,
+      "mean_r": 0.4816,
+      "mean_g": 0.2346,
+      "mean_b": 0.1883,
+      "color_hist": {
+        "neutral_white_grey": 0.0253,
+        "neutral_charcoal_iron": 0.0171,
+        "crimson_blood": 0.5752,
+        "warm_skin_flesh": 0.1736,
+        "warm_brown_leather": 0.2018,
+        "green_olive_undead": 0.001,
+        "slate_blue": 0.0,
+        "other_accent": 0.0059
+      },
+      "silhouette_bands": {
+        "head": 1.0,
+        "shoulders": 1.0,
+        "waist": 1.0,
+        "hips": 1.0,
+        "feet": 1.0,
+        "waist_to_shoulder_ratio": 1.0
+      }
     },
     "candidate": {
-      "foreground_ratio": 0.5337,
-      "mean_luma": 0.2221,
-      "std_luma": 0.1214,
-      "mean_sat": 0.2033,
-      "mean_r": 0.2361,
-      "mean_g": 0.2203,
-      "mean_b": 0.1995
+      "foreground_ratio": 0.5353,
+      "mean_luma": 0.223,
+      "std_luma": 0.1224,
+      "mean_sat": 0.2047,
+      "mean_r": 0.2369,
+      "mean_g": 0.2212,
+      "mean_b": 0.1996,
+      "color_hist": {
+        "neutral_white_grey": 0.0075,
+        "neutral_charcoal_iron": 0.5254,
+        "crimson_blood": 0.0011,
+        "warm_skin_flesh": 0.1054,
+        "warm_brown_leather": 0.3078,
+        "green_olive_undead": 0.0072,
+        "slate_blue": 0.01,
+        "other_accent": 0.0356
+      },
+      "silhouette_bands": {
+        "head": 0.4453,
+        "shoulders": 0.6484,
+        "waist": 0.7578,
+        "hips": 1.0,
+        "feet": 1.0,
+        "waist_to_shoulder_ratio": 1.169
+      }
     },
-    "luma_delta": -0.1659,
-    "sat_delta": -0.2355,
-    "rgb_distance": 0.309,
-    "palette_status": "ADJUST_NEEDED"
+    "luma_delta": -0.0608,
+    "sat_delta": -0.4162,
+    "rgb_distance": 0.2453,
+    "hist_distance": 0.6602,
+    "signature_checks": [
+      {
+        "bucket": "warm_skin_flesh",
+        "label": "Pele p\u00e1lida/necr\u00f3tica bege",
+        "actualRatio": 0.1054,
+        "minRatio": 0.18,
+        "maxRatio": 0.85,
+        "status": "FAIL"
+      },
+      {
+        "bucket": "crimson_blood",
+        "label": "Sangue nos punhos, boca e peito",
+        "actualRatio": 0.0011,
+        "minRatio": 0.03,
+        "maxRatio": 0.45,
+        "status": "FAIL"
+      },
+      {
+        "bucket": "green_olive_undead",
+        "label": "Limite de verde-orc (evitar pele esverdeada gen\u00e9rica)",
+        "actualRatio": 0.0072,
+        "minRatio": 0.0,
+        "maxRatio": 0.22,
+        "status": "PASS"
+      }
+    ],
+    "palette_status": "FAIL"
   },
   "iso_vs_ref": {
     "ref": {
-      "foreground_ratio": 0.4264,
-      "mean_luma": 0.388,
-      "std_luma": 0.2149,
-      "mean_sat": 0.4388,
-      "mean_r": 0.4926,
-      "mean_g": 0.3668,
-      "mean_b": 0.2902
+      "foreground_ratio": 0.9484,
+      "mean_luma": 0.2838,
+      "std_luma": 0.1711,
+      "mean_sat": 0.6209,
+      "mean_r": 0.4816,
+      "mean_g": 0.2346,
+      "mean_b": 0.1883,
+      "color_hist": {
+        "neutral_white_grey": 0.0253,
+        "neutral_charcoal_iron": 0.0171,
+        "crimson_blood": 0.5752,
+        "warm_skin_flesh": 0.1736,
+        "warm_brown_leather": 0.2018,
+        "green_olive_undead": 0.001,
+        "slate_blue": 0.0,
+        "other_accent": 0.0059
+      },
+      "silhouette_bands": {
+        "head": 1.0,
+        "shoulders": 1.0,
+        "waist": 1.0,
+        "hips": 1.0,
+        "feet": 1.0,
+        "waist_to_shoulder_ratio": 1.0
+      }
     },
     "candidate": {
-      "foreground_ratio": 0.2161,
-      "mean_luma": 0.233,
-      "std_luma": 0.1729,
-      "mean_sat": 0.2607,
-      "mean_r": 0.259,
-      "mean_g": 0.2297,
-      "mean_b": 0.1886
+      "foreground_ratio": 0.2169,
+      "mean_luma": 0.2343,
+      "std_luma": 0.1736,
+      "mean_sat": 0.2618,
+      "mean_r": 0.2603,
+      "mean_g": 0.2311,
+      "mean_b": 0.189,
+      "color_hist": {
+        "neutral_white_grey": 0.0253,
+        "neutral_charcoal_iron": 0.2673,
+        "crimson_blood": 0.0,
+        "warm_skin_flesh": 0.2122,
+        "warm_brown_leather": 0.3801,
+        "green_olive_undead": 0.002,
+        "slate_blue": 0.002,
+        "other_accent": 0.1111
+      },
+      "silhouette_bands": {
+        "head": 0.3594,
+        "shoulders": 0.4453,
+        "waist": 0.7969,
+        "hips": 0.6172,
+        "feet": 0.5938,
+        "waist_to_shoulder_ratio": 1.79
+      }
     },
-    "luma_delta": -0.155,
-    "sat_delta": -0.1781,
-    "rgb_distance": 0.2893,
-    "palette_status": "ADJUST_NEEDED"
+    "luma_delta": -0.0495,
+    "sat_delta": -0.3591,
+    "rgb_distance": 0.2213,
+    "hist_distance": 0.5753,
+    "signature_checks": [
+      {
+        "bucket": "warm_skin_flesh",
+        "label": "Pele p\u00e1lida/necr\u00f3tica bege",
+        "actualRatio": 0.2122,
+        "minRatio": 0.18,
+        "maxRatio": 0.85,
+        "status": "PASS"
+      },
+      {
+        "bucket": "crimson_blood",
+        "label": "Sangue nos punhos, boca e peito",
+        "actualRatio": 0.0,
+        "minRatio": 0.03,
+        "maxRatio": 0.45,
+        "status": "FAIL"
+      },
+      {
+        "bucket": "green_olive_undead",
+        "label": "Limite de verde-orc (evitar pele esverdeada gen\u00e9rica)",
+        "actualRatio": 0.002,
+        "minRatio": 0.0,
+        "maxRatio": 0.22,
+        "status": "PASS"
+      }
+    ],
+    "palette_status": "FAIL"
   }
 }

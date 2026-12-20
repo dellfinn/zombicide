@@ -1,10 +1,10 @@
 {
-  "schemaVersion": "1.0.0",
-  "generatedAt": "2026-12-20T08:09:20.235591+00:00",
+  "schemaVersion": "1.1.0",
+  "generatedAt": "2026-12-20T08:28:31.166923+00:00",
   "pipelineSpecPath": "tools/blender-characters/PIPELINE_SPEC.md",
   "iterationPolicy": {
     "min": 5,
-    "max": 10
+    "max": 20
   },
   "pilotIds": [
     "samson",
@@ -16,15 +16,17 @@
       "label": "Samson",
       "archetype": "humanoid_hero",
       "archetypeLabel": "Sobrevivente Humanoide (Herói)",
-      "generatedAt": "2026-12-20T08:07:48.308836+00:00",
+      "generatedAt": "2026-12-20T08:27:43.239126+00:00",
       "overallStatus": "FAIL",
       "iterationsRun": 5,
       "iterationPolicy": {
         "min": 5,
-        "max": 10
+        "max": 20
       },
       "bestIteration": 4,
-      "referenceUrl": "/previews/pipeline/references/ref_samson_concept.png",
+      "referenceUrl": "/previews/pipeline/references/samson_clean.webp",
+      "miniatureUrl": null,
+      "panelCount": 4,
       "turnaroundCompareUrl": "/previews/pipeline/samson/samson_turnaround_compare.png",
       "backViewUrl": "/previews/pipeline/samson/samson_back.png",
       "sideViewUrl": "/previews/pipeline/samson/samson_side.png",
@@ -70,77 +72,271 @@
       "paletteMetrics": {
         "front_vs_ref": {
           "ref": {
-            "foreground_ratio": 0.9246,
-            "mean_luma": 0.2634,
-            "std_luma": 0.1409,
-            "mean_sat": 0.566,
-            "mean_r": 0.4377,
-            "mean_g": 0.2196,
-            "mean_b": 0.1842
+            "foreground_ratio": 0.4645,
+            "mean_luma": 0.3154,
+            "std_luma": 0.1904,
+            "mean_sat": 0.2458,
+            "mean_r": 0.3573,
+            "mean_g": 0.3065,
+            "mean_b": 0.2795,
+            "color_hist": {
+              "neutral_white_grey": 0.092,
+              "neutral_charcoal_iron": 0.2808,
+              "crimson_blood": 0.0212,
+              "warm_skin_flesh": 0.1682,
+              "warm_brown_leather": 0.3572,
+              "green_olive_undead": 0.0012,
+              "slate_blue": 0.0289,
+              "other_accent": 0.0506
+            },
+            "silhouette_bands": {
+              "head": 0.7266,
+              "shoulders": 0.9609,
+              "waist": 0.9375,
+              "hips": 0.6562,
+              "feet": 0.5781,
+              "waist_to_shoulder_ratio": 0.976
+            }
           },
           "candidate": {
-            "foreground_ratio": 0.2281,
-            "mean_luma": 0.2587,
-            "std_luma": 0.1103,
-            "mean_sat": 0.3826,
-            "mean_r": 0.3287,
-            "mean_g": 0.2435,
-            "mean_b": 0.203
+            "foreground_ratio": 0.2283,
+            "mean_luma": 0.2605,
+            "std_luma": 0.1109,
+            "mean_sat": 0.3833,
+            "mean_r": 0.3312,
+            "mean_g": 0.2453,
+            "mean_b": 0.2035,
+            "color_hist": {
+              "neutral_white_grey": 0.0,
+              "neutral_charcoal_iron": 0.2751,
+              "crimson_blood": 0.0382,
+              "warm_skin_flesh": 0.1746,
+              "warm_brown_leather": 0.3887,
+              "green_olive_undead": 0.0003,
+              "slate_blue": 0.0061,
+              "other_accent": 0.1171
+            },
+            "silhouette_bands": {
+              "head": 0.2031,
+              "shoulders": 0.3906,
+              "waist": 0.5625,
+              "hips": 0.5938,
+              "feet": 1.0,
+              "waist_to_shoulder_ratio": 1.44
+            }
           },
-          "luma_delta": -0.0047,
-          "sat_delta": -0.1834,
-          "rgb_distance": 0.1132,
-          "palette_status": "PASS"
+          "luma_delta": -0.0549,
+          "sat_delta": 0.1375,
+          "rgb_distance": 0.101,
+          "hist_distance": 0.1214,
+          "signature_checks": [
+            {
+              "bucket": "neutral_white_grey",
+              "label": "Barba e cabelo brancos/grisalhos longos",
+              "actualRatio": 0.0,
+              "minRatio": 0.06,
+              "maxRatio": 0.55,
+              "status": "FAIL"
+            },
+            {
+              "bucket": "neutral_charcoal_iron",
+              "label": "Peitoral e manoplas de ferro/couro escuro escurecido",
+              "actualRatio": 0.2751,
+              "minRatio": 0.12,
+              "maxRatio": 0.7,
+              "status": "PASS"
+            },
+            {
+              "bucket": "slate_blue",
+              "label": "Calça azul-ardósia",
+              "actualRatio": 0.0061,
+              "minRatio": 0.04,
+              "maxRatio": 0.45,
+              "status": "FAIL"
+            }
+          ],
+          "palette_status": "FAIL"
         },
         "iso_vs_ref": {
           "ref": {
-            "foreground_ratio": 0.9246,
-            "mean_luma": 0.2634,
-            "std_luma": 0.1409,
-            "mean_sat": 0.566,
-            "mean_r": 0.4377,
-            "mean_g": 0.2196,
-            "mean_b": 0.1842
+            "foreground_ratio": 0.4645,
+            "mean_luma": 0.3154,
+            "std_luma": 0.1904,
+            "mean_sat": 0.2458,
+            "mean_r": 0.3573,
+            "mean_g": 0.3065,
+            "mean_b": 0.2795,
+            "color_hist": {
+              "neutral_white_grey": 0.092,
+              "neutral_charcoal_iron": 0.2808,
+              "crimson_blood": 0.0212,
+              "warm_skin_flesh": 0.1682,
+              "warm_brown_leather": 0.3572,
+              "green_olive_undead": 0.0012,
+              "slate_blue": 0.0289,
+              "other_accent": 0.0506
+            },
+            "silhouette_bands": {
+              "head": 0.7266,
+              "shoulders": 0.9609,
+              "waist": 0.9375,
+              "hips": 0.6562,
+              "feet": 0.5781,
+              "waist_to_shoulder_ratio": 0.976
+            }
           },
           "candidate": {
-            "foreground_ratio": 0.219,
-            "mean_luma": 0.2011,
-            "std_luma": 0.1142,
-            "mean_sat": 0.4224,
-            "mean_r": 0.2751,
-            "mean_g": 0.1851,
-            "mean_b": 0.1413
+            "foreground_ratio": 0.2178,
+            "mean_luma": 0.2023,
+            "std_luma": 0.1156,
+            "mean_sat": 0.4238,
+            "mean_r": 0.2769,
+            "mean_g": 0.1863,
+            "mean_b": 0.1413,
+            "color_hist": {
+              "neutral_white_grey": 0.0,
+              "neutral_charcoal_iron": 0.3116,
+              "crimson_blood": 0.0423,
+              "warm_skin_flesh": 0.1182,
+              "warm_brown_leather": 0.4452,
+              "green_olive_undead": 0.0,
+              "slate_blue": 0.0,
+              "other_accent": 0.0827
+            },
+            "silhouette_bands": {
+              "head": 0.2344,
+              "shoulders": 0.4141,
+              "waist": 0.7734,
+              "hips": 0.6719,
+              "feet": 0.6719,
+              "waist_to_shoulder_ratio": 1.868
+            }
           },
-          "luma_delta": -0.0623,
-          "sat_delta": -0.1436,
-          "rgb_distance": 0.1717,
-          "palette_status": "PASS"
+          "luma_delta": -0.1131,
+          "sat_delta": 0.178,
+          "rgb_distance": 0.2,
+          "hist_distance": 0.172,
+          "signature_checks": [
+            {
+              "bucket": "neutral_white_grey",
+              "label": "Barba e cabelo brancos/grisalhos longos",
+              "actualRatio": 0.0,
+              "minRatio": 0.06,
+              "maxRatio": 0.55,
+              "status": "FAIL"
+            },
+            {
+              "bucket": "neutral_charcoal_iron",
+              "label": "Peitoral e manoplas de ferro/couro escuro escurecido",
+              "actualRatio": 0.3116,
+              "minRatio": 0.12,
+              "maxRatio": 0.7,
+              "status": "PASS"
+            },
+            {
+              "bucket": "slate_blue",
+              "label": "Calça azul-ardósia",
+              "actualRatio": 0.0,
+              "minRatio": 0.04,
+              "maxRatio": 0.45,
+              "status": "FAIL"
+            }
+          ],
+          "palette_status": "FAIL"
         }
       },
+      "colorSignatureChecks": [
+        {
+          "bucket": "neutral_white_grey",
+          "label": "Barba e cabelo brancos/grisalhos longos",
+          "actualRatio": 0.0,
+          "minRatio": 0.06,
+          "maxRatio": 0.55,
+          "status": "FAIL"
+        },
+        {
+          "bucket": "neutral_charcoal_iron",
+          "label": "Peitoral e manoplas de ferro/couro escuro escurecido",
+          "actualRatio": 0.2751,
+          "minRatio": 0.12,
+          "maxRatio": 0.7,
+          "status": "PASS"
+        },
+        {
+          "bucket": "slate_blue",
+          "label": "Calça azul-ardósia",
+          "actualRatio": 0.0061,
+          "minRatio": 0.04,
+          "maxRatio": 0.45,
+          "status": "FAIL"
+        }
+      ],
+      "silhouetteBands": {
+        "head": 0.2031,
+        "shoulders": 0.3906,
+        "waist": 0.5625,
+        "hips": 0.5938,
+        "feet": 1.0,
+        "waist_to_shoulder_ratio": 1.44
+      },
+      "silhouetteChecks": {
+        "maxWaistToShoulderRatio": 0.95,
+        "notes": "Anão/ferreiro compacto, ombros largos, barba volumosa branca e manoplas pesadas."
+      },
+      "visualLandmarks": [
+        {
+          "id": "barba_branca_longa",
+          "label": "Barba e cabelo brancos/grisalhos volumosos e esvoaçantes",
+          "critical": true,
+          "status": "FAIL",
+          "note": "GLB atual tem barba e cabelo ruivo/marrom."
+        },
+        {
+          "id": "peitoral_ferro_escuro",
+          "label": "Avental/peitoral acolchoado de placas metálicas cinza-chumbo com respingos de sangue",
+          "critical": true,
+          "status": "FAIL",
+          "note": "GLB atual usa couro marrom uniforme sem aparência de ferro escurecido."
+        },
+        {
+          "id": "calca_azul_ardosia",
+          "label": "Calça larga azul-ardósia com costuras laterais",
+          "critical": true,
+          "status": "FAIL",
+          "note": "GLB atual tem calça/pernas marrons quase da mesma cor das botas."
+        },
+        {
+          "id": "bracos_musculosos_nus",
+          "label": "Braços musculosos descobertos com braçadeiras de metal e manoplas pesadas",
+          "critical": true,
+          "status": "FAIL",
+          "note": "GLB atual tem mangas/braços marrons com anéis simples e pouca definição muscular."
+        }
+      ],
       "stageGates": [
         {
           "stage": "0-1",
-          "name": "Especificação, Arquétipo & Referência",
+          "name": "Especificação, Arquétipo & Referência BP",
           "status": "PASS",
-          "summary": "Arquétipo Sobrevivente Humanoide (Herói) · 8 clipes mapeados"
+          "summary": "Arquétipo Sobrevivente Humanoide (Herói) · 8 clipes · ref: concept art oficial limpa"
         },
         {
           "stage": "2",
-          "name": "Silhueta & Escala (A-pose)",
-          "status": "PASS",
-          "summary": "Altura 1.37m (faixa 1.30m–2.05m) · minZ=-0.000m"
+          "name": "Silhueta, Proporção & Escala",
+          "status": "FAIL",
+          "summary": "Altura 1.37m · cintura/ombro 1.44 (máx 0.95) · cintura/ombro 1.44 > 0.95 ; 4/4 landmarks críticos reprovados"
         },
         {
           "stage": "3",
-          "name": "Detalhes, Topologia & UVs",
-          "status": "WARN",
-          "summary": "58,026 tris (recomendado ≤ 25,000 · teto 90,000) · 1 mapa(s) UV"
+          "name": "Detalhes, Landmarks, Topologia & UVs",
+          "status": "FAIL",
+          "summary": "58,026 tris (recomendado ≤ 25,000 · teto 90,000) · 1 UV(s) · 4 landmark(s) crítico(s) ausente(s)/divergente(s)"
         },
         {
           "stage": "4-5",
-          "name": "Cores, Texturas PBR & Paleta",
-          "status": "PASS",
-          "summary": "ΔLuma=-0.005 · ΔSat=-0.183 · DistRGB=0.113 · 18 mat(s)"
+          "name": "Cores, Assinatura Cromática & Texturas PBR",
+          "status": "FAIL",
+          "summary": "HistL1=0.121 · ΔLuma=-0.055 · DistRGB=0.101 · assinatura reprovada: neutral_white_grey, slate_blue"
         },
         {
           "stage": "6",
@@ -160,56 +356,66 @@
           "iteration": 1,
           "exposure": -0.25,
           "compareUrl": "/previews/pipeline/samson/samson_iter_01_compare.png",
-          "frontRgbDistance": 0.161,
-          "isoRgbDistance": 0.2375,
-          "frontLumaDelta": -0.0477,
-          "frontSatDelta": -0.1706,
-          "paletteStatus": "PASS",
-          "avgRgbDistance": 0.1992
+          "frontRgbDistance": 0.1703,
+          "isoRgbDistance": 0.2694,
+          "histDistance": 0.2012,
+          "signatureFailCount": 2,
+          "frontLumaDelta": -0.0974,
+          "frontSatDelta": 0.1486,
+          "paletteStatus": "FAIL",
+          "avgRgbDistance": 0.2143
         },
         {
           "iteration": 2,
           "exposure": -0.05,
           "compareUrl": "/previews/pipeline/samson/samson_iter_02_compare.png",
-          "frontRgbDistance": 0.1414,
-          "isoRgbDistance": 0.2141,
-          "frontLumaDelta": -0.0327,
-          "frontSatDelta": -0.1742,
-          "paletteStatus": "PASS",
-          "avgRgbDistance": 0.1778
+          "frontRgbDistance": 0.1462,
+          "isoRgbDistance": 0.2451,
+          "histDistance": 0.172,
+          "signatureFailCount": 2,
+          "frontLumaDelta": -0.0829,
+          "frontSatDelta": 0.1466,
+          "paletteStatus": "FAIL",
+          "avgRgbDistance": 0.1886
         },
         {
           "iteration": 3,
           "exposure": 0.15,
           "compareUrl": "/previews/pipeline/samson/samson_iter_03_compare.png",
-          "frontRgbDistance": 0.1244,
-          "isoRgbDistance": 0.19,
-          "frontLumaDelta": -0.0175,
-          "frontSatDelta": -0.1777,
-          "paletteStatus": "PASS",
-          "avgRgbDistance": 0.1572
+          "frontRgbDistance": 0.121,
+          "isoRgbDistance": 0.2198,
+          "histDistance": 0.1475,
+          "signatureFailCount": 2,
+          "frontLumaDelta": -0.0675,
+          "frontSatDelta": 0.1422,
+          "paletteStatus": "FAIL",
+          "avgRgbDistance": 0.1635
         },
         {
           "iteration": 4,
           "exposure": 0.3,
           "compareUrl": "/previews/pipeline/samson/samson_iter_04_compare.png",
-          "frontRgbDistance": 0.1132,
-          "isoRgbDistance": 0.1717,
-          "frontLumaDelta": -0.0047,
-          "frontSatDelta": -0.1834,
-          "paletteStatus": "PASS",
-          "avgRgbDistance": 0.1424
+          "frontRgbDistance": 0.101,
+          "isoRgbDistance": 0.2,
+          "histDistance": 0.1214,
+          "signatureFailCount": 2,
+          "frontLumaDelta": -0.0549,
+          "frontSatDelta": 0.1375,
+          "paletteStatus": "FAIL",
+          "avgRgbDistance": 0.1418
         },
         {
           "iteration": 5,
           "exposure": 0.18,
           "compareUrl": "/previews/pipeline/samson/samson_iter_05_compare.png",
-          "frontRgbDistance": 0.1216,
-          "isoRgbDistance": 0.1864,
-          "frontLumaDelta": -0.0146,
-          "frontSatDelta": -0.1794,
-          "paletteStatus": "PASS",
-          "avgRgbDistance": 0.154
+          "frontRgbDistance": 0.1173,
+          "isoRgbDistance": 0.2163,
+          "histDistance": 0.1449,
+          "signatureFailCount": 2,
+          "frontLumaDelta": -0.0652,
+          "frontSatDelta": 0.1413,
+          "paletteStatus": "FAIL",
+          "avgRgbDistance": 0.1602
         }
       ],
       "animations": [
@@ -217,9 +423,9 @@
           "clip": "abrir",
           "isLoop": false,
           "status": "WARN",
-          "maxMotionDelta": 0.01197,
-          "meanMotionDelta": 0.00974,
-          "loopSeamDelta": 0.00022,
+          "maxMotionDelta": 0.01174,
+          "meanMotionDelta": 0.00952,
+          "loopSeamDelta": 0.00023,
           "groundingMinZ": 0.4435,
           "groundingMaxZ": 0.4652,
           "bboxExplosionRatio": 1.0,
@@ -230,10 +436,10 @@
           "contactSheetPng": "/Volumes/SSD/Projects/zombicide/previews/pipeline/samson/samson_anim_abrir_sheet.png",
           "frameCount": 5,
           "frameDeltas": [
-            0.0075,
-            0.01197,
-            0.0089,
-            0.01057
+            0.00731,
+            0.01174,
+            0.00871,
+            0.01033
           ],
           "contactSheetUrl": "/previews/pipeline/samson/samson_anim_abrir_sheet.png",
           "frameRange": [
@@ -245,9 +451,9 @@
           "clip": "andar",
           "isLoop": true,
           "status": "WARN",
-          "maxMotionDelta": 0.02093,
-          "meanMotionDelta": 0.02006,
-          "loopSeamDelta": 5e-05,
+          "maxMotionDelta": 0.02064,
+          "meanMotionDelta": 0.0198,
+          "loopSeamDelta": 7e-05,
           "groundingMinZ": 0.4207,
           "groundingMaxZ": 0.4323,
           "bboxExplosionRatio": 1.036,
@@ -258,10 +464,10 @@
           "contactSheetPng": "/Volumes/SSD/Projects/zombicide/previews/pipeline/samson/samson_anim_andar_sheet.png",
           "frameCount": 5,
           "frameDeltas": [
-            0.02093,
-            0.01933,
-            0.01916,
-            0.02082
+            0.02064,
+            0.01908,
+            0.01893,
+            0.02054
           ],
           "contactSheetUrl": "/previews/pipeline/samson/samson_anim_andar_sheet.png",
           "frameRange": [
@@ -273,8 +479,8 @@
           "clip": "atacar",
           "isLoop": false,
           "status": "WARN",
-          "maxMotionDelta": 0.01866,
-          "meanMotionDelta": 0.00996,
+          "maxMotionDelta": 0.0184,
+          "meanMotionDelta": 0.00981,
           "loopSeamDelta": 0.0,
           "groundingMinZ": 0.4358,
           "groundingMaxZ": 0.4652,
@@ -287,9 +493,9 @@
           "frameCount": 5,
           "frameDeltas": [
             0.0,
-            0.01866,
-            0.00388,
-            0.01731
+            0.0184,
+            0.00378,
+            0.01705
           ],
           "contactSheetUrl": "/previews/pipeline/samson/samson_anim_atacar_sheet.png",
           "frameRange": [
@@ -301,9 +507,9 @@
           "clip": "correr",
           "isLoop": true,
           "status": "WARN",
-          "maxMotionDelta": 0.02721,
-          "meanMotionDelta": 0.02649,
-          "loopSeamDelta": 0.00163,
+          "maxMotionDelta": 0.02707,
+          "meanMotionDelta": 0.02635,
+          "loopSeamDelta": 0.0016,
           "groundingMinZ": 0.4041,
           "groundingMaxZ": 0.4536,
           "bboxExplosionRatio": 1.036,
@@ -314,10 +520,10 @@
           "contactSheetPng": "/Volumes/SSD/Projects/zombicide/previews/pipeline/samson/samson_anim_correr_sheet.png",
           "frameCount": 5,
           "frameDeltas": [
-            0.02721,
-            0.02595,
-            0.02594,
-            0.02685
+            0.02707,
+            0.02582,
+            0.0258,
+            0.0267
           ],
           "contactSheetUrl": "/previews/pipeline/samson/samson_anim_correr_sheet.png",
           "frameRange": [
@@ -329,9 +535,9 @@
           "clip": "dano",
           "isLoop": false,
           "status": "WARN",
-          "maxMotionDelta": 0.01754,
-          "meanMotionDelta": 0.00954,
-          "loopSeamDelta": 0.00017,
+          "maxMotionDelta": 0.01729,
+          "meanMotionDelta": 0.00937,
+          "loopSeamDelta": 0.00018,
           "groundingMinZ": 0.4473,
           "groundingMaxZ": 0.4652,
           "bboxExplosionRatio": 1.0,
@@ -342,10 +548,10 @@
           "contactSheetPng": "/Volumes/SSD/Projects/zombicide/previews/pipeline/samson/samson_anim_dano_sheet.png",
           "frameCount": 5,
           "frameDeltas": [
-            0.01754,
-            0.00509,
-            0.01088,
-            0.00467
+            0.01729,
+            0.00498,
+            0.01065,
+            0.00458
           ],
           "contactSheetUrl": "/previews/pipeline/samson/samson_anim_dano_sheet.png",
           "frameRange": [
@@ -387,9 +593,9 @@
           "clip": "morrer",
           "isLoop": false,
           "status": "PASS",
-          "maxMotionDelta": 0.04349,
-          "meanMotionDelta": 0.03207,
-          "loopSeamDelta": 0.04266,
+          "maxMotionDelta": 0.04368,
+          "meanMotionDelta": 0.03213,
+          "loopSeamDelta": 0.04282,
           "groundingMinZ": -0.1742,
           "groundingMaxZ": 0.4652,
           "bboxExplosionRatio": 1.169,
@@ -398,10 +604,10 @@
           "contactSheetPng": "/Volumes/SSD/Projects/zombicide/previews/pipeline/samson/samson_anim_morrer_sheet.png",
           "frameCount": 5,
           "frameDeltas": [
-            0.02616,
-            0.04185,
-            0.04349,
-            0.01679
+            0.02613,
+            0.04193,
+            0.04368,
+            0.01678
           ],
           "contactSheetUrl": "/previews/pipeline/samson/samson_anim_morrer_sheet.png",
           "frameRange": [
@@ -413,8 +619,8 @@
           "clip": "repouso",
           "isLoop": true,
           "status": "WARN",
-          "maxMotionDelta": 0.00639,
-          "meanMotionDelta": 0.00633,
+          "maxMotionDelta": 0.00622,
+          "meanMotionDelta": 0.00618,
           "loopSeamDelta": 0.0,
           "groundingMinZ": 0.4545,
           "groundingMaxZ": 0.4652,
@@ -426,10 +632,10 @@
           "contactSheetPng": "/Volumes/SSD/Projects/zombicide/previews/pipeline/samson/samson_anim_repouso_sheet.png",
           "frameCount": 5,
           "frameDeltas": [
-            0.00627,
-            0.00636,
-            0.0063,
-            0.00639
+            0.00613,
+            0.00622,
+            0.00614,
+            0.00622
           ],
           "contactSheetUrl": "/previews/pipeline/samson/samson_anim_repouso_sheet.png",
           "frameRange": [
@@ -444,15 +650,17 @@
       "label": "Abominação",
       "archetype": "humanoid_brute",
       "archetypeLabel": "Brutamontes / Abominação / Balofo",
-      "generatedAt": "2026-12-20T08:09:20.126705+00:00",
-      "overallStatus": "WARN",
+      "generatedAt": "2026-12-20T08:26:00.228888+00:00",
+      "overallStatus": "FAIL",
       "iterationsRun": 5,
       "iterationPolicy": {
         "min": 5,
-        "max": 10
+        "max": 20
       },
       "bestIteration": 4,
-      "referenceUrl": "/previews/pipeline/references/ref_abominacao_concept.png",
+      "referenceUrl": "/previews/pipeline/references/fAbomination-BP.webp",
+      "miniatureUrl": "/previews/pipeline/references/mAbomination-BP.webp",
+      "panelCount": 5,
       "turnaroundCompareUrl": "/previews/pipeline/abominacao/abominacao_turnaround_compare.png",
       "backViewUrl": "/previews/pipeline/abominacao/abominacao_back.png",
       "sideViewUrl": "/previews/pipeline/abominacao/abominacao_side.png",
@@ -496,77 +704,285 @@
       "paletteMetrics": {
         "front_vs_ref": {
           "ref": {
-            "foreground_ratio": 0.4264,
-            "mean_luma": 0.388,
-            "std_luma": 0.2149,
-            "mean_sat": 0.4388,
-            "mean_r": 0.4926,
-            "mean_g": 0.3668,
-            "mean_b": 0.2902
+            "foreground_ratio": 0.9484,
+            "mean_luma": 0.2838,
+            "std_luma": 0.1711,
+            "mean_sat": 0.6209,
+            "mean_r": 0.4816,
+            "mean_g": 0.2346,
+            "mean_b": 0.1883,
+            "color_hist": {
+              "neutral_white_grey": 0.0253,
+              "neutral_charcoal_iron": 0.0171,
+              "crimson_blood": 0.5752,
+              "warm_skin_flesh": 0.1736,
+              "warm_brown_leather": 0.2018,
+              "green_olive_undead": 0.001,
+              "slate_blue": 0.0,
+              "other_accent": 0.0059
+            },
+            "silhouette_bands": {
+              "head": 1.0,
+              "shoulders": 1.0,
+              "waist": 1.0,
+              "hips": 1.0,
+              "feet": 1.0,
+              "waist_to_shoulder_ratio": 1.0
+            }
           },
           "candidate": {
-            "foreground_ratio": 0.2367,
-            "mean_luma": 0.3084,
-            "std_luma": 0.138,
-            "mean_sat": 0.2125,
-            "mean_r": 0.3311,
-            "mean_g": 0.306,
-            "mean_b": 0.2647
+            "foreground_ratio": 0.2376,
+            "mean_luma": 0.3098,
+            "std_luma": 0.1388,
+            "mean_sat": 0.2141,
+            "mean_r": 0.3326,
+            "mean_g": 0.3076,
+            "mean_b": 0.2648,
+            "color_hist": {
+              "neutral_white_grey": 0.0411,
+              "neutral_charcoal_iron": 0.3203,
+              "crimson_blood": 0.0018,
+              "warm_skin_flesh": 0.2281,
+              "warm_brown_leather": 0.3719,
+              "green_olive_undead": 0.0057,
+              "slate_blue": 0.01,
+              "other_accent": 0.0211
+            },
+            "silhouette_bands": {
+              "head": 0.4375,
+              "shoulders": 0.5781,
+              "waist": 0.5938,
+              "hips": 0.5938,
+              "feet": 1.0,
+              "waist_to_shoulder_ratio": 1.027
+            }
           },
-          "luma_delta": -0.0796,
-          "sat_delta": -0.2263,
-          "rgb_distance": 0.1744,
-          "palette_status": "PASS"
+          "luma_delta": 0.026,
+          "sat_delta": -0.4068,
+          "rgb_distance": 0.1827,
+          "hist_distance": 0.5735,
+          "signature_checks": [
+            {
+              "bucket": "warm_skin_flesh",
+              "label": "Pele pálida/necrótica bege",
+              "actualRatio": 0.2281,
+              "minRatio": 0.18,
+              "maxRatio": 0.85,
+              "status": "PASS"
+            },
+            {
+              "bucket": "crimson_blood",
+              "label": "Sangue nos punhos, boca e peito",
+              "actualRatio": 0.0018,
+              "minRatio": 0.03,
+              "maxRatio": 0.45,
+              "status": "FAIL"
+            },
+            {
+              "bucket": "green_olive_undead",
+              "label": "Limite de verde-orc (evitar pele esverdeada genérica)",
+              "actualRatio": 0.0057,
+              "minRatio": 0.0,
+              "maxRatio": 0.22,
+              "status": "PASS"
+            }
+          ],
+          "palette_status": "FAIL"
         },
         "iso_vs_ref": {
           "ref": {
-            "foreground_ratio": 0.4264,
-            "mean_luma": 0.388,
-            "std_luma": 0.2149,
-            "mean_sat": 0.4388,
-            "mean_r": 0.4926,
-            "mean_g": 0.3668,
-            "mean_b": 0.2902
+            "foreground_ratio": 0.9484,
+            "mean_luma": 0.2838,
+            "std_luma": 0.1711,
+            "mean_sat": 0.6209,
+            "mean_r": 0.4816,
+            "mean_g": 0.2346,
+            "mean_b": 0.1883,
+            "color_hist": {
+              "neutral_white_grey": 0.0253,
+              "neutral_charcoal_iron": 0.0171,
+              "crimson_blood": 0.5752,
+              "warm_skin_flesh": 0.1736,
+              "warm_brown_leather": 0.2018,
+              "green_olive_undead": 0.001,
+              "slate_blue": 0.0,
+              "other_accent": 0.0059
+            },
+            "silhouette_bands": {
+              "head": 1.0,
+              "shoulders": 1.0,
+              "waist": 1.0,
+              "hips": 1.0,
+              "feet": 1.0,
+              "waist_to_shoulder_ratio": 1.0
+            }
           },
           "candidate": {
-            "foreground_ratio": 0.218,
-            "mean_luma": 0.2429,
-            "std_luma": 0.1773,
-            "mean_sat": 0.2542,
-            "mean_r": 0.2695,
-            "mean_g": 0.2395,
-            "mean_b": 0.1977
+            "foreground_ratio": 0.2187,
+            "mean_luma": 0.2441,
+            "std_luma": 0.1782,
+            "mean_sat": 0.2551,
+            "mean_r": 0.2707,
+            "mean_g": 0.2409,
+            "mean_b": 0.1981,
+            "color_hist": {
+              "neutral_white_grey": 0.0321,
+              "neutral_charcoal_iron": 0.3338,
+              "crimson_blood": 0.0006,
+              "warm_skin_flesh": 0.2275,
+              "warm_brown_leather": 0.3564,
+              "green_olive_undead": 0.0011,
+              "slate_blue": 0.0011,
+              "other_accent": 0.0474
+            },
+            "silhouette_bands": {
+              "head": 0.3594,
+              "shoulders": 0.4453,
+              "waist": 0.7969,
+              "hips": 0.6172,
+              "feet": 0.5938,
+              "waist_to_shoulder_ratio": 1.79
+            }
           },
-          "luma_delta": -0.1451,
-          "sat_delta": -0.1846,
-          "rgb_distance": 0.273,
-          "palette_status": "ADJUST_NEEDED"
+          "luma_delta": -0.0397,
+          "sat_delta": -0.3658,
+          "rgb_distance": 0.2112,
+          "hist_distance": 0.5746,
+          "signature_checks": [
+            {
+              "bucket": "warm_skin_flesh",
+              "label": "Pele pálida/necrótica bege",
+              "actualRatio": 0.2275,
+              "minRatio": 0.18,
+              "maxRatio": 0.85,
+              "status": "PASS"
+            },
+            {
+              "bucket": "crimson_blood",
+              "label": "Sangue nos punhos, boca e peito",
+              "actualRatio": 0.0006,
+              "minRatio": 0.03,
+              "maxRatio": 0.45,
+              "status": "FAIL"
+            },
+            {
+              "bucket": "green_olive_undead",
+              "label": "Limite de verde-orc (evitar pele esverdeada genérica)",
+              "actualRatio": 0.0011,
+              "minRatio": 0.0,
+              "maxRatio": 0.22,
+              "status": "PASS"
+            }
+          ],
+          "palette_status": "FAIL"
         }
       },
+      "colorSignatureChecks": [
+        {
+          "bucket": "warm_skin_flesh",
+          "label": "Pele pálida/necrótica bege",
+          "actualRatio": 0.2281,
+          "minRatio": 0.18,
+          "maxRatio": 0.85,
+          "status": "PASS"
+        },
+        {
+          "bucket": "crimson_blood",
+          "label": "Sangue nos punhos, boca e peito",
+          "actualRatio": 0.0018,
+          "minRatio": 0.03,
+          "maxRatio": 0.45,
+          "status": "FAIL"
+        },
+        {
+          "bucket": "green_olive_undead",
+          "label": "Limite de verde-orc (evitar pele esverdeada genérica)",
+          "actualRatio": 0.0057,
+          "minRatio": 0.0,
+          "maxRatio": 0.22,
+          "status": "PASS"
+        }
+      ],
+      "silhouetteBands": {
+        "head": 0.4375,
+        "shoulders": 0.5781,
+        "waist": 0.5938,
+        "hips": 0.5938,
+        "feet": 1.0,
+        "waist_to_shoulder_ratio": 1.027
+      },
+      "silhouetteChecks": {
+        "maxWaistToShoulderRatio": 0.62,
+        "notes": "Miniatura mAbomination-BP.webp possui ombros/braços descomunais e cintura muito estreita/esquelética."
+      },
+      "visualLandmarks": [
+        {
+          "id": "capuz_de_carrasco",
+          "label": "Capuz de carrasco rasgado sobre a cabeça",
+          "critical": true,
+          "status": "FAIL",
+          "note": "GLB atual tem cabeça careca de orc genérico sem capuz."
+        },
+        {
+          "id": "corda_da_forca",
+          "label": "Corda da forca enrolada no pescoço descendo pelo peito",
+          "critical": true,
+          "status": "FAIL",
+          "note": "Ausente no GLB atual (substituída por correias/cinto com corrente)."
+        },
+        {
+          "id": "cintura_fina_deformada",
+          "label": "Cintura estreita/esquelética com costelas e carne rasgada",
+          "critical": true,
+          "status": "FAIL",
+          "note": "GLB atual tem tronco quadrado de ogro e abdômen simétrico."
+        },
+        {
+          "id": "ossos_quebrados_antebracos",
+          "label": "Ossos quebrados assimétricos saindo dos antebraços e punhos",
+          "critical": true,
+          "status": "FAIL",
+          "note": "GLB atual usa espinhos simétricos de porco-espinho nos ombros e braceletes limpos."
+        },
+        {
+          "id": "tanga_rasgada_sem_bermuda",
+          "label": "Tanga rasgada amarrada com corda e trapos nos tornozelos",
+          "critical": true,
+          "status": "FAIL",
+          "note": "GLB atual veste bermuda organizada com cinto, corrente e bolsas laterais."
+        },
+        {
+          "id": "sangue_punhos_boca_peito",
+          "label": "Sangue pesado nos punhos, mandíbula aberta e tronco",
+          "critical": true,
+          "status": "FAIL",
+          "note": "GLB atual tem pele verde-cinza limpa sem manchas de sangue."
+        }
+      ],
       "stageGates": [
         {
           "stage": "0-1",
-          "name": "Especificação, Arquétipo & Referência",
+          "name": "Especificação, Arquétipo & Referência BP",
           "status": "PASS",
-          "summary": "Arquétipo Brutamontes / Abominação / Balofo · 6 clipes mapeados"
+          "summary": "Arquétipo Brutamontes / Abominação / Balofo · 6 clipes · ref: concept + miniatura oficial -BP"
         },
         {
           "stage": "2",
-          "name": "Silhueta & Escala (A-pose)",
-          "status": "PASS",
-          "summary": "Altura 2.52m (faixa 1.75m–2.80m) · minZ=-0.000m"
+          "name": "Silhueta, Proporção & Escala",
+          "status": "FAIL",
+          "summary": "Altura 2.52m · cintura/ombro 1.03 (máx 0.62) · cintura/ombro 1.03 > 0.62 ; 6/6 landmarks críticos reprovados"
         },
         {
           "stage": "3",
-          "name": "Detalhes, Topologia & UVs",
-          "status": "WARN",
-          "summary": "25,604 tris (recomendado ≤ 20,000 · teto 65,000) · 1 mapa(s) UV"
+          "name": "Detalhes, Landmarks, Topologia & UVs",
+          "status": "FAIL",
+          "summary": "25,604 tris (recomendado ≤ 20,000 · teto 65,000) · 1 UV(s) · 6 landmark(s) crítico(s) ausente(s)/divergente(s)"
         },
         {
           "stage": "4-5",
-          "name": "Cores, Texturas PBR & Paleta",
-          "status": "PASS",
-          "summary": "ΔLuma=-0.080 · ΔSat=-0.226 · DistRGB=0.174 · 19 mat(s)"
+          "name": "Cores, Assinatura Cromática & Texturas PBR",
+          "status": "FAIL",
+          "summary": "HistL1=0.574 · ΔLuma=+0.026 · DistRGB=0.183 · assinatura reprovada: crimson_blood"
         },
         {
           "stage": "6",
@@ -586,56 +1002,66 @@
           "iteration": 1,
           "exposure": -0.25,
           "compareUrl": "/previews/pipeline/abominacao/abominacao_iter_01_compare.png",
-          "frontRgbDistance": 0.2441,
-          "isoRgbDistance": 0.3452,
-          "frontLumaDelta": -0.1252,
-          "frontSatDelta": -0.2098,
-          "paletteStatus": "ADJUST_NEEDED",
-          "avgRgbDistance": 0.2947
+          "frontRgbDistance": 0.2006,
+          "isoRgbDistance": 0.2614,
+          "histDistance": 0.6078,
+          "signatureFailCount": 2,
+          "frontLumaDelta": -0.0196,
+          "frontSatDelta": -0.3915,
+          "paletteStatus": "FAIL",
+          "avgRgbDistance": 0.344
         },
         {
           "iteration": 2,
           "exposure": -0.05,
           "compareUrl": "/previews/pipeline/abominacao/abominacao_iter_02_compare.png",
-          "frontRgbDistance": 0.217,
-          "isoRgbDistance": 0.3195,
-          "frontLumaDelta": -0.108,
-          "frontSatDelta": -0.2155,
-          "paletteStatus": "PASS",
-          "avgRgbDistance": 0.2682
+          "frontRgbDistance": 0.1914,
+          "isoRgbDistance": 0.242,
+          "histDistance": 0.5907,
+          "signatureFailCount": 1,
+          "frontLumaDelta": -0.0044,
+          "frontSatDelta": -0.3973,
+          "paletteStatus": "FAIL",
+          "avgRgbDistance": 0.3289
         },
         {
           "iteration": 3,
           "exposure": 0.15,
           "compareUrl": "/previews/pipeline/abominacao/abominacao_iter_03_compare.png",
-          "frontRgbDistance": 0.1922,
-          "isoRgbDistance": 0.2933,
-          "frontLumaDelta": -0.0917,
-          "frontSatDelta": -0.2215,
-          "paletteStatus": "PASS",
-          "avgRgbDistance": 0.2428
+          "frontRgbDistance": 0.185,
+          "isoRgbDistance": 0.2238,
+          "histDistance": 0.5737,
+          "signatureFailCount": 1,
+          "frontLumaDelta": 0.0119,
+          "frontSatDelta": -0.402,
+          "paletteStatus": "FAIL",
+          "avgRgbDistance": 0.3152
         },
         {
           "iteration": 4,
           "exposure": 0.3,
           "compareUrl": "/previews/pipeline/abominacao/abominacao_iter_04_compare.png",
-          "frontRgbDistance": 0.1744,
-          "isoRgbDistance": 0.273,
-          "frontLumaDelta": -0.0796,
-          "frontSatDelta": -0.2263,
-          "paletteStatus": "PASS",
-          "avgRgbDistance": 0.2237
+          "frontRgbDistance": 0.1827,
+          "isoRgbDistance": 0.2112,
+          "histDistance": 0.5735,
+          "signatureFailCount": 1,
+          "frontLumaDelta": 0.026,
+          "frontSatDelta": -0.4068,
+          "paletteStatus": "FAIL",
+          "avgRgbDistance": 0.3099
         },
         {
           "iteration": 5,
           "exposure": 0.18,
           "compareUrl": "/previews/pipeline/abominacao/abominacao_iter_05_compare.png",
-          "frontRgbDistance": 0.1908,
-          "isoRgbDistance": 0.2893,
-          "frontLumaDelta": -0.0908,
-          "frontSatDelta": -0.2232,
-          "paletteStatus": "PASS",
-          "avgRgbDistance": 0.24
+          "frontRgbDistance": 0.1844,
+          "isoRgbDistance": 0.2213,
+          "histDistance": 0.5736,
+          "signatureFailCount": 1,
+          "frontLumaDelta": 0.0143,
+          "frontSatDelta": -0.403,
+          "paletteStatus": "FAIL",
+          "avgRgbDistance": 0.3141
         }
       ],
       "animations": [
@@ -643,8 +1069,8 @@
           "clip": "andar",
           "isLoop": true,
           "status": "WARN",
-          "maxMotionDelta": 0.02091,
-          "meanMotionDelta": 0.02065,
+          "maxMotionDelta": 0.02081,
+          "meanMotionDelta": 0.02053,
           "loopSeamDelta": 5e-05,
           "groundingMinZ": 1.1265,
           "groundingMaxZ": 1.1745,
@@ -653,13 +1079,13 @@
           "warnings": [
             "Personagem flutua acima do piso (max_min_z=1.175m > 0.14m)"
           ],
-          "contactSheetPng": "previews/pipeline/abominacao/abominacao_anim_andar_sheet.png",
+          "contactSheetPng": "/Volumes/SSD/Projects/zombicide/previews/pipeline/abominacao/abominacao_anim_andar_sheet.png",
           "frameCount": 5,
           "frameDeltas": [
-            0.02059,
-            0.0206,
-            0.02091,
-            0.02048
+            0.02047,
+            0.02052,
+            0.02081,
+            0.02034
           ],
           "contactSheetUrl": "/previews/pipeline/abominacao/abominacao_anim_andar_sheet.png",
           "frameRange": [
@@ -671,8 +1097,8 @@
           "clip": "atacar",
           "isLoop": false,
           "status": "WARN",
-          "maxMotionDelta": 0.02007,
-          "meanMotionDelta": 0.0106,
+          "maxMotionDelta": 0.01992,
+          "meanMotionDelta": 0.0105,
           "loopSeamDelta": 0.0,
           "groundingMinZ": 1.1649,
           "groundingMaxZ": 1.2434,
@@ -681,13 +1107,13 @@
           "warnings": [
             "Personagem flutua acima do piso (max_min_z=1.243m > 0.14m)"
           ],
-          "contactSheetPng": "previews/pipeline/abominacao/abominacao_anim_atacar_sheet.png",
+          "contactSheetPng": "/Volumes/SSD/Projects/zombicide/previews/pipeline/abominacao/abominacao_anim_atacar_sheet.png",
           "frameCount": 5,
           "frameDeltas": [
             0.0,
-            0.02007,
-            0.00419,
-            0.01814
+            0.01992,
+            0.00409,
+            0.01799
           ],
           "contactSheetUrl": "/previews/pipeline/abominacao/abominacao_anim_atacar_sheet.png",
           "frameRange": [
@@ -699,9 +1125,9 @@
           "clip": "correr",
           "isLoop": true,
           "status": "WARN",
-          "maxMotionDelta": 0.02806,
-          "meanMotionDelta": 0.02746,
-          "loopSeamDelta": 0.00159,
+          "maxMotionDelta": 0.02801,
+          "meanMotionDelta": 0.02741,
+          "loopSeamDelta": 0.00155,
           "groundingMinZ": 1.0818,
           "groundingMaxZ": 1.2315,
           "bboxExplosionRatio": 1.036,
@@ -709,13 +1135,13 @@
           "warnings": [
             "Personagem flutua acima do piso (max_min_z=1.232m > 0.14m)"
           ],
-          "contactSheetPng": "previews/pipeline/abominacao/abominacao_anim_correr_sheet.png",
+          "contactSheetPng": "/Volumes/SSD/Projects/zombicide/previews/pipeline/abominacao/abominacao_anim_correr_sheet.png",
           "frameCount": 5,
           "frameDeltas": [
-            0.02806,
-            0.027,
-            0.02692,
-            0.02784
+            0.02801,
+            0.02696,
+            0.02687,
+            0.02779
           ],
           "contactSheetUrl": "/previews/pipeline/abominacao/abominacao_anim_correr_sheet.png",
           "frameRange": [
@@ -727,9 +1153,9 @@
           "clip": "dano",
           "isLoop": false,
           "status": "WARN",
-          "maxMotionDelta": 0.01859,
-          "meanMotionDelta": 0.01048,
-          "loopSeamDelta": 0.00016,
+          "maxMotionDelta": 0.01844,
+          "meanMotionDelta": 0.01033,
+          "loopSeamDelta": 0.00017,
           "groundingMinZ": 1.1957,
           "groundingMaxZ": 1.2434,
           "bboxExplosionRatio": 1.0,
@@ -737,13 +1163,13 @@
           "warnings": [
             "Personagem flutua acima do piso (max_min_z=1.243m > 0.14m)"
           ],
-          "contactSheetPng": "previews/pipeline/abominacao/abominacao_anim_dano_sheet.png",
+          "contactSheetPng": "/Volumes/SSD/Projects/zombicide/previews/pipeline/abominacao/abominacao_anim_dano_sheet.png",
           "frameCount": 5,
           "frameDeltas": [
-            0.01859,
-            0.00595,
-            0.01209,
-            0.00528
+            0.01844,
+            0.0058,
+            0.0119,
+            0.00517
           ],
           "contactSheetUrl": "/previews/pipeline/abominacao/abominacao_anim_dano_sheet.png",
           "frameRange": [
@@ -755,21 +1181,21 @@
           "clip": "morrer",
           "isLoop": false,
           "status": "PASS",
-          "maxMotionDelta": 0.04792,
-          "meanMotionDelta": 0.03486,
-          "loopSeamDelta": 0.03988,
+          "maxMotionDelta": 0.04817,
+          "meanMotionDelta": 0.03495,
+          "loopSeamDelta": 0.04008,
           "groundingMinZ": -0.1727,
           "groundingMaxZ": 1.2434,
           "bboxExplosionRatio": 1.187,
           "issues": [],
           "warnings": [],
-          "contactSheetPng": "previews/pipeline/abominacao/abominacao_anim_morrer_sheet.png",
+          "contactSheetPng": "/Volumes/SSD/Projects/zombicide/previews/pipeline/abominacao/abominacao_anim_morrer_sheet.png",
           "frameCount": 5,
           "frameDeltas": [
-            0.02451,
-            0.04195,
-            0.04792,
-            0.02507
+            0.02443,
+            0.04212,
+            0.04817,
+            0.02509
           ],
           "contactSheetUrl": "/previews/pipeline/abominacao/abominacao_anim_morrer_sheet.png",
           "frameRange": [
@@ -781,8 +1207,8 @@
           "clip": "repouso",
           "isLoop": true,
           "status": "WARN",
-          "maxMotionDelta": 0.00552,
-          "meanMotionDelta": 0.00548,
+          "maxMotionDelta": 0.00538,
+          "meanMotionDelta": 0.00534,
           "loopSeamDelta": 0.0,
           "groundingMinZ": 1.221,
           "groundingMaxZ": 1.2434,
@@ -791,13 +1217,13 @@
           "warnings": [
             "Personagem flutua acima do piso (max_min_z=1.243m > 0.14m)"
           ],
-          "contactSheetPng": "previews/pipeline/abominacao/abominacao_anim_repouso_sheet.png",
+          "contactSheetPng": "/Volumes/SSD/Projects/zombicide/previews/pipeline/abominacao/abominacao_anim_repouso_sheet.png",
           "frameCount": 5,
           "frameDeltas": [
-            0.00544,
-            0.00552,
-            0.00544,
-            0.00552
+            0.00531,
+            0.00538,
+            0.00531,
+            0.00538
           ],
           "contactSheetUrl": "/previews/pipeline/abominacao/abominacao_anim_repouso_sheet.png",
           "frameRange": [

@@ -10,12 +10,31 @@ export interface PipelineStageGate {
   readonly summary: string
 }
 
+export interface PipelineColorSignatureCheck {
+  readonly bucket: string
+  readonly label: string
+  readonly actualRatio: number
+  readonly minRatio: number
+  readonly maxRatio: number
+  readonly status: PipelineGateStatus
+}
+
+export interface PipelineVisualLandmark {
+  readonly id: string
+  readonly label: string
+  readonly critical: boolean
+  readonly status: PipelineGateStatus
+  readonly note: string
+}
+
 export interface PipelineIterationEntry {
   readonly iteration: number
   readonly exposure: number
   readonly compareUrl: string
   readonly frontRgbDistance: number
   readonly isoRgbDistance: number
+  readonly histDistance?: number
+  readonly signatureFailCount?: number
   readonly frontLumaDelta: number
   readonly frontSatDelta: number
   readonly paletteStatus: string
@@ -50,6 +69,8 @@ export interface PipelineCharacterQaReport {
   readonly iterationPolicy: { readonly min: number; readonly max: number }
   readonly bestIteration: number
   readonly referenceUrl: string
+  readonly miniatureUrl?: string | null
+  readonly panelCount?: number
   readonly turnaroundCompareUrl: string
   readonly backViewUrl: string
   readonly sideViewUrl: string
@@ -67,6 +88,20 @@ export interface PipelineCharacterQaReport {
       readonly minZ: number
     }
   }
+  readonly colorSignatureChecks?: readonly PipelineColorSignatureCheck[]
+  readonly silhouetteBands?: {
+    readonly head: number
+    readonly shoulders: number
+    readonly waist: number
+    readonly hips: number
+    readonly feet: number
+    readonly waist_to_shoulder_ratio: number
+  }
+  readonly silhouetteChecks?: {
+    readonly maxWaistToShoulderRatio?: number
+    readonly notes?: string
+  }
+  readonly visualLandmarks?: readonly PipelineVisualLandmark[]
   readonly stageGates: readonly PipelineStageGate[]
   readonly iterations: readonly PipelineIterationEntry[]
   readonly animations: readonly PipelineAnimationReport[]
@@ -199,15 +234,20 @@ export function PipelineQaPanel({
   const activeIterEntry =
     report.iterations.find((it) => it.iteration === selectedIter) ??
     report.iterations[report.iterations.length - 1]
+  const panelHeaderLabel =
+    report.panelCount === 5
+      ? 'Comparação 5 Painéis (Concept | Miniatura -BP | Frente | 3/4 | Iso)'
+      : 'Comparação 4 Painéis (Concept | Frente | 3/4 | Mesa Iso)'
+  const sigChecks = report.colorSignatureChecks ?? []
+  const landmarks = report.visualLandmarks ?? []
+  const failedLandmarks = landmarks.filter((l) => l.status === 'FAIL').length
 
   return (
     <div className={styles.pipelinePanel} aria-label="Painel de QA do Pipeline 3D">
       {/* Cabeçalho do Piloto */}
       <div className={styles.panelCard}>
         <div className={styles.panelHeader}>
-          <h3 className={styles.panelTitle}>
-            Pipeline 3D · {report.label}
-          </h3>
+          <h3 className={styles.panelTitle}>Pipeline 3D · {report.label}</h3>
           <span className={statusClass(report.overallStatus)}>
             {report.overallStatus}
           </span>
@@ -217,6 +257,7 @@ export function PipelineQaPanel({
           Iterações: <strong>{report.iterationsRun}</strong> (política{' '}
           {report.iterationPolicy.min}–{report.iterationPolicy.max}) · Melhor:{' '}
           <strong>Iter #{report.bestIteration}</strong>
+          {report.miniatureUrl ? ' · Miniatura oficial -BP ativa' : ''}
         </div>
         <div className={styles.pipelinePilotChips}>
           {manifest.pilotIds.map((pid) => {
@@ -257,12 +298,10 @@ export function PipelineQaPanel({
         </div>
       </div>
 
-      {/* Comparação 4 Painéis (Referência | Frente | 3/4 | Isométrica) + Histórico de Iterações */}
+      {/* Comparação 4/5 Painéis + Histórico de Iterações */}
       <div className={styles.panelCard}>
         <div className={styles.panelHeader}>
-          <h3 className={styles.panelTitle}>
-            Comparação vs. Referência (Ref | Frente | 3/4 | Mesa Iso)
-          </h3>
+          <h3 className={styles.panelTitle}>{panelHeaderLabel}</h3>
           <span className={styles.panelCount}>
             Iter {activeIterEntry?.iteration ?? report.bestIteration}/{report.iterationsRun}
           </span>
@@ -293,7 +332,7 @@ export function PipelineQaPanel({
         >
           <img
             src={activeIterEntry?.compareUrl ?? report.turnaroundCompareUrl}
-            alt={`Comparação 4 painéis de ${report.label}`}
+            alt={`Comparação visual de ${report.label}`}
             className={styles.pipelineCompareImg}
           />
         </a>
@@ -301,17 +340,17 @@ export function PipelineQaPanel({
         {activeIterEntry ? (
           <div className={styles.telemetryGrid}>
             <div className={styles.statBox}>
-              <span className={styles.statLabel}>Δ Luminância</span>
+              <span className={styles.statLabel}>Dist. Histograma</span>
               <span className={styles.statValue}>
-                {activeIterEntry.frontLumaDelta >= 0 ? '+' : ''}
-                {activeIterEntry.frontLumaDelta.toFixed(3)}
+                {(activeIterEntry.histDistance ?? 0).toFixed(3)}
               </span>
             </div>
             <div className={styles.statBox}>
-              <span className={styles.statLabel}>Δ Saturação</span>
+              <span className={styles.statLabel}>Cintura / Ombro</span>
               <span className={styles.statValue}>
-                {activeIterEntry.frontSatDelta >= 0 ? '+' : ''}
-                {activeIterEntry.frontSatDelta.toFixed(3)}
+                {report.silhouetteBands
+                  ? `${report.silhouetteBands.waist_to_shoulder_ratio.toFixed(2)}`
+                  : '—'}
               </span>
             </div>
             <div className={styles.statBox}>
@@ -327,6 +366,55 @@ export function PipelineQaPanel({
           </div>
         ) : null}
       </div>
+
+      {/* Assinatura de Cores & Acentos (8 Buckets) */}
+      {sigChecks.length > 0 ? (
+        <div className={styles.panelCard}>
+          <div className={styles.panelHeader}>
+            <h3 className={styles.panelTitle}>Assinatura de Cores & Acentos</h3>
+            <span className={styles.panelCount}>
+              {sigChecks.filter((s) => s.status === 'PASS').length}/{sigChecks.length} OK
+            </span>
+          </div>
+          <div className={styles.pipelineGateList}>
+            {sigChecks.map((sig) => (
+              <div key={sig.bucket} className={styles.pipelineGateRow}>
+                <div className={styles.pipelineGateTop}>
+                  <span className={styles.pipelineGateName}>{sig.label}</span>
+                  <span className={statusClass(sig.status)}>{sig.status}</span>
+                </div>
+                <span className={styles.pathText}>
+                  Atual: <strong>{(sig.actualRatio * 100).toFixed(1)}%</strong> · Faixa
+                  esperada: {(sig.minRatio * 100).toFixed(0)}%–{(sig.maxRatio * 100).toFixed(0)}%
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : null}
+
+      {/* Landmarks Visuais Bloqueantes */}
+      {landmarks.length > 0 ? (
+        <div className={styles.panelCard}>
+          <div className={styles.panelHeader}>
+            <h3 className={styles.panelTitle}>Landmarks Visuais Bloqueantes</h3>
+            <span className={styles.panelCount}>
+              {failedLandmarks > 0 ? `${failedLandmarks} FAIL` : `${landmarks.length} OK`}
+            </span>
+          </div>
+          <div className={styles.pipelineGateList}>
+            {landmarks.map((lm) => (
+              <div key={lm.id} className={styles.pipelineGateRow}>
+                <div className={styles.pipelineGateTop}>
+                  <span className={styles.pipelineGateName}>{lm.label}</span>
+                  <span className={statusClass(lm.status)}>{lm.status}</span>
+                </div>
+                <span className={styles.pathText}>{lm.note}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : null}
 
       {/* Auditoria de Animações & Contact Sheets (5 quadros por clipe) */}
       <div className={styles.panelCard}>

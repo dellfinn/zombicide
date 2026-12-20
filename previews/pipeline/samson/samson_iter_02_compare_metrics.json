@@ -10,74 +10,263 @@
   ],
   "front_vs_ref": {
     "ref": {
-      "foreground_ratio": 0.9246,
-      "mean_luma": 0.2634,
-      "std_luma": 0.1409,
-      "mean_sat": 0.566,
-      "mean_r": 0.4377,
-      "mean_g": 0.2196,
-      "mean_b": 0.1842
+      "foreground_ratio": 0.4645,
+      "mean_luma": 0.3154,
+      "std_luma": 0.1904,
+      "mean_sat": 0.2458,
+      "mean_r": 0.3573,
+      "mean_g": 0.3065,
+      "mean_b": 0.2795,
+      "color_hist": {
+        "neutral_white_grey": 0.092,
+        "neutral_charcoal_iron": 0.2808,
+        "crimson_blood": 0.0212,
+        "warm_skin_flesh": 0.1682,
+        "warm_brown_leather": 0.3572,
+        "green_olive_undead": 0.0012,
+        "slate_blue": 0.0289,
+        "other_accent": 0.0506
+      },
+      "silhouette_bands": {
+        "head": 0.7266,
+        "shoulders": 0.9609,
+        "waist": 0.9375,
+        "hips": 0.6562,
+        "feet": 0.5781,
+        "waist_to_shoulder_ratio": 0.976
+      }
     },
     "candidate": {
-      "foreground_ratio": 0.2207,
-      "mean_luma": 0.2307,
-      "std_luma": 0.0968,
-      "mean_sat": 0.3918,
-      "mean_r": 0.2965,
-      "mean_g": 0.2165,
-      "mean_b": 0.1781
+      "foreground_ratio": 0.222,
+      "mean_luma": 0.2321,
+      "std_luma": 0.0948,
+      "mean_sat": 0.3908,
+      "mean_r": 0.2987,
+      "mean_g": 0.2177,
+      "mean_b": 0.1789,
+      "color_hist": {
+        "neutral_white_grey": 0.0,
+        "neutral_charcoal_iron": 0.2667,
+        "crimson_blood": 0.0363,
+        "warm_skin_flesh": 0.1155,
+        "warm_brown_leather": 0.4515,
+        "green_olive_undead": 0.0003,
+        "slate_blue": 0.0091,
+        "other_accent": 0.1207
+      },
+      "silhouette_bands": {
+        "head": 0.2031,
+        "shoulders": 0.3906,
+        "waist": 0.5625,
+        "hips": 0.5938,
+        "feet": 1.0,
+        "waist_to_shoulder_ratio": 1.44
+      }
     },
-    "luma_delta": -0.0327,
-    "sat_delta": -0.1742,
-    "rgb_distance": 0.1414,
-    "palette_status": "PASS"
+    "luma_delta": -0.0833,
+    "sat_delta": 0.145,
+    "rgb_distance": 0.1464,
+    "hist_distance": 0.1795,
+    "signature_checks": [
+      {
+        "bucket": "neutral_white_grey",
+        "label": "Barba e cabelo brancos/grisalhos longos",
+        "actualRatio": 0.0,
+        "minRatio": 0.06,
+        "maxRatio": 0.55,
+        "status": "FAIL"
+      },
+      {
+        "bucket": "neutral_charcoal_iron",
+        "label": "Peitoral e manoplas de ferro/couro escuro escurecido",
+        "actualRatio": 0.2667,
+        "minRatio": 0.12,
+        "maxRatio": 0.7,
+        "status": "PASS"
+      },
+      {
+        "bucket": "slate_blue",
+        "label": "Cal\u00e7a azul-ard\u00f3sia",
+        "actualRatio": 0.0091,
+        "minRatio": 0.04,
+        "maxRatio": 0.45,
+        "status": "FAIL"
+      }
+    ],
+    "palette_status": "FAIL"
   },
   "r34_vs_ref": {
     "ref": {
-      "foreground_ratio": 0.9246,
-      "mean_luma": 0.2634,
-      "std_luma": 0.1409,
-      "mean_sat": 0.566,
-      "mean_r": 0.4377,
-      "mean_g": 0.2196,
-      "mean_b": 0.1842
+      "foreground_ratio": 0.4645,
+      "mean_luma": 0.3154,
+      "std_luma": 0.1904,
+      "mean_sat": 0.2458,
+      "mean_r": 0.3573,
+      "mean_g": 0.3065,
+      "mean_b": 0.2795,
+      "color_hist": {
+        "neutral_white_grey": 0.092,
+        "neutral_charcoal_iron": 0.2808,
+        "crimson_blood": 0.0212,
+        "warm_skin_flesh": 0.1682,
+        "warm_brown_leather": 0.3572,
+        "green_olive_undead": 0.0012,
+        "slate_blue": 0.0289,
+        "other_accent": 0.0506
+      },
+      "silhouette_bands": {
+        "head": 0.7266,
+        "shoulders": 0.9609,
+        "waist": 0.9375,
+        "hips": 0.6562,
+        "feet": 0.5781,
+        "waist_to_shoulder_ratio": 0.976
+      }
     },
     "candidate": {
-      "foreground_ratio": 0.5085,
-      "mean_luma": 0.1874,
-      "std_luma": 0.0959,
-      "mean_sat": 0.3654,
-      "mean_r": 0.2258,
-      "mean_g": 0.1787,
-      "mean_b": 0.1606
+      "foreground_ratio": 0.5091,
+      "mean_luma": 0.1888,
+      "std_luma": 0.0946,
+      "mean_sat": 0.3642,
+      "mean_r": 0.2279,
+      "mean_g": 0.1799,
+      "mean_b": 0.1614,
+      "color_hist": {
+        "neutral_white_grey": 0.0,
+        "neutral_charcoal_iron": 0.3823,
+        "crimson_blood": 0.0264,
+        "warm_skin_flesh": 0.0555,
+        "warm_brown_leather": 0.3477,
+        "green_olive_undead": 0.001,
+        "slate_blue": 0.0782,
+        "other_accent": 0.109
+      },
+      "silhouette_bands": {
+        "head": 0.25,
+        "shoulders": 0.4297,
+        "waist": 0.6953,
+        "hips": 1.0,
+        "feet": 1.0,
+        "waist_to_shoulder_ratio": 1.618
+      }
     },
-    "luma_delta": -0.076,
-    "sat_delta": -0.2006,
-    "rgb_distance": 0.2171,
-    "palette_status": "PASS"
+    "luma_delta": -0.1266,
+    "sat_delta": 0.1184,
+    "rgb_distance": 0.2161,
+    "hist_distance": 0.2144,
+    "signature_checks": [
+      {
+        "bucket": "neutral_white_grey",
+        "label": "Barba e cabelo brancos/grisalhos longos",
+        "actualRatio": 0.0,
+        "minRatio": 0.06,
+        "maxRatio": 0.55,
+        "status": "FAIL"
+      },
+      {
+        "bucket": "neutral_charcoal_iron",
+        "label": "Peitoral e manoplas de ferro/couro escuro escurecido",
+        "actualRatio": 0.3823,
+        "minRatio": 0.12,
+        "maxRatio": 0.7,
+        "status": "PASS"
+      },
+      {
+        "bucket": "slate_blue",
+        "label": "Cal\u00e7a azul-ard\u00f3sia",
+        "actualRatio": 0.0782,
+        "minRatio": 0.04,
+        "maxRatio": 0.45,
+        "status": "PASS"
+      }
+    ],
+    "palette_status": "FAIL"
   },
   "iso_vs_ref": {
     "ref": {
-      "foreground_ratio": 0.9246,
-      "mean_luma": 0.2634,
-      "std_luma": 0.1409,
-      "mean_sat": 0.566,
-      "mean_r": 0.4377,
-      "mean_g": 0.2196,
-      "mean_b": 0.1842
+      "foreground_ratio": 0.4645,
+      "mean_luma": 0.3154,
+      "std_luma": 0.1904,
+      "mean_sat": 0.2458,
+      "mean_r": 0.3573,
+      "mean_g": 0.3065,
+      "mean_b": 0.2795,
+      "color_hist": {
+        "neutral_white_grey": 0.092,
+        "neutral_charcoal_iron": 0.2808,
+        "crimson_blood": 0.0212,
+        "warm_skin_flesh": 0.1682,
+        "warm_brown_leather": 0.3572,
+        "green_olive_undead": 0.0012,
+        "slate_blue": 0.0289,
+        "other_accent": 0.0506
+      },
+      "silhouette_bands": {
+        "head": 0.7266,
+        "shoulders": 0.9609,
+        "waist": 0.9375,
+        "hips": 0.6562,
+        "feet": 0.5781,
+        "waist_to_shoulder_ratio": 0.976
+      }
     },
     "candidate": {
-      "foreground_ratio": 0.2131,
-      "mean_luma": 0.1742,
-      "std_luma": 0.1045,
-      "mean_sat": 0.4449,
-      "mean_r": 0.2431,
-      "mean_g": 0.1594,
-      "mean_b": 0.1183
+      "foreground_ratio": 0.2129,
+      "mean_luma": 0.1758,
+      "std_luma": 0.1039,
+      "mean_sat": 0.4439,
+      "mean_r": 0.2456,
+      "mean_g": 0.1608,
+      "mean_b": 0.1193,
+      "color_hist": {
+        "neutral_white_grey": 0.0,
+        "neutral_charcoal_iron": 0.285,
+        "crimson_blood": 0.043,
+        "warm_skin_flesh": 0.0806,
+        "warm_brown_leather": 0.4857,
+        "green_olive_undead": 0.0,
+        "slate_blue": 0.0,
+        "other_accent": 0.1058
+      },
+      "silhouette_bands": {
+        "head": 0.2344,
+        "shoulders": 0.4062,
+        "waist": 0.6719,
+        "hips": 0.6719,
+        "feet": 0.6719,
+        "waist_to_shoulder_ratio": 1.654
+      }
     },
-    "luma_delta": -0.0892,
-    "sat_delta": -0.1211,
-    "rgb_distance": 0.2141,
-    "palette_status": "PASS"
+    "luma_delta": -0.1396,
+    "sat_delta": 0.1981,
+    "rgb_distance": 0.2437,
+    "hist_distance": 0.2097,
+    "signature_checks": [
+      {
+        "bucket": "neutral_white_grey",
+        "label": "Barba e cabelo brancos/grisalhos longos",
+        "actualRatio": 0.0,
+        "minRatio": 0.06,
+        "maxRatio": 0.55,
+        "status": "FAIL"
+      },
+      {
+        "bucket": "neutral_charcoal_iron",
+        "label": "Peitoral e manoplas de ferro/couro escuro escurecido",
+        "actualRatio": 0.285,
+        "minRatio": 0.12,
+        "maxRatio": 0.7,
+        "status": "PASS"
+      },
+      {
+        "bucket": "slate_blue",
+        "label": "Cal\u00e7a azul-ard\u00f3sia",
+        "actualRatio": 0.0,
+        "minRatio": 0.04,
+        "maxRatio": 0.45,
+        "status": "FAIL"
+      }
+    ],
+    "palette_status": "FAIL"
   }
 }

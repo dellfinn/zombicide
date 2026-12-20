@@ -1,0 +1,79 @@
+{
+  "id": "abominacao",
+  "label": "Abominação",
+  "archetype": "humanoid_brute",
+  "references": {
+    "conceptPath": "references/cards/zombies/fAbomination-BP.webp",
+    "conceptWebUrl": "/previews/pipeline/references/fAbomination-BP.webp",
+    "miniaturePath": "references/cards/zombies/mAbomination-BP.webp",
+    "miniatureWebUrl": "/previews/pipeline/references/mAbomination-BP.webp"
+  },
+  "colorSignatureChecks": [
+    {
+      "bucket": "warm_skin_flesh",
+      "label": "Pele pálida/necrótica bege",
+      "minRatio": 0.18,
+      "maxRatio": 0.85
+    },
+    {
+      "bucket": "crimson_blood",
+      "label": "Sangue nos punhos, boca e peito",
+      "minRatio": 0.03,
+      "maxRatio": 0.45
+    },
+    {
+      "bucket": "green_olive_undead",
+      "label": "Limite de verde-orc (evitar pele esverdeada genérica)",
+      "minRatio": 0.0,
+      "maxRatio": 0.22
+    }
+  ],
+  "silhouetteChecks": {
+    "maxWaistToShoulderRatio": 0.62,
+    "notes": "Miniatura mAbomination-BP.webp possui ombros/braços descomunais e cintura muito estreita/esquelética."
+  },
+  "visualLandmarks": [
+    {
+      "id": "capuz_de_carrasco",
+      "label": "Capuz de carrasco rasgado sobre a cabeça",
+      "critical": true,
+      "status": "FAIL",
+      "note": "GLB atual tem cabeça careca de orc genérico sem capuz."
+    },
+    {
+      "id": "corda_da_forca",
+      "label": "Corda da forca enrolada no pescoço descendo pelo peito",
+      "critical": true,
+      "status": "FAIL",
+      "note": "Ausente no GLB atual (substituída por correias/cinto com corrente)."
+    },
+    {
+      "id": "cintura_fina_deformada",
+      "label": "Cintura estreita/esquelética com costelas e carne rasgada",
+      "critical": true,
+      "status": "FAIL",
+      "note": "GLB atual tem tronco quadrado de ogro e abdômen simétrico."
+    },
+    {
+      "id": "ossos_quebrados_antebracos",
+      "label": "Ossos quebrados assimétricos saindo dos antebraços e punhos",
+      "critical": true,
+      "status": "FAIL",
+      "note": "GLB atual usa espinhos simétricos de porco-espinho nos ombros e braceletes limpos."
+    },
+    {
+      "id": "tanga_rasgada_sem_bermuda",
+      "label": "Tanga rasgada amarrada com corda e trapos nos tornozelos",
+      "critical": true,
+      "status": "FAIL",
+      "note": "GLB atual veste bermuda organizada com cinto, corrente e bolsas laterais."
+    },
+    {
+      "id": "sangue_punhos_boca_peito",
+      "label": "Sangue pesado nos punhos, mandíbula aberta e tronco",
+      "critical": true,
+      "status": "FAIL",
+      "note": "GLB atual tem pele verde-cinza limpa sem manchas de sangue."
+    }
+  ]
+}

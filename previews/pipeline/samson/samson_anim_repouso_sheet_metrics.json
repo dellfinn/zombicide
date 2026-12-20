@@ -2,8 +2,8 @@
   "clip": "repouso",
   "isLoop": true,
   "status": "WARN",
-  "maxMotionDelta": 0.00639,
-  "meanMotionDelta": 0.00633,
+  "maxMotionDelta": 0.00611,
+  "meanMotionDelta": 0.00605,
   "loopSeamDelta": 0.0,
   "groundingMinZ": 0.4545,
   "groundingMaxZ": 0.4652,
@@ -15,9 +15,9 @@
   "contactSheetPng": "/Volumes/SSD/Projects/zombicide/previews/pipeline/samson/samson_anim_repouso_sheet.png",
   "frameCount": 5,
   "frameDeltas": [
-    0.00627,
-    0.00636,
-    0.0063,
-    0.00639
+    0.00598,
+    0.00607,
+    0.00603,
+    0.00611
   ]
 }

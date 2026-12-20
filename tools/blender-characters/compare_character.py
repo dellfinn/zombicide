@@ -1,17 +1,20 @@
 #!/usr/bin/env python3
-"""Visual side-by-side comparison & animation artifact QA metrics for 3D characters.
+"""Strict visual comparison, color-cluster verification & animation QA for 3D characters.
 
-Uses only Python stdlib + ffmpeg (zero PIL/numpy dependency), mirroring
-tools/blender-outskirts/compare_visual.py while adding:
-  1. Foreground-masked palette stats (ignores dark/light studio backdrops).
-  2. 4-panel turnaround comparison (Reference | Front | 3/4 | Isometric Game-Angle).
-  3. 5-frame animation contact sheet (0% | 25% | 50% | 75% | 100%) with automated
-     artifact checks (motion variance, loop-seam continuity, grounding & bbox stability).
+Uses only Python stdlib + ffmpeg (zero PIL/numpy dependency).
+Upgrades over basic RGB averaging:
+  1. 8-bucket Color-Cluster / Accent Signature (catches missing crimson blood, wrong
+     green-orc skin, missing white beard, missing slate-blue pants, etc.).
+  2. 5-band Vertical Silhouette Profile (checks waist-to-shoulder ratio & proportions).
+  3. 4-panel or 5-panel Turnaround Comparison (Concept | [Official BP Miniature] | Front | 3/4 | Iso).
+  4. 5-frame Animation Contact Sheet with automated artifact detection.
+  5. Iteration Policy: MIN_ITERATIONS = 5, MAX_ITERATIONS = 20.
 """
 
 from __future__ import annotations
 
 import argparse
+import colorsys
 import json
 import math
 import os
@@ -22,7 +25,18 @@ from typing import Any, Sequence
 
 
 MIN_ITERATIONS = 5
-MAX_ITERATIONS = 10
+MAX_ITERATIONS = 20
+
+COLOR_BUCKETS = (
+    "neutral_white_grey",
+    "neutral_charcoal_iron",
+    "crimson_blood",
+    "warm_skin_flesh",
+    "warm_brown_leather",
+    "green_olive_undead",
+    "slate_blue",
+    "other_accent",
+)
 
 
 def find_ffmpeg() -> str:
@@ -56,7 +70,6 @@ def _decode_rgb_grid(image_path: str, width: int = 128, height: int = 128) -> by
 
 
 def _estimate_backdrop_rgb(raw: bytes, width: int, height: int) -> tuple[float, float, float]:
-    """Estimate background color from the 4 corners of the frame."""
     corners = [
         (0, 0),
         (width - 1, 0),
@@ -75,20 +88,53 @@ def _estimate_backdrop_rgb(raw: bytes, width: int, height: int) -> tuple[float, 
     return (r_sum / n, g_sum / n, b_sum / n)
 
 
+def classify_rgb_bucket(r: float, g: float, b: float) -> str:
+    """Classify a foreground sRGB pixel [0..1] into a semantic dark-medieval color bucket."""
+    h, s, v = colorsys.rgb_to_hsv(r, g, b)
+    h_deg = h * 360.0
+
+    # Low-saturation neutrals (white/grey beard, bone highlights, charcoal/forged iron)
+    if s < 0.16:
+        if v >= 0.48:
+            return "neutral_white_grey"
+        return "neutral_charcoal_iron"
+
+    # Crimson / dried or fresh blood (red hues with clear redness over green/blue)
+    if (h_deg <= 16.0 or h_deg >= 338.0) and s >= 0.34 and v >= 0.10 and (r - g) >= 0.10:
+        return "crimson_blood"
+
+    # Slate blue / blue-grey cloth (Samson's pants, steel reflections)
+    if 190.0 <= h_deg <= 258.0 and s >= 0.14:
+        return "slate_blue"
+
+    # Green / olive / sickly green-grey undead skin (catches green-orc drift!)
+    if 52.0 <= h_deg <= 165.0 and s >= 0.12:
+        return "green_olive_undead"
+
+    # Warm skin / pale necrotic beige vs. darker warm brown leather/hair
+    if 14.0 <= h_deg < 52.0:
+        if v >= 0.44 and s <= 0.62:
+            return "warm_skin_flesh"
+        return "warm_brown_leather"
+
+    return "other_accent"
+
+
 def sample_foreground_rgb_stats(
     image_path: str,
     width: int = 128,
     height: int = 128,
     bg_threshold: float = 0.085,
-) -> dict[str, float]:
-    """Decode image to RGB grid and compute foreground-masked luma/sat/RGB stats."""
+) -> dict[str, Any]:
+    """Compute foreground-masked luma/sat/RGB stats + 8-bucket color histogram + 5-band silhouette."""
     raw = _decode_rgb_grid(image_path, width=width, height=height)
     bg_r, bg_g, bg_b = _estimate_backdrop_rgb(raw, width, height)
 
     lumas: list[float] = []
     sats: list[float] = []
     r_sum = g_sum = b_sum = 0.0
-    fg_count = 0
+    buckets = {k: 0 for k in COLOR_BUCKETS}
+    fg_pixels: list[tuple[int, int]] = []
     total = width * height
 
     for y in range(height):
@@ -109,32 +155,58 @@ def sample_foreground_rgb_stats(
             r_sum += r
             g_sum += g
             b_sum += b
-            fg_count += 1
+            buckets[classify_rgb_bucket(r, g, b)] += 1
+            fg_pixels.append((x, y))
 
-    # Fallback to full frame if backdrop mask filtered too aggressively
-    if fg_count < int(total * 0.03):
+    fg_count = len(fg_pixels)
+    if fg_count < int(total * 0.02):
         lumas.clear()
         sats.clear()
         r_sum = g_sum = b_sum = 0.0
-        fg_count = 0
-        for i in range(0, total * 3, 3):
-            r = raw[i] / 255.0
-            g = raw[i + 1] / 255.0
-            b = raw[i + 2] / 255.0
-            luma = 0.2126 * r + 0.7152 * g + 0.0722 * b
-            mx = max(r, g, b)
-            mn = min(r, g, b)
-            sat = 0.0 if mx == 0.0 else (mx - mn) / mx
-            lumas.append(luma)
-            sats.append(sat)
-            r_sum += r
-            g_sum += g
-            b_sum += b
-            fg_count += 1
+        buckets = {k: 0 for k in COLOR_BUCKETS}
+        fg_pixels.clear()
+        for y in range(height):
+            for x in range(width):
+                idx = (y * width + x) * 3
+                r = raw[idx] / 255.0
+                g = raw[idx + 1] / 255.0
+                b = raw[idx + 2] / 255.0
+                luma = 0.2126 * r + 0.7152 * g + 0.0722 * b
+                mx = max(r, g, b)
+                mn = min(r, g, b)
+                sat = 0.0 if mx == 0.0 else (mx - mn) / mx
+                lumas.append(luma)
+                sats.append(sat)
+                r_sum += r
+                g_sum += g
+                b_sum += b
+                buckets[classify_rgb_bucket(r, g, b)] += 1
+                fg_pixels.append((x, y))
+        fg_count = len(fg_pixels)
 
     mean_luma = sum(lumas) / fg_count
     mean_sat = sum(sats) / fg_count
     var_luma = sum((v - mean_luma) ** 2 for v in lumas) / fg_count
+    color_hist = {k: round(buckets[k] / fg_count, 4) for k in COLOR_BUCKETS}
+
+    # 5-band vertical silhouette profile (top=head -> bottom=feet)
+    ys = [p[1] for p in fg_pixels]
+    min_y, max_y = min(ys), max(ys)
+    span_y = max(1, max_y - min_y)
+    band_spans: list[float] = []
+    for band in range(5):
+        y0 = min_y + int(span_y * (band / 5.0))
+        y1 = min_y + int(span_y * ((band + 1) / 5.0))
+        band_xs = [x for x, y in fg_pixels if y0 <= y <= y1]
+        if band_xs:
+            band_spans.append(round((max(band_xs) - min(band_xs) + 1) / width, 4))
+        else:
+            band_spans.append(0.0)
+
+    shoulder_w = max(band_spans[1], 0.001)
+    waist_w = band_spans[2]
+    waist_to_shoulder = round(waist_w / shoulder_w, 3)
+
     return {
         "foreground_ratio": round(fg_count / total, 4),
         "mean_luma": round(mean_luma, 4),
@@ -143,15 +215,49 @@ def sample_foreground_rgb_stats(
         "mean_r": round(r_sum / fg_count, 4),
         "mean_g": round(g_sum / fg_count, 4),
         "mean_b": round(b_sum / fg_count, 4),
+        "color_hist": color_hist,
+        "silhouette_bands": {
+            "head": band_spans[0],
+            "shoulders": band_spans[1],
+            "waist": band_spans[2],
+            "hips": band_spans[3],
+            "feet": band_spans[4],
+            "waist_to_shoulder_ratio": waist_to_shoulder,
+        },
     }
 
 
+def evaluate_color_signature(
+    cand_hist: dict[str, float],
+    signature_checks: Sequence[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    """Verify mandatory character color buckets (e.g., crimson blood, white beard, no green orc skin)."""
+    results: list[dict[str, Any]] = []
+    for chk in signature_checks:
+        bucket = chk["bucket"]
+        actual = float(cand_hist.get(bucket, 0.0))
+        min_r = float(chk.get("minRatio", 0.0))
+        max_r = float(chk.get("maxRatio", 1.0))
+        ok = min_r <= actual <= max_r
+        results.append({
+            "bucket": bucket,
+            "label": chk.get("label", bucket),
+            "actualRatio": round(actual, 4),
+            "minRatio": min_r,
+            "maxRatio": max_r,
+            "status": "PASS" if ok else "FAIL",
+        })
+    return results
+
+
 def compare_palette_stats(
-    ref_stats: dict[str, float],
-    cand_stats: dict[str, float],
-    max_luma_delta: float = 0.18,
-    max_sat_delta: float = 0.24,
-    max_rgb_dist: float = 0.24,
+    ref_stats: dict[str, Any],
+    cand_stats: dict[str, Any],
+    signature_checks: Sequence[dict[str, Any]] | None = None,
+    max_luma_delta: float = 0.16,
+    max_sat_delta: float = 0.22,
+    max_rgb_dist: float = 0.20,
+    max_hist_dist: float = 0.48,
 ) -> dict[str, Any]:
     luma_delta = round(cand_stats["mean_luma"] - ref_stats["mean_luma"], 4)
     sat_delta = round(cand_stats["mean_sat"] - ref_stats["mean_sat"], 4)
@@ -163,23 +269,47 @@ def compare_palette_stats(
         ),
         4,
     )
-    palette_ok = (
+
+    ref_hist = ref_stats.get("color_hist", {})
+    cand_hist = cand_stats.get("color_hist", {})
+    if ref_hist and cand_hist:
+        hist_l1 = round(
+            0.5 * sum(abs(float(ref_hist.get(k, 0.0)) - float(cand_hist.get(k, 0.0))) for k in COLOR_BUCKETS),
+            4,
+        )
+    else:
+        hist_l1 = 0.0
+
+    sig_results = evaluate_color_signature(cand_hist, signature_checks or [])
+    sig_ok = all(r["status"] == "PASS" for r in sig_results)
+
+    basic_ok = (
         abs(luma_delta) <= max_luma_delta
         and abs(sat_delta) <= max_sat_delta
         and rgb_dist <= max_rgb_dist
+        and hist_l1 <= max_hist_dist
     )
+
+    if not sig_ok or hist_l1 > max_hist_dist:
+        status = "FAIL"
+    elif basic_ok:
+        status = "PASS"
+    else:
+        status = "ADJUST_NEEDED"
+
     return {
         "ref": ref_stats,
         "candidate": cand_stats,
         "luma_delta": luma_delta,
         "sat_delta": sat_delta,
         "rgb_distance": rgb_dist,
-        "palette_status": "PASS" if palette_ok else "ADJUST_NEEDED",
+        "hist_distance": hist_l1,
+        "signature_checks": sig_results,
+        "palette_status": status,
     }
 
 
 def compute_image_mad(image_a: str, image_b: str, width: int = 96, height: int = 96) -> float:
-    """Mean absolute RGB difference in [0, 1] between two frames of equal resolution."""
     raw_a = _decode_rgb_grid(image_a, width=width, height=height)
     raw_b = _decode_rgb_grid(image_b, width=width, height=height)
     n = width * height * 3
@@ -196,36 +326,40 @@ def build_turnaround_comparison(
     iso_path: str,
     out_png: str,
     label: str = "",
+    miniature_path: str | None = None,
+    signature_checks: Sequence[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
-    """Compose 4-panel side-by-side PNG (Ref | Front | 3/4 | Isometric) + foreground metrics JSON."""
+    """Compose 4- or 5-panel PNG (Concept | [Miniature BP] | Front | 3/4 | Iso) + strict metrics."""
     ffmpeg = find_ffmpeg()
     os.makedirs(os.path.dirname(os.path.abspath(out_png)), exist_ok=True)
 
-    filter_complex = (
-        "[0:v]scale=448:448:force_original_aspect_ratio=decrease,"
-        "pad=448:448:(ow-iw)/2:(oh-ih)/2:color=#11161d[ref];"
-        "[1:v]scale=448:448:force_original_aspect_ratio=decrease,"
-        "pad=448:448:(ow-iw)/2:(oh-ih)/2:color=#11161d[front];"
-        "[2:v]scale=448:448:force_original_aspect_ratio=decrease,"
-        "pad=448:448:(ow-iw)/2:(oh-ih)/2:color=#11161d[r34];"
-        "[3:v]scale=448:448:force_original_aspect_ratio=decrease,"
-        "pad=448:448:(ow-iw)/2:(oh-ih)/2:color=#11161d[riso];"
-        "[ref][front][r34][riso]hstack=inputs=4[out]"
-    )
+    panel_paths = [ref_path]
+    panel_names = ["reference_concept"]
+    if miniature_path and os.path.isfile(miniature_path):
+        panel_paths.append(miniature_path)
+        panel_names.append("official_miniature_bp")
+    panel_paths.extend([front_path, render34_path, iso_path])
+    panel_names.extend(["render_front", "render_3_4", "render_iso_game_angle"])
+
+    inputs: list[str] = []
+    filters: list[str] = []
+    labels: list[str] = []
+    for idx, p in enumerate(panel_paths):
+        inputs.extend(["-i", p])
+        filters.append(
+            f"[{idx}:v]scale=400:400:force_original_aspect_ratio=decrease,"
+            f"pad=400:400:(ow-iw)/2:(oh-ih)/2:color=#11161d[p{idx}]"
+        )
+        labels.append(f"[p{idx}]")
+
+    filter_complex = ";".join(filters) + f";{''.join(labels)}hstack=inputs={len(panel_paths)}[out]"
     subprocess.check_call(
         [
             ffmpeg,
             "-y",
             "-v",
             "error",
-            "-i",
-            ref_path,
-            "-i",
-            front_path,
-            "-i",
-            render34_path,
-            "-i",
-            iso_path,
+            *inputs,
             "-filter_complex",
             filter_complex,
             "-map",
@@ -242,13 +376,13 @@ def build_turnaround_comparison(
     iso_stats = sample_foreground_rgb_stats(iso_path)
 
     metrics = {
-        "mode": "character_4panel_turnaround",
+        "mode": f"character_{len(panel_paths)}panel_turnaround",
         "label": label,
         "output_png": out_png,
-        "panels": ["reference_concept", "render_front", "render_3_4", "render_iso_game_angle"],
-        "front_vs_ref": compare_palette_stats(ref_stats, front_stats),
-        "r34_vs_ref": compare_palette_stats(ref_stats, r34_stats),
-        "iso_vs_ref": compare_palette_stats(ref_stats, iso_stats),
+        "panels": panel_names,
+        "front_vs_ref": compare_palette_stats(ref_stats, front_stats, signature_checks=signature_checks),
+        "r34_vs_ref": compare_palette_stats(ref_stats, r34_stats, signature_checks=signature_checks),
+        "iso_vs_ref": compare_palette_stats(ref_stats, iso_stats, signature_checks=signature_checks),
     }
 
     metrics_path = os.path.splitext(out_png)[0] + "_metrics.json"
@@ -267,13 +401,12 @@ def evaluate_animation_artifacts(
     bbox_explosion_ratio: float,
     thresholds: dict[str, float] | None = None,
 ) -> dict[str, Any]:
-    """Evaluate automated animation artifact checks against archetype thresholds."""
     th = thresholds or {}
     max_pen = float(th.get("maxFloorPenetrationMeters", 0.08))
     max_float = float(th.get("maxFloatingMeters", 0.12))
     max_bbox = float(th.get("maxBboxExplosionRatio", 2.35))
     max_seam = float(th.get("maxLoopSeamDelta", 0.09))
-    min_motion = float(th.get("minMotionDelta", 0.0025))
+    min_motion = float(th.get("minMotionDelta", 0.002))
 
     max_motion = max(frame_diffs) if frame_diffs else 0.0
     mean_motion = round(sum(frame_diffs) / len(frame_diffs), 5) if frame_diffs else 0.0
@@ -284,7 +417,6 @@ def evaluate_animation_artifacts(
     if max_motion < min_motion:
         issues.append(f"Clipe congelado ou sem movimento detectável (max_delta={max_motion:.5f} < {min_motion})")
 
-    # Death animations intentionally drop to floor; allow wider vertical shift for morrer
     is_death = clip_name.strip().lower() in ("morrer", "death", "dead")
     if not is_death:
         if grounding_min_z < -max_pen:
@@ -302,13 +434,7 @@ def evaluate_animation_artifacts(
             f"Tranco potencial no loop (delta início↔fim={loop_seam_delta:.4f} > {max_seam:.3f})"
         )
 
-    if issues:
-        status = "FAIL"
-    elif warnings:
-        status = "WARN"
-    else:
-        status = "PASS"
-
+    status = "FAIL" if issues else ("WARN" if warnings else "PASS")
     return {
         "clip": clip_name,
         "isLoop": is_loop,
@@ -334,7 +460,6 @@ def build_animation_contact_sheet(
     bbox_explosion_ratio: float = 1.0,
     thresholds: dict[str, float] | None = None,
 ) -> dict[str, Any]:
-    """Stack N keyframes into a horizontal contact sheet PNG and run artifact checks."""
     if len(frame_paths) < 2:
         raise ValueError("Need at least 2 frames to build an animation contact sheet.")
 
@@ -401,11 +526,12 @@ def validate_iteration_bounds(iteration: int, min_iter: int = MIN_ITERATIONS, ma
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Character 3D visual & animation QA comparator")
+    parser = argparse.ArgumentParser(description="Character 3D strict visual & animation QA comparator")
     sub = parser.add_subparsers(dest="cmd", required=True)
 
-    p_turn = sub.add_parser("turnaround", help="Build 4-panel turnaround comparison")
+    p_turn = sub.add_parser("turnaround", help="Build 4- or 5-panel turnaround comparison")
     p_turn.add_argument("--ref", required=True)
+    p_turn.add_argument("--miniature", default=None)
     p_turn.add_argument("--front", required=True)
     p_turn.add_argument("--render34", required=True)
     p_turn.add_argument("--iso", required=True)
@@ -424,7 +550,13 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.cmd == "turnaround":
         res = build_turnaround_comparison(
-            args.ref, args.front, args.render34, args.iso, args.out, label=args.label
+            args.ref,
+            args.front,
+            args.render34,
+            args.iso,
+            args.out,
+            label=args.label,
+            miniature_path=args.miniature,
         )
     else:
         res = build_animation_contact_sheet(

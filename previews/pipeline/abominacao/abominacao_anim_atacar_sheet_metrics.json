@@ -2,8 +2,8 @@
   "clip": "atacar",
   "isLoop": false,
   "status": "WARN",
-  "maxMotionDelta": 0.02007,
-  "meanMotionDelta": 0.0106,
+  "maxMotionDelta": 0.01992,
+  "meanMotionDelta": 0.0105,
   "loopSeamDelta": 0.0,
   "groundingMinZ": 1.1649,
   "groundingMaxZ": 1.2434,
@@ -12,12 +12,12 @@
   "warnings": [
     "Personagem flutua acima do piso (max_min_z=1.243m > 0.14m)"
   ],
-  "contactSheetPng": "previews/pipeline/abominacao/abominacao_anim_atacar_sheet.png",
+  "contactSheetPng": "/Volumes/SSD/Projects/zombicide/previews/pipeline/abominacao/abominacao_anim_atacar_sheet.png",
   "frameCount": 5,
   "frameDeltas": [
     0.0,
-    0.02007,
-    0.00419,
-    0.01814
+    0.01992,
+    0.00409,
+    0.01799
   ]
 }

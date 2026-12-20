@@ -1,0 +1,65 @@
+{
+  "id": "samson",
+  "label": "Samson",
+  "archetype": "humanoid_hero",
+  "references": {
+    "conceptPath": "references/cards/clean/survivors/black-plague/samson.webp",
+    "conceptWebUrl": "/previews/pipeline/references/samson_clean.webp",
+    "miniaturePath": null,
+    "miniatureWebUrl": null
+  },
+  "colorSignatureChecks": [
+    {
+      "bucket": "neutral_white_grey",
+      "label": "Barba e cabelo brancos/grisalhos longos",
+      "minRatio": 0.06,
+      "maxRatio": 0.55
+    },
+    {
+      "bucket": "neutral_charcoal_iron",
+      "label": "Peitoral e manoplas de ferro/couro escuro escurecido",
+      "minRatio": 0.12,
+      "maxRatio": 0.70
+    },
+    {
+      "bucket": "slate_blue",
+      "label": "Calça azul-ardósia",
+      "minRatio": 0.04,
+      "maxRatio": 0.45
+    }
+  ],
+  "silhouetteChecks": {
+    "maxWaistToShoulderRatio": 0.95,
+    "notes": "Anão/ferreiro compacto, ombros largos, barba volumosa branca e manoplas pesadas."
+  },
+  "visualLandmarks": [
+    {
+      "id": "barba_branca_longa",
+      "label": "Barba e cabelo brancos/grisalhos volumosos e esvoaçantes",
+      "critical": true,
+      "status": "FAIL",
+      "note": "GLB atual tem barba e cabelo ruivo/marrom."
+    },
+    {
+      "id": "peitoral_ferro_escuro",
+      "label": "Avental/peitoral acolchoado de placas metálicas cinza-chumbo com respingos de sangue",
+      "critical": true,
+      "status": "FAIL",
+      "note": "GLB atual usa couro marrom uniforme sem aparência de ferro escurecido."
+    },
+    {
+      "id": "calca_azul_ardosia",
+      "label": "Calça larga azul-ardósia com costuras laterais",
+      "critical": true,
+      "status": "FAIL",
+      "note": "GLB atual tem calça/pernas marrons quase da mesma cor das botas."
+    },
+    {
+      "id": "bracos_musculosos_nus",
+      "label": "Braços musculosos descobertos com braçadeiras de metal e manoplas pesadas",
+      "critical": true,
+      "status": "FAIL",
+      "note": "GLB atual tem mangas/braços marrons com anéis simples e pouca definição muscular."
+    }
+  ]
+}
