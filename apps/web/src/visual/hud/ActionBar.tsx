@@ -192,6 +192,8 @@ export function ActionBar({
   sheet,
   onIntent,
   onSelectItem,
+  activatableSkills = [],
+  onActivateSkill,
   extraAvailability,
   pendingAction = null,
   activeMode = null,
@@ -251,6 +253,26 @@ export function ActionBar({
         return
       }
 
+      const primarySkill = activatableSkills[0]
+      if (
+        !e.ctrlKey &&
+        !e.metaKey &&
+        !e.altKey &&
+        !e.repeat &&
+        !isDialogOpen &&
+        !(target?.isContentEditable) &&
+        target?.tagName !== 'INPUT' &&
+        target?.tagName !== 'TEXTAREA' &&
+        target?.tagName !== 'SELECT' &&
+        (e.key === 'h' || e.key === 'H') &&
+        primarySkill?.enabled &&
+        onActivateSkill
+      ) {
+        e.preventDefault()
+        onActivateSkill(primarySkill.skillId)
+        return
+      }
+
       const resolved = resolveActionShortcut(
         {
           key: e.key,
@@ -286,6 +308,8 @@ export function ActionBar({
     sheet,
     pendingAction,
     isBackpackOpen,
+    activatableSkills,
+    onActivateSkill,
     attackBtn?.enabled,
     searchBtn?.enabled,
     doorBtn?.enabled,
@@ -644,6 +668,39 @@ export function ActionBar({
                       <span className={styles.actionIcon}>{slot.icon}</span>
                     </span>
                     <span className={styles.actionLabel}>{slot.label}</span>
+                  </button>
+                )
+              })}
+
+              {activatableSkills.map((skill, idx) => {
+                const disabled = !skill.enabled || pendingAction !== null
+                const shortcut = idx === 0 ? 'H' : String(idx + 1)
+                const costLabel = skill.apCost > 0 ? `${skill.apCost} PA` : 'Grátis'
+                return (
+                  <button
+                    key={`skill-${skill.skillId}`}
+                    type="button"
+                    className={`${styles.actionBtn} ${!disabled ? styles.actionBtnPrimary : ''} ${skill.isActive ? styles.actionBtnActive : ''}`}
+                    disabled={disabled}
+                    aria-disabled={disabled}
+                    aria-pressed={skill.isActive ? true : undefined}
+                    aria-keyshortcuts={shortcut}
+                    title={`${skill.name} [${shortcut}] (${costLabel}) — ${skill.disabledReason ?? skill.description}`}
+                    onClick={() => {
+                      if (!disabled && onActivateSkill) {
+                        onActivateSkill(skill.skillId)
+                      }
+                    }}
+                  >
+                    <span className={styles.actionSquare}>
+                      <kbd className={styles.keyBadge} aria-hidden="true">
+                        {shortcut}
+                      </kbd>
+                      <span className={styles.actionIcon}>
+                        <Flame size={25} aria-hidden="true" />
+                      </span>
+                    </span>
+                    <span className={styles.actionLabel}>{skill.shortLabel}</span>
                   </button>
                 )
               })}

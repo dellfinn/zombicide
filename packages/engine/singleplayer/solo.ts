@@ -4,6 +4,7 @@ import {
   consumeTypedFreeAction,
   CORE_SURVIVOR_DEFINITIONS,
   createSurvivorState,
+  getSkillMetadata,
   getSurvivorCombatModifiers,
   getSurvivorDefenseModifiers,
   getSurvivorFreeActions,
@@ -19,6 +20,7 @@ import {
   type CharacterState,
   type ConcreteActionType,
   type DangerLevel,
+  type SkillId,
 } from '../characters/index.ts'
 import {
   BLACK_PLAGUE_WEAPON_PROFILES,
@@ -72,6 +74,7 @@ import {
 } from '../missions/index.ts'
 import {
   compareIds,
+  getAccessibleZones,
   getDistance,
   hasLineOfSight,
   moveEntity,
@@ -691,6 +694,245 @@ export function getValidAttackTargetIds(
   }
 
   return validIds.sort(compareIds)
+}
+
+export type ActivatableSkillTargeting = 'zone' | 'self' | 'ally' | 'door'
+
+export interface ActivatableSkillInfo {
+  readonly skillId: SkillId
+  readonly name: string
+  readonly shortLabel: string
+  readonly description: string
+  readonly apCost: number
+  readonly oncePerTurn: boolean
+  readonly usedThisTurn: boolean
+  readonly targeting: ActivatableSkillTargeting
+  readonly validTargetZoneIds: readonly ZoneId[]
+  readonly enabled: boolean
+  readonly disabledReason: string | null
+}
+
+function findZonesByOpenSteps(
+  graph: NavigationGraph,
+  originZoneId: ZoneId,
+  minSteps: number,
+  maxSteps: number,
+  zombieZones: ReadonlySet<ZoneId>,
+): readonly ZoneId[] {
+  const found = new Set<ZoneId>()
+  const visited = new Set<ZoneId>([originZoneId])
+  let frontier: ZoneId[] = [originZoneId]
+
+  for (let step = 1; step <= maxSteps; step++) {
+    const nextFrontier: ZoneId[] = []
+    for (const current of frontier) {
+      for (const neighbor of getAccessibleZones(graph, current)) {
+        if (visited.has(neighbor)) continue
+        visited.add(neighbor)
+        if (step >= minSteps) {
+          found.add(neighbor)
+        }
+        // Em Zombicide, entrar em zona com zumbi encerra o movimento (não atravessa)
+        if (!zombieZones.has(neighbor)) {
+          nextFrontier.push(neighbor)
+        }
+      }
+    }
+    frontier = nextFrontier
+    if (frontier.length === 0) break
+  }
+
+  return [...found].sort(compareIds)
+}
+
+function buildShortSkillLabel(skillId: SkillId, namePt: string): string {
+  if (skillId.startsWith('bloodlust_')) return 'SEDE'
+  if (skillId === 'charge') return 'INVESTIDA'
+  if (skillId === 'sprint') return 'CORRIDA'
+  if (skillId === 'jump') return 'SALTO'
+  if (skillId === 'shove') return 'EMPURRÃO'
+  if (skillId === 'taunt') return 'PROVOCAR'
+  if (skillId === 'loud') return 'BARULHO'
+  if (skillId === 'medic') return 'CURAR'
+  if (skillId === 'born_leader') return 'LÍDER'
+  if (skillId === 'lifesaver') return 'RESGATE'
+  if (skillId === 'lock_it_down') return 'TRANCAR'
+  return namePt.split(':')[0].trim().slice(0, 10).toUpperCase()
+}
+
+/**
+ * Retorna as habilidades ativas (`trigger === 'active_action'`) desbloqueadas pelo
+ * sobrevivente, com custo de PA, zonas válidas e motivo de bloqueio.
+ */
+export function getActivatableSkills(
+  state: SoloMatchState,
+  characterId?: string,
+): readonly ActivatableSkillInfo[] {
+  const activeParticipant = getActiveParticipant(state)
+  const targetCharId = characterId ?? activeParticipant.characterId
+  const survivor = state.match.characters[targetCharId]
+  if (!survivor || survivor.health <= 0) return []
+
+  const isActiveTurn =
+    state.match.mission.status === 'in_progress' &&
+    activeParticipant.characterId === targetCharId
+  const originZone =
+    state.match.navigation.entities[targetCharId]?.zoneId ?? survivor.zoneId
+  if (!originZone) return []
+
+  const graph = state.match.navigation.graph
+  const zombieCountByZone = computeZombieCountByZone(state.match.enemies)
+  const zombieZones = new Set<ZoneId>(Object.keys(zombieCountByZone))
+  const zombiesInOrigin = zombieCountByZone[originZone] ?? 0
+  const usedSet = new Set(survivor.usedOncePerTurnSkills ?? [])
+
+  const result: ActivatableSkillInfo[] = []
+
+  for (const rawSkillId of survivor.unlockedSkillIds) {
+    const meta = getSkillMetadata(rawSkillId)
+    if (!meta || meta.trigger !== 'active_action') continue
+    // Reações defensivas ou passivas de porta já tratadas em outros fluxos
+    if (meta.id === 'is_that_all_youve_got' || meta.id === 'break_in') continue
+
+    const usedThisTurn = Boolean(meta.oncePerTurn && usedSet.has(meta.id))
+    let apCost = 0
+    let targeting: ActivatableSkillTargeting = 'zone'
+    let validTargetZoneIds: readonly ZoneId[] = []
+    let noTargetReason = 'Nenhum alvo válido disponível.'
+
+    switch (meta.id) {
+      case 'bloodlust_melee':
+      case 'bloodlust_ranged':
+      case 'bloodlust_magic':
+      case 'bloodlust_combat': {
+        apCost = 1
+        targeting = 'zone'
+        const reachable = findZonesByOpenSteps(graph, originZone, 1, 2, zombieZones)
+        validTargetZoneIds = reachable.filter(z => (zombieCountByZone[z] ?? 0) > 0)
+        noTargetReason = 'Nenhum zumbi acessível a 1–2 zonas de distância.'
+        break
+      }
+      case 'charge': {
+        apCost = 0
+        targeting = 'zone'
+        const reachable = findZonesByOpenSteps(graph, originZone, 1, 2, zombieZones)
+        validTargetZoneIds = reachable.filter(z => (zombieCountByZone[z] ?? 0) > 0)
+        noTargetReason = 'Nenhum zumbi acessível a 1–2 zonas de distância.'
+        break
+      }
+      case 'sprint': {
+        apCost = 1
+        targeting = 'zone'
+        validTargetZoneIds = findZonesByOpenSteps(graph, originZone, 2, 3, zombieZones)
+        noTargetReason = 'Nenhuma zona acessível a 2–3 zonas de distância.'
+        break
+      }
+      case 'jump': {
+        apCost = 1 + zombiesInOrigin
+        targeting = 'zone'
+        validTargetZoneIds = Object.keys(graph.zones)
+          .filter(z => {
+            if (z === originZone) return false
+            const dist = getDistance(graph, originZone, z)
+            return dist === 2 && hasLineOfSight(graph, originZone, z, { maxRange: 2 })
+          })
+          .sort(compareIds)
+        noTargetReason = 'Nenhuma zona a distância 2 com linha de visão.'
+        break
+      }
+      case 'shove': {
+        apCost = 0
+        targeting = 'zone'
+        validTargetZoneIds = zombiesInOrigin > 0 ? getAccessibleZones(graph, originZone) : []
+        noTargetReason =
+          zombiesInOrigin === 0
+            ? 'Nenhum zumbi na sua zona para empurrar.'
+            : 'Nenhuma zona adjacente aberta para empurrar.'
+        break
+      }
+      case 'taunt': {
+        apCost = 0
+        targeting = 'zone'
+        validTargetZoneIds = Object.keys(zombieCountByZone)
+          .filter(z => z !== originZone && hasLineOfSight(graph, originZone, z))
+          .sort(compareIds)
+        noTargetReason = 'Nenhum zumbi visível em outra zona.'
+        break
+      }
+      case 'loud': {
+        apCost = 0
+        targeting = 'self'
+        validTargetZoneIds = [originZone]
+        break
+      }
+      case 'medic': {
+        apCost = 0
+        targeting = 'ally'
+        const hasInjuredInZone = state.match.participants.some(p => {
+          const ch = state.match.characters[p.characterId]
+          const z = state.match.navigation.entities[p.characterId]?.zoneId ?? ch?.zoneId
+          return ch && ch.health > 0 && ch.health < ch.maxHealth && z === originZone
+        })
+        validTargetZoneIds = hasInjuredInZone ? [originZone] : []
+        noTargetReason = 'Nenhum sobrevivente ferido na mesma zona.'
+        break
+      }
+      case 'born_leader': {
+        apCost = 0
+        targeting = 'ally'
+        const hasOtherAlive = state.match.participants.some(
+          p => p.characterId !== targetCharId && (state.match.characters[p.characterId]?.health ?? 0) > 0,
+        )
+        validTargetZoneIds = hasOtherAlive ? [originZone] : []
+        noTargetReason = 'Nenhum aliado vivo para receber a ação.'
+        break
+      }
+      case 'lock_it_down': {
+        apCost = 1
+        targeting = 'door'
+        const hasOpenDoor = Object.values(graph.doors).some(
+          d => d.state === 'open' && (d.zones[0] === originZone || d.zones[1] === originZone),
+        )
+        validTargetZoneIds = hasOpenDoor ? [originZone] : []
+        noTargetReason = 'Nenhuma porta aberta adjacente para fechar.'
+        break
+      }
+      default: {
+        apCost = 0
+        targeting = 'self'
+        validTargetZoneIds = []
+        noTargetReason = 'Habilidade ainda não disponível para ativação manual.'
+        break
+      }
+    }
+
+    let disabledReason: string | null = null
+    if (!isActiveTurn) {
+      disabledReason = 'Aguarde o seu turno.'
+    } else if (usedThisTurn) {
+      disabledReason = 'Habilidade já usada neste turno.'
+    } else if (survivor.actionsRemaining < apCost) {
+      disabledReason = `Requer ${apCost} PA (restam ${survivor.actionsRemaining}).`
+    } else if (validTargetZoneIds.length === 0) {
+      disabledReason = noTargetReason
+    }
+
+    result.push({
+      skillId: meta.id,
+      name: meta.namePt,
+      shortLabel: buildShortSkillLabel(meta.id, meta.namePt),
+      description: meta.description,
+      apCost,
+      oncePerTurn: Boolean(meta.oncePerTurn),
+      usedThisTurn,
+      targeting,
+      validTargetZoneIds,
+      enabled: disabledReason === null,
+      disabledReason,
+    })
+  }
+
+  return result
 }
 
 function collectBuildingComponent(
@@ -3201,9 +3443,33 @@ export function dispatchSoloCommand(
     }
 
     const actorZone = state.match.navigation.entities[activeCharId]?.zoneId ?? activeChar.zoneId
-    const nextNoise = res.makesNoise
+    const nextNoise = res.makesNoise || res.loudZoneId
       ? addNoise(state.match.noiseByZone, res.loudZoneId ?? actorZone, 1)
       : (state.match.noiseByZone ?? {})
+
+    let nextEnemies = state.match.enemies
+    if (command.request.skillId === 'shove' && res.affectedZoneId) {
+      nextEnemies = state.match.enemies.map(e =>
+        e.health > 0 && e.zoneId === actorZone ? { ...e, zoneId: res.affectedZoneId! } : e,
+      )
+    }
+
+    const nextMatchBase = {
+      ...state.match,
+      revision: state.match.revision + 1,
+      navigation: syncNavigationEntities(
+        state.match.navigation,
+        nextCharacters,
+        state.match.activePlayerId,
+      ),
+      characters: nextCharacters,
+      enemies: nextEnemies,
+      noiseByZone: nextNoise,
+    }
+    const syncedMission = syncMissionSurvivors(nextMatchBase.mission, nextMatchBase, state.spawnTokens)
+    const outcome = evaluateMissionOutcome(nextMatchBase.missionDefinition, syncedMission, false)
+    const skillMeta = getSkillMetadata(command.request.skillId)
+    const skillLabel = skillMeta?.namePt ?? command.request.skillId
 
     return {
       ok: true,
@@ -3211,18 +3477,13 @@ export function dispatchSoloCommand(
         ...state,
         freeReorganizeAllowedForCharId: null,
         match: {
-          ...state.match,
-          revision: state.match.revision + 1,
-          navigation: syncNavigationEntities(
-            state.match.navigation,
-            nextCharacters,
-            state.match.activePlayerId,
-          ),
-          characters: nextCharacters,
-          noiseByZone: nextNoise,
+          ...nextMatchBase,
+          mission: outcome.state,
         },
       },
-      message: `${actorName} ativou a habilidade "${command.request.skillId}".`,
+      message: res.movedToZoneId
+        ? `${actorName} ativou ${skillLabel} e avançou para ${res.movedToZoneId}!`
+        : `${actorName} ativou ${skillLabel}.`,
     }
   }
 

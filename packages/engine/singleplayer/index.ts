@@ -5,6 +5,7 @@ export {
   createSoloMatch,
   deserializeSoloMatch,
   dispatchSoloCommand,
+  getActivatableSkills,
   getAdjacentClosedDoors,
   getBestDoorOpener,
   getEquippedWeaponProfiles,
@@ -12,6 +13,8 @@ export {
   getSoloDifficultyMeta,
   getValidAttackTargetIds,
   serializeSoloMatch,
+  type ActivatableSkillInfo,
+  type ActivatableSkillTargeting,
   type DoorOpenerCapability,
   type SearchEligibility,
 } from './solo.ts'

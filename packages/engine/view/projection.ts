@@ -1,4 +1,8 @@
-import { getUnlockedSkills } from '../characters/index.ts'
+import {
+  canUseTypedFreeAction,
+  getSurvivorFreeActions,
+  getUnlockedSkills,
+} from '../characters/index.ts'
 import { COMBAT_ERROR_CODES } from '../combat/index.ts'
 import { INVENTORY_ERROR_CODES } from '../inventory/index.ts'
 import {
@@ -120,39 +124,58 @@ export function projectCharacterSheet(
   const isActiveTurn =
     activePlayerId === undefined || activePlayerId === state.controllerId
   const hasActions = state.actionsRemaining > 0
-  const baseBlock = !isActiveTurn
-    ? 'Aguarde o seu turno.'
-    : !hasActions
-      ? 'Sem ações restantes neste turno.'
-      : null
+  const freePool = getSurvivorFreeActions(state)
+  const hasFreeMove =
+    canUseTypedFreeAction(freePool, 'move') ||
+    (state.pendingHitAndRunMoves ?? 0) > 0 ||
+    (state.pendingBlitzMoves ?? 0) > 0
+  const hasFreeOpenDoor = canUseTypedFreeAction(freePool, 'open_door')
+  const hasFreeSearch = canUseTypedFreeAction(freePool, 'search')
+  const hasFreeAttack =
+    canUseTypedFreeAction(freePool, 'melee') ||
+    canUseTypedFreeAction(freePool, 'ranged') ||
+    canUseTypedFreeAction(freePool, 'magic')
+
+  const actionBlock = (hasTypedFree: boolean): string | null =>
+    !isActiveTurn
+      ? 'Aguarde o seu turno.'
+      : !hasActions && !hasTypedFree
+        ? 'Sem ações restantes neste turno.'
+        : null
+
+  const baseBlock = actionBlock(false)
+  const moveBlock = actionBlock(hasFreeMove)
+  const openDoorBlock = actionBlock(hasFreeOpenDoor)
+  const searchBlock = actionBlock(hasFreeSearch)
+  const attackBlock = actionBlock(hasFreeAttack)
 
   const actions: ActionAvailability[] = [
     {
       action: 'move',
-      enabled: baseBlock === null && (input.hasAccessibleMoves ?? true),
+      enabled: moveBlock === null && (input.hasAccessibleMoves ?? true),
       disabledReason:
-        baseBlock ??
+        moveBlock ??
         (input.hasAccessibleMoves === false ? 'Nenhum destino acessível adjacente.' : null),
     },
     {
       action: 'open_door',
-      enabled: baseBlock === null && (input.hasAdjacentClosedDoor ?? false),
+      enabled: openDoorBlock === null && (input.hasAdjacentClosedDoor ?? false),
       disabledReason:
-        baseBlock ??
+        openDoorBlock ??
         (!input.hasAdjacentClosedDoor ? 'Nenhuma porta fechada adjacente.' : null),
     },
     {
       action: 'search',
-      enabled: baseBlock === null && (input.canSearchDeck ?? true),
+      enabled: searchBlock === null && (input.canSearchDeck ?? true),
       disabledReason:
-        baseBlock ??
+        searchBlock ??
         (input.canSearchDeck === false ? 'Baralho de busca esgotado.' : null),
     },
     {
       action: 'attack',
-      enabled: baseBlock === null && (input.hasValidAttackTarget ?? false),
+      enabled: attackBlock === null && (input.hasValidAttackTarget ?? false),
       disabledReason:
-        baseBlock ??
+        attackBlock ??
         (!input.hasValidAttackTarget ? 'Nenhum alvo válido no alcance/visão.' : null),
     },
     {

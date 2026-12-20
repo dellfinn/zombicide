@@ -259,10 +259,23 @@ export interface CharacterSheetPanelProps {
   readonly className?: string
 }
 
+export interface ActivatableSkillView {
+  readonly skillId: string
+  readonly name: string
+  readonly shortLabel: string
+  readonly description: string
+  readonly apCost: number
+  readonly enabled: boolean
+  readonly disabledReason: string | null
+  readonly isActive?: boolean
+}
+
 export interface ActionBarProps {
   readonly sheet: CharacterSheetViewModel | null
   readonly onIntent: (intent: HudActionIntent) => void
   readonly onSelectItem?: (characterId: string, item: EquippedItemView) => void
+  readonly activatableSkills?: readonly ActivatableSkillView[]
+  readonly onActivateSkill?: (skillId: string) => void
   readonly extraAvailability?: ActionBarExtraAvailability
   readonly pendingAction?: HudActionKind | null
   readonly activeMode?: HudActionKind | null

@@ -255,4 +255,36 @@ describe('GameSettings e encerramento automático de turno', () => {
     assert.equal(d3.autoEndResult, null)
     assert.equal(d3.finalState.match.activePlayerId, secondPlayerId)
   })
+
+  it('não encerra o turno automaticamente enquanto houver ação livre tipada (ex.: Sede de Sangue no último PA)', () => {
+    const { match } = buildTestMatch()
+    const firstParticipant = match.participants[0]
+
+    const matchWithFreeMelee = {
+      ...match,
+      characters: {
+        ...match.characters,
+        [firstParticipant.characterId]: {
+          ...match.characters[firstParticipant.characterId],
+          actionsRemaining: 0,
+          typedFreeActionsRemaining: { melee: 1 },
+        },
+      },
+    }
+
+    assert.equal(shouldAutoEndTurn(matchWithFreeMelee, DEFAULT_GAME_SETTINGS), false)
+
+    const matchAfterConsumingFreeMelee = {
+      ...matchWithFreeMelee,
+      characters: {
+        ...matchWithFreeMelee.characters,
+        [firstParticipant.characterId]: {
+          ...matchWithFreeMelee.characters[firstParticipant.characterId],
+          typedFreeActionsRemaining: {},
+        },
+      },
+    }
+
+    assert.equal(shouldAutoEndTurn(matchAfterConsumingFreeMelee, DEFAULT_GAME_SETTINGS), true)
+  })
 })

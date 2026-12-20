@@ -118,7 +118,17 @@ export function shouldAutoEndTurn(
   if (!activeParticipant) return false
   const activeCharacter = match.characters[activeParticipant.characterId]
   if (!activeCharacter) return false
-  return activeCharacter.actionsRemaining <= 0
+  if (activeCharacter.actionsRemaining > 0) return false
+
+  // Não encerra automaticamente enquanto restarem ações livres tipadas ou movimentos bônus pendentes
+  const hasTypedFreeAction = Object.values(activeCharacter.typedFreeActionsRemaining ?? {}).some(
+    count => typeof count === 'number' && count > 0,
+  )
+  if (hasTypedFreeAction) return false
+  if ((activeCharacter.pendingHitAndRunMoves ?? 0) > 0) return false
+  if ((activeCharacter.pendingBlitzMoves ?? 0) > 0) return false
+
+  return true
 }
 
 export interface AdvanceTurnResult {

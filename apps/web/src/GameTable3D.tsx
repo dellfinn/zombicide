@@ -81,21 +81,29 @@ import {
   type PlayableMatchState,
   type ScenarioNumber,
 } from '../../../packages/engine/scenarios'
+import type {
+  SkillId,
+  SpecialSkillActionRequest,
+} from '../../../packages/engine/characters'
 import {
   SOLO_DIFFICULTY_META,
   canSurvivorSearch,
   createSoloMatch,
   dispatchSoloCommand,
+  getActivatableSkills,
   getAdjacentClosedDoors,
   getBestDoorOpener,
   getMovementCostForZone,
   getValidAttackTargetIds,
+  type ActivatableSkillInfo,
   type SoloCommand,
   type SoloMatchConfig,
   type SoloMatchState,
 } from '../../../packages/engine/singleplayer'
 import {
   findShortestPath,
+  getDistance,
+  hasLineOfSight,
   type DoorId,
   type ZoneId,
 } from '../../../packages/engine/navigation'
@@ -132,7 +140,7 @@ export interface GameTable3DProps {
   readonly floorRenderMode?: FloorRenderMode
 }
 
-type InteractionMode = 'move' | 'attack' | 'door'
+type InteractionMode = 'move' | 'attack' | 'door' | 'skill'
 
 interface ActiveDiceRoll {
   readonly id: string
@@ -237,6 +245,7 @@ export function GameTable3D({
   }, [isSinglePlayer, onSoloStateChange, soloState])
 
   const [interactionMode, setInteractionMode] = useState<InteractionMode>('move')
+  const [activeSkillId, setActiveSkillId] = useState<SkillId | null>(null)
   const [zombiePhaseNotice, setZombiePhaseNotice] = useState<string | null>(null)
   const [enemyMovements, setEnemyMovements] = useState<Readonly<Record<string, ZoneId>>>({})
   const [selectedZoneId, setSelectedZoneId] = useState<ZoneId | null>(null)
@@ -296,6 +305,7 @@ export function GameTable3D({
   // Reseta o modo para 'move' com Escape ou ao trocar de turno ativo
   useEffect(() => {
     setInteractionMode('move')
+    setActiveSkillId(null)
     setTargetedEnemyId(null)
   }, [match.activePlayerId, match.round])
 
@@ -303,6 +313,7 @@ export function GameTable3D({
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         setInteractionMode('move')
+        setActiveSkillId(null)
         setTargetedEnemyId(null)
       }
     }
@@ -411,7 +422,35 @@ export function GameTable3D({
     [match.inventories, match.equipmentDeck.definitions, activeCharacterId],
   )
 
+  const activatableSkills = useMemo(
+    () => getActivatableSkills(soloState, selectedCharacterId),
+    [soloState, selectedCharacterId],
+  )
+
+  const activeSkill = useMemo(
+    () =>
+      interactionMode === 'skill' && activeSkillId
+        ? activatableSkills.find(s => s.skillId === activeSkillId) ?? null
+        : null,
+    [interactionMode, activeSkillId, activatableSkills],
+  )
+
+  const activeSkillZoneSet = useMemo(
+    () => new Set(activeSkill?.validTargetZoneIds ?? []),
+    [activeSkill],
+  )
+
+  const activeSkillEnemyIds = useMemo(() => {
+    if (!activeSkill) return []
+    return match.enemies
+      .filter(e => e.health > 0 && activeSkillZoneSet.has(e.zoneId))
+      .map(e => e.id)
+  }, [activeSkill, activeSkillZoneSet, match.enemies])
+
   const rangeZoneIds = useMemo(() => {
+    if (interactionMode === 'skill' && activeSkill) {
+      return [...activeSkill.validTargetZoneIds]
+    }
     if (interactionMode !== 'attack') return undefined
     const zones = new Set<ZoneId>()
     for (const enemy of match.enemies) {
@@ -420,7 +459,7 @@ export function GameTable3D({
       }
     }
     return [...zones]
-  }, [interactionMode, match.enemies, validAttackTargetSet])
+  }, [interactionMode, activeSkill, match.enemies, validAttackTargetSet])
 
   const movementCosts = useMemo(() => {
     const costs: Record<ZoneId, number> = {}
@@ -508,7 +547,8 @@ export function GameTable3D({
         const moved = Math.hypot(dx, dz) > 0.001
         const isHighlightedTarget =
           targetedEnemyId === enemy.id ||
-          (interactionMode === 'attack' && validAttackTargetSet.has(enemy.id))
+          (interactionMode === 'attack' && validAttackTargetSet.has(enemy.id)) ||
+          (interactionMode === 'skill' && activeSkillZoneSet.has(enemy.zoneId))
         return {
           id: enemy.id,
           typeId: enemy.typeId,
@@ -539,6 +579,7 @@ export function GameTable3D({
     targetedEnemyId,
     interactionMode,
     validAttackTargetSet,
+    activeSkillZoneSet,
     enemyMovements,
     zoneBoundsById,
     initialMatch,
@@ -770,9 +811,283 @@ export function GameTable3D({
     [soloState, settings, match.characterDefinitions, activeCharacterId, targetedEnemyId, appendLog, audio.emit, showEffects],
   )
 
+  const executeActiveSkillOnZone = useCallback(
+    (skill: ActivatableSkillInfo, targetZoneId: ZoneId, preferredEnemyId?: string) => {
+      const actorName = match.characterDefinitions[activeCharacterId]?.name ?? activeCharacterId
+      const originZone =
+        match.navigation.entities[activeCharacterId]?.zoneId ??
+        match.characters[activeCharacterId]?.zoneId
+      if (!originZone) return
+
+      const distance = getDistance(match.navigation.graph, originZone, targetZoneId) ?? 0
+      const targetZoneZombieCount = match.enemies.filter(
+        e => e.health > 0 && e.zoneId === targetZoneId,
+      ).length
+      const zombiesInOrigin = match.enemies.filter(
+        e => e.health > 0 && e.zoneId === originZone,
+      ).length
+      const los =
+        originZone === targetZoneId ||
+        hasLineOfSight(match.navigation.graph, originZone, targetZoneId)
+
+      let request: SpecialSkillActionRequest | null = null
+      switch (skill.skillId) {
+        case 'bloodlust_melee':
+        case 'bloodlust_ranged':
+        case 'bloodlust_magic':
+        case 'bloodlust_combat':
+          request = {
+            skillId: skill.skillId,
+            targetZoneId,
+            distance,
+            targetZoneZombieCount,
+          }
+          break
+        case 'charge':
+          request = {
+            skillId: 'charge',
+            targetZoneId,
+            distance,
+            targetZoneZombieCount,
+          }
+          break
+        case 'sprint':
+          request = {
+            skillId: 'sprint',
+            targetZoneId,
+            distance,
+          }
+          break
+        case 'jump':
+          request = {
+            skillId: 'jump',
+            targetZoneId,
+            distance,
+            hasLineOfSight: los,
+            startingZoneZombieCount: zombiesInOrigin,
+          }
+          break
+        case 'shove':
+          request = {
+            skillId: 'shove',
+            targetZoneId,
+            distance,
+            hasClearPath: true,
+            zombiesInCurrentZone: zombiesInOrigin,
+          }
+          break
+        case 'taunt':
+          request = {
+            skillId: 'taunt',
+            targetZoneId,
+            hasLineOfSight: los,
+            zombiesInTargetZone: targetZoneZombieCount,
+          }
+          break
+        case 'loud':
+          request = { skillId: 'loud' }
+          break
+        default:
+          break
+      }
+
+      if (!request) {
+        appendLog('rejection', `Habilidade "${skill.name}" ainda não possui seletor interativo.`, actorName)
+        return
+      }
+
+      const skillCommand: SoloCommand = { type: 'use_skill_action', request }
+      const skillRes = dispatchSoloCommand(soloState, skillCommand)
+      if (!skillRes.ok) {
+        appendLog('rejection', skillRes.message, actorName, skillRes.errorCode)
+        return
+      }
+
+      setInteractionMode('move')
+      setActiveSkillId(null)
+      setSelectedZoneId(targetZoneId)
+      for (const event of audioRevisionGate.current(soloState.match, skillCommand, skillRes)) {
+        audio.emit(event)
+      }
+      appendLog('action', skillRes.message, actorName, undefined, skillRes.state.match.round)
+
+      // Para Bloodlust, encadeia imediatamente o ataque gratuito na zona de destino
+      if (skill.skillId.startsWith('bloodlust_')) {
+        const targetEnemy =
+          (preferredEnemyId
+            ? skillRes.state.match.enemies.find(
+                e => e.id === preferredEnemyId && e.health > 0 && e.zoneId === targetZoneId,
+              )
+            : undefined) ??
+          skillRes.state.match.enemies.find(e => e.health > 0 && e.zoneId === targetZoneId)
+
+        const attackMode =
+          skill.skillId === 'bloodlust_melee'
+            ? 'melee'
+            : skill.skillId === 'bloodlust_ranged'
+              ? 'ranged'
+              : skill.skillId === 'bloodlust_magic'
+                ? 'magic'
+                : undefined
+
+        if (targetEnemy) {
+          const attackCmd: SoloCommand = {
+            type: 'attack',
+            targetEnemyId: targetEnemy.id,
+            ...(attackMode ? { attackMode } : {}),
+          }
+          const chained = dispatchSoloCommandWithAutoEnd(skillRes.state, attackCmd, settings)
+          if (chained.result.ok) {
+            for (const event of audioRevisionGate.current(skillRes.state.match, attackCmd, chained.result)) {
+              audio.emit(event)
+            }
+            if (chained.autoEndResult) {
+              for (const event of audioRevisionGate.current(chained.result.state.match, { type: 'end_turn' }, chained.autoEndResult)) {
+                audio.emit(event)
+              }
+            }
+            const moves = computeEnemyMovements(soloState.match.enemies, chained.finalState.match.enemies)
+            if (Object.keys(moves).length > 0) {
+              setEnemyMovements(moves)
+            }
+            setSoloState(chained.finalState)
+            const resolvedRound = chained.result.roundResolution ?? chained.autoEndResult?.roundResolution
+            if (resolvedRound) {
+              setZombiePhaseNotice(
+                `Fase dos Zumbis (Rodada ${resolvedRound.roundCompleted}): ${resolvedRound.activatedEnemyCount} ativação(ões), ${resolvedRound.enemyAttacks.length} ataque(s), ${resolvedRound.spawnedEnemies.length} reforço(s).`,
+              )
+            }
+            if (chained.result.combat) {
+              const c = chained.result.combat
+              setDiceRoll({
+                id: c.attackId,
+                rolls: c.rolls,
+                threshold: c.accuracy,
+                hits: c.hits,
+                subtitle: `${c.attackerName} (${skill.name} · ${c.weaponName}) → ${c.targetName}`,
+              })
+              setCombatBanner({
+                attackId: c.attackId,
+                attackerId: c.attackerId,
+                attackerName: c.attackerName,
+                weaponName: c.weaponName,
+                targetName: c.targetName,
+                rolls: c.rolls,
+                accuracy: c.accuracy,
+                hits: c.hits,
+                totalDamage: c.totalDamage,
+                armorBlocked: c.armorBlocked,
+                eliminatedEnemies:
+                  c.eliminatedEnemies ??
+                  (c.enemyDefeated ? [{ id: c.targetEnemyId, name: c.targetName }] : []),
+                xpGained: c.xpGained,
+              })
+              if (c.enemyDefeated && targetedEnemyId === c.targetEnemyId) {
+                setTargetedEnemyId(null)
+              }
+            }
+            appendLog('combat', chained.result.message, actorName, undefined, chained.result.state.match.round)
+            if (chained.autoEndResult) {
+              const nextActive = chained.finalState.match.participants.find(
+                p => p.playerId === chained.finalState.match.activePlayerId,
+              )
+              if (nextActive) setSelectedCharacterId(nextActive.characterId)
+              appendLog(
+                'system',
+                `Ações esgotadas — turno encerrado automaticamente. ${chained.autoEndResult.message}`,
+                actorName,
+                undefined,
+                chained.finalState.match.round,
+              )
+            }
+            return
+          } else {
+            appendLog('rejection', chained.result.message, actorName, chained.result.errorCode)
+          }
+        }
+      }
+
+      // Sem ataque encadeado: aplica estado da skill (respeitando auto-end-turn se 0 PA e 0 ações livres)
+      if (shouldAutoEndTurn(skillRes.state.match, settings)) {
+        const autoEnd = dispatchSoloCommand(skillRes.state, { type: 'end_turn' })
+        const finalState = autoEnd.ok ? autoEnd.state : skillRes.state
+        setSoloState(finalState)
+        if (autoEnd.ok) {
+          const nextActive = finalState.match.participants.find(
+            p => p.playerId === finalState.match.activePlayerId,
+          )
+          if (nextActive) setSelectedCharacterId(nextActive.characterId)
+          appendLog(
+            'system',
+            `Ações esgotadas — turno encerrado automaticamente. ${autoEnd.message}`,
+            actorName,
+            undefined,
+            finalState.match.round,
+          )
+        }
+      } else {
+        setSoloState(skillRes.state)
+      }
+    },
+    [
+      soloState,
+      settings,
+      match.characterDefinitions,
+      match.navigation,
+      match.characters,
+      match.enemies,
+      activeCharacterId,
+      targetedEnemyId,
+      appendLog,
+      audio.emit,
+    ],
+  )
+
+  const handleActivateSkill = useCallback(
+    (skillId: string) => {
+      const actorName = match.characterDefinitions[activeCharacterId]?.name ?? activeCharacterId
+      if (match.mission.status !== 'in_progress') return
+      const skill = activatableSkills.find(s => s.skillId === skillId)
+      if (!skill) return
+      if (!skill.enabled) {
+        appendLog('rejection', skill.disabledReason ?? 'Habilidade indisponível no momento.', actorName)
+        return
+      }
+      if (skill.targeting === 'self') {
+        const originZone =
+          match.navigation.entities[activeCharacterId]?.zoneId ??
+          match.characters[activeCharacterId]?.zoneId
+        if (originZone) {
+          executeActiveSkillOnZone(skill, originZone)
+        }
+        return
+      }
+      if (interactionMode === 'skill' && activeSkillId === skill.skillId) {
+        setInteractionMode('move')
+        setActiveSkillId(null)
+      } else {
+        setInteractionMode('skill')
+        setActiveSkillId(skill.skillId)
+        setTargetedEnemyId(null)
+      }
+    },
+    [
+      match.characterDefinitions,
+      match.mission.status,
+      match.navigation.entities,
+      match.characters,
+      activeCharacterId,
+      activatableSkills,
+      interactionMode,
+      activeSkillId,
+      executeActiveSkillOnZone,
+      appendLog,
+    ],
+  )
+
   const handleRequestMove = useCallback(
     (targetZoneId: ZoneId) => {
-      // Proteção definitiva contra Bug #7: em modo ataque ou porta, clique em zona NUNCA move!
+      // Proteção definitiva contra Bug #7: em modo ataque, porta ou habilidade, clique em zona NUNCA move!
       if (interactionMode !== 'move') return
       executeCommand({ type: 'move', targetZoneId })
     },
@@ -782,6 +1097,18 @@ export function GameTable3D({
   const handleSelectZone = useCallback(
     (zoneId: ZoneId) => {
       setSelectedZoneId(zoneId)
+      if (interactionMode === 'skill' && activeSkill) {
+        if (activeSkillZoneSet.has(zoneId)) {
+          executeActiveSkillOnZone(activeSkill, zoneId)
+        } else {
+          appendLog(
+            'rejection',
+            `Zona fora do alcance de ${activeSkill.name}. Clique em um zumbi ou zona destacada, ou pressione ESC para cancelar.`,
+            activeCharacterName,
+          )
+        }
+        return
+      }
       if (interactionMode === 'attack') {
         const validEnemyInZone = match.enemies.find(
           e => e.health > 0 && e.zoneId === zoneId && validAttackTargetSet.has(e.id),
@@ -797,7 +1124,17 @@ export function GameTable3D({
         }
       }
     },
-    [interactionMode, match.enemies, validAttackTargetSet, executeCommand, appendLog, activeCharacterName],
+    [
+      interactionMode,
+      activeSkill,
+      activeSkillZoneSet,
+      executeActiveSkillOnZone,
+      match.enemies,
+      validAttackTargetSet,
+      executeCommand,
+      appendLog,
+      activeCharacterName,
+    ],
   )
 
   const handleSelectEnemy = useCallback(
@@ -805,6 +1142,18 @@ export function GameTable3D({
       setTargetedEnemyId(intent.enemyId)
       setSelectedZoneId(intent.zoneId)
       if (match.mission.status !== 'in_progress') return
+      if (interactionMode === 'skill' && activeSkill) {
+        if (activeSkillZoneSet.has(intent.zoneId)) {
+          executeActiveSkillOnZone(activeSkill, intent.zoneId, intent.enemyId)
+        } else {
+          appendLog(
+            'rejection',
+            `Este zumbi está fora do alcance de ${activeSkill.name}. Clique em um alvo destacado ou pressione ESC para cancelar.`,
+            activeCharacterName,
+          )
+        }
+        return
+      }
       if (validAttackTargetSet.has(intent.enemyId)) {
         executeCommand({ type: 'attack', targetEnemyId: intent.enemyId })
       } else {
@@ -815,7 +1164,17 @@ export function GameTable3D({
         )
       }
     },
-    [match.mission.status, validAttackTargetSet, executeCommand, appendLog, activeCharacterName],
+    [
+      match.mission.status,
+      interactionMode,
+      activeSkill,
+      activeSkillZoneSet,
+      executeActiveSkillOnZone,
+      validAttackTargetSet,
+      executeCommand,
+      appendLog,
+      activeCharacterName,
+    ],
   )
 
   const handleRequestOpenDoor = useCallback(
@@ -972,15 +1331,18 @@ export function GameTable3D({
 
   const canvasCursor = resolveGameCursor({
     isDraggingBoard,
-    hasTargetedEnemy: interactionMode === 'attack' || targetedEnemyId !== null,
+    hasTargetedEnemy:
+      interactionMode === 'attack' || interactionMode === 'skill' || targetedEnemyId !== null,
   })
 
   const modeHint =
-    interactionMode === 'attack'
-      ? `MODO ATAQUE — Clique em um zumbi no alcance (ESC cancela)`
-      : interactionMode === 'door'
-        ? `MODO PORTA — Clique na porta adjacente para abrir (ESC cancela)`
-        : `FASE DOS JOGADORES · Vez de ${activeCharacterName} (${activeCharacterActions} PA)`
+    interactionMode === 'skill' && activeSkill
+      ? `MODO HABILIDADE: ${activeSkill.name} — Clique em um zumbi ou zona destacada (ESC cancela)`
+      : interactionMode === 'attack'
+        ? `MODO ATAQUE — Clique em um zumbi no alcance (ESC cancela)`
+        : interactionMode === 'door'
+          ? `MODO PORTA — Clique na porta adjacente para abrir (ESC cancela)`
+          : `FASE DOS JOGADORES · Vez de ${activeCharacterName} (${activeCharacterActions} PA)`
 
   return (
     <div className={styles.stage}>
@@ -1065,11 +1427,13 @@ export function GameTable3D({
                 zoneBoundsById={zoneBoundsById}
                 definitions={match.enemyDefinitions}
                 targetedEnemyIds={
-                  interactionMode === 'attack'
-                    ? [...validAttackTargetIds]
-                    : targetedEnemyId
-                      ? [targetedEnemyId]
-                      : []
+                  interactionMode === 'skill'
+                    ? activeSkillEnemyIds
+                    : interactionMode === 'attack'
+                      ? [...validAttackTargetIds]
+                      : targetedEnemyId
+                        ? [targetedEnemyId]
+                        : []
                 }
                 onSelectEnemy={handleSelectEnemy}
               />
@@ -1267,15 +1631,24 @@ export function GameTable3D({
                 fontSize: 12,
                 fontWeight: 700,
                 letterSpacing: '0.03em',
-                color: interactionMode === 'attack' ? '#ffdedb' : '#f9ebd2',
+                color:
+                  interactionMode === 'attack'
+                    ? '#ffdedb'
+                    : interactionMode === 'skill'
+                      ? '#fff1d6'
+                      : '#f9ebd2',
                 background:
                   interactionMode === 'attack'
                     ? 'rgba(135, 24, 24, 0.92)'
-                    : 'rgba(24, 18, 13, 0.88)',
+                    : interactionMode === 'skill'
+                      ? 'rgba(140, 62, 18, 0.94)'
+                      : 'rgba(24, 18, 13, 0.88)',
                 border:
                   interactionMode === 'attack'
                     ? '1px solid #f06a5c'
-                    : '1px solid rgba(244, 200, 98, 0.55)',
+                    : interactionMode === 'skill'
+                      ? '1px solid #f5a623'
+                      : '1px solid rgba(244, 200, 98, 0.55)',
                 boxShadow: '0 3px 10px rgba(0, 0, 0, 0.5)',
                 pointerEvents: 'auto',
               }}
@@ -1345,6 +1718,17 @@ export function GameTable3D({
                   ? 'open_door'
                   : null
             }
+            activatableSkills={activatableSkills.map(s => ({
+              skillId: s.skillId,
+              name: s.name,
+              shortLabel: s.shortLabel,
+              description: s.description,
+              apCost: s.apCost,
+              enabled: s.enabled,
+              disabledReason: s.disabledReason,
+              isActive: interactionMode === 'skill' && activeSkillId === s.skillId,
+            }))}
+            onActivateSkill={handleActivateSkill}
             onIntent={handleHudAction}
             onSelectItem={handleSelectItem}
             extraAvailability={{

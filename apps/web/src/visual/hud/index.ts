@@ -52,6 +52,7 @@ export type {
   ActionAvailability,
   ActionBarExtraAvailability,
   ActionBarProps,
+  ActivatableSkillView,
   BoardViewModel,
   CharacterSheetPanelProps,
   CharacterSheetViewModel,

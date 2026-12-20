@@ -346,11 +346,26 @@ const ALL_TYPED_FREE_ACTION_KINDS: readonly TypedFreeActionKind[] = [
   'open_door',
 ]
 
+const DYNAMIC_FREE_ACTION_SKILL_MAP: Readonly<Record<TypedFreeActionKind, SkillId>> = {
+  move: 'plus_1_free_move_action',
+  combat: 'bloodlust_combat',
+  melee: 'bloodlust_melee',
+  ranged: 'bloodlust_ranged',
+  magic: 'bloodlust_magic',
+  enchantment: 'plus_1_free_enchantment_action',
+  search: 'plus_1_free_search_action',
+  open_door: 'break_in',
+}
+
+function getAllowedActionTypesForKind(kind: TypedFreeActionKind): readonly ConcreteActionType[] {
+  if (kind === 'combat') return ['melee', 'ranged', 'magic']
+  return [kind]
+}
+
 function getAllowedActionTypesForSkill(skillId: SkillId): readonly ConcreteActionType[] {
   const meta = getSkillMetadata(skillId)
   if (meta?.allowedActionTypes) return meta.allowedActionTypes
-  if (meta?.typedFreeAction === 'combat') return ['melee', 'ranged', 'magic']
-  if (meta?.typedFreeAction) return [meta.typedFreeAction]
+  if (meta?.typedFreeAction) return getAllowedActionTypesForKind(meta.typedFreeAction)
   return []
 }
 
@@ -393,7 +408,17 @@ export function getSurvivorFreeActions(survivor: CharacterState): SurvivorFreeAc
       })
     }
 
+    // Inclui ações livres concedidas dinamicamente no turno (ex.: Bloodlust: Melee/Ranged/Magic/Combat)
     for (const kind of ALL_TYPED_FREE_ACTION_KINDS) {
+      const extraRemaining = remainingCopy[kind] ?? 0
+      if (extraRemaining > 0) {
+        slots.push({
+          skillId: DYNAMIC_FREE_ACTION_SKILL_MAP[kind],
+          typedFreeAction: kind,
+          allowedActionTypes: getAllowedActionTypesForKind(kind),
+          remaining: extraRemaining,
+        })
+      }
       byType[kind] = Math.max(0, tracked[kind] ?? 0)
     }
   } else {

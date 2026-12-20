@@ -4,10 +4,12 @@ import { resolveArmorSave } from '../../combat/index.ts'
 import { checkInventoryConservation, DEFAULT_BACKPACK_CAPACITY } from '../../inventory/index.ts'
 import { getAccessibleZones, hasLineOfSight } from '../../navigation/index.ts'
 import { checkPoolConservation } from '../../spawning/index.ts'
+import { projectCharacterSheet } from '../../view/index.ts'
 import {
   canSurvivorSearch,
   createSoloMatch,
   dispatchSoloCommand,
+  getActivatableSkills,
   getAdjacentClosedDoors,
   getBestDoorOpener,
   getMovementCostForZone,
@@ -787,5 +789,83 @@ describe('Zombicide: Black Plague — Regras Oficiais e Regressões', () => {
       targetEnemyId: 'w-behind-door',
     })
     assert.equal(blockedAtk.ok, false)
+  })
+
+  it('Regressão: Ann (Sede de Sangue: Corpo a Corpo) é listada em getActivatableSkills, avança 1–2 zonas até zumbis e executa ataque corpo a corpo gratuito mesmo no último PA', () => {
+    let state = createSoloMatch({
+      scenarioId: 0,
+      characterIds: ['ann'],
+      difficulty: 'normal',
+      seed: 8401,
+      skipDifficultyInitialWave: true,
+    })
+    const annZone = state.match.characters.ann.zoneId
+    const adjZone = getAccessibleZones(state.match.navigation.graph, annZone)[0]
+    assert.ok(adjZone, 'Ann precisa de uma zona adjacente aberta')
+
+    // Sem zumbis no alcance 1–2: habilidade existe, mas fica desabilitada com motivo claro
+    const skillsNoTarget = getActivatableSkills(state, 'ann')
+    assert.equal(skillsNoTarget.length, 1)
+    assert.equal(skillsNoTarget[0].skillId, 'bloodlust_melee')
+    assert.equal(skillsNoTarget[0].enabled, false)
+    assert.deepEqual(skillsNoTarget[0].validTargetZoneIds, [])
+
+    // Coloca um zumbi a 1 zona de distância e reduz Ann para 1 PA restante (último PA)
+    state = {
+      ...state,
+      match: {
+        ...state.match,
+        characters: {
+          ...state.match.characters,
+          ann: {
+            ...state.match.characters.ann,
+            actionsRemaining: 1,
+          },
+        },
+        enemies: [{ id: 'w-ann-1', typeId: 'walker', zoneId: adjZone, health: 1 }],
+      },
+    }
+
+    const skillsWithTarget = getActivatableSkills(state, 'ann')
+    assert.equal(skillsWithTarget[0].enabled, true)
+    assert.ok(skillsWithTarget[0].validTargetZoneIds.includes(adjZone))
+
+    // Ativa Sede de Sangue: move Ann para adjZone (-1 PA -> 0 PA) e concede 1 ataque melee gratuito
+    const skillRes = dispatchSoloCommand(state, {
+      type: 'use_skill_action',
+      request: {
+        skillId: 'bloodlust_melee',
+        targetZoneId: adjZone,
+        distance: 1,
+        targetZoneZombieCount: 1,
+      },
+    })
+    assert.equal(skillRes.ok, true, skillRes.message)
+    assert.equal(skillRes.state.match.characters.ann.zoneId, adjZone)
+    assert.equal(skillRes.state.match.characters.ann.actionsRemaining, 0)
+    assert.equal(skillRes.state.match.characters.ann.typedFreeActionsRemaining?.melee, 1)
+
+    // Ficha projetada deve manter o botão de ataque habilitado com 0 PA devido à ação melee gratuita
+    const sheetAfterSkill = projectCharacterSheet({
+      definition: skillRes.state.match.characterDefinitions.ann,
+      state: skillRes.state.match.characters.ann,
+      inventory: skillRes.state.match.inventories.ann,
+      itemDefinitions: skillRes.state.match.equipmentDeck.definitions,
+      activePlayerId: skillRes.state.match.activePlayerId,
+      hasValidAttackTarget: true,
+    })
+    const attackAction = sheetAfterSkill.actions.find(a => a.action === 'attack')
+    assert.equal(attackAction?.enabled, true)
+
+    // Encadeia o ataque corpo a corpo gratuito sem gastar PA adicional
+    const freeAtk = dispatchSoloCommand(skillRes.state, {
+      type: 'attack',
+      targetEnemyId: 'w-ann-1',
+      attackMode: 'melee',
+    })
+    assert.equal(freeAtk.ok, true, freeAtk.message)
+    assert.equal(freeAtk.combat?.attackKind, 'melee')
+    assert.equal(freeAtk.state.match.characters.ann.actionsRemaining, 0)
+    assert.equal(freeAtk.state.match.characters.ann.typedFreeActionsRemaining?.melee ?? 0, 0)
   })
 })
