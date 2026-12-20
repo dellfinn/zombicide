@@ -1,0 +1,54 @@
+{
+  "mode": "asset_3panel",
+  "label": "objective_beacon | iter 02 | 1360 tris",
+  "output_png": "/Volumes/SSD/Projects/zombicide/.worktrees/objectives-blender-special/tools/blender-objectives/previews/objective_beacon_iter_02_compare.png",
+  "panels": [
+    "reference_crop",
+    "render_3_4",
+    "render_iso_game_angle"
+  ],
+  "iso_vs_ref": {
+    "ref": {
+      "mean_luma": 0.3164,
+      "std_luma": 0.2035,
+      "mean_sat": 0.4982,
+      "mean_r": 0.4281,
+      "mean_g": 0.2965,
+      "mean_b": 0.1841
+    },
+    "candidate": {
+      "mean_luma": 0.0912,
+      "std_luma": 0.0356,
+      "mean_sat": 0.3075,
+      "mean_r": 0.0964,
+      "mean_g": 0.089,
+      "mean_b": 0.0979
+    },
+    "luma_delta": -0.2252,
+    "sat_delta": -0.1907,
+    "rgb_distance": 0.4006,
+    "palette_status": "ADJUST_NEEDED"
+  },
+  "r34_vs_ref": {
+    "ref": {
+      "mean_luma": 0.3164,
+      "std_luma": 0.2035,
+      "mean_sat": 0.4982,
+      "mean_r": 0.4281,
+      "mean_g": 0.2965,
+      "mean_b": 0.1841
+    },
+    "candidate": {
+      "mean_luma": 0.108,
+      "std_luma": 0.0411,
+      "mean_sat": 0.3152,
+      "mean_r": 0.1091,
+      "mean_g": 0.1064,
+      "mean_b": 0.1198
+    },
+    "luma_delta": -0.2084,
+    "sat_delta": -0.183,
+    "rgb_distance": 0.3769,
+    "palette_status": "ADJUST_NEEDED"
+  }
+}

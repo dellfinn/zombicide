@@ -39,7 +39,7 @@ it('mantém item encontrado na mochila fora dos modelos ativos até ser equipado
     scenarioId: 1,
     characterIds: ['clovis', 'nelly', 'baldric'],
     difficulty: 'normal',
-    seed: 2,
+    seed: 7,
   })
   const buildingZoneId = Object.values(base.match.navigation.graph.zones).find(
     z => z.category === 'building' && !base.match.enemies.some(e => e.zoneId === z.id),

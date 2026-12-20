@@ -1,0 +1,165 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <filter id="outerGlow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="12" result="blur1"/>
+      <feGaussianBlur stdDeviation="4.5" result="blur2"/>
+      <feMerge>
+        <feMergeNode in="blur1"/>
+        <feMergeNode in="blur2"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <filter id="softGlow" x="-25%" y="-25%" width="150%" height="150%">
+      <feGaussianBlur stdDeviation="6.5" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <filter id="centerShadow" x="-25%" y="-25%" width="150%" height="150%">
+      <feDropShadow dx="0" dy="10" stdDeviation="10" flood-color="#050304" flood-opacity="0.72"/>
+    </filter>
+    <radialGradient id="haloBg" cx="50%" cy="50%" r="50%">
+      <stop offset="52%" stop-color="#e8a838" stop-opacity="0.06"/>
+      <stop offset="72%" stop-color="#e8a838" stop-opacity="0.28"/>
+      <stop offset="86%" stop-color="#e8a838" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#e8a838" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffdf8e"/>
+      <stop offset="35%" stop-color="#f4c862"/>
+      <stop offset="70%" stop-color="#c88a2e"/>
+      <stop offset="100%" stop-color="#f4c862"/>
+    </linearGradient>
+    <linearGradient id="runeStroke" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f4c862"/>
+      <stop offset="50%" stop-color="#ffdf8e"/>
+      <stop offset="100%" stop-color="#c88a2e"/>
+    </linearGradient>
+    <linearGradient id="coreStroke" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="55%" stop-color="#ffdf8e"/>
+      <stop offset="100%" stop-color="#f4c862"/>
+    </linearGradient>
+    <linearGradient id="archFill" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#fff4d1" stop-opacity="0.62"/>
+      <stop offset="55%" stop-color="#f4c862" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#c88a2e" stop-opacity="0.32"/>
+    </linearGradient>
+    <linearGradient id="chevronGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#fff8e0"/>
+      <stop offset="55%" stop-color="#ffdf8e"/>
+      <stop offset="100%" stop-color="#e3a942"/>
+    </linearGradient>
+  </defs>
+  <!-- Halo difuso no piso -->
+  <circle cx="512" cy="512" r="468" fill="url(#haloBg)"/>
+
+  <!-- Anel rúnico duplo com glow -->
+  <g filter="url(#outerGlow)">
+    <!-- Brilho base dos anéis -->
+    <circle cx="512" cy="512" r="382" fill="none" stroke="#e8a838" stroke-width="20" opacity="0.45"/>
+    <circle cx="512" cy="512" r="286" fill="none" stroke="#e8a838" stroke-width="17" opacity="0.42"/>
+
+    <!-- Anel externo e interno principais -->
+    <circle cx="512" cy="512" r="382" fill="none" stroke="url(#ringGrad)" stroke-width="11.5"/>
+    <circle cx="512" cy="512" r="382" fill="none" stroke="url(#coreStroke)" stroke-width="3.6" opacity="0.92"/>
+
+    <circle cx="512" cy="512" r="286" fill="none" stroke="url(#ringGrad)" stroke-width="10"/>
+    <circle cx="512" cy="512" r="286" fill="none" stroke="url(#coreStroke)" stroke-width="3.2" opacity="0.9"/>
+
+    <!-- Faixa interna sutil entre os anéis -->
+    <circle cx="512" cy="512" r="370" fill="none" stroke="#ffdf8e" stroke-width="1.4" opacity="0.42"/>
+    <circle cx="512" cy="512" r="297" fill="none" stroke="#ffdf8e" stroke-width="1.4" opacity="0.42"/>
+
+    <!-- Runas medievais entre os anéis -->
+    <g>
+      <g transform="translate(604.06 190.94) rotate(16) scale(1.36)"><path d="M -11 -2 A 7 7 0 1 0 3 -2 A 7 7 0 1 0 -11 -2 M 6 -16 L 6 16 M 0 -6 L 14 -9" fill="none" stroke="url(#runeStroke)" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M -11 -2 A 7 7 0 1 0 3 -2 A 7 7 0 1 0 -11 -2 M 6 -16 L 6 16 M 0 -6 L 14 -9" fill="none" stroke="url(#coreStroke)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" opacity="0.88"/></g>
+      <g transform="translate(684.02 225.71) rotate(31) scale(1.36)"><path d="M -13 -14 L 12 -14 L -11 13 L 13 13" fill="none" stroke="url(#runeStroke)" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M -13 -14 L 12 -14 L -11 13 L 13 13" fill="none" stroke="url(#coreStroke)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" opacity="0.88"/></g>
+      <g transform="translate(752.26 279.98) rotate(46) scale(1.36)"><path d="M 0 -16 L 13 0 L 0 16 L -13 0 Z M -15 0 L 15 0" fill="none" stroke="url(#runeStroke)" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M 0 -16 L 13 0 L 0 16 L -13 0 Z M -15 0 L 15 0" fill="none" stroke="url(#coreStroke)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" opacity="0.88"/></g>
+      <g transform="translate(801.25 345) rotate(60) scale(1.36)"><path d="M -12 -14 L 12 -14 M 0 -14 L 0 15 M -8 4 L 8 4" fill="none" stroke="url(#runeStroke)" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M -12 -14 L 12 -14 M 0 -14 L 0 15 M -8 4 L 8 4" fill="none" stroke="url(#coreStroke)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" opacity="0.88"/></g>
+      <g transform="translate(833.06 419.94) rotate(74) scale(1.36)"><path d="M -9 -16 L -9 16 M -9 -15 L 11 -4 L -9 6 M 5 11 L 12 11" fill="none" stroke="url(#runeStroke)" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M -9 -16 L -9 16 M -9 -15 L 11 -4 L -9 6 M 5 11 L 12 11" fill="none" stroke="url(#coreStroke)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" opacity="0.88"/></g>
+      <g transform="translate(833.06 604.06) rotate(106) scale(1.36)"><path d="M -12 14 L -12 -13 L 11 -13 L 11 14 M -3 -2 L 3 -2" fill="none" stroke="url(#runeStroke)" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M -12 14 L -12 -13 L 11 -13 L 11 14 M -3 -2 L 3 -2" fill="none" stroke="url(#coreStroke)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" opacity="0.88"/></g>
+      <g transform="translate(795.25 688.99) rotate(122) scale(1.36)"><path d="M -8 -16 L 9 -6 L -6 6 L 10 16 M -11 12 L -5 12" fill="none" stroke="url(#runeStroke)" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M -8 -16 L 9 -6 L -6 6 L 10 16 M -11 12 L -5 12" fill="none" stroke="url(#coreStroke)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" opacity="0.88"/></g>
+      <g transform="translate(735.49 760.21) rotate(138) scale(1.36)"><path d="M -11 -15 L -11 15 M -11 -3 L 11 -12 M 4 -9 L 4 15 M -4 9 L 12 5" fill="none" stroke="url(#runeStroke)" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M -11 -15 L -11 15 M -11 -3 L 11 -12 M 4 -9 L 4 15 M -4 9 L 12 5" fill="none" stroke="url(#coreStroke)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" opacity="0.88"/></g>
+      <g transform="translate(658.42 812.2) rotate(154) scale(1.36)"><path d="M -10 -15 L -10 14 L 11 14 M 2 -14 L 11 -4 L 2 4" fill="none" stroke="url(#runeStroke)" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M -10 -15 L -10 14 L 11 14 M 2 -14 L 11 -4 L 2 4" fill="none" stroke="url(#coreStroke)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" opacity="0.88"/></g>
+      <g transform="translate(587.13 837.44) rotate(167) scale(1.36)"><path d="M -6 -16 L 8 15 M -11 2 L 9 -5" fill="none" stroke="url(#runeStroke)" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M -6 -16 L 8 15 M -11 2 L 9 -5" fill="none" stroke="url(#coreStroke)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" opacity="0.88"/></g>
+      <g transform="translate(419.94 833.06) rotate(196) scale(1.36)"><path d="M 0 -16 L 0 16 M -12 -6 L 12 5 M -10 10 L 6 10" fill="none" stroke="url(#runeStroke)" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M 0 -16 L 0 16 M -12 -6 L 12 5 M -10 10 L 6 10" fill="none" stroke="url(#coreStroke)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" opacity="0.88"/></g>
+      <g transform="translate(335.01 795.25) rotate(212) scale(1.36)"><path d="M 11 -14 L -9 -4 L 9 6 L -10 15 M 11 12 L 13 12" fill="none" stroke="url(#runeStroke)" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M 11 -14 L -9 -4 L 9 6 L -10 15 M 11 12 L 13 12" fill="none" stroke="url(#coreStroke)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" opacity="0.88"/></g>
+      <g transform="translate(263.79 735.49) rotate(228) scale(1.36)"><path d="M -11 -15 L 11 -15 L 11 15 M -11 -2 L 11 -2 M -11 14 L 1 4" fill="none" stroke="url(#runeStroke)" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M -11 -15 L 11 -15 L 11 15 M -11 -2 L 11 -2 M -11 14 L 1 4" fill="none" stroke="url(#coreStroke)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" opacity="0.88"/></g>
+      <g transform="translate(211.8 658.42) rotate(244) scale(1.36)"><path d="M -9 -16 L -9 16 M -9 -14 L 10 -6 L -2 5 L 11 15" fill="none" stroke="url(#runeStroke)" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M -9 -16 L -9 16 M -9 -14 L 10 -6 L -2 5 L 11 15" fill="none" stroke="url(#coreStroke)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" opacity="0.88"/></g>
+      <g transform="translate(186.56 587.13) rotate(257) scale(1.36)"><path d="M -11 -12 L 11 -12 M 0 -12 L 0 15 M -9 4 L 9 12" fill="none" stroke="url(#runeStroke)" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M -11 -12 L 11 -12 M 0 -12 L 0 15 M -9 4 L 9 12" fill="none" stroke="url(#coreStroke)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" opacity="0.88"/></g>
+      <g transform="translate(190.94 419.94) rotate(286) scale(1.36)"><path d="M -10 -15 L -10 15 M -10 -14 L 10 -2 L -10 7 M 2 2 L 12 15" fill="none" stroke="url(#runeStroke)" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M -10 -15 L -10 15 M -10 -14 L 10 -2 L -10 7 M 2 2 L 12 15" fill="none" stroke="url(#coreStroke)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" opacity="0.88"/></g>
+      <g transform="translate(228.75 335.01) rotate(302) scale(1.36)"><path d="M -12 13 L 0 -15 L 12 13 M -7 2 L 7 2" fill="none" stroke="url(#runeStroke)" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M -12 13 L 0 -15 L 12 13 M -7 2 L 7 2" fill="none" stroke="url(#coreStroke)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" opacity="0.88"/></g>
+      <g transform="translate(288.51 263.79) rotate(318) scale(1.36)"><path d="M -11 -15 L -11 15 L 11 15 M 11 -15 L 11 15 M -11 -2 L 11 -10" fill="none" stroke="url(#runeStroke)" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M -11 -15 L -11 15 L 11 15 M 11 -15 L 11 15 M -11 -2 L 11 -10" fill="none" stroke="url(#coreStroke)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" opacity="0.88"/></g>
+      <g transform="translate(365.58 211.8) rotate(334) scale(1.36)"><path d="M -12 -14 L 11 -14 L 0 0 L 12 14 M -10 10 L -3 10" fill="none" stroke="url(#runeStroke)" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M -12 -14 L 11 -14 L 0 0 L 12 14 M -10 10 L -3 10" fill="none" stroke="url(#coreStroke)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" opacity="0.88"/></g>
+      <g transform="translate(431.2 187.92) rotate(346) scale(1.36)"><path d="M -6 -16 L -6 16 M -12 -4 L 10 -11 M -6 3 L 10 12" fill="none" stroke="url(#runeStroke)" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M -6 -16 L -6 16 M -12 -4 L 10 -11 M -6 3 L 10 12" fill="none" stroke="url(#coreStroke)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" opacity="0.88"/></g>
+      <circle cx="638.6" cy="213.76" r="3.4" fill="url(#coreStroke)" opacity="0.85"/>
+      <circle cx="715.9" cy="260.2" r="3.4" fill="url(#coreStroke)" opacity="0.85"/>
+      <circle cx="770.76" cy="317.01" r="3.4" fill="url(#coreStroke)" opacity="0.85"/>
+      <circle cx="810.24" cy="385.4" r="3.4" fill="url(#coreStroke)" opacity="0.85"/>
+      <circle cx="826.26" cy="651.92" r="3.4" fill="url(#coreStroke)" opacity="0.85"/>
+      <circle cx="775.52" cy="733.12" r="3.4" fill="url(#coreStroke)" opacity="0.85"/>
+      <circle cx="704.36" cy="797.19" r="3.4" fill="url(#coreStroke)" opacity="0.85"/>
+      <circle cx="617.48" cy="818.35" r="3.4" fill="url(#coreStroke)" opacity="0.85"/>
+      <circle cx="372.08" cy="826.26" r="3.4" fill="url(#coreStroke)" opacity="0.85"/>
+      <circle cx="290.88" cy="775.52" r="3.4" fill="url(#coreStroke)" opacity="0.85"/>
+      <circle cx="226.81" cy="704.36" r="3.4" fill="url(#coreStroke)" opacity="0.85"/>
+      <circle cx="188.75" cy="629.65" r="3.4" fill="url(#coreStroke)" opacity="0.85"/>
+      <circle cx="197.74" cy="372.08" r="3.4" fill="url(#coreStroke)" opacity="0.85"/>
+      <circle cx="248.48" cy="290.88" r="3.4" fill="url(#coreStroke)" opacity="0.85"/>
+      <circle cx="319.64" cy="226.81" r="3.4" fill="url(#coreStroke)" opacity="0.85"/>
+      <circle cx="394.35" cy="188.75" r="3.4" fill="url(#coreStroke)" opacity="0.85"/>
+    </g>
+
+    <!-- Pontas cardeais góticas -->
+    <g transform="rotate(0 512 512)">
+      <path d="M 512 26 L 533.06 102 Q 536.84 134 550.34 136 Q 531.44 148 529.55 162 L 512 248 L 494.45 162 Q 492.56 148 473.66 136 Q 487.16 134 490.94 102 Z" fill="url(#ringGrad)" stroke="url(#coreStroke)" stroke-width="4.5" stroke-linejoin="miter"/>
+      <path d="M 512 60 L 523.34 124 L 512 222 L 500.66 124 Z" fill="#0a090c" fill-opacity="0.72" stroke="url(#coreStroke)" stroke-width="3"/>
+      <line x1="512" y1="32" x2="512" y2="60" stroke="url(#coreStroke)" stroke-width="3.2" stroke-linecap="round"/>
+    </g>
+    <g transform="rotate(90 512 512)">
+      <path d="M 512 26 L 533.06 102 Q 536.84 134 550.34 136 Q 531.44 148 529.55 162 L 512 248 L 494.45 162 Q 492.56 148 473.66 136 Q 487.16 134 490.94 102 Z" fill="url(#ringGrad)" stroke="url(#coreStroke)" stroke-width="4.5" stroke-linejoin="miter"/>
+      <path d="M 512 60 L 523.34 124 L 512 222 L 500.66 124 Z" fill="#0a090c" fill-opacity="0.72" stroke="url(#coreStroke)" stroke-width="3"/>
+      <line x1="512" y1="32" x2="512" y2="60" stroke="url(#coreStroke)" stroke-width="3.2" stroke-linecap="round"/>
+    </g>
+    <g transform="rotate(180 512 512)">
+      <path d="M 512 26 L 533.06 102 Q 536.84 134 550.34 136 Q 531.44 148 529.55 162 L 512 248 L 494.45 162 Q 492.56 148 473.66 136 Q 487.16 134 490.94 102 Z" fill="url(#ringGrad)" stroke="url(#coreStroke)" stroke-width="4.5" stroke-linejoin="miter"/>
+      <path d="M 512 60 L 523.34 124 L 512 222 L 500.66 124 Z" fill="#0a090c" fill-opacity="0.72" stroke="url(#coreStroke)" stroke-width="3"/>
+      <line x1="512" y1="32" x2="512" y2="60" stroke="url(#coreStroke)" stroke-width="3.2" stroke-linecap="round"/>
+    </g>
+    <g transform="rotate(270 512 512)">
+      <path d="M 512 26 L 533.06 102 Q 536.84 134 550.34 136 Q 531.44 148 529.55 162 L 512 248 L 494.45 162 Q 492.56 148 473.66 136 Q 487.16 134 490.94 102 Z" fill="url(#ringGrad)" stroke="url(#coreStroke)" stroke-width="4.5" stroke-linejoin="miter"/>
+      <path d="M 512 60 L 523.34 124 L 512 222 L 500.66 124 Z" fill="#0a090c" fill-opacity="0.72" stroke="url(#coreStroke)" stroke-width="3"/>
+      <line x1="512" y1="32" x2="512" y2="60" stroke="url(#coreStroke)" stroke-width="3.2" stroke-linecap="round"/>
+    </g>
+
+  </g>
+  <!-- Portal em arco de blocos de pedra + três chevrons direcionais de evacuação -->
+  <g filter="url(#outerGlow)">
+    <!-- Blocos de pedra do portal -->
+    <g>
+      <path d="M 356.04 492.46 A 156 156 0 0 1 369.95 431.52 L 422.76 455.49 A 98 98 0 0 0 414.03 493.78 Z" fill="url(#archFill)" stroke="url(#coreStroke)" stroke-width="5.5" stroke-linejoin="round"/>
+      <path d="M 373.02 425.14 A 156 156 0 0 1 411.99 376.27 L 449.18 420.79 A 98 98 0 0 0 424.69 451.49 Z" fill="url(#archFill)" stroke="url(#coreStroke)" stroke-width="5.5" stroke-linejoin="round"/>
+      <path d="M 417.53 371.86 A 156 156 0 0 1 473.85 344.74 L 488.03 400.98 A 98 98 0 0 0 452.65 418.01 Z" fill="url(#archFill)" stroke="url(#coreStroke)" stroke-width="5.5" stroke-linejoin="round"/>
+      <path d="M 480.75 343.16 A 156 156 0 0 1 543.25 343.16 L 531.63 399.99 A 98 98 0 0 0 492.37 399.99 Z" fill="url(#archFill)" stroke="url(#coreStroke)" stroke-width="5.5" stroke-linejoin="round"/>
+      <path d="M 550.15 344.74 A 156 156 0 0 1 606.47 371.86 L 571.35 418.01 A 98 98 0 0 0 535.97 400.98 Z" fill="url(#archFill)" stroke="url(#coreStroke)" stroke-width="5.5" stroke-linejoin="round"/>
+      <path d="M 612.01 376.27 A 156 156 0 0 1 650.98 425.14 L 599.31 451.49 A 98 98 0 0 0 574.82 420.79 Z" fill="url(#archFill)" stroke="url(#coreStroke)" stroke-width="5.5" stroke-linejoin="round"/>
+      <path d="M 654.05 431.52 A 156 156 0 0 1 667.96 492.46 L 609.97 493.78 A 98 98 0 0 0 601.24 455.49 Z" fill="url(#archFill)" stroke="url(#coreStroke)" stroke-width="5.5" stroke-linejoin="round"/>
+      <rect x="356" y="504" width="58" height="37" rx="3" fill="url(#archFill)" stroke="url(#coreStroke)" stroke-width="5.5"/>
+      <rect x="610" y="504" width="58" height="37" rx="3" fill="url(#archFill)" stroke="url(#coreStroke)" stroke-width="5.5"/>
+      <rect x="356" y="548" width="58" height="37" rx="3" fill="url(#archFill)" stroke="url(#coreStroke)" stroke-width="5.5"/>
+      <rect x="610" y="548" width="58" height="37" rx="3" fill="url(#archFill)" stroke="url(#coreStroke)" stroke-width="5.5"/>
+      <rect x="356" y="592" width="58" height="37" rx="3" fill="url(#archFill)" stroke="url(#coreStroke)" stroke-width="5.5"/>
+      <rect x="610" y="592" width="58" height="37" rx="3" fill="url(#archFill)" stroke="url(#coreStroke)" stroke-width="5.5"/>
+      <rect x="351" y="636" width="68" height="37" rx="3" fill="url(#archFill)" stroke="url(#coreStroke)" stroke-width="5.5"/>
+      <rect x="605" y="636" width="68" height="37" rx="3" fill="url(#archFill)" stroke="url(#coreStroke)" stroke-width="5.5"/>
+    </g>
+    <!-- Três chevrons de evacuação -->
+    <g>
+      <path d="M 512 486 L 580 534 L 580 560 L 512 512 L 444 560 L 444 534 Z" fill="url(#chevronGrad)" stroke="#fffaf0" stroke-width="3.2" stroke-linejoin="miter"/>
+      <path d="M 512 540 L 580 588 L 580 614 L 512 566 L 444 614 L 444 588 Z" fill="url(#chevronGrad)" stroke="#fffaf0" stroke-width="3.2" stroke-linejoin="miter"/>
+      <path d="M 512 594 L 580 642 L 580 668 L 512 620 L 444 668 L 444 642 Z" fill="url(#chevronGrad)" stroke="#fffaf0" stroke-width="3.2" stroke-linejoin="miter"/>
+    </g>
+  </g>
+</svg>

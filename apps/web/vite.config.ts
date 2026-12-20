@@ -20,10 +20,77 @@ const ACTIVE_PREVIEW_CATEGORIES = [
 const MIME_BY_EXT: Readonly<Record<string, string>> = {
   '.glb': 'model/gltf-binary',
   '.gltf': 'model/gltf+json',
+  '.json': 'application/json; charset=utf-8',
   '.jpg': 'image/jpeg',
   '.jpeg': 'image/jpeg',
   '.png': 'image/png',
   '.webp': 'image/webp',
+  '.js': 'application/javascript; charset=utf-8',
+  '.wasm': 'application/wasm',
+}
+
+const DRACO_DECODER_DIR = path.join(
+  rootDir,
+  'node_modules/three/examples/jsm/libs/draco/gltf',
+)
+
+const DRACO_DECODER_FILES = [
+  'draco_decoder.js',
+  'draco_decoder.wasm',
+  'draco_wasm_wrapper.js',
+] as const
+
+function copyDracoDecoders(outDir: string): void {
+  if (!fs.existsSync(DRACO_DECODER_DIR)) return
+  const dstDir = path.join(outDir, 'draco')
+  fs.mkdirSync(dstDir, { recursive: true })
+  for (const filename of DRACO_DECODER_FILES) {
+    const src = path.join(DRACO_DECODER_DIR, filename)
+    if (fs.existsSync(src)) {
+      fs.copyFileSync(src, path.join(dstDir, filename))
+    }
+  }
+}
+
+function serveDracoDecodersPlugin(): Plugin {
+  let resolvedOutDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), 'dist')
+  let resolvedBase = '/'
+
+  return {
+    name: 'vigilia-draco-decoders',
+    configResolved(config) {
+      resolvedOutDir = path.resolve(config.root, config.build.outDir)
+      resolvedBase = config.base.endsWith('/') ? config.base : `${config.base}/`
+    },
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const rawUrl = req.url?.split('?')[0]
+        if (!rawUrl) return next()
+        const prefix = `${resolvedBase}draco/`
+        if (!rawUrl.startsWith(prefix)) return next()
+
+        const relPath = decodeURIComponent(rawUrl.slice(prefix.length))
+        if (!DRACO_DECODER_FILES.includes(relPath as (typeof DRACO_DECODER_FILES)[number])) {
+          return next()
+        }
+        const absPath = path.resolve(DRACO_DECODER_DIR, relPath)
+        if (!absPath.startsWith(DRACO_DECODER_DIR + path.sep) || !fs.existsSync(absPath)) {
+          return next()
+        }
+        const stat = fs.statSync(absPath)
+        if (!stat.isFile()) return next()
+
+        const ext = path.extname(absPath).toLowerCase()
+        res.setHeader('Content-Type', MIME_BY_EXT[ext] ?? 'application/octet-stream')
+        res.setHeader('Content-Length', String(stat.size))
+        res.setHeader('Cache-Control', 'public, max-age=31536000, immutable')
+        fs.createReadStream(absPath).pipe(res)
+      })
+    },
+    closeBundle() {
+      copyDracoDecoders(resolvedOutDir)
+    },
+  }
 }
 
 function copyActivePreviewGlbs(outDir: string): void {
@@ -68,7 +135,7 @@ function servePreviewsPlugin(): Plugin {
         const ext = path.extname(absPath).toLowerCase()
         res.setHeader('Content-Type', MIME_BY_EXT[ext] ?? 'application/octet-stream')
         res.setHeader('Content-Length', String(stat.size))
-        res.setHeader('Cache-Control', 'public, max-age=3600')
+        res.setHeader('Cache-Control', 'no-store, must-revalidate')
         fs.createReadStream(absPath).pipe(res)
       })
     },
@@ -128,7 +195,7 @@ function clientLogBridgePlugin(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [react(), servePreviewsPlugin(), clientLogBridgePlugin()],
+  plugins: [react(), servePreviewsPlugin(), serveDracoDecodersPlugin(), clientLogBridgePlugin()],
   build: {
     rollupOptions: {
       input: {

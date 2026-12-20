@@ -2,27 +2,19 @@ import { createRoot } from 'react-dom/client'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { AppErrorBoundary } from './AppErrorBoundary'
 import { installDevBrowserLogging, sendDevLog } from './devLogger'
-import {
-  Castle,
-  Compass,
-  Map as MapIcon,
-  RotateCcw,
-  Settings,
-  User,
-  Users,
-  X,
-} from './visual/icons'
+import { ChevronLeft } from './visual/icons'
 import { io } from 'socket.io-client'
 import { listScenarioSummaries, type ScenarioNumber } from '../../../packages/engine/scenarios'
 import {
-  SOLO_DIFFICULTY_META,
   createSoloMatch,
   type SoloMatchConfig,
   type SoloMatchState,
 } from '../../../packages/engine/singleplayer'
 import { GameTable3D } from './GameTable3D'
-import { GameSettingsModal } from './GameSettingsModal'
+import { GameSettingsModal, type SettingsModalTab } from './GameSettingsModal'
 import { loadGameSettings, saveGameSettings, type GameSettings } from './gameSettings'
+import { HomeScreen } from './visual/home'
+import { GrimoireScreen } from './visual/grimoire'
 import { LobbyView, useLobbyRoom, type SocketLike } from './visual/lobby'
 import { parseRoomCodeFromSearch } from './visual/lobby/roomCode'
 import {
@@ -32,22 +24,34 @@ import {
   saveSoloMatch,
   type SavedSoloMatchSummary,
 } from './visual/singleplayer'
+import { screenKitStyles } from './visual/ui/screenKit'
+import {
+  DebugStudio,
+  buildStudioUrl,
+  isDebugStudioPath,
+  parseStudioModelIdFromSearch,
+} from './visual/studio'
 import Mission from './Mission'
 import Collection from './Collection'
 import styles from './GameApp.module.css'
 import './style.css'
 import './visual/ui/cursor/gameCursor.css'
 
-type ViewMode = 'solo_setup' | 'table3d' | 'lobby' | 'legacy2d'
+type ViewMode = 'home' | 'solo_setup' | 'table3d' | 'lobby' | 'grimoire' | 'legacy2d' | 'debug_studio'
 
 function detectInitialMode(): ViewMode {
-  if (typeof window !== 'undefined' && window.location?.search) {
-    const code = parseRoomCodeFromSearch(window.location.search)
-    if (code) {
-      return 'lobby'
+  if (typeof window !== 'undefined') {
+    if (isDebugStudioPath(window.location.pathname, window.location.search)) {
+      return 'debug_studio'
+    }
+    if (window.location?.search) {
+      const code = parseRoomCodeFromSearch(window.location.search)
+      if (code) {
+        return 'lobby'
+      }
     }
   }
-  return 'solo_setup'
+  return 'home'
 }
 
 installDevBrowserLogging()
@@ -63,7 +67,11 @@ function App() {
   const [tableInstanceKey, setTableInstanceKey] = useState<number>(1)
   const [settings, setSettings] = useState<GameSettings>(() => loadGameSettings())
   const [isSettingsOpen, setIsSettingsOpen] = useState(false)
-  const [isSystemMenuOpen, setIsSystemMenuOpen] = useState(false)
+  const [settingsInitialTab, setSettingsInitialTab] = useState<SettingsModalTab>('settings')
+  const [studioReturnMode, setStudioReturnMode] = useState<Exclude<ViewMode, 'debug_studio'>>('home')
+  const [studioInitialModelId] = useState<string | null>(() =>
+    typeof window !== 'undefined' ? parseStudioModelIdFromSearch(window.location.search) : null,
+  )
 
   useEffect(() => {
     sendDevLog({
@@ -71,6 +79,37 @@ function App() {
       message: `Tela ativa: mode=${mode} · cenário=${scenarioNumber}`,
     })
   }, [mode, scenarioNumber])
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const onPopState = () => {
+      if (isDebugStudioPath(window.location.pathname, window.location.search)) {
+        setMode('debug_studio')
+      } else if (mode === 'debug_studio') {
+        setMode(studioReturnMode)
+      }
+    }
+    window.addEventListener('popstate', onPopState)
+    return () => window.removeEventListener('popstate', onPopState)
+  }, [mode, studioReturnMode])
+
+  const handleOpenDebugStudio = useCallback(() => {
+    if (mode !== 'debug_studio') {
+      setStudioReturnMode(mode)
+    }
+    if (typeof window !== 'undefined' && !isDebugStudioPath(window.location.pathname, window.location.search)) {
+      window.history.pushState({ studio: true }, '', buildStudioUrl())
+    }
+    setMode('debug_studio')
+  }, [mode])
+
+  const handleCloseDebugStudio = useCallback(() => {
+    if (typeof window !== 'undefined' && isDebugStudioPath(window.location.pathname, window.location.search)) {
+      window.history.pushState({}, '', '/')
+      document.title = 'Vigília de Cinzas'
+    }
+    setMode(studioReturnMode)
+  }, [studioReturnMode])
 
   const handleUpdateSettings = useCallback((patch: Partial<GameSettings>) => {
     setSettings(prev => {
@@ -87,6 +126,18 @@ function App() {
     [],
   )
   const lobbyRoom = useLobbyRoom(lobbyOptions)
+
+  // Transição automática para a Mesa 3D para todos os clientes quando o host inicia a sala
+  useEffect(() => {
+    if (mode === 'lobby' && lobbyRoom.snapshot.lobby?.started) {
+      const parsed = Number(lobbyRoom.snapshot.lobby.scenarioId.replace(/\D/g, ''))
+      if (parsed >= 0 && parsed <= 10) {
+        setScenarioNumber(parsed as ScenarioNumber)
+      }
+      setTableInstanceKey(k => k + 1)
+      setMode('table3d')
+    }
+  }, [mode, lobbyRoom.snapshot.lobby?.started, lobbyRoom.snapshot.lobby?.scenarioId])
 
   const lobbyPlayerNames = useMemo(
     () => lobbyRoom.snapshot.lobby?.seats.map(s => s.playerName) ?? undefined,
@@ -165,98 +216,23 @@ function App() {
     [mode, lobbyRoom.snapshot.roomCode, activeSoloConfig, handleStartSolo],
   )
 
-  const badgeText = lobbyRoom.snapshot.roomCode
-    ? `Sala ${lobbyRoom.snapshot.roomCode}`
-    : mode === 'table3d' && activeSoloState
-      ? `Solo · ${SOLO_DIFFICULTY_META[activeSoloState.difficulty].label}`
-      : mode === 'solo_setup'
-        ? 'Single Player'
-        : 'Mesa 3D'
-
   return (
     <div className={styles.shell}>
-      {mode !== 'table3d' ? (
-        <header className={styles.topBar}>
-          <div className={styles.brand}>
-            <Castle size={20} color="#f1cc83" aria-hidden="true" />
-            <h1 className={styles.brandTitle}>Vigília de Cinzas</h1>
-            <span className={styles.brandBadge}>{badgeText}</span>
-          </div>
-
-          <div className={styles.controls}>
-            <select
-              className={styles.select}
-              aria-label="Escolher cenário"
-              value={scenarioNumber}
-              onChange={e => handleScenarioChange(Number(e.target.value) as ScenarioNumber)}
-            >
-              {scenarios.map(s => (
-                <option key={s.id} value={s.number}>
-                  {s.number} · {s.name} ({s.tileCount} peças)
-                </option>
-              ))}
-            </select>
-
-            <button
-              type="button"
-              className={`${styles.navButton} ${mode === 'solo_setup' ? styles.navButtonActive : ''}`}
-              onClick={() => setMode('solo_setup')}
-            >
-              <User size={15} aria-hidden="true" />
-              Single Player
-            </button>
-
-            <button
-              type="button"
-              className={styles.navButton}
-              onClick={() => {
-                if (!activeSoloState && !lobbyRoom.snapshot.roomCode) {
-                  handleStartSolo({
-                    scenarioId: scenarioNumber,
-                    characterIds: ['clovis', 'nelly', 'baldric'],
-                    difficulty: 'normal',
-                    seed: 2026 + scenarioNumber * 97,
-                  })
-                } else {
-                  setMode('table3d')
-                }
-              }}
-            >
-              <Compass size={15} aria-hidden="true" />
-              Mesa 3D
-            </button>
-
-            <button
-              type="button"
-              className={`${styles.navButton} ${mode === 'lobby' ? styles.navButtonActive : ''}`}
-              onClick={() => setMode('lobby')}
-            >
-              <Users size={15} aria-hidden="true" />
-              Multiplayer
-            </button>
-
-            <button
-              type="button"
-              className={`${styles.navButton} ${mode === 'legacy2d' ? styles.navButtonActive : ''}`}
-              onClick={() => setMode('legacy2d')}
-            >
-              <MapIcon size={15} aria-hidden="true" />
-              Acervo 2D
-            </button>
-
-            <button
-              type="button"
-              className={`${styles.navButton} ${isSettingsOpen ? styles.navButtonActive : ''}`}
-              aria-label="Configurações do jogo"
-              aria-haspopup="dialog"
-              aria-expanded={isSettingsOpen}
-              onClick={() => setIsSettingsOpen(prev => !prev)}
-            >
-              <Settings size={15} aria-hidden="true" />
-              Configurações
-            </button>
-          </div>
-        </header>
+      {mode === 'home' ? (
+        <HomeScreen
+          savedSolo={savedSolo}
+          activeRoomCode={lobbyRoom.snapshot.roomCode}
+          onContinueSolo={handleResumeSavedSolo}
+          onDiscardSolo={handleDiscardSavedSolo}
+          onOpenSoloSetup={() => setMode('solo_setup')}
+          onOpenMultiplayer={() => setMode('lobby')}
+          onOpenGrimoire={() => setMode('grimoire')}
+          onOpenDebugStudio={handleOpenDebugStudio}
+          onOpenSettings={() => {
+            setSettingsInitialTab('settings')
+            setIsSettingsOpen(true)
+          }}
+        />
       ) : null}
 
       {mode === 'solo_setup' ? (
@@ -268,6 +244,7 @@ function App() {
             onResumeSaved={handleResumeSavedSolo}
             onDiscardSaved={handleDiscardSavedSolo}
             onOpenMultiplayer={() => setMode('lobby')}
+            onBackHome={() => setMode('home')}
           />
         </div>
       ) : null}
@@ -282,8 +259,13 @@ function App() {
           initialSoloState={lobbyRoom.snapshot.roomCode ? null : activeSoloState}
           onSoloStateChange={handleSoloStateChange}
           onRestartSolo={handleRestartSolo}
-          onBackToSoloSetup={() => setMode('solo_setup')}
-          onOpenSystemMenu={() => setIsSystemMenuOpen(true)}
+          onBackToSoloSetup={() =>
+            setMode(lobbyRoom.snapshot.roomCode ? 'lobby' : 'solo_setup')
+          }
+          onOpenSystemMenu={() => {
+            setSettingsInitialTab('menu')
+            setIsSettingsOpen(true)
+          }}
           settings={settings}
         />
       ) : null}
@@ -311,13 +293,32 @@ function App() {
             onLeave={lobbyRoom.adapter.leave}
             onRequestSync={lobbyRoom.adapter.requestSync}
             onDismissRejection={lobbyRoom.adapter.clearRejection}
-            onPlayOffline={() => setMode('solo_setup')}
+            onPlayOffline={() => setMode('home')}
+          />
+        </div>
+      ) : null}
+
+      {mode === 'grimoire' ? (
+        <div className={styles.lobbyScroll}>
+          <GrimoireScreen
+            onBackHome={() => setMode('home')}
+            onOpenLegacy2D={() => setMode('legacy2d')}
           />
         </div>
       ) : null}
 
       {mode === 'legacy2d' ? (
         <div className={styles.legacyWrap}>
+          <div style={{ marginBottom: 12 }}>
+            <button
+              type="button"
+              className={screenKitStyles.btnSecondary}
+              onClick={() => setMode('grimoire')}
+            >
+              <ChevronLeft size={14} aria-hidden="true" />
+              Voltar ao Grimório
+            </button>
+          </div>
           <Mission
             key={scenarioNumber}
             index={scenarioNumber}
@@ -328,142 +329,28 @@ function App() {
         </div>
       ) : null}
 
-      {isSystemMenuOpen ? (
-        <div
-          className={styles.modalBackdrop}
-          role="presentation"
-          onClick={e => {
-            if (e.target === e.currentTarget) setIsSystemMenuOpen(false)
-          }}
-        >
-          <div
-            className={styles.settingsDialog}
-            role="dialog"
-            aria-modal="true"
-            aria-label="Menu da Mesa"
-          >
-            <div className={styles.settingsHeader}>
-              <div className={styles.settingsTitleRow}>
-                <Castle size={18} color="#f1cc83" aria-hidden="true" />
-                <h2 className={styles.settingsTitle}>Vigília de Cinzas · Menu da Mesa</h2>
-              </div>
-              <button
-                type="button"
-                className={styles.settingsCloseButton}
-                onClick={() => setIsSystemMenuOpen(false)}
-                aria-label="Fechar menu da mesa"
-              >
-                <X size={15} aria-hidden="true" />
-              </button>
-            </div>
-
-            <div className={styles.settingsBody}>
-              <div className={styles.systemMenuSelectWrap}>
-                <label className={styles.systemMenuLabel} htmlFor="menu-scenario-select">
-                  Cenário ativo
-                </label>
-                <select
-                  id="menu-scenario-select"
-                  className={styles.select}
-                  value={scenarioNumber}
-                  onChange={e => {
-                    handleScenarioChange(Number(e.target.value) as ScenarioNumber)
-                    setIsSystemMenuOpen(false)
-                  }}
-                >
-                  {scenarios.map(s => (
-                    <option key={s.id} value={s.number}>
-                      {s.number} · {s.name} ({s.tileCount} peças)
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className={styles.systemMenuList}>
-                {!lobbyRoom.snapshot.roomCode ? (
-                  <button
-                    type="button"
-                    className={styles.systemMenuRow}
-                    onClick={() => {
-                      handleRestartSolo()
-                      setIsSystemMenuOpen(false)
-                    }}
-                  >
-                    <span className={styles.systemMenuRowLeft}>
-                      <RotateCcw size={15} aria-hidden="true" />
-                      Reiniciar Partida Solo
-                    </span>
-                  </button>
-                ) : null}
-
-                <button
-                  type="button"
-                  className={styles.systemMenuRow}
-                  onClick={() => {
-                    setIsSystemMenuOpen(false)
-                    setMode('solo_setup')
-                  }}
-                >
-                  <span className={styles.systemMenuRowLeft}>
-                    <User size={15} aria-hidden="true" />
-                    Configurar Nova Partida Solo
-                  </span>
-                </button>
-
-                <button
-                  type="button"
-                  className={styles.systemMenuRow}
-                  onClick={() => {
-                    setIsSystemMenuOpen(false)
-                    setMode('lobby')
-                  }}
-                >
-                  <span className={styles.systemMenuRowLeft}>
-                    <Users size={15} aria-hidden="true" />
-                    Multiplayer / Sala
-                  </span>
-                </button>
-
-                <button
-                  type="button"
-                  className={styles.systemMenuRow}
-                  onClick={() => {
-                    setIsSystemMenuOpen(false)
-                    setMode('legacy2d')
-                  }}
-                >
-                  <span className={styles.systemMenuRowLeft}>
-                    <MapIcon size={15} aria-hidden="true" />
-                    Abrir Acervo 2D
-                  </span>
-                </button>
-
-                <button
-                  type="button"
-                  className={styles.systemMenuRow}
-                  onClick={() => {
-                    setIsSystemMenuOpen(false)
-                    setIsSettingsOpen(true)
-                  }}
-                >
-                  <span className={styles.systemMenuRowLeft}>
-                    <Settings size={15} aria-hidden="true" />
-                    Configurações do Jogo
-                  </span>
-                </button>
-              </div>
-            </div>
-
-            <div className={styles.settingsFooter}>
-              Câmera: Arrastar (Pan) · Botão direito (Girar) · Scroll (Zoom) · R (Reset) · F (Enquadrar)
-            </div>
-          </div>
-        </div>
+      {mode === 'debug_studio' ? (
+        <DebugStudio
+          initialModelId={studioInitialModelId}
+          onBack={handleCloseDebugStudio}
+        />
       ) : null}
 
       <GameSettingsModal
         isOpen={isSettingsOpen}
+        initialTab={settingsInitialTab}
+        showTableMenu={mode === 'table3d'}
         settings={settings}
+        scenarios={scenarios}
+        activeScenarioNumber={scenarioNumber}
+        isMultiplayerRoom={Boolean(lobbyRoom.snapshot.roomCode)}
+        onScenarioChange={handleScenarioChange}
+        onRestartSolo={handleRestartSolo}
+        onGoHome={() => setMode('home')}
+        onGoSoloSetup={() => setMode('solo_setup')}
+        onGoMultiplayer={() => setMode('lobby')}
+        onGoGrimoire={() => setMode('grimoire')}
+        onGoDebugStudio={handleOpenDebugStudio}
         onUpdateSettings={handleUpdateSettings}
         onClose={() => setIsSettingsOpen(false)}
       />

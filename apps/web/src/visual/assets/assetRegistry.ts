@@ -110,6 +110,14 @@ export function getObjectivePieceAsset(
   return PIECE_MANIFEST[`objetivo-${colorKey}`]
 }
 
+export function getSpecialObjectivePieceAsset(
+  kind: 'black_book' | 'beacon',
+): AssetManifestEntry {
+  return kind === 'black_book'
+    ? PIECE_MANIFEST['objetivo-livro-negro']
+    : PIECE_MANIFEST['farol-vigilia']
+}
+
 export function getPieceAsset(pieceId: string): AssetManifestEntry | undefined {
   return PIECE_MANIFEST[pieceId]
 }

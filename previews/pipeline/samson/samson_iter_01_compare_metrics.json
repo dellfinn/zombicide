@@ -1,0 +1,273 @@
+{
+  "mode": "character_5panel_turnaround",
+  "label": "samson | iter 01/05 | 58026 tris",
+  "output_png": "/Volumes/SSD/Projects/zombicide/previews/pipeline/samson/samson_iter_01_compare.png",
+  "panels": [
+    "reference_concept",
+    "official_miniature_bp",
+    "render_front",
+    "render_3_4",
+    "render_iso_game_angle"
+  ],
+  "front_vs_ref": {
+    "ref": {
+      "foreground_ratio": 0.4645,
+      "mean_luma": 0.3154,
+      "std_luma": 0.1904,
+      "mean_sat": 0.2458,
+      "mean_r": 0.3573,
+      "mean_g": 0.3065,
+      "mean_b": 0.2795,
+      "color_hist": {
+        "neutral_white_grey": 0.092,
+        "neutral_charcoal_iron": 0.2808,
+        "crimson_blood": 0.0212,
+        "warm_skin_flesh": 0.1682,
+        "warm_brown_leather": 0.3572,
+        "green_olive_undead": 0.0012,
+        "slate_blue": 0.0289,
+        "other_accent": 0.0506
+      },
+      "silhouette_bands": {
+        "head": 0.7266,
+        "shoulders": 0.9609,
+        "waist": 0.9375,
+        "hips": 0.6562,
+        "feet": 0.5781,
+        "waist_to_shoulder_ratio": 0.976
+      }
+    },
+    "candidate": {
+      "foreground_ratio": 0.1871,
+      "mean_luma": 0.2645,
+      "std_luma": 0.1585,
+      "mean_sat": 0.192,
+      "mean_r": 0.283,
+      "mean_g": 0.2601,
+      "mean_b": 0.2534,
+      "color_hist": {
+        "neutral_white_grey": 0.1158,
+        "neutral_charcoal_iron": 0.4856,
+        "crimson_blood": 0.0,
+        "warm_skin_flesh": 0.0828,
+        "warm_brown_leather": 0.1481,
+        "green_olive_undead": 0.0003,
+        "slate_blue": 0.1559,
+        "other_accent": 0.0114
+      },
+      "silhouette_bands": {
+        "head": 0.2031,
+        "shoulders": 0.3906,
+        "waist": 0.5625,
+        "hips": 0.5859,
+        "feet": 1.0,
+        "waist_to_shoulder_ratio": 1.44
+      }
+    },
+    "luma_delta": -0.0509,
+    "sat_delta": -0.0538,
+    "rgb_distance": 0.0914,
+    "hist_distance": 0.3557,
+    "signature_checks": [
+      {
+        "bucket": "neutral_white_grey",
+        "label": "Barba e cabelo brancos/grisalhos longos",
+        "actualRatio": 0.1158,
+        "minRatio": 0.06,
+        "maxRatio": 0.55,
+        "status": "PASS"
+      },
+      {
+        "bucket": "neutral_charcoal_iron",
+        "label": "Peitoral e manoplas de ferro/couro escuro escurecido",
+        "actualRatio": 0.4856,
+        "minRatio": 0.12,
+        "maxRatio": 0.7,
+        "status": "PASS"
+      },
+      {
+        "bucket": "slate_blue",
+        "label": "Cal\u00e7a azul-ard\u00f3sia",
+        "actualRatio": 0.1559,
+        "minRatio": 0.04,
+        "maxRatio": 0.45,
+        "status": "PASS"
+      }
+    ],
+    "palette_status": "PASS"
+  },
+  "r34_vs_ref": {
+    "ref": {
+      "foreground_ratio": 0.4645,
+      "mean_luma": 0.3154,
+      "std_luma": 0.1904,
+      "mean_sat": 0.2458,
+      "mean_r": 0.3573,
+      "mean_g": 0.3065,
+      "mean_b": 0.2795,
+      "color_hist": {
+        "neutral_white_grey": 0.092,
+        "neutral_charcoal_iron": 0.2808,
+        "crimson_blood": 0.0212,
+        "warm_skin_flesh": 0.1682,
+        "warm_brown_leather": 0.3572,
+        "green_olive_undead": 0.0012,
+        "slate_blue": 0.0289,
+        "other_accent": 0.0506
+      },
+      "silhouette_bands": {
+        "head": 0.7266,
+        "shoulders": 0.9609,
+        "waist": 0.9375,
+        "hips": 0.6562,
+        "feet": 0.5781,
+        "waist_to_shoulder_ratio": 0.976
+      }
+    },
+    "candidate": {
+      "foreground_ratio": 0.4603,
+      "mean_luma": 0.1925,
+      "std_luma": 0.1318,
+      "mean_sat": 0.2384,
+      "mean_r": 0.2054,
+      "mean_g": 0.1893,
+      "mean_b": 0.1863,
+      "color_hist": {
+        "neutral_white_grey": 0.0481,
+        "neutral_charcoal_iron": 0.5247,
+        "crimson_blood": 0.0,
+        "warm_skin_flesh": 0.0375,
+        "warm_brown_leather": 0.1582,
+        "green_olive_undead": 0.0013,
+        "slate_blue": 0.1924,
+        "other_accent": 0.0378
+      },
+      "silhouette_bands": {
+        "head": 0.25,
+        "shoulders": 0.4297,
+        "waist": 0.6875,
+        "hips": 1.0,
+        "feet": 1.0,
+        "waist_to_shoulder_ratio": 1.6
+      }
+    },
+    "luma_delta": -0.1229,
+    "sat_delta": -0.0074,
+    "rgb_distance": 0.2133,
+    "hist_distance": 0.4076,
+    "signature_checks": [
+      {
+        "bucket": "neutral_white_grey",
+        "label": "Barba e cabelo brancos/grisalhos longos",
+        "actualRatio": 0.0481,
+        "minRatio": 0.06,
+        "maxRatio": 0.55,
+        "status": "FAIL"
+      },
+      {
+        "bucket": "neutral_charcoal_iron",
+        "label": "Peitoral e manoplas de ferro/couro escuro escurecido",
+        "actualRatio": 0.5247,
+        "minRatio": 0.12,
+        "maxRatio": 0.7,
+        "status": "PASS"
+      },
+      {
+        "bucket": "slate_blue",
+        "label": "Cal\u00e7a azul-ard\u00f3sia",
+        "actualRatio": 0.1924,
+        "minRatio": 0.04,
+        "maxRatio": 0.45,
+        "status": "PASS"
+      }
+    ],
+    "palette_status": "FAIL"
+  },
+  "iso_vs_ref": {
+    "ref": {
+      "foreground_ratio": 0.4645,
+      "mean_luma": 0.3154,
+      "std_luma": 0.1904,
+      "mean_sat": 0.2458,
+      "mean_r": 0.3573,
+      "mean_g": 0.3065,
+      "mean_b": 0.2795,
+      "color_hist": {
+        "neutral_white_grey": 0.092,
+        "neutral_charcoal_iron": 0.2808,
+        "crimson_blood": 0.0212,
+        "warm_skin_flesh": 0.1682,
+        "warm_brown_leather": 0.3572,
+        "green_olive_undead": 0.0012,
+        "slate_blue": 0.0289,
+        "other_accent": 0.0506
+      },
+      "silhouette_bands": {
+        "head": 0.7266,
+        "shoulders": 0.9609,
+        "waist": 0.9375,
+        "hips": 0.6562,
+        "feet": 0.5781,
+        "waist_to_shoulder_ratio": 0.976
+      }
+    },
+    "candidate": {
+      "foreground_ratio": 0.1886,
+      "mean_luma": 0.1934,
+      "std_luma": 0.1831,
+      "mean_sat": 0.2594,
+      "mean_r": 0.2249,
+      "mean_g": 0.1867,
+      "mean_b": 0.1662,
+      "color_hist": {
+        "neutral_white_grey": 0.0932,
+        "neutral_charcoal_iron": 0.4023,
+        "crimson_blood": 0.0,
+        "warm_skin_flesh": 0.0968,
+        "warm_brown_leather": 0.2557,
+        "green_olive_undead": 0.0,
+        "slate_blue": 0.0547,
+        "other_accent": 0.0974
+      },
+      "silhouette_bands": {
+        "head": 0.2578,
+        "shoulders": 0.3906,
+        "waist": 0.6641,
+        "hips": 0.6641,
+        "feet": 0.6641,
+        "waist_to_shoulder_ratio": 1.7
+      }
+    },
+    "luma_delta": -0.122,
+    "sat_delta": 0.0136,
+    "rgb_distance": 0.2115,
+    "hist_distance": 0.1953,
+    "signature_checks": [
+      {
+        "bucket": "neutral_white_grey",
+        "label": "Barba e cabelo brancos/grisalhos longos",
+        "actualRatio": 0.0932,
+        "minRatio": 0.06,
+        "maxRatio": 0.55,
+        "status": "PASS"
+      },
+      {
+        "bucket": "neutral_charcoal_iron",
+        "label": "Peitoral e manoplas de ferro/couro escuro escurecido",
+        "actualRatio": 0.4023,
+        "minRatio": 0.12,
+        "maxRatio": 0.7,
+        "status": "PASS"
+      },
+      {
+        "bucket": "slate_blue",
+        "label": "Cal\u00e7a azul-ard\u00f3sia",
+        "actualRatio": 0.0547,
+        "minRatio": 0.04,
+        "maxRatio": 0.45,
+        "status": "PASS"
+      }
+    ],
+    "palette_status": "ADJUST_NEEDED"
+  }
+}

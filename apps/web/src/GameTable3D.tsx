@@ -10,7 +10,7 @@ import { SceneEnvironmentAndPost } from './visual/effects/SceneEnvironmentAndPos
 import { Canvas } from '@react-three/fiber'
 import * as THREE from 'three'
 import { Menu, Volume2 } from './visual/icons'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import {
   BoardRenderer,
   DEFAULT_FLOOR_MANIFEST,
@@ -29,7 +29,7 @@ import {
   type FloorTextureManifest,
   type ZoneWorldBounds,
 } from './visual/board'
-import { CameraController, CameraProvider } from './visual/camera'
+import { CameraController, CameraProvider, type BoardCameraHandle } from './visual/camera'
 import {
   resolveEnemyVariantAsset,
   resolveEntryUrls,
@@ -43,6 +43,7 @@ import {
   resolveBoardDoorPlacement,
   SpawnZoneMarker3D,
   TILE_ZONE_REGIONS_BY_FACE,
+  type DiceTrayCombatSummary,
   type EdgeMidpointResult,
 } from './visual/effects'
 import {
@@ -53,15 +54,16 @@ import {
 import {
   ActionBar,
   CharacterSheetPanel,
-  CombatResultBanner,
   EventLogPanel,
   GameHudLayout,
   MissionStatusHud,
   ObjectiveTrackerHud,
   PartyTurnRail,
-  type CombatResultView,
+  TradeModal,
+  type TradeConfirmPayload,
   type EquippedItemView,
   type HudActionIntent,
+  type HudInventoryAction,
   type HudLogEntry,
   type MissionStatusView,
 } from './visual/hud'
@@ -81,21 +83,37 @@ import {
   type PlayableMatchState,
   type ScenarioNumber,
 } from '../../../packages/engine/scenarios'
+import type {
+  SkillId,
+  SpecialSkillActionRequest,
+} from '../../../packages/engine/characters'
 import {
   SOLO_DIFFICULTY_META,
   canSurvivorSearch,
   createSoloMatch,
   dispatchSoloCommand,
+  executeSoloCommandSequence,
+  formatZombieCardEffect,
+  getActivatableSkills,
   getAdjacentClosedDoors,
   getBestDoorOpener,
   getMovementCostForZone,
+  getTradeEligibleAllies,
   getValidAttackTargetIds,
+  planMeleeChargeAndAttack,
+  planMultiStepMove,
+  type ActivatableSkillInfo,
+  type DebugDrawnCardView,
+  type DebugStepSummary,
   type SoloCommand,
   type SoloMatchConfig,
   type SoloMatchState,
+  type SoloRoundResolution,
 } from '../../../packages/engine/singleplayer'
 import {
   findShortestPath,
+  getDistance,
+  hasLineOfSight,
   type DoorId,
   type ZoneId,
 } from '../../../packages/engine/navigation'
@@ -108,12 +126,22 @@ import {
 import {
   DEFAULT_GAME_SETTINGS,
   dispatchSoloCommandWithAutoEnd,
+  getSoloFreeActionOptions,
   shouldAutoEndTurn,
   type GameSettings,
 } from './gameSettings'
 import styles from './GameApp.module.css'
 import hudLayoutStyles from './visual/hud/GameHudLayout.module.css'
 import { resolveGameCursor } from './visual/ui/cursor'
+import { GameLoadingOverlay } from './visual/ui/GameLoadingOverlay'
+import { DebugDirectorDrawer } from './visual/studio/DebugDirectorDrawer'
+import {
+  RoundEventPresentation,
+  buildRoundPresentationQueue,
+  computeHiddenSpawnEnemyIds,
+  computePresentationEnemyState,
+  type RoundPresentationItem,
+} from './visual/studio/RoundEventPresentation'
 import { useGameAudio } from './audio/useGameAudio'
 import { createAudioRevisionGate } from './audio/soloEvents'
 
@@ -130,9 +158,11 @@ export interface GameTable3DProps {
   readonly onOpenSystemMenu?: () => void
   readonly settings?: GameSettings
   readonly floorRenderMode?: FloorRenderMode
+  readonly debugDirectorEnabled?: boolean
+  readonly onDebugScenarioChange?: (scenario: ScenarioNumber, presetState: SoloMatchState) => void
 }
 
-type InteractionMode = 'inspect' | 'move' | 'attack' | 'door'
+type InteractionMode = 'inspect' | 'move' | 'attack' | 'door' | 'skill'
 
 function hordeNotice(round: NonNullable<SoloMatchState['lastRoundResolution']>, match: PlayableMatchState) {
   const damage = new Map<string, number>()
@@ -152,10 +182,57 @@ interface ActiveDiceRoll {
   readonly hits: number
   readonly title?: string
   readonly subtitle: string
+  readonly combatSummary?: DiceTrayCombatSummary
+}
+
+function buildCombatDiceRoll(
+  combat: {
+    readonly attackId: string
+    readonly attackerName: string
+    readonly weaponName: string
+    readonly targetName: string
+    readonly rolls: readonly number[]
+    readonly accuracy: number
+    readonly hits: number
+    readonly totalDamage: number
+    readonly armorBlocked?: boolean
+    readonly enemyDefeated: boolean
+    readonly targetEnemyId: string
+    readonly eliminatedEnemies?: readonly { readonly id: string; readonly name: string }[]
+    readonly xpGained: number
+  },
+  skillName?: string,
+): ActiveDiceRoll {
+  const eliminated =
+    combat.eliminatedEnemies ??
+    (combat.enemyDefeated ? [{ id: combat.targetEnemyId, name: combat.targetName }] : [])
+  return {
+    id: combat.attackId,
+    rolls: combat.rolls,
+    threshold: combat.accuracy,
+    hits: combat.hits,
+    title: `${combat.attackerName} atacou ${combat.targetName} com ${combat.weaponName}`,
+    subtitle: skillName
+      ? `${combat.attackerName} (${skillName} · ${combat.weaponName}) → ${combat.targetName}`
+      : `${combat.attackerName} (${combat.weaponName}) → ${combat.targetName}`,
+    combatSummary: {
+      weaponName: combat.weaponName,
+      totalDamage: combat.totalDamage,
+      armorBlocked: combat.armorBlocked ?? false,
+      eliminatedCount: eliminated.length,
+      eliminatedNames: eliminated.map(e => e.name),
+      xpGained: combat.xpGained,
+    },
+  }
 }
 
 const DEFAULT_SOLO_CHARACTER_IDS = DEFAULT_CHARACTER_CATALOG.slice(0, 3).map(char => char.id)
 const PRESET_KEYS = Object.keys(SURVIVOR_MODEL_PRESETS)
+const GAME_TABLE_CAMERA_CONFIG = Object.freeze({
+  defaultPolarAngle: 0.83,
+  defaultAzimuthAngle: -0.49,
+  fitPadding: 1.29,
+})
 
 function wrapInitialMatchAsSoloState(initialMatch: PlayableMatchState): SoloMatchState {
   const characterIds = initialMatch.participants.map(p => p.characterId)
@@ -193,6 +270,172 @@ function computeEnemyMovements(
   return moves
 }
 
+function ActiveTurnCameraFocus({
+  controllerRef,
+  turnKey,
+  position,
+  reducedMotion,
+  enabled,
+}: {
+  readonly controllerRef: RefObject<BoardCameraHandle | null>
+  readonly turnKey: string
+  readonly position: readonly [number, number, number] | null
+  readonly reducedMotion: boolean
+  readonly enabled: boolean
+}) {
+  const lastFocusedTurnKeyRef = useRef<string | null>(null)
+
+  useEffect(() => {
+    if (!enabled || !position) return
+    if (lastFocusedTurnKeyRef.current === turnKey) return
+
+    const applyFocus = () => {
+      const handle = controllerRef.current
+      if (!handle) return false
+      lastFocusedTurnKeyRef.current = turnKey
+      const currentZoom = handle.getPose().zoom
+      handle.focusEntity(position, {
+        durationMs: reducedMotion ? 0 : 520,
+        easing: 'easeInOutCubic',
+        zoom: currentZoom,
+        preserveZoomIfCloser: true,
+      })
+      return true
+    }
+
+    if (applyFocus()) return
+    const rafId = window.requestAnimationFrame(() => {
+      applyFocus()
+    })
+    return () => window.cancelAnimationFrame(rafId)
+  }, [controllerRef, enabled, turnKey, position, reducedMotion])
+
+  return null
+}
+
+function computeCombinedZoneBounds(
+  zoneIds: readonly ZoneId[],
+  zoneBoundsById: Readonly<Record<string, ZoneWorldBounds>>,
+): ZoneWorldBounds | null {
+  let minX = Number.POSITIVE_INFINITY
+  let maxX = Number.NEGATIVE_INFINITY
+  let minZ = Number.POSITIVE_INFINITY
+  let maxZ = Number.NEGATIVE_INFINITY
+  let first: ZoneWorldBounds | null = null
+
+  for (const zoneId of zoneIds) {
+    const b = zoneBoundsById[zoneId]
+    if (!b) continue
+    if (!first) first = b
+    const halfW = b.width / 2
+    const halfD = b.depth / 2
+    if (b.center[0] - halfW < minX) minX = b.center[0] - halfW
+    if (b.center[0] + halfW > maxX) maxX = b.center[0] + halfW
+    if (b.center[2] - halfD < minZ) minZ = b.center[2] - halfD
+    if (b.center[2] + halfD > maxZ) maxZ = b.center[2] + halfD
+  }
+
+  if (!first) return null
+  return {
+    zoneId: zoneIds.join('+'),
+    tileId: first.tileId,
+    center: [(minX + maxX) / 2, first.center[1], (minZ + maxZ) / 2],
+    width: Math.max(1, maxX - minX),
+    depth: Math.max(1, maxZ - minZ),
+  }
+}
+
+function PresentationCameraFocus({
+  controllerRef,
+  activeItem,
+  zoneBoundsById,
+  returnPosition,
+  reducedMotion,
+}: {
+  readonly controllerRef: RefObject<BoardCameraHandle | null>
+  readonly activeItem: RoundPresentationItem | null
+  readonly zoneBoundsById: Readonly<Record<string, ZoneWorldBounds>>
+  readonly returnPosition: readonly [number, number, number] | null
+  readonly reducedMotion: boolean
+}) {
+  const lastFocusKeyRef = useRef<string | null>(null)
+  const preSequenceZoomRef = useRef<number | null>(null)
+
+  useEffect(() => {
+    const handle = controllerRef.current
+    if (!activeItem) {
+      lastFocusKeyRef.current = null
+      if (preSequenceZoomRef.current !== null && handle && returnPosition) {
+        const restoreZoom = preSequenceZoomRef.current
+        preSequenceZoomRef.current = null
+        handle.focusEntity(returnPosition, {
+          durationMs: reducedMotion ? 0 : 520,
+          easing: 'easeInOutCubic',
+          zoom: restoreZoom,
+          preserveZoomIfCloser: false,
+        })
+      } else {
+        preSequenceZoomRef.current = null
+      }
+      return
+    }
+    if (lastFocusKeyRef.current === activeItem.id) return
+
+    const applyFocus = () => {
+      const currentHandle = controllerRef.current
+      if (!currentHandle) return false
+      if (preSequenceZoomRef.current === null) {
+        preSequenceZoomRef.current = currentHandle.getPose().zoom
+      }
+      lastFocusKeyRef.current = activeItem.id
+
+      if (activeItem.kind === 'zombie_movement') {
+        const combined = computeCombinedZoneBounds(activeItem.involvedZoneIds, zoneBoundsById)
+        if (combined) {
+          currentHandle.focusZone(combined, {
+            durationMs: reducedMotion ? 0 : 540,
+            easing: 'easeInOutCubic',
+            padding: 1.55,
+          })
+        }
+        return true
+      }
+
+      const targetPos = activeItem.zoneId ? zoneBoundsById[activeItem.zoneId]?.center : null
+      if (!targetPos) return true
+
+      if (activeItem.kind === 'armor_roll' || activeItem.kind === 'zombie_attack') {
+        currentHandle.focusEntity(targetPos, {
+          durationMs: reducedMotion ? 0 : 480,
+          easing: 'easeInOutCubic',
+          zoomFactor: 2.35,
+          preserveZoomIfCloser: true,
+        })
+        if (!reducedMotion) {
+          currentHandle.shake?.(0.14, 280)
+        }
+        return true
+      }
+
+      currentHandle.focusEntity(targetPos, {
+        durationMs: reducedMotion ? 0 : 620,
+        easing: 'easeInOutCubic',
+        zoomFactor: 2.85,
+        preserveZoomIfCloser: true,
+      })
+      return true
+    }
+
+    if (applyFocus()) return
+    const rafId = window.requestAnimationFrame(() => {
+      applyFocus()
+    })
+    return () => window.cancelAnimationFrame(rafId)
+  }, [controllerRef, activeItem, zoneBoundsById, returnPosition, reducedMotion])
+
+  return null
+}
+
 export function GameTable3D({
   scenarioNumber,
   roomCode,
@@ -206,6 +449,8 @@ export function GameTable3D({
   onOpenSystemMenu,
   settings = DEFAULT_GAME_SETTINGS,
   floorRenderMode = DEFAULT_GAME_FLOOR_RENDER_MODE,
+  debugDirectorEnabled = false,
+  onDebugScenarioChange,
 }: GameTable3DProps) {
   const isSinglePlayer = !roomCode
 
@@ -236,7 +481,11 @@ export function GameTable3D({
     Object.values(match.characters).some(character => character.health > 0 && character.health <= 1),
     match.enemies.filter(enemy => enemy.health > 0).map(enemy => enemy.typeId),
   )
+  useEffect(() => {
+    audio.changeVolume(Math.max(0, Math.min(1, settings.masterVolume / 100)))
+  }, [settings.masterVolume, audio.changeVolume])
   const audioRevisionGate = useRef(createAudioRevisionGate())
+  const cameraControllerRef = useRef<BoardCameraHandle | null>(null)
   const effectiveScenarioNumber = match.scenarioNumber
 
   useEffect(() => {
@@ -246,18 +495,29 @@ export function GameTable3D({
   }, [isSinglePlayer, onSoloStateChange, soloState])
 
   const [interactionMode, setInteractionMode] = useState<InteractionMode>('inspect')
+  const [activeSkillId, setActiveSkillId] = useState<SkillId | null>(null)
   const [zombiePhaseNotice, setZombiePhaseNotice] = useState<string | null>(null)
   const [enemyMovements, setEnemyMovements] = useState<Readonly<Record<string, ZoneId>>>({})
+  const [movementSeq, setMovementSeq] = useState(0)
+  const [presentationQueue, setPresentationQueue] = useState<readonly RoundPresentationItem[]>([])
+  const handleAdvancePresentation = useCallback(() => {
+    setPresentationQueue(prev => prev.slice(1))
+  }, [])
+  const handleDismissAllPresentation = useCallback(() => {
+    setPresentationQueue([])
+  }, [])
   const [selectedZoneId, setSelectedZoneId] = useState<ZoneId | null>(null)
   const [hoveredZoneId, setHoveredZoneId] = useState<ZoneId | null>(null)
+  const [hoveredEnemyId, setHoveredEnemyId] = useState<string | null>(null)
   const [selectedCharacterId, setSelectedCharacterId] = useState<string>(
     () => match.participants[0]?.characterId ?? DEFAULT_CHARACTER_CATALOG[0].id,
   )
   const [targetedEnemyId, setTargetedEnemyId] = useState<string | null>(null)
   const [isDraggingBoard, setIsDraggingBoard] = useState(false)
-  const [combatBanner, setCombatBanner] = useState<CombatResultView | null>(null)
+  const [isSceneReady, setIsSceneReady] = useState(false)
   const [diceRoll, setDiceRoll] = useState<ActiveDiceRoll | null>(null)
   const [isSheetOpen, setIsSheetOpen] = useState(false)
+  const [isTradeModalOpen, setIsTradeModalOpen] = useState(false)
   const [isLogCollapsed, setIsLogCollapsed] = useState(true)
   const [logs, setLogs] = useState<readonly HudLogEntry[]>(() => [
     {
@@ -305,13 +565,17 @@ export function GameTable3D({
   // Volta à inspeção com Escape ou ao trocar de turno ativo
   useEffect(() => {
     setInteractionMode('inspect')
+    setActiveSkillId(null)
     setTargetedEnemyId(null)
+    setHoveredEnemyId(null)
+    setIsTradeModalOpen(false)
   }, [match.activePlayerId, match.round])
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         setInteractionMode('inspect')
+        setActiveSkillId(null)
         setTargetedEnemyId(null)
       }
     }
@@ -415,12 +679,45 @@ export function GameTable3D({
     [soloState, activeCharacterId],
   )
 
+  const tradeEligibleAllyIds = useMemo(
+    () => getTradeEligibleAllies(soloState, activeCharacterId),
+    [soloState, activeCharacterId],
+  )
+
   const activeDoorOpener = useMemo(
     () => getBestDoorOpener(match.inventories[activeCharacterId], match.equipmentDeck.definitions),
     [match.inventories, match.equipmentDeck.definitions, activeCharacterId],
   )
 
+  const activatableSkills = useMemo(
+    () => getActivatableSkills(soloState, selectedCharacterId),
+    [soloState, selectedCharacterId],
+  )
+
+  const activeSkill = useMemo(
+    () =>
+      interactionMode === 'skill' && activeSkillId
+        ? activatableSkills.find(s => s.skillId === activeSkillId) ?? null
+        : null,
+    [interactionMode, activeSkillId, activatableSkills],
+  )
+
+  const activeSkillZoneSet = useMemo(
+    () => new Set(activeSkill?.validTargetZoneIds ?? []),
+    [activeSkill],
+  )
+
+  const activeSkillEnemyIds = useMemo(() => {
+    if (!activeSkill) return []
+    return match.enemies
+      .filter(e => e.health > 0 && activeSkillZoneSet.has(e.zoneId))
+      .map(e => e.id)
+  }, [activeSkill, activeSkillZoneSet, match.enemies])
+
   const rangeZoneIds = useMemo(() => {
+    if (interactionMode === 'skill' && activeSkill) {
+      return [...activeSkill.validTargetZoneIds]
+    }
     if (interactionMode !== 'attack') return undefined
     const zones = new Set<ZoneId>()
     for (const enemy of match.enemies) {
@@ -429,7 +726,7 @@ export function GameTable3D({
       }
     }
     return [...zones]
-  }, [interactionMode, match.enemies, validAttackTargetSet])
+  }, [interactionMode, activeSkill, match.enemies, validAttackTargetSet])
 
   const movementCosts = useMemo(() => {
     const costs: Record<ZoneId, number> = {}
@@ -453,6 +750,7 @@ export function GameTable3D({
         : null
       const charTargets = isTurn ? getValidAttackTargetIds(soloState, charId) : []
       const charSearch = isTurn ? canSurvivorSearch(soloState, charId) : { allowed: false }
+      const charTradeAllies = isTurn ? getTradeEligibleAllies(soloState, charId) : []
       return projectCharacterSheet({
         definition: charDef,
         state: charState,
@@ -463,6 +761,7 @@ export function GameTable3D({
         hasAdjacentClosedDoor: isTurn && charDoors.length > 0 && charOpener !== null,
         hasValidAttackTarget: isTurn && charTargets.length > 0,
         canSearchDeck: isTurn && charSearch.allowed,
+        hasAllyInSameZone: isTurn && charTradeAllies.length > 0,
       })
     })
   }, [match, soloState, boardView.accessibleDestinationIds.length])
@@ -470,6 +769,19 @@ export function GameTable3D({
   const selectedSheet = useMemo(
     () => sheets.find(s => s.characterId === activeCharacterId) ?? sheets[0] ?? null,
     [sheets, activeCharacterId],
+  )
+
+  const activeSheet = useMemo(
+    () => sheets.find(s => s.characterId === activeCharacterId) ?? null,
+    [sheets, activeCharacterId],
+  )
+
+  const tradeAllySheets = useMemo(
+    () =>
+      tradeEligibleAllyIds
+        .map(id => sheets.find(s => s.characterId === id))
+        .filter((s): s is CharacterSheetViewModel => s !== undefined),
+    [sheets, tradeEligibleAllyIds],
   )
 
   const survivorEntries = useMemo<readonly SurvivorVisualEntry[]>(() => {
@@ -504,24 +816,42 @@ export function GameTable3D({
 
   const matchSeed = roomCode ?? `solo-${effectiveScenarioNumber}`
 
+  const hiddenSpawnEnemyIds = useMemo(
+    () => computeHiddenSpawnEnemyIds(presentationQueue),
+    [presentationQueue],
+  )
+
+  const presentationEnemyState = useMemo(
+    () => computePresentationEnemyState(presentationQueue),
+    [presentationQueue],
+  )
+
+  const activePresentationItem = presentationQueue[0] ?? null
+
   const enemyInstances = useMemo<readonly EnemyVisualInstance[]>(() => {
+    const isPresenting = presentationQueue.length > 0
     return match.enemies
-      .filter(enemy => enemy.health > 0)
+      .filter(enemy => enemy.health > 0 && !hiddenSpawnEnemyIds.has(enemy.id))
       .map(enemy => {
         const variantAsset = resolveEnemyVariantAsset(enemy.typeId, enemy.id, matchSeed)
         const urls = variantAsset ? resolveEntryUrls(variantAsset) : undefined
-        const from = zoneBoundsById[enemyMovements[enemy.id]]?.center
-        const to = zoneBoundsById[enemy.zoneId]?.center
+        const effectiveZoneId = presentationEnemyState.zoneOverrides[enemy.id] ?? enemy.zoneId
+        const moveFromZoneId = isPresenting
+          ? presentationEnemyState.activeMoveFromZones[enemy.id]
+          : enemyMovements[enemy.id]
+        const from = moveFromZoneId ? zoneBoundsById[moveFromZoneId]?.center : undefined
+        const to = zoneBoundsById[effectiveZoneId]?.center
         const dx = from && to ? to[0] - from[0] : 0
         const dz = from && to ? to[2] - from[2] : 0
         const moved = Math.hypot(dx, dz) > 0.001
         const isHighlightedTarget =
           targetedEnemyId === enemy.id ||
-          (interactionMode === 'attack' && validAttackTargetSet.has(enemy.id))
+          (interactionMode === 'attack' && validAttackTargetSet.has(enemy.id)) ||
+          (interactionMode === 'skill' && activeSkillZoneSet.has(effectiveZoneId))
         return {
           id: enemy.id,
           typeId: enemy.typeId,
-          zoneId: enemy.zoneId,
+          zoneId: effectiveZoneId,
           health: enemy.health,
           maxHealth: match.enemyDefinitions[enemy.typeId]?.maxHealth ?? enemy.health,
           visualState: isHighlightedTarget ? 'targeted' : 'idle',
@@ -533,9 +863,11 @@ export function GameTable3D({
           transition: moved && from
             ? {
               state: 'moving',
-              eventKey: match.round,
+              eventKey: isPresenting
+                ? (presentationEnemyState.activeWaveKey ?? movementSeq)
+                : movementSeq,
               fromPosition: from,
-              durationSec: enemy.typeId === 'runner' ? 0.55 : 0.9,
+              durationSec: enemy.typeId === 'runner' ? 0.65 : 0.95,
             }
             : undefined,
         }
@@ -543,14 +875,18 @@ export function GameTable3D({
   }, [
     match.enemies,
     match.enemyDefinitions,
-    match.round,
+    movementSeq,
     matchSeed,
     targetedEnemyId,
     interactionMode,
     validAttackTargetSet,
+    activeSkillZoneSet,
     enemyMovements,
     zoneBoundsById,
     initialMatch,
+    hiddenSpawnEnemyIds,
+    presentationEnemyState,
+    presentationQueue.length,
   ])
 
   const pathPreview = useMemo(() => {
@@ -558,8 +894,14 @@ export function GameTable3D({
     if (!hoveredZoneId || !activeCharacterId) return null
     const originZone = match.navigation.entities[activeCharacterId]?.zoneId
     if (!originZone || originZone === hoveredZoneId) return null
-    return findShortestPath(match.navigation.graph, originZone, hoveredZoneId)
-  }, [interactionMode, hoveredZoneId, activeCharacterId, match.navigation])
+    const shortest = findShortestPath(match.navigation.graph, originZone, hoveredZoneId)
+    if (!shortest.reachable) return shortest
+    const plan = planMultiStepMove(soloState, hoveredZoneId, activeCharacterId)
+    return {
+      ...shortest,
+      totalCost: plan.path.length >= 2 ? plan.totalApCost : shortest.totalCost,
+    }
+  }, [interactionMode, hoveredZoneId, activeCharacterId, match.navigation, soloState])
 
   const reducedMotion = useReducedMotion()
   const activeZoneId = match.navigation.entities[activeCharacterId]?.zoneId ?? null
@@ -601,6 +943,7 @@ export function GameTable3D({
     const list: Array<{
       doorId: DoorId
       state: 'open' | 'closed' | 'locked'
+      color: 'neutral' | 'blue' | 'green'
       fromZoneId: ZoneId
       toZoneId: ZoneId
       fromZone: ZoneWorldBounds
@@ -615,12 +958,16 @@ export function GameTable3D({
       if (!fromBounds || !toBounds) continue
       const state: 'open' | 'closed' | 'locked' =
         door.state === 'open' ? 'open' : door.state === 'locked' ? 'locked' : 'closed'
+      const rawColor = door.metadata?.color
+      const color: 'neutral' | 'blue' | 'green' =
+        rawColor === 'blue' ? 'blue' : rawColor === 'green' ? 'green' : 'neutral'
       const placement =
         resolveBoardDoorPlacement(door.id, boardTiles, DEFAULT_TILE_SIZE) ??
         computeEdgeMidpoint(fromBounds, toBounds, 0)
       list.push({
         doorId: door.id,
         state,
+        color,
         fromZoneId: conn.from,
         toZoneId: conn.to,
         fromZone: fromBounds,
@@ -631,8 +978,133 @@ export function GameTable3D({
     return list
   }, [match.navigation.graph, zoneBoundsById, boardTiles])
 
+  const enqueueRoundResolutionPresentation = useCallback(
+    (rr: SoloRoundResolution, nextState: SoloMatchState) => {
+      const survivorNamesById: Record<string, string> = {}
+      for (const p of nextState.match.participants) {
+        survivorNamesById[p.characterId] =
+          nextState.match.characterDefinitions[p.characterId]?.name ?? p.displayName
+      }
+      const dangerOrder = ['blue', 'yellow', 'orange', 'red'] as const
+      let maxRank = 0
+      for (const ch of Object.values(nextState.match.characters)) {
+        if (ch.health <= 0) continue
+        const r = dangerOrder.indexOf(ch.dangerLevel)
+        if (r > maxRank) maxRank = r
+      }
+      const dangerLevel = dangerOrder[maxRank] ?? 'blue'
+      const activeZones = nextState.spawnTokens.filter(t => t.active).map(t => t.zoneId)
+      const drawnCards: DebugDrawnCardView[] = rr.drawnSpawnCards
+        ? rr.drawnSpawnCards
+            .map((rec): DebugDrawnCardView | null => {
+              const card = nextState.zombieDeck.cardsById[rec.cardId]
+              if (!card) return null
+              return {
+                card,
+                zoneId: rec.zoneId,
+                dangerLevel,
+                wrapAroundPass: rec.wrapAroundPass,
+                reshuffledBeforeDraw: rec.reshuffledBeforeDraw,
+                effectSummary: formatZombieCardEffect(card, dangerLevel),
+                spawnedCount: rec.spawnedEnemyIds.length,
+                spawnedEnemyIds: rec.spawnedEnemyIds,
+              }
+            })
+            .filter((item): item is DebugDrawnCardView => item !== null)
+        : (rr.drawnSpawnCardIds ?? [])
+            .map((cardId, idx): DebugDrawnCardView | null => {
+              const card = nextState.zombieDeck.cardsById[cardId]
+              if (!card) return null
+              const zoneId =
+                activeZones[idx % Math.max(1, activeZones.length)] ??
+                nextState.match.spawnZones[0] ??
+                ''
+              return {
+                card,
+                zoneId,
+                dangerLevel,
+                wrapAroundPass: idx >= activeZones.length,
+                reshuffledBeforeDraw: false,
+                effectSummary: formatZombieCardEffect(card, dangerLevel),
+                spawnedCount: 0,
+                spawnedEnemyIds: [],
+              }
+            })
+            .filter((item): item is DebugDrawnCardView => item !== null)
+
+      const activeNecromancersCount = nextState.match.enemies.filter(
+        e => e.health > 0 && e.typeId === 'necromancer',
+      ).length
+      const queue = buildRoundPresentationQueue({
+        enemyAttacks: rr.enemyAttacks,
+        enemyMoves: rr.enemyMoves,
+        survivorNamesById,
+        drawnCards,
+        extraActivations: rr.extraActivations,
+        activeNecromancersCount,
+      })
+      if (queue.some(item => item.kind === 'zombie_movement')) {
+        setEnemyMovements({})
+      }
+      if (queue.length > 0) {
+        setPresentationQueue(queue)
+      }
+    },
+    [],
+  )
+
+  const handleDebugApplyStep = useCallback(
+    (summary: DebugStepSummary, isPresetReload = false) => {
+      const survivorNamesById: Record<string, string> = {}
+      for (const p of summary.state.match.participants) {
+        survivorNamesById[p.characterId] =
+          summary.state.match.characterDefinitions[p.characterId]?.name ?? p.displayName
+      }
+      const activeNecromancersCount = summary.state.match.enemies.filter(
+        e => e.health > 0 && e.typeId === 'necromancer',
+      ).length
+      const queue = !isPresetReload
+        ? buildRoundPresentationQueue({
+            enemyAttacks: summary.enemyAttacks,
+            enemyMoves: summary.enemyMoves,
+            survivorNamesById,
+            drawnCards: summary.drawnCards,
+            extraActivations: summary.extraActivations,
+            activeNecromancersCount,
+          })
+        : []
+
+      if (isPresetReload || queue.some(item => item.kind === 'zombie_movement')) {
+        setEnemyMovements({})
+        if (isPresetReload) {
+          setPresentationQueue([])
+        }
+      } else {
+        const moves = computeEnemyMovements(soloState.match.enemies, summary.state.match.enemies)
+        if (Object.keys(moves).length > 0) {
+          setEnemyMovements(moves)
+          setMovementSeq(v => v + 1)
+        }
+      }
+      setSoloState(summary.state)
+      const nextActive = summary.state.match.participants.find(
+        p => p.playerId === summary.state.match.activePlayerId,
+      )
+      if (nextActive && (isPresetReload || !summary.state.match.characters[selectedCharacterId])) {
+        setSelectedCharacterId(nextActive.characterId)
+      }
+      setZombiePhaseNotice(summary.message)
+      appendLog('system', summary.message, 'Debug Loop', undefined, summary.state.match.round)
+
+      if (queue.length > 0) {
+        setPresentationQueue(queue)
+      }
+    },
+    [soloState.match.enemies, selectedCharacterId, appendLog],
+  )
+
   useEffect(() => {
-    if (!shouldAutoEndTurn(soloState.match, settings)) return
+    if (!shouldAutoEndTurn(soloState.match, settings, getSoloFreeActionOptions(soloState))) return
     const actorName = match.characterDefinitions[activeCharacterId]?.name ?? activeCharacterId
     const autoEndResult = dispatchSoloCommand(soloState, { type: 'end_turn' })
     if (!autoEndResult.ok) return
@@ -640,10 +1112,12 @@ export function GameTable3D({
     const moves = computeEnemyMovements(soloState.match.enemies, autoEndResult.state.match.enemies)
     if (Object.keys(moves).length > 0) {
       setEnemyMovements(moves)
+      setMovementSeq(v => v + 1)
     }
     if (autoEndResult.roundResolution) {
       const rr = autoEndResult.roundResolution
       setZombiePhaseNotice(hordeNotice(rr, match))
+      enqueueRoundResolutionPresentation(rr, autoEndResult.state)
     }
     setSoloState(autoEndResult.state)
     const nextActive = autoEndResult.state.match.participants.find(
@@ -659,7 +1133,7 @@ export function GameTable3D({
       undefined,
       autoEndResult.state.match.round,
     )
-  }, [soloState, settings, match.characterDefinitions, activeCharacterId, appendLog, audio.emit, showEffects])
+  }, [soloState, settings, match.characterDefinitions, activeCharacterId, appendLog, audio.emit, showEffects, enqueueRoundResolutionPresentation])
 
   const executeCommand = useCallback(
     (command: SoloCommand) => {
@@ -671,7 +1145,6 @@ export function GameTable3D({
       )
 
       setDiceRoll(null)
-      setCombatBanner(null)
       if (!result.ok) {
         const msg = result.errorCode
           ? explainCommandRejection(result.errorCode, result.message)
@@ -687,12 +1160,14 @@ export function GameTable3D({
       const moves = computeEnemyMovements(soloState.match.enemies, finalState.match.enemies)
       if (Object.keys(moves).length > 0) {
         setEnemyMovements(moves)
+        setMovementSeq(v => v + 1)
       }
       setSoloState(finalState)
 
       const resolvedRound = result.roundResolution ?? autoEndResult?.roundResolution
       if (resolvedRound) {
         setZombiePhaseNotice(hordeNotice(resolvedRound, match))
+        enqueueRoundResolutionPresentation(resolvedRound, finalState)
       }
 
       if (command.type === 'move') {
@@ -717,29 +1192,7 @@ export function GameTable3D({
       } else if (command.type === 'attack' && result.combat) {
         const c = result.combat
         setInteractionMode('inspect')
-        setDiceRoll({
-          id: c.attackId,
-          rolls: c.rolls,
-          threshold: c.accuracy,
-          hits: c.hits,
-          subtitle: `${c.attackerName} (${c.weaponName}) → ${c.targetName}`,
-        })
-        setCombatBanner({
-          attackId: c.attackId,
-          attackerId: c.attackerId,
-          attackerName: c.attackerName,
-          weaponName: c.weaponName,
-          targetName: c.targetName,
-          rolls: c.rolls,
-          accuracy: c.accuracy,
-          hits: c.hits,
-          totalDamage: c.totalDamage,
-          armorBlocked: c.armorBlocked,
-          eliminatedEnemies: c.eliminatedEnemies ?? (c.enemyDefeated
-            ? [{ id: c.targetEnemyId, name: c.targetName }]
-            : []),
-          xpGained: c.xpGained,
-        })
+        setDiceRoll(buildCombatDiceRoll(c))
         if (c.enemyDefeated && targetedEnemyId === c.targetEnemyId) {
           setTargetedEnemyId(null)
         }
@@ -753,7 +1206,12 @@ export function GameTable3D({
         }
         appendLog('system', result.message, actorName, undefined, finalState.match.round)
         return
-      } else if (command.type === 'interact') {
+      } else if (
+        command.type === 'interact' ||
+        command.type === 'pickup_objective' ||
+        command.type === 'pickup_vault_artifact' ||
+        command.type === 'escape_exit'
+      ) {
         appendLog('mission', result.message, actorName, undefined, result.state.match.round)
       } else {
         appendLog('action', result.message, actorName, undefined, result.state.match.round)
@@ -778,9 +1236,365 @@ export function GameTable3D({
     [soloState, settings, match.characterDefinitions, activeCharacterId, targetedEnemyId, appendLog, audio.emit, showEffects],
   )
 
+  const executeCommandSequence = useCallback(
+    (commands: readonly SoloCommand[]) => {
+      if (commands.length === 0) return
+      const actorName = match.characterDefinitions[activeCharacterId]?.name ?? activeCharacterId
+      const execution = executeSoloCommandSequence(soloState, commands)
+      if (!execution.ok && execution.steps.length === 0) {
+        const failed = execution.failedStep?.result
+        if (failed) {
+          const msg = failed.errorCode
+            ? explainCommandRejection(failed.errorCode, failed.message)
+            : failed.message
+          appendLog('rejection', msg, actorName, failed.errorCode)
+        }
+        return
+      }
+
+      let lastMovedZone: ZoneId | null = null
+      let latestRoundResolution = execution.steps[execution.steps.length - 1]?.result.roundResolution
+
+      for (const step of execution.steps) {
+        if (!step.result.ok) {
+          const msg = step.result.errorCode
+            ? explainCommandRejection(step.result.errorCode, step.result.message)
+            : step.result.message
+          appendLog('rejection', msg, actorName, step.result.errorCode)
+          break
+        }
+        for (const event of audioRevisionGate.current(step.prevState.match, step.command, step.result)) {
+          audio.emit(event)
+        }
+        if (step.result.roundResolution) {
+          latestRoundResolution = step.result.roundResolution
+        }
+        if (step.command.type === 'move') {
+          lastMovedZone = step.command.targetZoneId
+          appendLog('action', step.result.message, actorName, undefined, step.result.state.match.round)
+        } else if (step.command.type === 'attack' && step.result.combat) {
+          const c = step.result.combat
+          setInteractionMode('inspect')
+          setDiceRoll(buildCombatDiceRoll(c))
+          if (c.enemyDefeated && targetedEnemyId === c.targetEnemyId) {
+            setTargetedEnemyId(null)
+          }
+          appendLog('combat', step.result.message, actorName, undefined, step.result.state.match.round)
+        } else {
+          appendLog('action', step.result.message, actorName, undefined, step.result.state.match.round)
+        }
+      }
+
+      if (lastMovedZone) {
+        setSelectedZoneId(lastMovedZone)
+      }
+
+      let finalState = execution.finalState
+      let autoEndResult = null as ReturnType<typeof dispatchSoloCommand> | null
+      if (shouldAutoEndTurn(finalState.match, settings, getSoloFreeActionOptions(finalState))) {
+        const candidate = dispatchSoloCommand(finalState, { type: 'end_turn' })
+        if (candidate.ok) {
+          autoEndResult = candidate
+          for (const event of audioRevisionGate.current(finalState.match, { type: 'end_turn' }, candidate)) {
+            audio.emit(event)
+          }
+          finalState = candidate.state
+          if (candidate.roundResolution) {
+            latestRoundResolution = candidate.roundResolution
+          }
+        }
+      }
+
+      const moves = computeEnemyMovements(soloState.match.enemies, finalState.match.enemies)
+      if (Object.keys(moves).length > 0) {
+        setEnemyMovements(moves)
+        setMovementSeq(v => v + 1)
+      }
+      setSoloState(finalState)
+
+      if (latestRoundResolution) {
+        setZombiePhaseNotice(
+          `Fase dos Zumbis (Rodada ${latestRoundResolution.roundCompleted}): ${latestRoundResolution.activatedEnemyCount} ativação(ões), ${latestRoundResolution.enemyAttacks.length} ataque(s), ${latestRoundResolution.spawnedEnemies.length} reforço(s).`,
+        )
+        enqueueRoundResolutionPresentation(latestRoundResolution, finalState)
+      }
+
+      if (autoEndResult) {
+        const nextActive = finalState.match.participants.find(
+          p => p.playerId === finalState.match.activePlayerId,
+        )
+        if (nextActive) {
+          setSelectedCharacterId(nextActive.characterId)
+        }
+        appendLog(
+          'system',
+          `Ações esgotadas — turno encerrado automaticamente. ${autoEndResult.message}`,
+          actorName,
+          undefined,
+          finalState.match.round,
+        )
+      }
+    },
+    [soloState, settings, match.characterDefinitions, activeCharacterId, targetedEnemyId, appendLog, audio.emit],
+  )
+
+  const executeActiveSkillOnZone = useCallback(
+    (skill: ActivatableSkillInfo, targetZoneId: ZoneId, preferredEnemyId?: string) => {
+      const actorName = match.characterDefinitions[activeCharacterId]?.name ?? activeCharacterId
+      const originZone =
+        match.navigation.entities[activeCharacterId]?.zoneId ??
+        match.characters[activeCharacterId]?.zoneId
+      if (!originZone) return
+
+      const distance = getDistance(match.navigation.graph, originZone, targetZoneId) ?? 0
+      const targetZoneZombieCount = match.enemies.filter(
+        e => e.health > 0 && e.zoneId === targetZoneId,
+      ).length
+      const zombiesInOrigin = match.enemies.filter(
+        e => e.health > 0 && e.zoneId === originZone,
+      ).length
+      const los =
+        originZone === targetZoneId ||
+        hasLineOfSight(match.navigation.graph, originZone, targetZoneId)
+
+      let request: SpecialSkillActionRequest | null = null
+      switch (skill.skillId) {
+        case 'bloodlust_melee':
+        case 'bloodlust_ranged':
+        case 'bloodlust_magic':
+        case 'bloodlust_combat':
+          request = {
+            skillId: skill.skillId,
+            targetZoneId,
+            distance,
+            targetZoneZombieCount,
+          }
+          break
+        case 'charge':
+          request = {
+            skillId: 'charge',
+            targetZoneId,
+            distance,
+            targetZoneZombieCount,
+          }
+          break
+        case 'sprint':
+          request = {
+            skillId: 'sprint',
+            targetZoneId,
+            distance,
+          }
+          break
+        case 'jump':
+          request = {
+            skillId: 'jump',
+            targetZoneId,
+            distance,
+            hasLineOfSight: los,
+            startingZoneZombieCount: zombiesInOrigin,
+          }
+          break
+        case 'shove':
+          request = {
+            skillId: 'shove',
+            targetZoneId,
+            distance,
+            hasClearPath: true,
+            zombiesInCurrentZone: zombiesInOrigin,
+          }
+          break
+        case 'taunt':
+          request = {
+            skillId: 'taunt',
+            targetZoneId,
+            hasLineOfSight: los,
+            zombiesInTargetZone: targetZoneZombieCount,
+          }
+          break
+        case 'loud':
+          request = { skillId: 'loud' }
+          break
+        default:
+          break
+      }
+
+      if (!request) {
+        appendLog('rejection', `Habilidade "${skill.name}" ainda não possui seletor interativo.`, actorName)
+        return
+      }
+
+      const skillCommand: SoloCommand = { type: 'use_skill_action', request }
+      const skillRes = dispatchSoloCommand(soloState, skillCommand)
+      if (!skillRes.ok) {
+        appendLog('rejection', skillRes.message, actorName, skillRes.errorCode)
+        return
+      }
+
+      setInteractionMode('inspect')
+      setActiveSkillId(null)
+      setSelectedZoneId(targetZoneId)
+      for (const event of audioRevisionGate.current(soloState.match, skillCommand, skillRes)) {
+        audio.emit(event)
+      }
+      appendLog('action', skillRes.message, actorName, undefined, skillRes.state.match.round)
+
+      // Para Bloodlust, encadeia imediatamente o ataque gratuito na zona de destino
+      if (skill.skillId.startsWith('bloodlust_')) {
+        const targetEnemy =
+          (preferredEnemyId
+            ? skillRes.state.match.enemies.find(
+                e => e.id === preferredEnemyId && e.health > 0 && e.zoneId === targetZoneId,
+              )
+            : undefined) ??
+          skillRes.state.match.enemies.find(e => e.health > 0 && e.zoneId === targetZoneId)
+
+        const attackMode =
+          skill.skillId === 'bloodlust_melee'
+            ? 'melee'
+            : skill.skillId === 'bloodlust_ranged'
+              ? 'ranged'
+              : skill.skillId === 'bloodlust_magic'
+                ? 'magic'
+                : undefined
+
+        if (targetEnemy) {
+          const attackCmd: SoloCommand = {
+            type: 'attack',
+            targetEnemyId: targetEnemy.id,
+            ...(attackMode ? { attackMode } : {}),
+          }
+          const chained = dispatchSoloCommandWithAutoEnd(skillRes.state, attackCmd, settings)
+          if (chained.result.ok) {
+            for (const event of audioRevisionGate.current(skillRes.state.match, attackCmd, chained.result)) {
+              audio.emit(event)
+            }
+            if (chained.autoEndResult) {
+              for (const event of audioRevisionGate.current(chained.result.state.match, { type: 'end_turn' }, chained.autoEndResult)) {
+                audio.emit(event)
+              }
+            }
+            const moves = computeEnemyMovements(soloState.match.enemies, chained.finalState.match.enemies)
+            if (Object.keys(moves).length > 0) {
+              setEnemyMovements(moves)
+              setMovementSeq(v => v + 1)
+            }
+            setSoloState(chained.finalState)
+            const resolvedRound = chained.result.roundResolution ?? chained.autoEndResult?.roundResolution
+            if (resolvedRound) {
+              setZombiePhaseNotice(
+                `Fase dos Zumbis (Rodada ${resolvedRound.roundCompleted}): ${resolvedRound.activatedEnemyCount} ativação(ões), ${resolvedRound.enemyAttacks.length} ataque(s), ${resolvedRound.spawnedEnemies.length} reforço(s).`,
+              )
+              enqueueRoundResolutionPresentation(resolvedRound, chained.finalState)
+            }
+            if (chained.result.combat) {
+              const c = chained.result.combat
+              setDiceRoll(buildCombatDiceRoll(c, skill.name))
+              if (c.enemyDefeated && targetedEnemyId === c.targetEnemyId) {
+                setTargetedEnemyId(null)
+              }
+            }
+            appendLog('combat', chained.result.message, actorName, undefined, chained.result.state.match.round)
+            if (chained.autoEndResult) {
+              const nextActive = chained.finalState.match.participants.find(
+                p => p.playerId === chained.finalState.match.activePlayerId,
+              )
+              if (nextActive) setSelectedCharacterId(nextActive.characterId)
+              appendLog(
+                'system',
+                `Ações esgotadas — turno encerrado automaticamente. ${chained.autoEndResult.message}`,
+                actorName,
+                undefined,
+                chained.finalState.match.round,
+              )
+            }
+            return
+          } else {
+            appendLog('rejection', chained.result.message, actorName, chained.result.errorCode)
+          }
+        }
+      }
+
+      // Sem ataque encadeado: aplica estado da skill (respeitando auto-end-turn se 0 PA e 0 ações livres)
+      if (shouldAutoEndTurn(skillRes.state.match, settings, getSoloFreeActionOptions(skillRes.state))) {
+        const autoEnd = dispatchSoloCommand(skillRes.state, { type: 'end_turn' })
+        const finalState = autoEnd.ok ? autoEnd.state : skillRes.state
+        setSoloState(finalState)
+        if (autoEnd.ok) {
+          const nextActive = finalState.match.participants.find(
+            p => p.playerId === finalState.match.activePlayerId,
+          )
+          if (nextActive) setSelectedCharacterId(nextActive.characterId)
+          appendLog(
+            'system',
+            `Ações esgotadas — turno encerrado automaticamente. ${autoEnd.message}`,
+            actorName,
+            undefined,
+            finalState.match.round,
+          )
+        }
+      } else {
+        setSoloState(skillRes.state)
+      }
+    },
+    [
+      soloState,
+      settings,
+      match.characterDefinitions,
+      match.navigation,
+      match.characters,
+      match.enemies,
+      activeCharacterId,
+      targetedEnemyId,
+      appendLog,
+      audio.emit,
+    ],
+  )
+
+  const handleActivateSkill = useCallback(
+    (skillId: string) => {
+      const actorName = match.characterDefinitions[activeCharacterId]?.name ?? activeCharacterId
+      if (match.mission.status !== 'in_progress') return
+      const skill = activatableSkills.find(s => s.skillId === skillId)
+      if (!skill) return
+      if (!skill.enabled) {
+        appendLog('rejection', skill.disabledReason ?? 'Habilidade indisponível no momento.', actorName)
+        return
+      }
+      if (skill.targeting === 'self') {
+        const originZone =
+          match.navigation.entities[activeCharacterId]?.zoneId ??
+          match.characters[activeCharacterId]?.zoneId
+        if (originZone) {
+          executeActiveSkillOnZone(skill, originZone)
+        }
+        return
+      }
+      if (interactionMode === 'skill' && activeSkillId === skill.skillId) {
+        setInteractionMode('inspect')
+        setActiveSkillId(null)
+      } else {
+        setInteractionMode('skill')
+        setActiveSkillId(skill.skillId)
+        setTargetedEnemyId(null)
+      }
+    },
+    [
+      match.characterDefinitions,
+      match.mission.status,
+      match.navigation.entities,
+      match.characters,
+      activeCharacterId,
+      activatableSkills,
+      interactionMode,
+      activeSkillId,
+      executeActiveSkillOnZone,
+      appendLog,
+    ],
+  )
+
   const handleRequestMove = useCallback(
     (targetZoneId: ZoneId) => {
-      // Proteção definitiva contra Bug #7: em modo ataque ou porta, clique em zona NUNCA move!
+      // Proteção definitiva contra Bug #7: em modo ataque, porta ou habilidade, clique em zona NUNCA move!
       if (interactionMode !== 'move') return
       setInteractionMode('inspect')
       executeCommand({ type: 'move', targetZoneId })
@@ -791,6 +1605,18 @@ export function GameTable3D({
   const handleSelectZone = useCallback(
     (zoneId: ZoneId) => {
       setSelectedZoneId(zoneId)
+      if (interactionMode === 'skill' && activeSkill) {
+        if (activeSkillZoneSet.has(zoneId)) {
+          executeActiveSkillOnZone(activeSkill, zoneId)
+        } else {
+          appendLog(
+            'rejection',
+            `Zona fora do alcance de ${activeSkill.name}. Clique em um zumbi ou zona destacada, ou pressione ESC para cancelar.`,
+            activeCharacterName,
+          )
+        }
+        return
+      }
       if (interactionMode === 'attack') {
         const validEnemyInZone = match.enemies.find(
           e => e.health > 0 && e.zoneId === zoneId && validAttackTargetSet.has(e.id),
@@ -804,28 +1630,89 @@ export function GameTable3D({
             activeCharacterName,
           )
         }
+        return
+      }
+      if (interactionMode === 'move' && match.mission.status === 'in_progress') {
+        if (zoneId === activeZoneId || boardView.accessibleDestinationIds.includes(zoneId)) {
+          return
+        }
+        const movePlan = planMultiStepMove(soloState, zoneId, activeCharacterId)
+        if (movePlan.ok && movePlan.commands.length > 0) {
+          executeCommandSequence(movePlan.commands)
+        } else if (movePlan.reasonCode && movePlan.reasonCode !== 'SAME_ZONE') {
+          appendLog('rejection', movePlan.message, activeCharacterName, movePlan.reasonCode)
+        }
       }
     },
-    [interactionMode, match.enemies, validAttackTargetSet, executeCommand, appendLog, activeCharacterName],
+    [
+      interactionMode,
+      activeSkill,
+      activeSkillZoneSet,
+      executeActiveSkillOnZone,
+      match.enemies,
+      match.mission.status,
+      validAttackTargetSet,
+      executeCommand,
+      executeCommandSequence,
+      activeZoneId,
+      boardView.accessibleDestinationIds,
+      soloState,
+      activeCharacterId,
+      appendLog,
+      activeCharacterName,
+    ],
   )
 
   const handleSelectEnemy = useCallback(
     (intent: EnemySelectIntent) => {
       setTargetedEnemyId(intent.enemyId)
       setSelectedZoneId(intent.zoneId)
-      if (interactionMode === 'attack') {
-        if (validAttackTargetSet.has(intent.enemyId)) {
-          executeCommand({ type: 'attack', targetEnemyId: intent.enemyId })
+      if (match.mission.status !== 'in_progress') return
+      if (interactionMode === 'skill' && activeSkill) {
+        if (activeSkillZoneSet.has(intent.zoneId)) {
+          executeActiveSkillOnZone(activeSkill, intent.zoneId, intent.enemyId)
         } else {
           appendLog(
             'rejection',
-            'Este zumbi está fora do alcance ou sem linha de visão da arma equipada.',
+            `Este zumbi está fora do alcance de ${activeSkill.name}. Clique em um alvo destacado ou pressione ESC para cancelar.`,
             activeCharacterName,
           )
         }
+        return
       }
+      if (validAttackTargetSet.has(intent.enemyId)) {
+        executeCommand({ type: 'attack', targetEnemyId: intent.enemyId })
+        return
+      }
+      if (interactionMode === 'move') {
+        const chargePlan = planMeleeChargeAndAttack(soloState, intent.enemyId, activeCharacterId)
+        if (chargePlan.ok && chargePlan.commands.length > 0) {
+          executeCommandSequence(chargePlan.commands)
+        } else {
+          appendLog('rejection', chargePlan.message, activeCharacterName, chargePlan.reasonCode)
+        }
+        return
+      }
+      appendLog(
+        'rejection',
+        'Este zumbi está fora do alcance ou sem linha de visão da arma equipada.',
+        activeCharacterName,
+      )
     },
-    [interactionMode, validAttackTargetSet, executeCommand, appendLog, activeCharacterName],
+    [
+      match.mission.status,
+      interactionMode,
+      activeSkill,
+      activeSkillZoneSet,
+      executeActiveSkillOnZone,
+      validAttackTargetSet,
+      executeCommand,
+      executeCommandSequence,
+      soloState,
+      activeCharacterId,
+      appendLog,
+      activeCharacterName,
+    ],
   )
 
   const handleRequestOpenDoor = useCallback(
@@ -850,6 +1737,169 @@ export function GameTable3D({
     },
     [activeCharacterId, match.inventories, executeCommand],
   )
+
+  const handleInventoryAction = useCallback(
+    (action: HudInventoryAction) => {
+      if (action.characterId !== activeCharacterId) return
+      switch (action.type) {
+        case 'equip':
+          executeCommand({
+            type: 'equip',
+            instanceId: action.instanceId,
+            targetSlot: action.targetSlot,
+          })
+          return
+        case 'unequip':
+          executeCommand({
+            type: 'unequip',
+            instanceId: action.instanceId,
+          })
+          return
+        case 'swap':
+          executeCommand({
+            type: 'reorganize',
+            operations: [
+              {
+                type: 'swap',
+                instanceIdA: action.instanceIdA,
+                instanceIdB: action.instanceIdB,
+              },
+            ],
+            free: soloState.freeReorganizeAllowedForCharId === activeCharacterId,
+          })
+          return
+        case 'discard':
+          executeCommand({
+            type: 'discard',
+            instanceId: action.instanceId,
+          })
+          return
+        case 'consume_food':
+          executeCommand({
+            type: 'consume_food',
+            instanceId: action.instanceId,
+          })
+          return
+        case 'cast_enchantment':
+          executeCommand({
+            type: 'cast_enchantment',
+            enchantmentId: action.enchantmentId,
+            copyInstanceId: action.copyInstanceId,
+          })
+          return
+      }
+    },
+    [activeCharacterId, soloState.freeReorganizeAllowedForCharId, executeCommand],
+  )
+
+  const contextualInteraction = useMemo<{
+    readonly enabled: boolean
+    readonly label: string
+    readonly shortLabel: string
+    readonly disabledReason: string | null
+    readonly command: SoloCommand | null
+  }>(() => {
+    const isActiveMatch = match.mission.status === 'in_progress'
+    const isViewingActive = selectedCharacterId === activeCharacterId
+    const hasActions = activeCharacterActions > 0
+    const hasObjectiveTokens = Object.keys(match.mission.objectiveTokens ?? {}).length > 0
+
+    const untakenObjectiveHere = activeZoneId
+      ? Object.values(match.mission.objectiveTokens ?? {}).find(
+          t => !t.taken && t.zoneId === activeZoneId,
+        )
+      : undefined
+
+    if (untakenObjectiveHere) {
+      const enabled = isActiveMatch && isViewingActive && hasActions
+      return {
+        enabled,
+        label: 'Coletar Objetivo (+5 XP)',
+        shortLabel: 'Objetivo',
+        disabledReason: enabled
+          ? null
+          : !isViewingActive
+            ? 'Aguarde o turno deste sobrevivente.'
+            : 'Sem ações restantes neste turno.',
+        command: { type: 'pickup_objective', objectiveId: untakenObjectiveHere.id },
+      }
+    }
+
+    const vaultHere = activeZoneId
+      ? Object.values(match.mission.vaults ?? {}).find(
+          v => v.zoneId === activeZoneId && v.remainingArtifacts.length > 0,
+        )
+      : undefined
+
+    if (vaultHere) {
+      const enabled = isActiveMatch && isViewingActive && hasActions
+      return {
+        enabled,
+        label: 'Coletar Artefato do Cofre',
+        shortLabel: 'Artefato',
+        disabledReason: enabled
+          ? null
+          : !isViewingActive
+            ? 'Aguarde o turno deste sobrevivente.'
+            : 'Sem ações restantes neste turno.',
+        command: { type: 'pickup_vault_artifact', vaultId: vaultHere.id },
+      }
+    }
+
+    if (match.exitZoneId !== null && activeZoneId === match.exitZoneId) {
+      const zombiesAtExit = match.enemies.some(e => e.health > 0 && e.zoneId === match.exitZoneId)
+      const enabled = isActiveMatch && isViewingActive && hasActions && !zombiesAtExit
+      return {
+        enabled,
+        label: 'Escapar pela Saída',
+        shortLabel: 'Escapar',
+        disabledReason: enabled
+          ? null
+          : zombiesAtExit
+            ? 'Elimine os zumbis na zona de saída antes de escapar.'
+            : !isViewingActive
+              ? 'Aguarde o turno deste sobrevivente.'
+              : 'Sem ações restantes neste turno.',
+        command: { type: 'escape_exit' },
+      }
+    }
+
+    if (activeZoneId && match.beaconZones.includes(activeZoneId)) {
+      const enabled = isActiveMatch && isViewingActive && hasActions
+      return {
+        enabled,
+        label: 'Acender Farol',
+        shortLabel: 'Farol',
+        disabledReason: enabled
+          ? null
+          : !isViewingActive
+            ? 'Aguarde o turno deste sobrevivente.'
+            : 'Sem ações restantes neste turno.',
+        command: { type: 'interact' },
+      }
+    }
+
+    return {
+      enabled: false,
+      label: hasObjectiveTokens ? 'Coletar Objetivo' : 'Acender Farol',
+      shortLabel: hasObjectiveTokens ? 'Objetivo' : 'Farol',
+      disabledReason: hasObjectiveTokens
+        ? 'Mova-se até uma zona com token de objetivo para coletá-lo.'
+        : 'Nenhum farol ou ponto de interação nesta zona.',
+      command: null,
+    }
+  }, [
+    match.mission.status,
+    match.mission.objectiveTokens,
+    match.mission.vaults,
+    match.exitZoneId,
+    match.beaconZones,
+    match.enemies,
+    selectedCharacterId,
+    activeCharacterId,
+    activeCharacterActions,
+    activeZoneId,
+  ])
 
   const handleHudAction = useCallback(
     (intent: HudActionIntent) => {
@@ -910,6 +1960,21 @@ export function GameTable3D({
         return
       }
 
+      if (intent.type === 'trade') {
+        if (tradeEligibleAllyIds.length === 0) {
+          appendLog(
+            'rejection',
+            'Nenhum aliado vivo na mesma zona para trocar equipamentos.',
+            actorName,
+            'NOT_SAME_ZONE',
+          )
+          return
+        }
+        setInteractionMode('inspect')
+        setIsTradeModalOpen(true)
+        return
+      }
+
       if (intent.type === 'attack') {
         if (validAttackTargetIds.length === 0) {
           appendLog(
@@ -935,7 +2000,7 @@ export function GameTable3D({
 
       if (intent.type === 'interact') {
         setInteractionMode('inspect')
-        executeCommand({ type: 'interact' })
+        executeCommand(contextualInteraction.command ?? { type: 'interact' })
         return
       }
 
@@ -952,13 +2017,39 @@ export function GameTable3D({
       boardView.accessibleDestinationIds.length,
       adjacentClosedDoorIds,
       activeDoorOpener,
+      tradeEligibleAllyIds.length,
       validAttackTargetIds,
       validAttackTargetSet,
       targetedEnemyId,
+      contextualInteraction.command,
       executeCommand,
       appendLog,
     ],
   )
+
+  const handleConfirmTrade = useCallback(
+    (payload: TradeConfirmPayload) => {
+      setIsTradeModalOpen(false)
+      executeCommand({
+        type: 'trade',
+        targetCharacterId: payload.targetCharacterId,
+        giveToTarget: payload.giveToTarget,
+        giveToActor: payload.giveToActor,
+      })
+    },
+    [executeCommand],
+  )
+
+  const effectiveExitZoneId = useMemo<ZoneId | null>(() => {
+    if (match.exitZoneId !== null) return match.exitZoneId
+    if (
+      !match.missionDefinition.officialQuest &&
+      match.missionDefinition.objective.kind === 'beacon_and_exit'
+    ) {
+      return match.missionDefinition.objective.exitZoneId
+    }
+    return null
+  }, [match.exitZoneId, match.missionDefinition])
 
   const missionStatusView = useMemo<MissionStatusView>(
     () => ({
@@ -972,6 +2063,13 @@ export function GameTable3D({
       activePlayerName: activeCharacterName,
       status: match.mission.status,
       objective: match.missionDefinition.objective,
+      officialQuest: match.missionDefinition.officialQuest,
+      objectiveTokens: match.mission.objectiveTokens,
+      killedEnemiesByType: match.mission.killedEnemiesByType,
+      vaultArtifactsTakenCount: Object.values(match.mission.vaults ?? {}).reduce(
+        (sum, vault) => sum + vault.takenArtifacts.length,
+        0,
+      ),
       activeBeaconZones: match.mission.activeBeaconZones,
       litZones: match.mission.litZones,
       pressureLevel: match.pressure.level,
@@ -982,10 +2080,14 @@ export function GameTable3D({
 
   const canvasCursor = resolveGameCursor({
     isDraggingBoard,
-    hasTargetedEnemy: interactionMode === 'attack' || targetedEnemyId !== null,
+    hasTargetedEnemy:
+      interactionMode === 'attack' ||
+      interactionMode === 'skill' ||
+      targetedEnemyId !== null ||
+      hoveredEnemyId !== null,
   })
 
-  const prompt = interactionMode === 'attack' ? 'Escolha um zumbi ao alcance'
+  const prompt = interactionMode === 'skill' && activeSkill ? activeSkill.name : interactionMode === 'attack' ? 'Escolha um zumbi ao alcance'
     : interactionMode === 'door' ? 'Escolha a porta adjacente'
     : interactionMode === 'move' ? 'Escolha o destino' : ''
   const modeHint = `Vez de ${activeCharacterName} · ${activeCharacterActions} ${activeCharacterActions === 1 ? 'ação' : 'ações'}` +
@@ -1005,14 +2107,35 @@ export function GameTable3D({
           <Canvas
             frameloop="demand"
             orthographic
-            shadows
-            dpr={[1, 2]}
-            gl={{ antialias: true, toneMapping: THREE.AgXToneMapping, toneMappingExposure: 1.02 }}
+            shadows={settings.shadowsEnabled}
+            dpr={settings.graphicsQuality === 'low' ? [1, 1] : settings.graphicsQuality === 'medium' ? [1, 1.5] : [1, 2]}
+            gl={{ antialias: settings.graphicsQuality !== 'low', toneMapping: THREE.AgXToneMapping, toneMappingExposure: 1.02 }}
             camera={{ position: [8, 22, 16], near: 0.1, far: 150 }}
+            onCreated={() => {
+              requestAnimationFrame(() => setIsSceneReady(true))
+            }}
           >
             <color attach="background" args={['#0c0a09']} />
             <SceneEnvironmentAndPost />
-            <CameraController boardBounds={boardBounds} config={{ defaultPolarAngle: .83, defaultAzimuthAngle: -.49, fitPadding: 1.29 }} />
+            <CameraController
+              boardBounds={boardBounds}
+              controllerRef={cameraControllerRef}
+              config={GAME_TABLE_CAMERA_CONFIG}
+            />
+            <ActiveTurnCameraFocus
+              controllerRef={cameraControllerRef}
+              turnKey={`${match.matchId}:${match.round}:${match.activePlayerId}`}
+              position={activeHeroPosition}
+              reducedMotion={reducedMotion}
+              enabled={match.mission.status === 'in_progress' && presentationQueue.length === 0}
+            />
+            <PresentationCameraFocus
+              controllerRef={cameraControllerRef}
+              activeItem={activePresentationItem}
+              zoneBoundsById={zoneBoundsById}
+              returnPosition={activeHeroPosition}
+              reducedMotion={reducedMotion}
+            />
             <Atmosphere bounds={boardBounds} />
             <BoardRenderer
               tiles={boardTiles}
@@ -1046,11 +2169,11 @@ export function GameTable3D({
               <NavigationLayer
                 boardView={boardView}
                 zoneBounds={zoneBoundsById}
-                hoveredZoneId={hoveredZoneId}
+                hoveredZoneId={hoveredEnemyId ? null : hoveredZoneId}
                 selectedEntityId={activeCharacterId}
                 rangeZoneIds={rangeZoneIds}
                 movementCosts={movementCosts}
-                pathPreview={pathPreview}
+                pathPreview={hoveredEnemyId ? null : pathPreview}
                 showDoorOverlays={false}
                 allowMoveOnClick={interactionMode === 'move'}
                 themeOverrides={navigationThemeOverrides}
@@ -1073,13 +2196,17 @@ export function GameTable3D({
                 enemies={enemyInstances}
                 zoneBoundsById={zoneBoundsById}
                 definitions={match.enemyDefinitions}
+                hoveredEnemyId={hoveredEnemyId}
                 targetedEnemyIds={
-                  interactionMode === 'attack'
-                    ? [...validAttackTargetIds]
-                    : targetedEnemyId
-                      ? [targetedEnemyId]
-                      : []
+                  interactionMode === 'skill'
+                    ? activeSkillEnemyIds
+                    : interactionMode === 'attack'
+                      ? [...validAttackTargetIds]
+                      : targetedEnemyId
+                        ? [targetedEnemyId]
+                        : []
                 }
+                onHoverEnemy={intent => setHoveredEnemyId(intent?.enemyId ?? null)}
                 onSelectEnemy={handleSelectEnemy}
               />
 
@@ -1093,6 +2220,7 @@ export function GameTable3D({
                     key={door.doorId}
                     doorId={door.doorId}
                     state={door.state}
+                    color={door.color}
                     fromZone={door.fromZone}
                     toZone={door.toZone}
                     placementOverride={door.placement}
@@ -1114,9 +2242,62 @@ export function GameTable3D({
                     zone={bounds}
                     status={isLit ? 'lit' : 'unlit'}
                     variant="beacon"
+                    objectiveKind="beacon"
+                    tileSize={DEFAULT_TILE_SIZE}
                   />
                 )
               })}
+
+              {Object.values(match.mission.objectiveTokens ?? {})
+                .filter(token => !token.taken)
+                .map(token => {
+                  const bounds = zoneBoundsById[token.zoneId]
+                  if (!bounds) return null
+                  const isBlackBook = token.id === 'q2-black-book'
+                  const displayColor = token.revealed ? token.color : 'red'
+                  const isHeroHere = activeZoneId === token.zoneId
+                  const colorSuffix = token.revealed
+                    ? token.color === 'blue'
+                      ? ' Azul'
+                      : token.color === 'green'
+                        ? ' Verde'
+                        : ' Vermelho'
+                    : ''
+                  const tokenLabel = isBlackBook
+                    ? isHeroHere
+                      ? 'O Livro Negro (+5 XP) · Clique para coletar'
+                      : 'O Livro Negro (+5 XP)'
+                    : isHeroHere
+                      ? `Objetivo${colorSuffix} (+5 XP) · Clique para coletar`
+                      : `Objetivo${colorSuffix} (+5 XP)`
+                  return (
+                    <ObjectiveBeacon3D
+                      key={`objective-token-${token.id}`}
+                      id={token.id}
+                      zone={bounds}
+                      status={isHeroHere ? 'lit' : 'unlit'}
+                      variant="beacon"
+                      objectiveColor={displayColor}
+                      objectiveKind={isBlackBook ? 'black_book' : 'token'}
+                      tileSize={DEFAULT_TILE_SIZE}
+                      label={tokenLabel}
+                      onSelect={() => {
+                        if (match.mission.status !== 'in_progress') return
+                        if (activeZoneId === token.zoneId) {
+                          executeCommand({ type: 'pickup_objective', objectiveId: token.id })
+                        } else if (interactionMode === 'move') {
+                          handleSelectZone(token.zoneId)
+                        } else {
+                          appendLog(
+                            'rejection',
+                            `Mova ${activeCharacterName} até a zona ${token.zoneId} para coletar este objetivo.`,
+                            activeCharacterName,
+                          )
+                        }
+                      }}
+                    />
+                  )
+                })}
 
               {match.necromancerSpawnZones?.map(zoneId => {
                 const bounds = zoneBoundsById[zoneId]
@@ -1134,20 +2315,62 @@ export function GameTable3D({
                 )
               })}
 
-              {match.spawnZones.map(zoneId => {
-                const bounds = zoneBoundsById[zoneId]
-                if (!bounds) return null
-                return (
-                  <SpawnZoneMarker3D
-                    key={`spawn-${zoneId}`}
-                    id={`spawn-${zoneId}`}
-                    zone={bounds}
-                    matchSeed={matchSeed}
-                    tileSize={DEFAULT_TILE_SIZE}
-                    active
-                  />
-                )
-              })}
+              {soloState.spawnTokens
+                .filter(token => token.kind !== 'necromancer')
+                .map(token => {
+                  const bounds = zoneBoundsById[token.zoneId]
+                  if (!bounds) return null
+                  const markerColor =
+                    token.color === 'blue' || token.color === 'green' ? token.color : 'red'
+                  return (
+                    <SpawnZoneMarker3D
+                      key={`spawn-token-${token.id}`}
+                      id={token.id}
+                      zone={bounds}
+                      matchSeed={matchSeed}
+                      tileSize={DEFAULT_TILE_SIZE}
+                      color={markerColor}
+                      active={token.active}
+                    />
+                  )
+                })}
+
+              {(match.missionDefinition.vaults ?? []).flatMap(vault =>
+                vault.linkedBoardZones.map((entryZoneId, idx) => {
+                  const bounds = zoneBoundsById[entryZoneId]
+                  if (!bounds) return null
+                  const doorId = vault.doorIds[idx] ?? `vault-door-${vault.color}-${idx + 1}`
+                  const door = match.navigation.graph.doors[doorId]
+                  const isOpen = door?.state === 'open'
+                  const kind =
+                    vault.color === 'yellow'
+                      ? isOpen
+                        ? 'cripta-amarela-aberta'
+                        : 'cripta-amarela-fechada'
+                      : isOpen
+                        ? 'cripta-violeta-aberta'
+                        : 'cripta-violeta-fechada'
+                  const isHeroHere = activeZoneId === entryZoneId
+                  return (
+                    <BoardToken3D
+                      key={`vault-${vault.id}-${entryZoneId}`}
+                      id={`${vault.id}-${entryZoneId}`}
+                      kind={kind}
+                      zone={bounds}
+                      slot="northwest"
+                      showLabel={isHeroHere}
+                      onSelect={() => {
+                        if (match.mission.status !== 'in_progress') return
+                        if (!isOpen && isHeroHere) {
+                          handleRequestOpenDoor(doorId)
+                        } else if (interactionMode === 'move') {
+                          handleSelectZone(entryZoneId)
+                        }
+                      }}
+                    />
+                  )
+                }),
+              )}
 
               {noiseEntries.map(entry => (
                 <BoardToken3D
@@ -1159,16 +2382,37 @@ export function GameTable3D({
                 />
               ))}
 
-              {match.missionDefinition.objective.kind === 'beacon_and_exit' &&
-                zoneBoundsById[match.missionDefinition.objective.exitZoneId] && (
-                  <ObjectiveBeacon3D
-                    id={`exit-${match.missionDefinition.objective.exitZoneId}`}
-                    zone={zoneBoundsById[match.missionDefinition.objective.exitZoneId]}
-                    status={match.mission.activeBeaconZones.length > 0 ? 'lit' : 'unlit'}
-                    variant="exit"
-                    slot="southeast"
-                  />
-                )}
+              {effectiveExitZoneId && zoneBoundsById[effectiveExitZoneId] && (
+                <ObjectiveBeacon3D
+                  id={`exit-${effectiveExitZoneId}`}
+                  zone={zoneBoundsById[effectiveExitZoneId]}
+                  status={
+                    match.missionDefinition.officialQuest
+                      ? activeZoneId === effectiveExitZoneId
+                        ? 'lit'
+                        : 'unlit'
+                      : match.mission.activeBeaconZones.length > 0
+                        ? 'lit'
+                        : 'unlit'
+                  }
+                  variant="exit"
+                  tileSize={DEFAULT_TILE_SIZE}
+                  slot="southeast"
+                  label={
+                    activeZoneId === effectiveExitZoneId
+                      ? 'Saída · Clique para escapar'
+                      : 'Zona de Saída'
+                  }
+                  onSelect={() => {
+                    if (match.mission.status !== 'in_progress') return
+                    if (activeZoneId === effectiveExitZoneId && match.exitZoneId !== null) {
+                      executeCommand({ type: 'escape_exit' })
+                    } else if (interactionMode === 'move') {
+                      handleSelectZone(effectiveExitZoneId)
+                    }
+                  }}
+                />
+              )}
 
               {match.participants[0] &&
                 zoneBoundsById[
@@ -1188,6 +2432,13 @@ export function GameTable3D({
             </BoardRenderer>
           </Canvas>
         </CameraProvider>
+        {!isSceneReady ? (
+          <GameLoadingOverlay
+            variant="overlay"
+            title="Preparando a mesa 3D..."
+            subtitle={match.missionDefinition.name}
+          />
+        ) : null}
       </div>
 
       <GameHudLayout
@@ -1276,15 +2527,24 @@ export function GameTable3D({
                 fontSize: 12,
                 fontWeight: 700,
                 letterSpacing: '0.03em',
-                color: interactionMode === 'attack' ? '#ffdedb' : '#f9ebd2',
+                color:
+                  interactionMode === 'attack'
+                    ? '#ffdedb'
+                    : interactionMode === 'skill'
+                      ? '#fff1d6'
+                      : '#f9ebd2',
                 background:
                   interactionMode === 'attack'
                     ? 'rgba(135, 24, 24, 0.92)'
-                    : 'rgba(24, 18, 13, 0.88)',
+                    : interactionMode === 'skill'
+                      ? 'rgba(140, 62, 18, 0.94)'
+                      : 'rgba(24, 18, 13, 0.88)',
                 border:
                   interactionMode === 'attack'
                     ? '1px solid #f06a5c'
-                    : '1px solid rgba(244, 200, 98, 0.55)',
+                    : interactionMode === 'skill'
+                      ? '1px solid #f5a623'
+                      : '1px solid rgba(244, 200, 98, 0.55)',
                 boxShadow: '0 3px 10px rgba(0, 0, 0, 0.5)',
                 pointerEvents: 'auto',
               }}
@@ -1308,12 +2568,7 @@ export function GameTable3D({
                 {zombiePhaseNotice}
               </div>
             ) : null}
-            {combatBanner ? (
-              <CombatResultBanner
-                result={combatBanner}
-                onDismiss={() => setCombatBanner(null)}
-              />
-            ) : null}
+
           </div>
         }
         rightSlot={
@@ -1347,20 +2602,34 @@ export function GameTable3D({
         bottomSlot={
           <ActionBar
             sheet={selectedSheet}
-            pendingAction={
+            activeMode={
               interactionMode === 'attack'
                 ? 'attack'
                 : interactionMode === 'door'
                   ? 'open_door'
                   : null
             }
+            activatableSkills={activatableSkills.map(s => ({
+              skillId: s.skillId,
+              name: s.name,
+              shortLabel: s.shortLabel,
+              description: s.description,
+              apCost: s.apCost,
+              enabled: s.enabled,
+              disabledReason: s.disabledReason,
+              isActive: interactionMode === 'skill' && activeSkillId === s.skillId,
+            }))}
+            onActivateSkill={handleActivateSkill}
             onIntent={handleHudAction}
             onSelectItem={handleSelectItem}
+            onInventoryAction={handleInventoryAction}
+            freeReorganizeAllowed={soloState.freeReorganizeAllowedForCharId === selectedCharacterId}
+            castEnchantmentCopyIdsThisTurn={soloState.castEnchantmentCopyIdsThisTurn}
             extraAvailability={{
-              canInteract: match.beaconZones.includes(
-                match.navigation.entities[activeCharacterId]?.zoneId ?? '',
-              ),
-              interactLabel: 'Acender Farol',
+              canInteract: contextualInteraction.enabled,
+              interactLabel: contextualInteraction.label,
+              interactShortLabel: contextualInteraction.shortLabel,
+              interactDisabledReason: contextualInteraction.disabledReason,
             }}
           />
         }
@@ -1375,13 +2644,39 @@ export function GameTable3D({
             threshold={diceRoll.threshold}
             hits={diceRoll.hits}
             subtitle={diceRoll.subtitle}
+            combatSummary={diceRoll.combatSummary}
             onClose={() => setDiceRoll(null)}
           />
         </div>
       ) : null}
 
-      {isSinglePlayer &&
-        (match.mission.status === 'victory' || match.mission.status === 'defeat') &&
+      <TradeModal
+        isOpen={isTradeModalOpen && tradeAllySheets.length > 0 && match.mission.status === 'in_progress'}
+        actorSheet={activeSheet}
+        allySheets={tradeAllySheets}
+        onConfirm={handleConfirmTrade}
+        onClose={() => setIsTradeModalOpen(false)}
+      />
+
+      {debugDirectorEnabled ? (
+        <DebugDirectorDrawer
+          soloState={soloState}
+          selectedZoneId={selectedZoneId}
+          onApplyStep={handleDebugApplyStep}
+          onScenarioChange={onDebugScenarioChange}
+        />
+      ) : null}
+
+      {presentationQueue.length > 0 ? (
+        <RoundEventPresentation
+          queue={presentationQueue}
+          onAdvance={handleAdvancePresentation}
+          onDismissAll={handleDismissAllPresentation}
+          rightOffsetPx={debugDirectorEnabled ? 348 : 28}
+        />
+      ) : null}
+
+      {(match.mission.status === 'victory' || match.mission.status === 'defeat') &&
         onRestartSolo &&
         onBackToSoloSetup ? (
         <SoloOutcomeModal
@@ -1390,6 +2685,18 @@ export function GameTable3D({
           reason={match.mission.outcomeReason}
           round={match.round}
           stats={soloState.stats}
+          survivorSummaries={match.participants.map(p => {
+            const c = match.characters[p.characterId]
+            const def = match.characterDefinitions[p.characterId]
+            return {
+              characterId: p.characterId,
+              name: def?.name ?? p.displayName,
+              xp: c?.xp ?? 0,
+              health: c?.health ?? 0,
+              maxHealth: c?.maxHealth ?? 3,
+            }
+          })}
+          backLabel={roomCode ? 'Voltar ao Lobby' : 'Alterar Setup Solo'}
           onRestart={onRestartSolo}
           onBackToSetup={onBackToSoloSetup}
         />

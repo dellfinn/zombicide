@@ -26,6 +26,7 @@ export interface EnemySharedGeometries {
 export interface EnemyAssetCache {
   readonly geometries: EnemySharedGeometries
   readonly materials: Readonly<Record<EnemyArchetype, EnemyArchetypeMaterials>>
+  readonly hitColliderMaterial: THREE.MeshBasicMaterial
   readonly dispose: () => void
 }
 
@@ -105,6 +106,13 @@ export function createEnemyAssetCache(): EnemyAssetCache {
     generic: createArchetypeMaterials('generic'),
   }
 
+  const hitColliderMaterial = new THREE.MeshBasicMaterial({
+    transparent: true,
+    opacity: 0,
+    depthWrite: false,
+    colorWrite: false,
+  })
+
   let disposed = false
 
   const dispose = (): void => {
@@ -124,11 +132,13 @@ export function createEnemyAssetCache(): EnemyAssetCache {
       matSet.eyeGlow.dispose()
       matSet.targetRing.dispose()
     })
+    hitColliderMaterial.dispose()
   }
 
   return {
     geometries,
     materials,
+    hitColliderMaterial,
     dispose,
   }
 }

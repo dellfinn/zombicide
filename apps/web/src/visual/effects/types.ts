@@ -214,6 +214,26 @@ export interface SpawnZoneMarker3DProps {
   readonly onSelect?: (zoneId: string) => void
 }
 
+export interface DiceTrayCombatSummary {
+  readonly weaponName: string
+  readonly totalDamage: number
+  readonly armorBlocked: boolean
+  readonly eliminatedCount: number
+  readonly eliminatedNames?: readonly string[]
+  readonly xpGained: number
+}
+
+export interface DiceTraySummaryView {
+  readonly frameVariant: 'bronze' | 'crimson'
+  readonly showGlow: boolean
+  readonly thresholdLabel: string
+  readonly hitsLabel: string
+  readonly damageLabel: string | null
+  readonly eliminatedLabel: string | null
+  readonly xpLabel: string | null
+  readonly armorBlocked: boolean
+}
+
 export interface DiceTrayOverlayProps {
   readonly rolls: readonly number[]
   readonly threshold: number
@@ -223,6 +243,7 @@ export interface DiceTrayOverlayProps {
   readonly rollId?: string | number
   readonly title?: string
   readonly subtitle?: string
+  readonly combatSummary?: DiceTrayCombatSummary
   readonly animate?: boolean
   readonly animationDurationMs?: number
   readonly visible?: boolean

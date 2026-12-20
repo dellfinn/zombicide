@@ -240,9 +240,10 @@ export function validateFloorPlan(
     }
   }
 
-  // 100% das portas do motor devem ter transição + zona de exclusão
+  // 100% das portas de parede do motor devem ter transição + zona de exclusão (portas de Vault são alçapões off-board)
   const exclusionByDoorId = new Map(plan.doorExclusions.map(ex => [ex.doorId, ex]))
   for (const door of Object.values(assembledBoard.graph.doors)) {
+    if (door.id.startsWith('vault-door-')) continue
     const doorTransition = transitionByDoorId.get(door.id)
     if (!doorTransition) {
       violations.push({

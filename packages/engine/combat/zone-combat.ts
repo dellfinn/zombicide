@@ -630,7 +630,23 @@ export function resolveCombatAttack(
       break
     }
 
-    const target = remainingEnemies[0]
+    // Em Melee (p. 33), o jogador divide os acertos livremente entre os alvos possíveis:
+    // escolhe o primeiro inimigo na ordem preferida que possa ser eliminado pelo dano efetivo,
+    // evitando travar acertos em um Fatty/Abomination invulnerável enquanto houver alvos matáveis na zona.
+    // Em Ranged/Magic (p. 34), segue estritamente a ordem de prioridade (índice 0 bloqueia os demais).
+    let targetIndex = 0
+    if (activeMode.kind === 'melee') {
+      const killableIndex = remainingEnemies.findIndex(enemy => {
+        const minDmg =
+          enemy.minDamageToKill ?? DEFAULT_MIN_DAMAGE_BY_CATEGORY[enemy.category]
+        return effectiveDamage >= minDmg
+      })
+      if (killableIndex !== -1) {
+        targetIndex = killableIndex
+      }
+    }
+
+    const target = remainingEnemies[targetIndex]
     const minDamage =
       target.minDamageToKill ?? DEFAULT_MIN_DAMAGE_BY_CATEGORY[target.category]
     const rewardXp =
@@ -647,7 +663,7 @@ export function resolveCombatAttack(
       })
       killedEnemyIds.push(target.id)
       xpGained += rewardXp
-      remainingEnemies.shift()
+      remainingEnemies.splice(targetIndex, 1)
     } else {
       // Dano insuficiente não acumula; o acerto é desperdiçado no alvo de maior prioridade
       hitsApplied.push({

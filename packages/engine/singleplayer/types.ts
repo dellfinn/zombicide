@@ -106,14 +106,32 @@ export interface SoloSpawnedEnemySummary {
   readonly zoneId: ZoneId
 }
 
+export interface SoloDrawnSpawnCardRecord {
+  readonly cardId: string
+  readonly zoneId: ZoneId
+  readonly wrapAroundPass: boolean
+  readonly reshuffledBeforeDraw: boolean
+  readonly spawnedEnemyIds: readonly string[]
+}
+
+export interface SoloEnemyMoveRecord {
+  readonly enemyId: string
+  readonly typeId: string
+  readonly fromZoneId: ZoneId
+  readonly toZoneId: ZoneId
+  readonly step: 'first_action' | 'runner_second_action' | 'split'
+}
+
 export interface SoloRoundResolution {
   readonly roundCompleted: number
   readonly nextRound: number
   readonly activatedEnemyCount: number
   readonly enemyAttacks: readonly SoloEnemyAttackRecord[]
+  readonly enemyMoves?: readonly SoloEnemyMoveRecord[]
   readonly extinguishedLights: readonly ZoneId[]
   readonly spawnedEnemies: readonly SoloSpawnedEnemySummary[]
   readonly drawnSpawnCardIds?: readonly string[]
+  readonly drawnSpawnCards?: readonly SoloDrawnSpawnCardRecord[]
   readonly extraActivations?: readonly string[]
   readonly escapedNecromancerIds?: readonly string[]
   readonly splitCount?: number

@@ -1,15 +1,5 @@
-import { useMemo, useState, type CSSProperties } from 'react'
-import {
-  Flame,
-  Map as MapIcon,
-  Play,
-  RotateCcw,
-  Shield,
-  Skull,
-  Trash2,
-  User,
-  Users,
-} from '../icons'
+import { useMemo, useState } from 'react'
+import { Play, RotateCcw, Trash2 } from '../icons'
 import {
   DEFAULT_CHARACTER_CATALOG,
   DEFAULT_ITEM_DEFINITIONS,
@@ -21,8 +11,16 @@ import {
   type SoloDifficulty,
   type SoloMatchConfig,
 } from '../../../../../packages/engine/singleplayer'
-import { getSurvivorCardAsset } from '../hud/survivorCardAssets'
 import { DEFAULT_CHARACTERS } from '../lobby/lobbyRules'
+import {
+  DifficultySelector,
+  MissionSelector,
+  OrnateButton,
+  OrnatePanel,
+  ScreenBackdrop,
+  SurvivorSelectCard,
+  screenKitStyles,
+} from '../ui/screenKit'
 import {
   SOLO_PARTY_PRESETS,
   toggleSoloCharacterSelection,
@@ -37,9 +35,8 @@ export interface SinglePlayerSetupProps {
   readonly onResumeSaved?: () => void
   readonly onDiscardSaved?: () => void
   readonly onOpenMultiplayer?: () => void
+  readonly onBackHome?: () => void
 }
-
-const DIFFICULTIES: readonly SoloDifficulty[] = ['normal', 'veteran', 'nightmare']
 
 export function SinglePlayerSetup({
   initialScenarioNumber = 4,
@@ -48,6 +45,7 @@ export function SinglePlayerSetup({
   onResumeSaved,
   onDiscardSaved,
   onOpenMultiplayer,
+  onBackHome,
 }: SinglePlayerSetupProps) {
   const scenarios = useMemo(() => listScenarioSummaries(), [])
   const [selectedCharacterIds, setSelectedCharacterIds] = useState<readonly string[]>([
@@ -66,10 +64,30 @@ export function SinglePlayerSetup({
     return map
   }, [])
 
+  const missionOptions = useMemo(
+    () =>
+      scenarios.map(s => ({
+        id: String(s.number),
+        number: s.number,
+        name: s.name,
+        tileCount: s.tileCount,
+        description: s.description,
+      })),
+    [scenarios],
+  )
+
   const activeScenario =
     scenarios.find(s => s.number === scenarioNumber) ?? scenarios[0]
 
   const activeDifficultyMeta = SOLO_DIFFICULTY_META[difficulty]
+
+  const selectedNames = useMemo(
+    () =>
+      selectedCharacterIds
+        .map(id => DEFAULT_CHARACTER_CATALOG.find(c => c.id === id)?.name ?? id)
+        .join(', '),
+    [selectedCharacterIds],
+  )
 
   function handleStart(): void {
     onStartSolo({
@@ -81,80 +99,52 @@ export function SinglePlayerSetup({
   }
 
   return (
-    <div className={styles.container}>
-      <section className={styles.heroCard} aria-label="Configuração do Modo Single Player">
-        <div className={styles.heroHeader}>
-          <div className={styles.brandGroup}>
-            <User size={32} className={styles.brandIcon} aria-hidden="true" />
-            <div>
-              <span className={styles.eyebrow}>Modo Single Player</span>
-              <h2 className={styles.title}>Campanha Solo Offline</h2>
-              <p className={styles.subtitle}>
-                Controle de 1 a 6 sobreviventes no seu ritmo, sem precisar de sala ou outros jogadores.
-              </p>
-            </div>
-          </div>
-
-          {onOpenMultiplayer ? (
-            <button
-              type="button"
-              className={styles.secondaryButton}
-              onClick={onOpenMultiplayer}
-            >
-              <Users size={16} aria-hidden="true" />
-              Ir para Multiplayer
-            </button>
-          ) : null}
-        </div>
-      </section>
-
+    <ScreenBackdrop
+      title="Campanha Solo Offline"
+      eyebrow="Vigília de Cinzas"
+      backLabel="Home"
+      onBack={onBackHome}
+      headerRight={
+        onOpenMultiplayer ? (
+          <OrnateButton variant="secondary" onClick={onOpenMultiplayer}>
+            Multiplayer
+          </OrnateButton>
+        ) : null
+      }
+    >
       {savedMatch && onResumeSaved ? (
-        <section className={styles.resumeCard} aria-label="Partida solo salva">
+        <section className={styles.resumeStrip} aria-label="Partida solo salva">
           <div className={styles.resumeInfo}>
-            <h3 className={styles.resumeTitle}>
-              <RotateCcw size={17} color="#f5d484" aria-hidden="true" />
+            <h2 className={styles.resumeTitle}>
+              <RotateCcw size={15} color="#f5d484" aria-hidden="true" />
               Partida Solo em Andamento
-            </h3>
+            </h2>
             <p className={styles.resumeMeta}>
-              {savedMatch.state.match.missionDefinition.name} · Rodada {savedMatch.state.match.round} ·{' '}
+              {savedMatch.state.match.missionDefinition.name} · Rodada{' '}
+              {savedMatch.state.match.round} ·{' '}
               {savedMatch.state.match.participants.length} sobrevivente(s) · Dificuldade{' '}
               {SOLO_DIFFICULTY_META[savedMatch.state.difficulty].label}
             </p>
           </div>
           <div className={styles.resumeActions}>
-            <button
-              type="button"
-              className={styles.primaryButton}
-              onClick={onResumeSaved}
-            >
-              <Play size={16} aria-hidden="true" />
+            <OrnateButton variant="cta" onClick={onResumeSaved}>
+              <Play size={14} aria-hidden="true" />
               Continuar Partida
-            </button>
+            </OrnateButton>
             {onDiscardSaved ? (
-              <button
-                type="button"
-                className={styles.dangerButton}
-                onClick={onDiscardSaved}
-              >
-                <Trash2 size={15} aria-hidden="true" />
+              <OrnateButton variant="danger" onClick={onDiscardSaved}>
+                <Trash2 size={14} aria-hidden="true" />
                 Descartar
-              </button>
+              </OrnateButton>
             ) : null}
           </div>
         </section>
       ) : null}
 
-      <section className={styles.panel} aria-label="Escolher sobreviventes do esquadrão">
-        <div className={styles.panelHeader}>
-          <h3 className={styles.panelTitle}>
-            <Shield size={18} color="#f1cc83" aria-hidden="true" />
-            Escolha seus Sobreviventes ({selectedCharacterIds.length}/6)
-          </h3>
-          <span className={styles.panelMeta}>
-            Você controla todos os sobreviventes selecionados em sequência
-          </span>
-        </div>
-
+      <OrnatePanel
+        title={`Escolha seus Sobreviventes (${selectedCharacterIds.length}/6)`}
+        ariaLabel="Escolher sobreviventes do esquadrão"
+      >
         <div className={styles.presetRow} role="group" aria-label="Formações rápidas">
           {SOLO_PARTY_PRESETS.map(preset => {
             const isExactMatch =
@@ -164,10 +154,12 @@ export function SinglePlayerSetup({
               <button
                 key={preset.id}
                 type="button"
-                className={`${styles.presetButton} ${isExactMatch ? styles.presetButtonActive : ''}`}
+                className={`${styles.presetButton} ${
+                  isExactMatch ? styles.presetButtonActive : ''
+                }`}
                 onClick={() => setSelectedCharacterIds(preset.characterIds)}
               >
-                {preset.label}
+                <span className={styles.presetButtonInner}>{preset.label}</span>
               </button>
             )
           })}
@@ -177,161 +169,68 @@ export function SinglePlayerSetup({
           {DEFAULT_CHARACTER_CATALOG.map((char, idx) => {
             const orderIdx = selectedCharacterIds.indexOf(char.id)
             const isSelected = orderIdx !== -1
-            const asset = getSurvivorCardAsset(char.id, idx)
             const startingWeapons = char.startingItemIds
               .map(id => DEFAULT_ITEM_DEFINITIONS[id]?.name ?? id)
               .join(', ')
             const blueSkill = char.skills.find(s => s.unlockAt === 'blue')
 
-            const cardStyle = asset
-              ? ({ '--peg-color': asset.pegColor } as CSSProperties)
-              : undefined
-
             return (
-              <button
+              <SurvivorSelectCard
                 key={char.id}
-                type="button"
-                className={`${styles.characterCard} ${
-                  isSelected ? styles.characterCardSelected : ''
-                }`}
-                style={cardStyle}
-                aria-pressed={isSelected}
+                characterId={char.id}
+                index={idx}
+                name={char.name}
+                role={roleByCharId.get(char.id) ?? 'Sobrevivente'}
+                startingWeapon={startingWeapons}
+                blueSkill={blueSkill?.name}
+                selected={isSelected}
+                orderNumber={isSelected ? orderIdx + 1 : null}
                 onClick={() =>
                   setSelectedCharacterIds(prev =>
                     toggleSoloCharacterSelection(prev, char.id, 6),
                   )
                 }
-              >
-                {asset ? (
-                  <img
-                    src={asset.portraitUrl}
-                    alt={char.name}
-                    className={styles.avatar}
-                  />
-                ) : null}
-
-                <div className={styles.characterBody}>
-                  <div className={styles.characterHeader}>
-                    <span className={styles.characterName}>{char.name}</span>
-                  </div>
-                  <span className={styles.characterRole}>
-                    {roleByCharId.get(char.id) ?? 'Sobrevivente'}
-                  </span>
-                  <span className={styles.characterWeapon}>
-                    Início: {startingWeapons}
-                  </span>
-                  {blueSkill ? (
-                    <span className={styles.characterSkill}>
-                      Azul: {blueSkill.name}
-                    </span>
-                  ) : null}
-                </div>
-
-                {isSelected ? (
-                  <span className={styles.orderBadge} title={`Turno #${orderIdx + 1}`}>
-                    #{orderIdx + 1}
-                  </span>
-                ) : null}
-              </button>
+              />
             )
           })}
         </div>
-      </section>
+      </OrnatePanel>
 
       <div className={styles.twoColGrid}>
-        <section className={styles.panel} aria-label="Escolher cenário da missão">
-          <div className={styles.panelHeader}>
-            <h3 className={styles.panelTitle}>
-              <MapIcon size={18} color="#f1cc83" aria-hidden="true" />
-              Cenário da Missão (0 a 10)
-            </h3>
-            <span className={styles.panelMeta}>{scenarios.length} missões disponíveis</span>
-          </div>
+        <OrnatePanel
+          title="Cenário da Missão (0 a 10)"
+          ariaLabel="Escolher cenário da missão"
+        >
+          <MissionSelector
+            options={missionOptions}
+            selectedId={String(scenarioNumber)}
+            onSelect={opt => setScenarioNumber(opt.number as ScenarioNumber)}
+          />
+        </OrnatePanel>
 
-          <div className={styles.scenarioList}>
-            {scenarios.map(scenario => {
-              const isSelected = scenario.number === scenarioNumber
-              return (
-                <button
-                  key={scenario.id}
-                  type="button"
-                  className={`${styles.optionCard} ${
-                    isSelected ? styles.optionCardSelected : ''
-                  }`}
-                  aria-pressed={isSelected}
-                  onClick={() => setScenarioNumber(scenario.number)}
-                >
-                  <div className={styles.optionTop}>
-                    <span className={styles.optionTag}>
-                      Missão {scenario.number} · {scenario.tileCount} peças
-                    </span>
-                  </div>
-                  <span className={styles.optionTitle}>{scenario.name}</span>
-                  <span className={styles.optionDesc}>{scenario.description}</span>
-                </button>
-              )
-            })}
-          </div>
-        </section>
-
-        <section className={styles.panel} aria-label="Escolher dificuldade">
-          <div className={styles.panelHeader}>
-            <h3 className={styles.panelTitle}>
-              <Skull size={18} color="#f1cc83" aria-hidden="true" />
-              Dificuldade da Horda
-            </h3>
-            <span className={styles.panelMeta}>Ajusta ondas e pressão</span>
-          </div>
-
-          <div className={styles.difficultyList}>
-            {DIFFICULTIES.map(diff => {
-              const meta = SOLO_DIFFICULTY_META[diff]
-              const isSelected = diff === difficulty
-              return (
-                <button
-                  key={diff}
-                  type="button"
-                  className={`${styles.optionCard} ${
-                    isSelected ? styles.optionCardSelected : ''
-                  }`}
-                  aria-pressed={isSelected}
-                  onClick={() => setDifficulty(diff)}
-                >
-                  <div className={styles.optionTop}>
-                    <span className={styles.optionTitle}>{meta.label}</span>
-                    <span className={styles.optionTag}>
-                      <Flame size={12} style={{ verticalAlign: 'middle', marginRight: 3 }} aria-hidden="true" />
-                      +{meta.extraSpawnsPerWave} reforço/onda
-                    </span>
-                  </div>
-                  <span className={styles.optionDesc}>{meta.summary}</span>
-                </button>
-              )
-            })}
-          </div>
-        </section>
+        <OrnatePanel
+          title="Dificuldade da Horda"
+          ariaLabel="Escolher dificuldade"
+        >
+          <DifficultySelector value={difficulty} onChange={setDifficulty} />
+        </OrnatePanel>
       </div>
 
-      <footer className={styles.footerBar}>
-        <p className={styles.footerSummary}>
-          <strong>{selectedCharacterIds.length} sobrevivente(s)</strong> · Missão{' '}
+      <footer className={screenKitStyles.footerBar}>
+        <p className={screenKitStyles.footerSummary}>
+          Sobreviventes: <strong>{selectedNames}</strong> · Missão:{' '}
           <strong>
-            {activeScenario.number} ({activeScenario.name})
+            {activeScenario.name} (Missão {activeScenario.number})
           </strong>{' '}
-          · Dificuldade <strong>{activeDifficultyMeta.label}</strong>
+          · Dificuldade: <strong>{activeDifficultyMeta.label}</strong>
         </p>
 
-        <div className={styles.footerActions}>
-          <button
-            type="button"
-            className={styles.primaryButton}
-            onClick={handleStart}
-          >
-            <Play size={17} aria-hidden="true" />
+        <div className={screenKitStyles.footerActions}>
+          <OrnateButton variant="cta" onClick={handleStart}>
             Iniciar Partida Solo
-          </button>
+          </OrnateButton>
         </div>
       </footer>
-    </div>
+    </ScreenBackdrop>
   )
 }

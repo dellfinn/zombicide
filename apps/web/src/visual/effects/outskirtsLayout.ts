@@ -212,10 +212,10 @@ export function computeOutskirtsPlacements(
     { key: 'wall_se',   x: bounds.maxX + 3.4, z: bounds.maxZ + 1.8, baseRot: -0.42,              modelIdx: 0 },
     { key: 'wall_n',    x: cx - 1.2,          z: bounds.minZ - 3.0, baseRot: 0.08,               modelIdx: 0 },
     { key: 'pillar_n',  x: cx + halfW * 0.45, z: bounds.minZ - 2.2, baseRot: 0.4,                modelIdx: 2 },
-    { key: 'pillar_s',  x: cx - halfW * 0.35, z: bounds.maxZ + 2.5, baseRot: -0.6,               modelIdx: 2 },
-    { key: 'rubble_se', x: bounds.maxX + 2.1, z: cz + halfD * 0.45, baseRot: 1.1,                modelIdx: 3 },
-    { key: 'rubble_sw', x: bounds.minX - 2.2, z: bounds.maxZ + 2.1, baseRot: 2.2,                modelIdx: 3 },
-    { key: 'rubble_nw', x: bounds.minX - 2.4, z: bounds.minZ - 1.9, baseRot: -1.4,               modelIdx: 3 },
+    { key: 'pillar_s',       x: cx - halfW * 0.35, z: bounds.maxZ + 2.5, baseRot: -0.6,               modelIdx: 2 },
+    { key: 'rubble_se',      x: bounds.maxX + 2.1, z: cz + halfD * 0.45, baseRot: 1.1,                modelIdx: 3 },
+    { key: 'rubble_sw',      x: bounds.minX - 2.2, z: bounds.maxZ + 2.1, baseRot: 2.2,                modelIdx: 3 },
+    { key: 'rubble_nw',      x: bounds.minX - 2.4, z: bounds.minZ - 1.9, baseRot: -1.4,               modelIdx: 3 },
   ]
 
   for (const w of wallAnchors) {

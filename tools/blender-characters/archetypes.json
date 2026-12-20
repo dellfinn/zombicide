@@ -1,0 +1,169 @@
+{
+  "schemaVersion": "1.2.0",
+  "iterationPolicy": {
+    "minIterations": 5,
+    "maxIterations": 20,
+    "stageBudgets": {
+      "stage2_silhouette": { "min": 5, "max": 15 },
+      "stage3_details_landmarks": { "min": 5, "max": 15 },
+      "stage4_5_lookdev_palette": { "min": 5, "max": 10 },
+      "stage6_7_rig_animations": { "min": 3, "max": 10 }
+    },
+    "description": "Política global 5–20 iterações com orçamentos dedicados por etapa (total ~20–50 iterações ao longo do personagem). Para antecipadamente somente quando TODOS os gates (landmarks visuais, assinatura cromática em 8 faixas, silhueta em 5 bandas e artefatos de animação) atingirem PASS após a iteração mínima."
+  },
+  "officialReferenceDiscovery": {
+    "zombiesDir": "references/cards/zombies",
+    "survivorsDir": "references/cards/clean/survivors/black-plague",
+    "miniaturePattern": "m*-BP*.webp",
+    "conceptPattern": "f*-BP*.webp",
+    "syntheticStage1B": {
+      "enabled": true,
+      "outputDir": "previews/pipeline/references",
+      "miniatureFilenameTemplate": "synth_{id}_miniature_turnaround.jpg",
+      "coloredTurnaroundTemplate": "synth_{id}_apose_turnaround.jpg",
+      "rule": "Quando o personagem não possuir miniatura oficial m*-BP.webp, gerar na Etapa 1B via Nano Banana (image_gen) uma miniatura sintética cinza fosca + turnaround colorido em A-pose neutra (Frente/Perfil/Costas), validando contra os landmarks do concept oficial antes de iniciar a Etapa 2."
+    }
+  },
+  "coordinateSystem": {
+    "upAxis": "+Y",
+    "forwardAxis": "+Z",
+    "origin": "between_soles_y_zero",
+    "unit": "meters",
+    "bindPose": "A-pose"
+  },
+  "sharedActionsLibrary": {
+    "humanoid_core": [
+      { "name": "repouso", "role": "idle", "loop": true, "requiredFor": ["humanoid_hero", "humanoid_zombie", "humanoid_brute"] },
+      { "name": "andar", "role": "walk", "loop": true, "requiredFor": ["humanoid_hero", "humanoid_zombie", "humanoid_brute"] },
+      { "name": "correr", "role": "run", "loop": true, "requiredFor": ["humanoid_hero", "humanoid_zombie"] },
+      { "name": "atacar", "role": "primary_attack", "loop": false, "requiredFor": ["humanoid_hero", "humanoid_zombie", "humanoid_brute"] },
+      { "name": "dano", "role": "hit_react", "loop": false, "requiredFor": ["humanoid_hero", "humanoid_zombie", "humanoid_brute"] },
+      { "name": "morrer", "role": "death", "loop": false, "requiredFor": ["humanoid_hero", "humanoid_zombie", "humanoid_brute"] }
+    ],
+    "humanoid_hero_shared": [
+      { "name": "abrir", "role": "open_door", "loop": false, "requiredFor": ["humanoid_hero"] },
+      { "name": "magia", "role": "cast_spell", "loop": false, "requiredFor": ["humanoid_hero"] },
+      { "name": "beber_pocao", "role": "consume_drink", "loop": false, "requiredFor": [], "optionalShared": true, "socket": "RightHand" },
+      { "name": "comer", "role": "consume_food", "loop": false, "requiredFor": [], "optionalShared": true, "socket": "RightHand" },
+      { "name": "buscar", "role": "search_room", "loop": false, "requiredFor": [], "optionalShared": true }
+    ]
+  },
+  "archetypes": {
+    "humanoid_hero": {
+      "label": "Sobrevivente Humanoide (Herói)",
+      "rigType": "biped_21_apose",
+      "heightRangeMeters": [1.3, 2.05],
+      "polyBudget": {
+        "recommendedMaxTris": 25000,
+        "hardCeilingTris": 90000
+      },
+      "maxBoneInfluences": 4,
+      "canonicalBones": [
+        "Hips", "Spine", "Chest", "Neck", "Head",
+        "LeftShoulder", "LeftUpperArm", "LeftLowerArm", "LeftHand",
+        "RightShoulder", "RightUpperArm", "RightLowerArm", "RightHand",
+        "LeftUpperLeg", "LeftLowerLeg", "LeftFoot",
+        "RightUpperLeg", "RightLowerLeg", "RightFoot"
+      ],
+      "requiredSockets": ["RightHand", "LeftHand", "Head", "Chest"],
+      "requiredClips": ["repouso", "andar", "correr", "atacar", "dano", "morrer", "abrir", "magia"],
+      "optionalSharedClips": ["beber_pocao", "comer", "buscar"],
+      "paletteProfile": "dark_medieval_survivor",
+      "animationThresholds": {
+        "maxFloorPenetrationMeters": 0.08,
+        "maxFloatingMeters": 0.12,
+        "maxBboxExplosionRatio": 2.35,
+        "maxLoopSeamDelta": 0.085,
+        "minMotionDelta": 0.002
+      }
+    },
+    "humanoid_zombie": {
+      "label": "Zumbi Humanoide (Lerdo / Corredor)",
+      "rigType": "biped_21_apose",
+      "heightRangeMeters": [1.55, 1.95],
+      "polyBudget": {
+        "recommendedMaxTris": 10000,
+        "hardCeilingTris": 45000
+      },
+      "maxBoneInfluences": 4,
+      "canonicalBones": [
+        "Hips", "Spine", "Chest", "Neck", "Head",
+        "LeftShoulder", "LeftUpperArm", "LeftLowerArm", "LeftHand",
+        "RightShoulder", "RightUpperArm", "RightLowerArm", "RightHand",
+        "LeftUpperLeg", "LeftLowerLeg", "LeftFoot",
+        "RightUpperLeg", "RightLowerLeg", "RightFoot"
+      ],
+      "requiredSockets": ["RightHand", "Head"],
+      "requiredClips": ["repouso", "andar", "correr", "atacar", "dano", "morrer"],
+      "optionalSharedClips": [],
+      "paletteProfile": "dark_medieval_undead",
+      "animationThresholds": {
+        "maxFloorPenetrationMeters": 0.08,
+        "maxFloatingMeters": 0.12,
+        "maxBboxExplosionRatio": 2.35,
+        "maxLoopSeamDelta": 0.09,
+        "minMotionDelta": 0.002
+      }
+    },
+    "humanoid_brute": {
+      "label": "Brutamontes / Abominação / Balofo",
+      "rigType": "biped_21_brute_apose",
+      "heightRangeMeters": [1.75, 2.8],
+      "polyBudget": {
+        "recommendedMaxTris": 20000,
+        "hardCeilingTris": 65000
+      },
+      "maxBoneInfluences": 4,
+      "canonicalBones": [
+        "Hips", "Spine", "Chest", "Neck", "Head",
+        "LeftShoulder", "LeftUpperArm", "LeftLowerArm", "LeftHand",
+        "RightShoulder", "RightUpperArm", "RightLowerArm", "RightHand",
+        "LeftUpperLeg", "LeftLowerLeg", "LeftFoot",
+        "RightUpperLeg", "RightLowerLeg", "RightFoot"
+      ],
+      "requiredSockets": ["RightHand", "LeftHand", "Head"],
+      "requiredClips": ["repouso", "andar", "atacar", "dano", "morrer"],
+      "optionalSharedClips": ["correr", "rugir"],
+      "paletteProfile": "dark_medieval_abomination",
+      "animationThresholds": {
+        "maxFloorPenetrationMeters": 0.10,
+        "maxFloatingMeters": 0.14,
+        "maxBboxExplosionRatio": 2.5,
+        "maxLoopSeamDelta": 0.095,
+        "minMotionDelta": 0.0025
+      }
+    },
+    "winged_quad_arm": {
+      "label": "Criatura Alada / Quatro Braços (Chefe Especial)",
+      "rigType": "custom_winged_quad_arm",
+      "heightRangeMeters": [1.8, 3.4],
+      "polyBudget": {
+        "recommendedMaxTris": 28000,
+        "hardCeilingTris": 75000
+      },
+      "maxBoneInfluences": 4,
+      "canonicalBones": [
+        "Hips", "Spine", "Spine1", "Spine2", "Neck", "Head",
+        "LeftUpperArm1", "LeftLowerArm1", "LeftHand1",
+        "RightUpperArm1", "RightLowerArm1", "RightHand1",
+        "LeftUpperArm2", "LeftLowerArm2", "LeftHand2",
+        "RightUpperArm2", "RightLowerArm2", "RightHand2",
+        "LeftWingRoot", "LeftWingMid", "LeftWingTip",
+        "RightWingRoot", "RightWingMid", "RightWingTip",
+        "LeftUpLeg", "LeftLeg", "LeftFoot",
+        "RightUpLeg", "RightLeg", "RightFoot"
+      ],
+      "requiredSockets": ["RightHand1", "LeftHand1", "Head", "Spine2"],
+      "requiredClips": ["repouso", "andar", "atacar", "dano", "morrer"],
+      "optionalSharedClips": ["voar", "magia"],
+      "paletteProfile": "dark_medieval_boss",
+      "animationThresholds": {
+        "maxFloorPenetrationMeters": 0.12,
+        "maxFloatingMeters": 0.35,
+        "maxBboxExplosionRatio": 2.8,
+        "maxLoopSeamDelta": 0.10,
+        "minMotionDelta": 0.003
+      }
+    }
+  }
+}

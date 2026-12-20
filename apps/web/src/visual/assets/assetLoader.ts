@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js'
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js'
 import {
@@ -8,10 +9,29 @@ import {
 } from './assetCache'
 
 let sharedLoader: GLTFLoader | null = null
+let sharedDracoLoader: DRACOLoader | null = null
+
+/**
+ * Resolve o caminho local do decoder Draco respeitando `BASE_URL` do Vite.
+ * Seguro para execução em testes Node (`tsx --test`) onde `import.meta.env` pode não existir.
+ */
+export function resolveDracoDecoderPath(baseUrl?: string): string {
+  const envBase =
+    typeof import.meta !== 'undefined' &&
+    typeof (import.meta as { env?: { BASE_URL?: string } }).env?.BASE_URL === 'string'
+      ? (import.meta as { env: { BASE_URL: string } }).env.BASE_URL
+      : '/'
+  const rawBase = baseUrl ?? envBase
+  const normalizedBase = rawBase.endsWith('/') ? rawBase : `${rawBase}/`
+  return `${normalizedBase}draco/`
+}
 
 function getSharedLoader(): GLTFLoader {
   if (!sharedLoader) {
     sharedLoader = new GLTFLoader()
+    sharedDracoLoader = new DRACOLoader()
+    sharedDracoLoader.setDecoderPath(resolveDracoDecoderPath())
+    sharedLoader.setDRACOLoader(sharedDracoLoader)
   }
   return sharedLoader
 }

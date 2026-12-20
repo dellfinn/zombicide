@@ -34,9 +34,12 @@ import style_kit
 from style_kit import (
     OUTSKIRTS_MAX_TRIS,
     apply_bevel,
+    bake_and_attach_ao,
     build_shared_materials,
     export_glb,
     finalize_and_ground,
+    generate_consistent_uvs,
+    polish_mesh_normals,
     render_and_compare,
     reset_scene,
     save_blend,
@@ -777,13 +780,19 @@ def main() -> None:
         mats = build_shared_materials()
         asset = builder(mats)
 
-        # Clean duplicate vertices before final budget & grounding assertions
-        bm_clean = bmesh.new()
-        bm_clean.from_mesh(asset.data)
-        bmesh.ops.remove_doubles(bm_clean, verts=bm_clean.verts, dist=1e-4)
-        bm_clean.to_mesh(asset.data)
-        bm_clean.free()
-        asset.data.update()
+        # Full polish pipeline: weld doubles, 30-deg auto-smooth + weighted normals, metric UV0 + AO UV1, 1024px Cycles AO bake
+        polish_mesh_normals(asset, merge_dist=0.0005, auto_smooth_angle_deg=30.0)
+        generate_consistent_uvs(asset, texel_scale=1.0, ao_uv_name="UVMap_AO", ao_margin=0.018)
+        bake_and_attach_ao(
+            asset,
+            ao_output_png=os.path.join(PREVIEW_DIR, "ao", f"{asset_id}_ao.png"),
+            resolution=1024,
+            samples=24,
+            distance=1.0,
+            gamma=1.45,
+            ao_uv_name="UVMap_AO",
+            ao_strength=0.85,
+        )
 
         tris = triangle_count(asset)
         max_tris = OUTSKIRTS_MAX_TRIS["prop"]

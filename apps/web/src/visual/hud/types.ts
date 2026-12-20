@@ -3,6 +3,8 @@ import type { DangerLevel } from '../../../../../packages/engine/characters/type
 import type {
   MissionObjective,
   MissionStatus,
+  ObjectiveTokenState,
+  OfficialQuestObjective,
 } from '../../../../../packages/engine/missions/types'
 import type {
   ActionAvailability,
@@ -19,6 +21,8 @@ export type {
   EquippedItemView,
   MissionObjective,
   MissionStatus,
+  ObjectiveTokenState,
+  OfficialQuestObjective,
 }
 
 export type HudActionKind =
@@ -66,6 +70,7 @@ export interface ActionBarExtraAvailability {
   readonly canInteract?: boolean
   readonly interactDisabledReason?: string | null
   readonly interactLabel?: string
+  readonly interactShortLabel?: string
 }
 
 export interface FormattedDangerLevel {
@@ -163,6 +168,10 @@ export interface MissionStatusView {
   readonly activePlayerName: string
   readonly status: MissionStatus
   readonly objective: MissionObjective
+  readonly officialQuest?: OfficialQuestObjective
+  readonly objectiveTokens?: Readonly<Record<string, ObjectiveTokenState>>
+  readonly killedEnemiesByType?: Readonly<Record<string, number>>
+  readonly vaultArtifactsTakenCount?: number
   readonly activeBeaconZones: readonly string[]
   readonly litZones: readonly string[]
   readonly beaconHoldRounds?: number
@@ -182,6 +191,7 @@ export interface FormattedMissionStatus {
   readonly statusLabel: string
   readonly objectiveTitle: string
   readonly objectiveProgressText: string
+  readonly counterLabel?: string
   readonly beaconsCountText: string
   readonly litZonesCount: number
   readonly pressureLevel: number
@@ -259,12 +269,64 @@ export interface CharacterSheetPanelProps {
   readonly className?: string
 }
 
+export interface ActivatableSkillView {
+  readonly skillId: string
+  readonly name: string
+  readonly shortLabel: string
+  readonly description: string
+  readonly apCost: number
+  readonly enabled: boolean
+  readonly disabledReason: string | null
+  readonly isActive?: boolean
+}
+
+export type HudInventoryAction =
+  | {
+      readonly type: 'equip'
+      readonly characterId: string
+      readonly instanceId: string
+      readonly targetSlot: 'hands' | 'armor'
+    }
+  | {
+      readonly type: 'unequip'
+      readonly characterId: string
+      readonly instanceId: string
+    }
+  | {
+      readonly type: 'swap'
+      readonly characterId: string
+      readonly instanceIdA: string
+      readonly instanceIdB: string
+    }
+  | {
+      readonly type: 'discard'
+      readonly characterId: string
+      readonly instanceId: string
+    }
+  | {
+      readonly type: 'consume_food'
+      readonly characterId: string
+      readonly instanceId: string
+    }
+  | {
+      readonly type: 'cast_enchantment'
+      readonly characterId: string
+      readonly enchantmentId: 'healing' | 'invisibility' | 'repulse' | 'speed'
+      readonly copyInstanceId: string
+    }
+
 export interface ActionBarProps {
   readonly sheet: CharacterSheetViewModel | null
   readonly onIntent: (intent: HudActionIntent) => void
   readonly onSelectItem?: (characterId: string, item: EquippedItemView) => void
+  readonly onInventoryAction?: (action: HudInventoryAction) => void
+  readonly freeReorganizeAllowed?: boolean
+  readonly castEnchantmentCopyIdsThisTurn?: readonly string[]
+  readonly activatableSkills?: readonly ActivatableSkillView[]
+  readonly onActivateSkill?: (skillId: string) => void
   readonly extraAvailability?: ActionBarExtraAvailability
   readonly pendingAction?: HudActionKind | null
+  readonly activeMode?: HudActionKind | null
   readonly className?: string
 }
 

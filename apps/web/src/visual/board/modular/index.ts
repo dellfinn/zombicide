@@ -81,5 +81,43 @@ export type { FloorDecalLayerProps } from './FloorDecalLayer'
 export { EdgeTransitionLayer } from './EdgeTransitionLayer'
 export type { EdgeTransitionLayerProps } from './EdgeTransitionLayer'
 
+export {
+  INTERIOR_WALL_MODEL_BASE_URL,
+  INTERIOR_WALL_MODELS,
+  INTERIOR_WALL_REFERENCE_CELL_SIZE,
+  computeInteriorWallPlacements,
+  fnv1aHash32,
+} from './interiorWallLayout'
+export type {
+  InteriorWallKind,
+  InteriorWallPlacement,
+} from './interiorWallLayout'
+
+export { InteriorWallLayer } from './InteriorWallLayer'
+export type { InteriorWallLayerProps } from './InteriorWallLayer'
+
+export {
+  ROAD_MASK_EAST,
+  ROAD_MASK_NORTH,
+  ROAD_MASK_SOUTH,
+  ROAD_MASK_WEST,
+  ROAD_NETWORK_Y,
+  ROAD_TEXTURE_BASE_URL,
+  ROAD_VARIANT_IDS,
+  computeRoadNetworkPlacements,
+  getRoadVariantPbrUrls,
+  resolveRoadVariantAndRotation,
+} from './roadOverlayMath'
+export type {
+  RoadExteriorCategory,
+  RoadNetworkPlacement,
+  RoadPbrUrls,
+  RoadVariantId,
+  RoadVariantResolution,
+} from './roadOverlayMath'
+
+export { RoadNetworkLayer } from './RoadNetworkLayer'
+export type { RoadNetworkLayerProps } from './RoadNetworkLayer'
+
 export { ModularFloorRenderer } from './ModularFloorRenderer'
 export type { ModularFloorRendererProps } from './ModularFloorRenderer'

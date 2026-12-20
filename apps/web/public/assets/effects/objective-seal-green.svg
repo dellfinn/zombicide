@@ -1,0 +1,215 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <filter id="outerGlow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="12" result="blur1"/>
+      <feGaussianBlur stdDeviation="4.5" result="blur2"/>
+      <feMerge>
+        <feMergeNode in="blur1"/>
+        <feMergeNode in="blur2"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <filter id="softGlow" x="-25%" y="-25%" width="150%" height="150%">
+      <feGaussianBlur stdDeviation="6.5" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <filter id="centerShadow" x="-25%" y="-25%" width="150%" height="150%">
+      <feDropShadow dx="0" dy="10" stdDeviation="10" flood-color="#050304" flood-opacity="0.72"/>
+    </filter>
+    <radialGradient id="haloBg" cx="50%" cy="50%" r="50%">
+      <stop offset="52%" stop-color="#27d96c" stop-opacity="0.06"/>
+      <stop offset="72%" stop-color="#27d96c" stop-opacity="0.28"/>
+      <stop offset="86%" stop-color="#27d96c" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#27d96c" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#dbffe6"/>
+      <stop offset="35%" stop-color="#56e88a"/>
+      <stop offset="70%" stop-color="#288a4e"/>
+      <stop offset="100%" stop-color="#56e88a"/>
+    </linearGradient>
+    <linearGradient id="runeStroke" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#56e88a"/>
+      <stop offset="50%" stop-color="#dbffe6"/>
+      <stop offset="100%" stop-color="#288a4e"/>
+    </linearGradient>
+    <linearGradient id="coreStroke" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="55%" stop-color="#dbffe6"/>
+      <stop offset="100%" stop-color="#56e88a"/>
+    </linearGradient>
+    <linearGradient id="crownGrad" x1="15%" y1="0%" x2="85%" y2="100%">
+      <stop offset="0%" stop-color="#c9ffdb"/>
+      <stop offset="32%" stop-color="#56e88a"/>
+      <stop offset="68%" stop-color="#228547"/>
+      <stop offset="100%" stop-color="#0f4223"/>
+    </linearGradient>
+    <linearGradient id="crownBand" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#185930"/>
+      <stop offset="28%" stop-color="#6af29b"/>
+      <stop offset="50%" stop-color="#d4ffe2"/>
+      <stop offset="72%" stop-color="#56e88a"/>
+      <stop offset="100%" stop-color="#144d29"/>
+    </linearGradient>
+    <linearGradient id="gemFacetTL" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#e3ffec"/>
+      <stop offset="100%" stop-color="#5ee890"/>
+    </linearGradient>
+    <linearGradient id="gemFacetTR" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#7ef2a7"/>
+      <stop offset="100%" stop-color="#2ea65c"/>
+    </linearGradient>
+    <linearGradient id="gemFacetBL" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#39b869"/>
+      <stop offset="100%" stop-color="#165930"/>
+    </linearGradient>
+    <linearGradient id="gemFacetBR" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1e7540"/>
+      <stop offset="100%" stop-color="#0b361c"/>
+    </linearGradient>
+    <radialGradient id="gemTable" cx="40%" cy="35%" r="65%">
+      <stop offset="0%" stop-color="#f0fff5"/>
+      <stop offset="45%" stop-color="#87f7ae"/>
+      <stop offset="100%" stop-color="#2da65b"/>
+    </radialGradient>
+  </defs>
+  <!-- Halo difuso no piso -->
+  <circle cx="512" cy="512" r="468" fill="url(#haloBg)"/>
+
+  <!-- Anel rúnico duplo com glow -->
+  <g filter="url(#outerGlow)">
+    <!-- Brilho base dos anéis -->
+    <circle cx="512" cy="512" r="382" fill="none" stroke="#27d96c" stroke-width="20" opacity="0.45"/>
+    <circle cx="512" cy="512" r="286" fill="none" stroke="#27d96c" stroke-width="17" opacity="0.42"/>
+
+    <!-- Anel externo e interno principais -->
+    <circle cx="512" cy="512" r="382" fill="none" stroke="url(#ringGrad)" stroke-width="11.5"/>
+    <circle cx="512" cy="512" r="382" fill="none" stroke="url(#coreStroke)" stroke-width="3.6" opacity="0.92"/>
+
+    <circle cx="512" cy="512" r="286" fill="none" stroke="url(#ringGrad)" stroke-width="10"/>
+    <circle cx="512" cy="512" r="286" fill="none" stroke="url(#coreStroke)" stroke-width="3.2" opacity="0.9"/>
+
+    <!-- Faixa interna sutil entre os anéis -->
+    <circle cx="512" cy="512" r="370" fill="none" stroke="#dbffe6" stroke-width="1.4" opacity="0.42"/>
+    <circle cx="512" cy="512" r="297" fill="none" stroke="#dbffe6" stroke-width="1.4" opacity="0.42"/>
+
+    <!-- Runas medievais entre os anéis -->
+    <g>
+      <g transform="translate(604.06 190.94) rotate(16) scale(1.36)"><path d="M -11 -2 A 7 7 0 1 0 3 -2 A 7 7 0 1 0 -11 -2 M 6 -16 L 6 16 M 0 -6 L 14 -9" fill="none" stroke="url(#runeStroke)" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M -11 -2 A 7 7 0 1 0 3 -2 A 7 7 0 1 0 -11 -2 M 6 -16 L 6 16 M 0 -6 L 14 -9" fill="none" stroke="url(#coreStroke)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" opacity="0.88"/></g>
+      <g transform="translate(684.02 225.71) rotate(31) scale(1.36)"><path d="M -13 -14 L 12 -14 L -11 13 L 13 13" fill="none" stroke="url(#runeStroke)" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M -13 -14 L 12 -14 L -11 13 L 13 13" fill="none" stroke="url(#coreStroke)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" opacity="0.88"/></g>
+      <g transform="translate(752.26 279.98) rotate(46) scale(1.36)"><path d="M 0 -16 L 13 0 L 0 16 L -13 0 Z M -15 0 L 15 0" fill="none" stroke="url(#runeStroke)" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M 0 -16 L 13 0 L 0 16 L -13 0 Z M -15 0 L 15 0" fill="none" stroke="url(#coreStroke)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" opacity="0.88"/></g>
+      <g transform="translate(801.25 345) rotate(60) scale(1.36)"><path d="M -12 -14 L 12 -14 M 0 -14 L 0 15 M -8 4 L 8 4" fill="none" stroke="url(#runeStroke)" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M -12 -14 L 12 -14 M 0 -14 L 0 15 M -8 4 L 8 4" fill="none" stroke="url(#coreStroke)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" opacity="0.88"/></g>
+      <g transform="translate(833.06 419.94) rotate(74) scale(1.36)"><path d="M -9 -16 L -9 16 M -9 -15 L 11 -4 L -9 6 M 5 11 L 12 11" fill="none" stroke="url(#runeStroke)" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M -9 -16 L -9 16 M -9 -15 L 11 -4 L -9 6 M 5 11 L 12 11" fill="none" stroke="url(#coreStroke)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" opacity="0.88"/></g>
+      <g transform="translate(833.06 604.06) rotate(106) scale(1.36)"><path d="M -12 14 L -12 -13 L 11 -13 L 11 14 M -3 -2 L 3 -2" fill="none" stroke="url(#runeStroke)" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M -12 14 L -12 -13 L 11 -13 L 11 14 M -3 -2 L 3 -2" fill="none" stroke="url(#coreStroke)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" opacity="0.88"/></g>
+      <g transform="translate(795.25 688.99) rotate(122) scale(1.36)"><path d="M -8 -16 L 9 -6 L -6 6 L 10 16 M -11 12 L -5 12" fill="none" stroke="url(#runeStroke)" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M -8 -16 L 9 -6 L -6 6 L 10 16 M -11 12 L -5 12" fill="none" stroke="url(#coreStroke)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" opacity="0.88"/></g>
+      <g transform="translate(735.49 760.21) rotate(138) scale(1.36)"><path d="M -11 -15 L -11 15 M -11 -3 L 11 -12 M 4 -9 L 4 15 M -4 9 L 12 5" fill="none" stroke="url(#runeStroke)" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M -11 -15 L -11 15 M -11 -3 L 11 -12 M 4 -9 L 4 15 M -4 9 L 12 5" fill="none" stroke="url(#coreStroke)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" opacity="0.88"/></g>
+      <g transform="translate(658.42 812.2) rotate(154) scale(1.36)"><path d="M -10 -15 L -10 14 L 11 14 M 2 -14 L 11 -4 L 2 4" fill="none" stroke="url(#runeStroke)" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M -10 -15 L -10 14 L 11 14 M 2 -14 L 11 -4 L 2 4" fill="none" stroke="url(#coreStroke)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" opacity="0.88"/></g>
+      <g transform="translate(587.13 837.44) rotate(167) scale(1.36)"><path d="M -6 -16 L 8 15 M -11 2 L 9 -5" fill="none" stroke="url(#runeStroke)" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M -6 -16 L 8 15 M -11 2 L 9 -5" fill="none" stroke="url(#coreStroke)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" opacity="0.88"/></g>
+      <g transform="translate(419.94 833.06) rotate(196) scale(1.36)"><path d="M 0 -16 L 0 16 M -12 -6 L 12 5 M -10 10 L 6 10" fill="none" stroke="url(#runeStroke)" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M 0 -16 L 0 16 M -12 -6 L 12 5 M -10 10 L 6 10" fill="none" stroke="url(#coreStroke)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" opacity="0.88"/></g>
+      <g transform="translate(335.01 795.25) rotate(212) scale(1.36)"><path d="M 11 -14 L -9 -4 L 9 6 L -10 15 M 11 12 L 13 12" fill="none" stroke="url(#runeStroke)" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M 11 -14 L -9 -4 L 9 6 L -10 15 M 11 12 L 13 12" fill="none" stroke="url(#coreStroke)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" opacity="0.88"/></g>
+      <g transform="translate(263.79 735.49) rotate(228) scale(1.36)"><path d="M -11 -15 L 11 -15 L 11 15 M -11 -2 L 11 -2 M -11 14 L 1 4" fill="none" stroke="url(#runeStroke)" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M -11 -15 L 11 -15 L 11 15 M -11 -2 L 11 -2 M -11 14 L 1 4" fill="none" stroke="url(#coreStroke)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" opacity="0.88"/></g>
+      <g transform="translate(211.8 658.42) rotate(244) scale(1.36)"><path d="M -9 -16 L -9 16 M -9 -14 L 10 -6 L -2 5 L 11 15" fill="none" stroke="url(#runeStroke)" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M -9 -16 L -9 16 M -9 -14 L 10 -6 L -2 5 L 11 15" fill="none" stroke="url(#coreStroke)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" opacity="0.88"/></g>
+      <g transform="translate(186.56 587.13) rotate(257) scale(1.36)"><path d="M -11 -12 L 11 -12 M 0 -12 L 0 15 M -9 4 L 9 12" fill="none" stroke="url(#runeStroke)" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M -11 -12 L 11 -12 M 0 -12 L 0 15 M -9 4 L 9 12" fill="none" stroke="url(#coreStroke)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" opacity="0.88"/></g>
+      <g transform="translate(190.94 419.94) rotate(286) scale(1.36)"><path d="M -10 -15 L -10 15 M -10 -14 L 10 -2 L -10 7 M 2 2 L 12 15" fill="none" stroke="url(#runeStroke)" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M -10 -15 L -10 15 M -10 -14 L 10 -2 L -10 7 M 2 2 L 12 15" fill="none" stroke="url(#coreStroke)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" opacity="0.88"/></g>
+      <g transform="translate(228.75 335.01) rotate(302) scale(1.36)"><path d="M -12 13 L 0 -15 L 12 13 M -7 2 L 7 2" fill="none" stroke="url(#runeStroke)" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M -12 13 L 0 -15 L 12 13 M -7 2 L 7 2" fill="none" stroke="url(#coreStroke)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" opacity="0.88"/></g>
+      <g transform="translate(288.51 263.79) rotate(318) scale(1.36)"><path d="M -11 -15 L -11 15 L 11 15 M 11 -15 L 11 15 M -11 -2 L 11 -10" fill="none" stroke="url(#runeStroke)" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M -11 -15 L -11 15 L 11 15 M 11 -15 L 11 15 M -11 -2 L 11 -10" fill="none" stroke="url(#coreStroke)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" opacity="0.88"/></g>
+      <g transform="translate(365.58 211.8) rotate(334) scale(1.36)"><path d="M -12 -14 L 11 -14 L 0 0 L 12 14 M -10 10 L -3 10" fill="none" stroke="url(#runeStroke)" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M -12 -14 L 11 -14 L 0 0 L 12 14 M -10 10 L -3 10" fill="none" stroke="url(#coreStroke)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" opacity="0.88"/></g>
+      <g transform="translate(431.2 187.92) rotate(346) scale(1.36)"><path d="M -6 -16 L -6 16 M -12 -4 L 10 -11 M -6 3 L 10 12" fill="none" stroke="url(#runeStroke)" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M -6 -16 L -6 16 M -12 -4 L 10 -11 M -6 3 L 10 12" fill="none" stroke="url(#coreStroke)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" opacity="0.88"/></g>
+      <circle cx="638.6" cy="213.76" r="3.4" fill="url(#coreStroke)" opacity="0.85"/>
+      <circle cx="715.9" cy="260.2" r="3.4" fill="url(#coreStroke)" opacity="0.85"/>
+      <circle cx="770.76" cy="317.01" r="3.4" fill="url(#coreStroke)" opacity="0.85"/>
+      <circle cx="810.24" cy="385.4" r="3.4" fill="url(#coreStroke)" opacity="0.85"/>
+      <circle cx="826.26" cy="651.92" r="3.4" fill="url(#coreStroke)" opacity="0.85"/>
+      <circle cx="775.52" cy="733.12" r="3.4" fill="url(#coreStroke)" opacity="0.85"/>
+      <circle cx="704.36" cy="797.19" r="3.4" fill="url(#coreStroke)" opacity="0.85"/>
+      <circle cx="617.48" cy="818.35" r="3.4" fill="url(#coreStroke)" opacity="0.85"/>
+      <circle cx="372.08" cy="826.26" r="3.4" fill="url(#coreStroke)" opacity="0.85"/>
+      <circle cx="290.88" cy="775.52" r="3.4" fill="url(#coreStroke)" opacity="0.85"/>
+      <circle cx="226.81" cy="704.36" r="3.4" fill="url(#coreStroke)" opacity="0.85"/>
+      <circle cx="188.75" cy="629.65" r="3.4" fill="url(#coreStroke)" opacity="0.85"/>
+      <circle cx="197.74" cy="372.08" r="3.4" fill="url(#coreStroke)" opacity="0.85"/>
+      <circle cx="248.48" cy="290.88" r="3.4" fill="url(#coreStroke)" opacity="0.85"/>
+      <circle cx="319.64" cy="226.81" r="3.4" fill="url(#coreStroke)" opacity="0.85"/>
+      <circle cx="394.35" cy="188.75" r="3.4" fill="url(#coreStroke)" opacity="0.85"/>
+    </g>
+
+    <!-- Pontas cardeais góticas -->
+    <g transform="rotate(0 512 512)">
+      <path d="M 512 26 L 533.06 102 Q 536.84 134 550.34 136 Q 531.44 148 529.55 162 L 512 248 L 494.45 162 Q 492.56 148 473.66 136 Q 487.16 134 490.94 102 Z" fill="url(#ringGrad)" stroke="url(#coreStroke)" stroke-width="4.5" stroke-linejoin="miter"/>
+      <path d="M 512 60 L 523.34 124 L 512 222 L 500.66 124 Z" fill="#0a090c" fill-opacity="0.72" stroke="url(#coreStroke)" stroke-width="3"/>
+      <line x1="512" y1="32" x2="512" y2="60" stroke="url(#coreStroke)" stroke-width="3.2" stroke-linecap="round"/>
+    </g>
+    <g transform="rotate(90 512 512)">
+      <path d="M 512 26 L 533.06 102 Q 536.84 134 550.34 136 Q 531.44 148 529.55 162 L 512 248 L 494.45 162 Q 492.56 148 473.66 136 Q 487.16 134 490.94 102 Z" fill="url(#ringGrad)" stroke="url(#coreStroke)" stroke-width="4.5" stroke-linejoin="miter"/>
+      <path d="M 512 60 L 523.34 124 L 512 222 L 500.66 124 Z" fill="#0a090c" fill-opacity="0.72" stroke="url(#coreStroke)" stroke-width="3"/>
+      <line x1="512" y1="32" x2="512" y2="60" stroke="url(#coreStroke)" stroke-width="3.2" stroke-linecap="round"/>
+    </g>
+    <g transform="rotate(180 512 512)">
+      <path d="M 512 26 L 533.06 102 Q 536.84 134 550.34 136 Q 531.44 148 529.55 162 L 512 248 L 494.45 162 Q 492.56 148 473.66 136 Q 487.16 134 490.94 102 Z" fill="url(#ringGrad)" stroke="url(#coreStroke)" stroke-width="4.5" stroke-linejoin="miter"/>
+      <path d="M 512 60 L 523.34 124 L 512 222 L 500.66 124 Z" fill="#0a090c" fill-opacity="0.72" stroke="url(#coreStroke)" stroke-width="3"/>
+      <line x1="512" y1="32" x2="512" y2="60" stroke="url(#coreStroke)" stroke-width="3.2" stroke-linecap="round"/>
+    </g>
+    <g transform="rotate(270 512 512)">
+      <path d="M 512 26 L 533.06 102 Q 536.84 134 550.34 136 Q 531.44 148 529.55 162 L 512 248 L 494.45 162 Q 492.56 148 473.66 136 Q 487.16 134 490.94 102 Z" fill="url(#ringGrad)" stroke="url(#coreStroke)" stroke-width="4.5" stroke-linejoin="miter"/>
+      <path d="M 512 60 L 523.34 124 L 512 222 L 500.66 124 Z" fill="#0a090c" fill-opacity="0.72" stroke="url(#coreStroke)" stroke-width="3"/>
+      <line x1="512" y1="32" x2="512" y2="60" stroke="url(#coreStroke)" stroke-width="3.2" stroke-linecap="round"/>
+    </g>
+
+  </g>
+  <!-- Coroa medieval ornamentada acima de gema losangular facetada -->
+  <g filter="url(#centerShadow)" transform="translate(512 518) scale(1.06) translate(-512 -518)">
+    <!-- Coroa Medieval -->
+    <g filter="url(#softGlow)">
+      <!-- Corpo da coroa -->
+      <path d="M 378 468 L 340 364 Q 388 416 426 408 L 442 356 Q 472 406 492 396 L 512 330 L 532 396 Q 552 406 582 356 L 598 408 Q 636 416 684 364 L 646 468 Q 512 496 378 468 Z" fill="url(#crownGrad)" stroke="#0d381d" stroke-width="5.5" stroke-linejoin="round"/>
+      <!-- Borda brilhante nas cristas da coroa -->
+      <path d="M 378 468 L 340 364 Q 388 416 426 408 L 442 356 Q 472 406 492 396 L 512 330 L 532 396 Q 552 406 582 356 L 598 408 Q 636 416 684 364 L 646 468 Q 512 496 378 468 Z" fill="none" stroke="#c8ffdc" stroke-width="2.5" opacity="0.78"/>
+
+      <!-- Pérolas / Florões nas 5 pontas -->
+      <circle cx="512" cy="322" r="11" fill="#e6ffef" stroke="#186636" stroke-width="3"/>
+      <circle cx="442" cy="350" r="8.5" fill="#d9ffe6" stroke="#186636" stroke-width="2.8"/>
+      <circle cx="582" cy="350" r="8.5" fill="#d9ffe6" stroke="#186636" stroke-width="2.8"/>
+      <circle cx="337" cy="358" r="9" fill="#d9ffe6" stroke="#186636" stroke-width="2.8"/>
+      <circle cx="687" cy="358" r="9" fill="#d9ffe6" stroke="#186636" stroke-width="2.8"/>
+
+      <!-- 3 gemas incrustadas no corpo da coroa -->
+      <polygon points="512,412 524,428 512,444 500,428" fill="#ebfff2" stroke="#15522c" stroke-width="2.5"/>
+      <circle cx="438" cy="436" r="8" fill="#c4ffd9" stroke="#15522c" stroke-width="2.5"/>
+      <circle cx="586" cy="436" r="8" fill="#c4ffd9" stroke="#15522c" stroke-width="2.5"/>
+
+      <!-- Base arqueada dupla da coroa -->
+      <path d="M 374 468 Q 512 498 650 468 L 642 496 Q 512 524 382 496 Z"
+            fill="url(#crownBand)" stroke="#0d381d" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M 384 481 Q 512 508 640 481" fill="none" stroke="#0f4223" stroke-width="4" opacity="0.72"/>
+      <path d="M 382 472 Q 512 499 642 472" fill="none" stroke="#e6ffef" stroke-width="2.2" opacity="0.82"/>
+    </g>
+
+    <!-- Gema Losangular Facetada (Esmeralda) -->
+    <g filter="url(#softGlow)">
+      <!-- Moldura externa chanfrada da gema -->
+      <polygon points="512,518 614,616 512,714 410,616" fill="#0d381d" stroke="#8ff7b5" stroke-width="4.5" stroke-linejoin="round"/>
+
+      <!-- 4 quadrantes principais de facetas -->
+      <!-- Superior-Esquerda -->
+      <polygon points="512,526 512,566 462,616 420,616" fill="url(#gemFacetTL)" stroke="#15572f" stroke-width="2"/>
+      <!-- Superior-Direita -->
+      <polygon points="512,526 604,616 562,616 512,566" fill="url(#gemFacetTR)" stroke="#15572f" stroke-width="2"/>
+      <!-- Inferior-Esquerda -->
+      <polygon points="420,616 462,616 512,666 512,706" fill="url(#gemFacetBL)" stroke="#15572f" stroke-width="2"/>
+      <!-- Inferior-Direita -->
+      <polygon points="604,616 512,706 512,666 562,616" fill="url(#gemFacetBR)" stroke="#15572f" stroke-width="2"/>
+
+      <!-- Mesa central losangular -->
+      <polygon points="512,566 562,616 512,666 462,616" fill="url(#gemTable)" stroke="#d9ffe6" stroke-width="3" stroke-linejoin="round"/>
+
+      <!-- Arestas brilhantes internas e estrela especular -->
+      <line x1="512" y1="526" x2="512" y2="566" stroke="#f0fff5" stroke-width="2.8" opacity="0.9"/>
+      <line x1="420" y1="616" x2="462" y2="616" stroke="#c7ffdc" stroke-width="2.5" opacity="0.85"/>
+      <path d="M 512 584 L 516 608 L 538 616 L 516 620 L 512 642 L 508 620 L 486 616 L 508 608 Z"
+            fill="#ffffff" opacity="0.72"/>
+    </g>
+  </g>
+</svg>

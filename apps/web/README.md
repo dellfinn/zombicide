@@ -1,9 +1,10 @@
 # Mesa web
 
-- `src/main.tsx` mantém mapa, seleção e fichas locais. Equipamento fixo e habilidades são ilustrativos.
+- `src/main.tsx` coordena as telas (`solo_setup`, `table3d`, `lobby` e `legacy2d`) sincronizadas com a URL do navegador via `src/navigation.ts` (History API + `popstate` + restauração automática da partida solo salva ao recarregar).
+- Rotas canônicas suportadas: `/` (Home / Single Player), `/partida/solo/cenario/:n/rodada/:r` (Mesa 3D Solo), `/partida/sala/:codigo/cenario/:n/rodada/:r` (Mesa 3D Multiplayer), `/multiplayer` ou `/multiplayer/sala/:codigo` (Lobby Multiplayer, preservando compatibilidade com `/?sala=:codigo`) e `/acervo/cenario/:n` (Acervo 2D, preservando `?referencias=base`).
 - `src/Mission.tsx` é a mesa atual em Canvas 2D. Board.tsx e maps.ts são o protótipo 3D anterior.
 - `src/Portrait.tsx` contém os retratos vetoriais. `src/style.css` organiza cabeçalho, tabuleiro e ficha.
-- `src/useRoom.ts` trata o Socket.IO. Abra duas abas com o mesmo `?sala=teste` para verificar distribuição de cartas, compra e troca de turno. O servidor valida ações.
+- `src/useRoom.ts` trata o Socket.IO. Abra duas abas com o mesmo `?sala=teste` ou `/multiplayer/sala/TESTE` para verificar distribuição de cartas, compra e troca de turno. O servidor valida ações.
 - Execute `npm run build -w @vigilia/web` na raiz para checar tipos e gerar a versão de produção.
 
 ## Áudio da mesa 3D

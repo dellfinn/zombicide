@@ -1,0 +1,23 @@
+{
+  "clip": "repouso",
+  "isLoop": true,
+  "status": "WARN",
+  "maxMotionDelta": 0.00682,
+  "meanMotionDelta": 0.00676,
+  "loopSeamDelta": 0.0,
+  "groundingMinZ": 0.4545,
+  "groundingMaxZ": 0.4652,
+  "bboxExplosionRatio": 1.012,
+  "issues": [],
+  "warnings": [
+    "Personagem flutua acima do piso (max_min_z=0.465m > 0.12m)"
+  ],
+  "contactSheetPng": "/Volumes/SSD/Projects/zombicide/previews/pipeline/samson/samson_anim_repouso_sheet.png",
+  "frameCount": 5,
+  "frameDeltas": [
+    0.0067,
+    0.0068,
+    0.00673,
+    0.00682
+  ]
+}

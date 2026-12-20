@@ -4,6 +4,7 @@ import {
   consumeTypedFreeAction,
   CORE_SURVIVOR_DEFINITIONS,
   createSurvivorState,
+  getSkillMetadata,
   getSurvivorCombatModifiers,
   getSurvivorDefenseModifiers,
   getSurvivorFreeActions,
@@ -19,6 +20,8 @@ import {
   type CharacterState,
   type ConcreteActionType,
   type DangerLevel,
+  type SkillId,
+  type TypedFreeActionKind,
 } from '../characters/index.ts'
 import {
   BLACK_PLAGUE_WEAPON_PROFILES,
@@ -72,6 +75,7 @@ import {
 } from '../missions/index.ts'
 import {
   compareIds,
+  getAccessibleZones,
   getDistance,
   hasLineOfSight,
   moveEntity,
@@ -88,6 +92,8 @@ import {
   DEFAULT_CHARACTER_CATALOG,
   DEFAULT_ITEM_DEFINITIONS,
   createPlayableMatch,
+  getScenarioSpec,
+  type PlayableMatchState,
 } from '../scenarios/index.ts'
 import {
   applySevenPlusSurvivorsScaling,
@@ -111,6 +117,7 @@ import type {
   SoloDifficultyMeta,
   SoloDoorAttemptSummary,
   SoloEnemyAttackRecord,
+  SoloEnemyMoveRecord,
   SoloMatchConfig,
   SoloMatchState,
   SoloRoundResolution,
@@ -501,6 +508,34 @@ export function getAdjacentClosedDoors(
     .sort(compareIds)
 }
 
+/**
+ * Retorna os `characterId`s de aliados vivos na mesma zona do sobrevivente informado
+ * (elegíveis para a ação Trocar / Reorganizar, mesmo que já tenham concluído seu turno na rodada).
+ */
+export function getTradeEligibleAllies(
+  state: SoloMatchState,
+  characterId?: string,
+): readonly string[] {
+  const activeId = characterId ?? getActiveParticipant(state).characterId
+  const actor = state.match.characters[activeId]
+  if (!actor || actor.health <= 0) return []
+
+  const actorZone =
+    state.match.navigation.entities[activeId]?.zoneId ?? actor.zoneId
+  if (!actorZone) return []
+
+  return state.match.participants
+    .filter(p => {
+      if (p.characterId === activeId) return false
+      const ally = state.match.characters[p.characterId]
+      if (!ally || ally.health <= 0) return false
+      const allyZone =
+        state.match.navigation.entities[p.characterId]?.zoneId ?? ally.zoneId
+      return allyZone === actorZone
+    })
+    .map(p => p.characterId)
+}
+
 export function canSurvivorSearch(
   state: SoloMatchState,
   characterId?: string,
@@ -559,27 +594,119 @@ export function canSurvivorSearch(
   return { allowed: true }
 }
 
+interface EquippedWeaponEntry {
+  readonly instance: ItemInstance
+  readonly profile: ExtendedWeaponProfile
+}
+
+function getEquippedWeaponEntries(
+  state: SoloMatchState,
+  characterId: string,
+): readonly EquippedWeaponEntry[] {
+  const inv = state.match.inventories[characterId]
+  if (!inv) return []
+  const def = state.match.characterDefinitions[characterId]
+  const activeItems: ItemInstance[] = [...inv.hands]
+  if (inv.armor && def?.bodySlotEquipmentId && inv.armor.definitionId === def.bodySlotEquipmentId) {
+    activeItems.push(inv.armor)
+  }
+
+  const entries: EquippedWeaponEntry[] = []
+  for (const item of activeItems) {
+    const itemDef = resolveItemDef(state, item.definitionId)
+    if (!itemDef) continue
+    const profile = toWeaponProfile(itemDef, item.instanceId)
+    if (profile) {
+      entries.push({ instance: item, profile })
+    }
+  }
+  return entries
+}
+
+function findReachableAttackMode(
+  state: SoloMatchState,
+  survivor: CharacterState | undefined,
+  entry: EquippedWeaponEntry,
+  attackerZone: ZoneId,
+  targetZoneId: ZoneId,
+  distance: number,
+  requestedMode?: AttackKind,
+): AttackKind | null {
+  const { profile, instance } = entry
+  const unloadedSet = new Set(state.unloadedWeaponIds)
+  const isUnloaded = unloadedSet.has(instance.instanceId)
+
+  const candidateModes: AttackKind[] = requestedMode
+    ? [requestedMode]
+    : profile.profiles
+      ? [
+          profile.kind,
+          ...(Object.keys(profile.profiles) as AttackKind[]).filter(m => m !== profile.kind),
+        ]
+      : [profile.kind]
+
+  for (const mode of candidateModes) {
+    const modeProfile = profile.profiles?.[mode]
+    if (profile.profiles && !modeProfile && mode !== profile.kind) {
+      continue
+    }
+    const modeReloadRequired =
+      mode === 'melee' && profile.profiles?.melee ? false : Boolean(profile.reloadRequired)
+    if (isUnloaded && modeReloadRequired) {
+      continue
+    }
+
+    const baseMinRange = modeProfile?.minRange ?? profile.minRange
+    const baseMaxRange = modeProfile?.maxRange ?? profile.maxRange
+    const requiresLoS = modeProfile?.requiresLineOfSight ?? profile.requiresLineOfSight
+
+    const combatMods = survivor
+      ? getSurvivorCombatModifiers(survivor, {
+          actionType: mode,
+          range: distance,
+          baseMinRange,
+          baseMaxRange,
+        })
+      : null
+
+    const effectiveMinRange = combatMods?.allowRangeZeroOverride ? 0 : baseMinRange
+    const effectiveMaxRange = baseMaxRange + (combatMods?.maxRangeBonus ?? 0)
+
+    if (distance < effectiveMinRange || distance > effectiveMaxRange) {
+      continue
+    }
+    if (requiresLoS && distance > 0) {
+      const hasLoS = hasLineOfSight(state.match.navigation.graph, attackerZone, targetZoneId, {
+        maxRange: effectiveMaxRange,
+      })
+      if (!hasLoS) continue
+    }
+    return mode
+  }
+
+  return null
+}
+
 export function getValidAttackTargetIds(
   state: SoloMatchState,
   characterId?: string,
   weaponId?: string,
 ): readonly string[] {
   const activeId = characterId ?? getActiveParticipant(state).characterId
-  const inv = state.match.inventories[activeId]
-  const def = state.match.characterDefinitions[activeId]
-  const weapons = getEquippedWeaponProfiles(
-    inv,
-    state.match.equipmentDeck.definitions,
-    def?.bodySlotEquipmentId,
-  )
-  if (weapons.length === 0) return []
+  const survivor = state.match.characters[activeId]
+  const weaponEntries = getEquippedWeaponEntries(state, activeId)
+  if (weaponEntries.length === 0) return []
 
-  const selectedWeapons = weaponId ? weapons.filter(w => w.id === weaponId) : weapons
-  if (selectedWeapons.length === 0) return []
+  const selectedEntries = weaponId
+    ? weaponEntries.filter(
+        entry => entry.profile.id === weaponId || entry.instance.instanceId === weaponId,
+      )
+    : weaponEntries
+  if (selectedEntries.length === 0) return []
 
   const attackerZone =
     state.match.navigation.entities[activeId]?.zoneId ??
-    state.match.characters[activeId]?.zoneId
+    survivor?.zoneId
   if (!attackerZone) return []
 
   const validIds: string[] = []
@@ -588,15 +715,10 @@ export function getValidAttackTargetIds(
     const dist = getDistance(state.match.navigation.graph, attackerZone, enemy.zoneId)
     if (dist === null || !Number.isFinite(dist)) continue
 
-    const reachableByAny = selectedWeapons.some(weapon => {
-      if (dist < weapon.minRange || dist > weapon.maxRange) return false
-      if (weapon.requiresLineOfSight && dist > 0) {
-        return hasLineOfSight(state.match.navigation.graph, attackerZone, enemy.zoneId, {
-          maxRange: weapon.maxRange,
-        })
-      }
-      return true
-    })
+    const reachableByAny = selectedEntries.some(
+      entry =>
+        findReachableAttackMode(state, survivor, entry, attackerZone, enemy.zoneId, dist) !== null,
+    )
 
     if (reachableByAny) {
       validIds.push(enemy.id)
@@ -604,6 +726,521 @@ export function getValidAttackTargetIds(
   }
 
   return validIds.sort(compareIds)
+}
+
+export interface UsableFreeActionOptions {
+  readonly unloadedWeaponIds?: readonly string[]
+  readonly castEnchantmentCopyIdsThisTurn?: readonly string[]
+  readonly speedBonusMoves?: number
+}
+
+function hasReachableAttackForModes(
+  match: PlayableMatchState,
+  survivor: CharacterState,
+  characterId: string,
+  originZone: ZoneId,
+  allowedModes: readonly AttackKind[],
+  unloadedWeaponIds: readonly string[],
+): boolean {
+  const inv = match.inventories[characterId]
+  if (!inv) return false
+
+  const def = match.characterDefinitions[characterId]
+  const activeItems: ItemInstance[] = [...inv.hands]
+  if (inv.armor && def?.bodySlotEquipmentId && inv.armor.definitionId === def.bodySlotEquipmentId) {
+    activeItems.push(inv.armor)
+  }
+
+  const unloadedSet = new Set(unloadedWeaponIds)
+  const weaponEntries: EquippedWeaponEntry[] = []
+  for (const item of activeItems) {
+    const itemDef =
+      match.equipmentDeck.definitions[item.definitionId] ??
+      DEFAULT_ITEM_DEFINITIONS[item.definitionId]
+    if (!itemDef) continue
+    const profile = toWeaponProfile(itemDef, item.instanceId)
+    if (profile) {
+      weaponEntries.push({ instance: item, profile })
+    }
+  }
+  if (weaponEntries.length === 0) return false
+
+  const livingEnemies = match.enemies.filter(enemy => enemy.health > 0)
+  if (livingEnemies.length === 0) return false
+
+  for (const enemy of livingEnemies) {
+    const dist = getDistance(match.navigation.graph, originZone, enemy.zoneId)
+    if (dist === null || !Number.isFinite(dist)) continue
+
+    for (const { instance, profile } of weaponEntries) {
+      const isUnloaded = unloadedSet.has(instance.instanceId)
+      for (const mode of allowedModes) {
+        const modeProfile = profile.profiles?.[mode]
+        if (profile.profiles) {
+          if (!modeProfile && mode !== profile.kind) continue
+        } else if (profile.kind !== mode) {
+          continue
+        }
+
+        const modeReloadRequired =
+          mode === 'melee' && profile.profiles?.melee ? false : Boolean(profile.reloadRequired)
+        if (isUnloaded && modeReloadRequired) continue
+
+        const baseMinRange = modeProfile?.minRange ?? profile.minRange
+        const baseMaxRange = modeProfile?.maxRange ?? profile.maxRange
+        const requiresLoS = modeProfile?.requiresLineOfSight ?? profile.requiresLineOfSight
+
+        const combatMods = getSurvivorCombatModifiers(survivor, {
+          actionType: mode,
+          range: dist,
+          baseMinRange,
+          baseMaxRange,
+        })
+        const effectiveMinRange = combatMods.allowRangeZeroOverride ? 0 : baseMinRange
+        const effectiveMaxRange = baseMaxRange + combatMods.maxRangeBonus
+
+        if (dist < effectiveMinRange || dist > effectiveMaxRange) continue
+        if (requiresLoS && dist > 0) {
+          const hasLoS = hasLineOfSight(match.navigation.graph, originZone, enemy.zoneId, {
+            maxRange: effectiveMaxRange,
+          })
+          if (!hasLoS) continue
+        }
+
+        return true
+      }
+    }
+  }
+
+  return false
+}
+
+function hasCastableEnchantmentInHands(
+  match: PlayableMatchState,
+  characterId: string,
+  originZone: ZoneId,
+  castCopyIdsThisTurn: readonly string[],
+): boolean {
+  const inv = match.inventories[characterId]
+  if (!inv || inv.hands.length === 0) return false
+
+  const castSet = new Set(castCopyIdsThisTurn)
+  for (const item of inv.hands) {
+    if (castSet.has(item.instanceId)) continue
+    const itemDef =
+      match.equipmentDeck.definitions[item.definitionId] ??
+      DEFAULT_ITEM_DEFINITIONS[item.definitionId]
+    if (!itemDef || itemDef.category !== 'spell') continue
+    const meta = (itemDef.metadata ?? {}) as Record<string, unknown>
+    if (meta.enchantment !== true) continue
+
+    if (itemDef.id === 'healing') {
+      const hasInjuredInRange = match.participants.some(p => {
+        const ch = match.characters[p.characterId]
+        if (!ch || ch.health <= 0 || ch.health >= ch.maxHealth) return false
+        const targetZone = match.navigation.entities[p.characterId]?.zoneId ?? ch.zoneId
+        if (!targetZone) return false
+        const dist = getDistance(match.navigation.graph, originZone, targetZone)
+        if (dist === null || dist > 1) return false
+        return (
+          targetZone === originZone ||
+          hasLineOfSight(match.navigation.graph, originZone, targetZone, { maxRange: 1 })
+        )
+      })
+      if (hasInjuredInRange) return true
+      continue
+    }
+
+    if (itemDef.id === 'repulse') {
+      const zombieZones = new Set(
+        match.enemies.filter(e => e.health > 0).map(e => e.zoneId),
+      )
+      for (const targetZone of zombieZones) {
+        const dist = getDistance(match.navigation.graph, originZone, targetZone)
+        if (dist === null || dist > 1) continue
+        if (
+          targetZone !== originZone &&
+          !hasLineOfSight(match.navigation.graph, originZone, targetZone, { maxRange: 1 })
+        ) {
+          continue
+        }
+        if (getAccessibleZones(match.navigation.graph, targetZone).length > 0) {
+          return true
+        }
+      }
+      continue
+    }
+
+    // Invisibility, Speed e demais encantamentos podem ser conjurados no próprio sobrevivente (alcance 0)
+    return true
+  }
+
+  return false
+}
+
+/**
+ * Verifica se o sobrevivente possui alguma ação gratuita (tipada ou de bônus de movimento)
+ * que seja efetivamente executável no estado atual do tabuleiro.
+ *
+ * Usado para evitar que o turno fique travado em 0 PA quando a única ação gratuita restante
+ * não tem alvo ou condição válida (ex.: Baldric com Conjurador sem zumbis no alcance nem encantamentos).
+ */
+export function hasUsableTypedFreeAction(
+  match: PlayableMatchState,
+  characterId: string,
+  options: UsableFreeActionOptions = {},
+): boolean {
+  const survivor = match.characters[characterId]
+  if (!survivor || survivor.health <= 0) return false
+
+  const originZone = match.navigation.entities[characterId]?.zoneId ?? survivor.zoneId
+  if (!originZone) return false
+
+  const accessibleZones = getAccessibleZones(match.navigation.graph, originZone)
+  const zombiesInOrigin = match.enemies.filter(
+    enemy => enemy.health > 0 && enemy.zoneId === originZone,
+  ).length
+  const moveMods = getSurvivorMovementModifiers(survivor, {
+    startingZoneZombieCount: zombiesInOrigin,
+  })
+  const exitZombiePenalty = moveMods.ignoresZombiesOnExit ? 0 : zombiesInOrigin
+  const canPerformFreeMove =
+    accessibleZones.length > 0 && exitZombiePenalty <= survivor.actionsRemaining
+
+  // Hit & Run ignora zumbis ao sair da zona
+  if ((survivor.pendingHitAndRunMoves ?? 0) > 0 && accessibleZones.length > 0) {
+    return true
+  }
+  if (((survivor.pendingBlitzMoves ?? 0) > 0 || (options.speedBonusMoves ?? 0) > 0) && canPerformFreeMove) {
+    return true
+  }
+
+  const unloadedWeaponIds = options.unloadedWeaponIds ?? []
+  const castCopyIds = options.castEnchantmentCopyIdsThisTurn ?? []
+  const freeActions = getSurvivorFreeActions(survivor)
+
+  for (const [kind, count] of Object.entries(freeActions.byType) as [TypedFreeActionKind, number | undefined][]) {
+    if (!count || count <= 0) continue
+
+    switch (kind) {
+      case 'move':
+        if (canPerformFreeMove) return true
+        break
+      case 'melee':
+        if (hasReachableAttackForModes(match, survivor, characterId, originZone, ['melee'], unloadedWeaponIds)) {
+          return true
+        }
+        break
+      case 'ranged':
+        if (hasReachableAttackForModes(match, survivor, characterId, originZone, ['ranged'], unloadedWeaponIds)) {
+          return true
+        }
+        break
+      case 'combat':
+        if (
+          hasReachableAttackForModes(
+            match,
+            survivor,
+            characterId,
+            originZone,
+            ['melee', 'ranged', 'magic'],
+            unloadedWeaponIds,
+          )
+        ) {
+          return true
+        }
+        break
+      case 'magic':
+        if (
+          hasReachableAttackForModes(match, survivor, characterId, originZone, ['magic'], unloadedWeaponIds) ||
+          hasCastableEnchantmentInHands(match, characterId, originZone, castCopyIds)
+        ) {
+          return true
+        }
+        break
+      case 'enchantment':
+        if (hasCastableEnchantmentInHands(match, characterId, originZone, castCopyIds)) {
+          return true
+        }
+        break
+      case 'search': {
+        const zone = match.navigation.graph.zones[originZone]
+        const searchMods = getSurvivorSearchModifiers(survivor)
+        const hasCards =
+          match.equipmentDeck.drawPile.length > 0 || match.equipmentDeck.discardPile.length > 0
+        if (
+          zone &&
+          zone.category !== 'vault' &&
+          (zone.category === 'building' || searchMods.canSearchAnyZone) &&
+          zombiesInOrigin === 0 &&
+          !match.searchedThisTurnByChar?.[characterId] &&
+          hasCards
+        ) {
+          return true
+        }
+        break
+      }
+      case 'open_door': {
+        const hasAdjacentClosedDoor = Object.values(match.navigation.graph.doors).some(
+          door => door.state === 'closed' && (door.zones[0] === originZone || door.zones[1] === originZone),
+        )
+        if (
+          hasAdjacentClosedDoor &&
+          getBestDoorOpener(
+            match.inventories[characterId],
+            match.equipmentDeck.definitions,
+            match.characterDefinitions[characterId]?.bodySlotEquipmentId,
+          ) !== null
+        ) {
+          return true
+        }
+        break
+      }
+      default:
+        return true
+    }
+  }
+
+  return false
+}
+
+export type ActivatableSkillTargeting = 'zone' | 'self' | 'ally' | 'door'
+
+export interface ActivatableSkillInfo {
+  readonly skillId: SkillId
+  readonly name: string
+  readonly shortLabel: string
+  readonly description: string
+  readonly apCost: number
+  readonly oncePerTurn: boolean
+  readonly usedThisTurn: boolean
+  readonly targeting: ActivatableSkillTargeting
+  readonly validTargetZoneIds: readonly ZoneId[]
+  readonly enabled: boolean
+  readonly disabledReason: string | null
+}
+
+function findZonesByOpenSteps(
+  graph: NavigationGraph,
+  originZoneId: ZoneId,
+  minSteps: number,
+  maxSteps: number,
+  zombieZones: ReadonlySet<ZoneId>,
+): readonly ZoneId[] {
+  const found = new Set<ZoneId>()
+  const visited = new Set<ZoneId>([originZoneId])
+  let frontier: ZoneId[] = [originZoneId]
+
+  for (let step = 1; step <= maxSteps; step++) {
+    const nextFrontier: ZoneId[] = []
+    for (const current of frontier) {
+      for (const neighbor of getAccessibleZones(graph, current)) {
+        if (visited.has(neighbor)) continue
+        visited.add(neighbor)
+        if (step >= minSteps) {
+          found.add(neighbor)
+        }
+        // Em Zombicide, entrar em zona com zumbi encerra o movimento (não atravessa)
+        if (!zombieZones.has(neighbor)) {
+          nextFrontier.push(neighbor)
+        }
+      }
+    }
+    frontier = nextFrontier
+    if (frontier.length === 0) break
+  }
+
+  return [...found].sort(compareIds)
+}
+
+function buildShortSkillLabel(skillId: SkillId, namePt: string): string {
+  if (skillId.startsWith('bloodlust_')) return 'SEDE'
+  if (skillId === 'charge') return 'INVESTIDA'
+  if (skillId === 'sprint') return 'CORRIDA'
+  if (skillId === 'jump') return 'SALTO'
+  if (skillId === 'shove') return 'EMPURRÃO'
+  if (skillId === 'taunt') return 'PROVOCAR'
+  if (skillId === 'loud') return 'BARULHO'
+  if (skillId === 'medic') return 'CURAR'
+  if (skillId === 'born_leader') return 'LÍDER'
+  if (skillId === 'lifesaver') return 'RESGATE'
+  if (skillId === 'lock_it_down') return 'TRANCAR'
+  return namePt.split(':')[0].trim().slice(0, 10).toUpperCase()
+}
+
+/**
+ * Retorna as habilidades ativas (`trigger === 'active_action'`) desbloqueadas pelo
+ * sobrevivente, com custo de PA, zonas válidas e motivo de bloqueio.
+ */
+export function getActivatableSkills(
+  state: SoloMatchState,
+  characterId?: string,
+): readonly ActivatableSkillInfo[] {
+  const activeParticipant = getActiveParticipant(state)
+  const targetCharId = characterId ?? activeParticipant.characterId
+  const survivor = state.match.characters[targetCharId]
+  if (!survivor || survivor.health <= 0) return []
+
+  const isActiveTurn =
+    state.match.mission.status === 'in_progress' &&
+    activeParticipant.characterId === targetCharId
+  const originZone =
+    state.match.navigation.entities[targetCharId]?.zoneId ?? survivor.zoneId
+  if (!originZone) return []
+
+  const graph = state.match.navigation.graph
+  const zombieCountByZone = computeZombieCountByZone(state.match.enemies)
+  const zombieZones = new Set<ZoneId>(Object.keys(zombieCountByZone))
+  const zombiesInOrigin = zombieCountByZone[originZone] ?? 0
+  const usedSet = new Set(survivor.usedOncePerTurnSkills ?? [])
+
+  const result: ActivatableSkillInfo[] = []
+
+  for (const rawSkillId of survivor.unlockedSkillIds) {
+    const meta = getSkillMetadata(rawSkillId)
+    if (!meta || meta.trigger !== 'active_action') continue
+    // Reações defensivas ou passivas de porta já tratadas em outros fluxos
+    if (meta.id === 'is_that_all_youve_got' || meta.id === 'break_in') continue
+
+    const usedThisTurn = Boolean(meta.oncePerTurn && usedSet.has(meta.id))
+    let apCost = 0
+    let targeting: ActivatableSkillTargeting = 'zone'
+    let validTargetZoneIds: readonly ZoneId[] = []
+    let noTargetReason = 'Nenhum alvo válido disponível.'
+
+    switch (meta.id) {
+      case 'bloodlust_melee':
+      case 'bloodlust_ranged':
+      case 'bloodlust_magic':
+      case 'bloodlust_combat': {
+        apCost = 1
+        targeting = 'zone'
+        const reachable = findZonesByOpenSteps(graph, originZone, 1, 2, zombieZones)
+        validTargetZoneIds = reachable.filter(z => (zombieCountByZone[z] ?? 0) > 0)
+        noTargetReason = 'Nenhum zumbi acessível a 1–2 zonas de distância.'
+        break
+      }
+      case 'charge': {
+        apCost = 0
+        targeting = 'zone'
+        const reachable = findZonesByOpenSteps(graph, originZone, 1, 2, zombieZones)
+        validTargetZoneIds = reachable.filter(z => (zombieCountByZone[z] ?? 0) > 0)
+        noTargetReason = 'Nenhum zumbi acessível a 1–2 zonas de distância.'
+        break
+      }
+      case 'sprint': {
+        apCost = 1
+        targeting = 'zone'
+        validTargetZoneIds = findZonesByOpenSteps(graph, originZone, 2, 3, zombieZones)
+        noTargetReason = 'Nenhuma zona acessível a 2–3 zonas de distância.'
+        break
+      }
+      case 'jump': {
+        apCost = 1 + zombiesInOrigin
+        targeting = 'zone'
+        validTargetZoneIds = Object.keys(graph.zones)
+          .filter(z => {
+            if (z === originZone) return false
+            const dist = getDistance(graph, originZone, z)
+            return dist === 2 && hasLineOfSight(graph, originZone, z, { maxRange: 2 })
+          })
+          .sort(compareIds)
+        noTargetReason = 'Nenhuma zona a distância 2 com linha de visão.'
+        break
+      }
+      case 'shove': {
+        apCost = 0
+        targeting = 'zone'
+        validTargetZoneIds = zombiesInOrigin > 0 ? getAccessibleZones(graph, originZone) : []
+        noTargetReason =
+          zombiesInOrigin === 0
+            ? 'Nenhum zumbi na sua zona para empurrar.'
+            : 'Nenhuma zona adjacente aberta para empurrar.'
+        break
+      }
+      case 'taunt': {
+        apCost = 0
+        targeting = 'zone'
+        validTargetZoneIds = Object.keys(zombieCountByZone)
+          .filter(z => z !== originZone && hasLineOfSight(graph, originZone, z))
+          .sort(compareIds)
+        noTargetReason = 'Nenhum zumbi visível em outra zona.'
+        break
+      }
+      case 'loud': {
+        apCost = 0
+        targeting = 'self'
+        validTargetZoneIds = [originZone]
+        break
+      }
+      case 'medic': {
+        apCost = 0
+        targeting = 'ally'
+        const hasInjuredInZone = state.match.participants.some(p => {
+          const ch = state.match.characters[p.characterId]
+          const z = state.match.navigation.entities[p.characterId]?.zoneId ?? ch?.zoneId
+          return ch && ch.health > 0 && ch.health < ch.maxHealth && z === originZone
+        })
+        validTargetZoneIds = hasInjuredInZone ? [originZone] : []
+        noTargetReason = 'Nenhum sobrevivente ferido na mesma zona.'
+        break
+      }
+      case 'born_leader': {
+        apCost = 0
+        targeting = 'ally'
+        const hasOtherAlive = state.match.participants.some(
+          p => p.characterId !== targetCharId && (state.match.characters[p.characterId]?.health ?? 0) > 0,
+        )
+        validTargetZoneIds = hasOtherAlive ? [originZone] : []
+        noTargetReason = 'Nenhum aliado vivo para receber a ação.'
+        break
+      }
+      case 'lock_it_down': {
+        apCost = 1
+        targeting = 'door'
+        const hasOpenDoor = Object.values(graph.doors).some(
+          d => d.state === 'open' && (d.zones[0] === originZone || d.zones[1] === originZone),
+        )
+        validTargetZoneIds = hasOpenDoor ? [originZone] : []
+        noTargetReason = 'Nenhuma porta aberta adjacente para fechar.'
+        break
+      }
+      default: {
+        apCost = 0
+        targeting = 'self'
+        validTargetZoneIds = []
+        noTargetReason = 'Habilidade ainda não disponível para ativação manual.'
+        break
+      }
+    }
+
+    let disabledReason: string | null = null
+    if (!isActiveTurn) {
+      disabledReason = 'Aguarde o seu turno.'
+    } else if (usedThisTurn) {
+      disabledReason = 'Habilidade já usada neste turno.'
+    } else if (survivor.actionsRemaining < apCost) {
+      disabledReason = `Requer ${apCost} PA (restam ${survivor.actionsRemaining}).`
+    } else if (validTargetZoneIds.length === 0) {
+      disabledReason = noTargetReason
+    }
+
+    result.push({
+      skillId: meta.id,
+      name: meta.namePt,
+      shortLabel: buildShortSkillLabel(meta.id, meta.namePt),
+      description: meta.description,
+      apCost,
+      oncePerTurn: Boolean(meta.oncePerTurn),
+      usedThisTurn,
+      targeting,
+      validTargetZoneIds,
+      enabled: disabledReason === null,
+      disabledReason,
+    })
+  }
+
+  return result
 }
 
 function collectBuildingComponent(
@@ -998,11 +1635,36 @@ export function createSoloMatch(config: SoloMatchConfig): SoloMatchState {
     spawnTokens = [...applySevenPlusSurvivorsScaling(spawnTokens, participants.length)]
   }
 
-  // Spawna onda inicial nas zonas de spawn respeitando o estoque finito
+  // Spawna inimigos iniciais oficiais da Quest (ex.: Q0, Q8, Q10) e onda inicial de dificuldade respeitando o estoque finito
   let spawning = baseMatch.spawning
   const initialEnemies: EnemyState[] = []
+  const scenarioSpec = getScenarioSpec(baseMatch.scenarioNumber)
+  const specInitialEnemies = scenarioSpec.initialEnemies ?? []
 
-  if (!config.skipDifficultyInitialWave) {
+  for (const preset of specInitialEnemies) {
+    const presetSpawn = resolveSpawn(spawning, {
+      typeId: preset.typeId,
+      zoneId: preset.zoneId,
+      count: 1,
+      exhaustionPolicy: 'cap_to_available',
+    })
+    if (presetSpawn.ok) {
+      spawning = presetSpawn.state
+      for (const rec of presetSpawn.spawnedEnemies) {
+        initialEnemies.push({
+          id: rec.id,
+          typeId: rec.typeId,
+          zoneId: rec.zoneId,
+          health: baseMatch.enemyDefinitions[rec.typeId]?.maxHealth ?? 1,
+        })
+      }
+    }
+  }
+
+  const shouldSpawnGenericWave =
+    !config.skipDifficultyInitialWave && (specInitialEnemies.length === 0 || difficulty !== 'normal')
+
+  if (shouldSpawnGenericWave) {
     const activeSpawnZones = baseMatch.spawnZones.slice(0, 2)
     for (const zoneId of activeSpawnZones) {
       const walkerSpawn = resolveSpawn(spawning, {
@@ -2211,7 +2873,7 @@ export function dispatchSoloCommand(
           mission: outcome.state,
         },
       },
-      message: `${actorName} trocou e reorganizou equipamentos com ${command.targetCharacterId} (-1 ação).`,
+      message: `${actorName} trocou e reorganizou equipamentos com ${state.match.characterDefinitions[command.targetCharacterId]?.name ?? command.targetCharacterId} (-1 ação).`,
     }
   }
 
@@ -2451,7 +3113,7 @@ export function dispatchSoloCommand(
     }
   }
 
-  // --- COLETAR OBJETIVO (Grupo 4: 1 AP, +5 XP, revela cor, destrava portas coloridas e ativa spawns coloridos) ---
+  // --- COLETAR OBJETIVO (Grupo 4: 1 AP, +5 XP, revela cor, destrava portas coloridas, ativa spawns e gatilhos da Quest) ---
   if (command.type === 'pickup_objective') {
     if (activeChar.actionsRemaining <= 0) {
       return {
@@ -2477,6 +3139,7 @@ export function dispatchSoloCommand(
       }
     }
 
+    const prevToken = state.match.mission.objectiveTokens?.[objectiveId]
     const syncedMission = syncMissionSurvivors(state.match.mission, state.match, state.spawnTokens)
     const missionRes = applyMissionCommand(state.match.missionDefinition, syncedMission, {
       type: 'TAKE_OBJECTIVE',
@@ -2494,6 +3157,8 @@ export function dispatchSoloCommand(
 
     const takenEvent = missionRes.events.find(e => e.type === 'OBJECTIVE_TAKEN')
     const xpAwarded = takenEvent && takenEvent.type === 'OBJECTIVE_TAKEN' ? takenEvent.xpAwarded : 5
+    const revealedColor =
+      takenEvent && takenEvent.type === 'OBJECTIVE_TAKEN' ? takenEvent.color : prevToken?.color ?? 'red'
 
     const charAfterSpend: CharacterState = {
       ...activeChar,
@@ -2508,9 +3173,11 @@ export function dispatchSoloCommand(
 
     // Destrava portas coloridas no grafo se DOOR_UNLOCKED foi emitido
     const nextDoors = { ...state.match.navigation.graph.doors }
+    const unlockedDoors: string[] = []
     for (const ev of missionRes.events) {
       if (ev.type === 'DOOR_UNLOCKED' && nextDoors[ev.doorId]?.state === 'locked') {
         nextDoors[ev.doorId] = { ...nextDoors[ev.doorId], state: 'closed' }
+        unlockedDoors.push(ev.doorId)
       }
     }
 
@@ -2521,6 +3188,118 @@ export function dispatchSoloCommand(
         ? { ...token, active: true }
         : token,
     )
+    const nextActiveSpawnZones = nextSpawnTokens.filter(t => t.active).map(t => t.zoneId)
+
+    // Processa gatilhos especiais de Quest (QUEST_RULE_TRIGGERED) preservando conservação de miniaturas e cartas
+    const rng = createTrackedSeededRandom(state.match.seed, state.rngCallsConsumed)
+    let nextSpawning = state.match.spawning
+    let nextZombieDeck = state.zombieDeck
+    let nextEnemies = [...state.match.enemies]
+    let nextInventories: Readonly<Record<string, InventoryState>> = state.match.inventories
+    let nextEquipmentDeck = state.match.equipmentDeck
+    const triggerNotes: string[] = []
+    const topDanger = highestDangerLevel(Object.values(nextCharacters))
+
+    for (const ev of missionRes.events) {
+      if (ev.type !== 'QUEST_RULE_TRIGGERED') continue
+      const targetZone = ev.zoneId ?? actorZone
+
+      if (ev.triggerKind === 'spawn_necromancer_or_abomination') {
+        let spawned = resolveSpawn(nextSpawning, {
+          typeId: 'necromancer',
+          zoneId: targetZone,
+          count: 1,
+          exhaustionPolicy: 'cap_to_available',
+        })
+        if (!spawned.ok || spawned.spawnedEnemies.length === 0) {
+          spawned = resolveSpawn(nextSpawning, {
+            typeId: 'abomination',
+            zoneId: targetZone,
+            count: 1,
+            exhaustionPolicy: 'cap_to_available',
+          })
+        }
+        if (spawned.ok && spawned.spawnedEnemies.length > 0) {
+          nextSpawning = spawned.state
+          for (const rec of spawned.spawnedEnemies) {
+            const def = state.match.enemyDefinitions[rec.typeId]
+            nextEnemies.push({
+              id: rec.id,
+              typeId: rec.typeId,
+              zoneId: rec.zoneId,
+              health: def?.maxHealth ?? 1,
+              ...(rec.typeId === 'necromancer' ? { entrySpawnZoneId: rec.zoneId } : {}),
+            })
+            triggerNotes.push(`${def?.name ?? rec.typeId} surgiu em ${rec.zoneId}!`)
+          }
+        }
+      } else if (ev.triggerKind === 'immediate_zombie_spawn') {
+        const bRes = resolveBuildingSpawn(
+          {
+            spawnState: nextSpawning,
+            deck: nextZombieDeck,
+            spawnTokens: nextSpawnTokens,
+          },
+          [targetZone],
+          {
+            dangerLevel: topDanger,
+            random: rng.next,
+            graph: { ...state.match.navigation.graph, doors: nextDoors },
+          },
+        )
+        nextSpawning = bRes.spawnState
+        nextZombieDeck = bRes.deck
+        for (const rec of bRes.spawnedEnemies) {
+          const def = state.match.enemyDefinitions[rec.typeId]
+          nextEnemies.push({
+            id: rec.id,
+            typeId: rec.typeId,
+            zoneId: rec.zoneId,
+            health: def?.maxHealth ?? 1,
+            ...(rec.typeId === 'necromancer' ? { entrySpawnZoneId: rec.zoneId } : {}),
+          })
+        }
+        if (bRes.spawnedEnemies.length > 0) {
+          triggerNotes.push(`${bRes.spawnedEnemies.length} zumbi(s) surgiram em ${targetZone}!`)
+        }
+      } else if (ev.triggerKind === 'grant_free_dragon_bile') {
+        const inv = nextInventories[activeCharId]
+        if (inv && getFreeCapacity(inv) > 0) {
+          const inDrawIdx = nextEquipmentDeck.drawPile.findIndex(c => c.definitionId === 'dragon-bile')
+          const inDiscardIdx =
+            inDrawIdx === -1
+              ? nextEquipmentDeck.discardPile.findIndex(c => c.definitionId === 'dragon-bile')
+              : -1
+          if (inDrawIdx !== -1 || inDiscardIdx !== -1) {
+            const card =
+              inDrawIdx !== -1
+                ? nextEquipmentDeck.drawPile[inDrawIdx]
+                : nextEquipmentDeck.discardPile[inDiscardIdx]
+            const nextDrawPile =
+              inDrawIdx !== -1
+                ? nextEquipmentDeck.drawPile.filter((_, i) => i !== inDrawIdx)
+                : nextEquipmentDeck.drawPile
+            const nextDiscardPile =
+              inDiscardIdx !== -1
+                ? nextEquipmentDeck.discardPile.filter((_, i) => i !== inDiscardIdx)
+                : nextEquipmentDeck.discardPile
+            const lootRes = resolveSearchLoot(inv, card, undefined, {
+              ...getBodyContextForCharacter(state, activeCharId),
+              preferSlot: 'backpack',
+            })
+            if (lootRes.ok) {
+              nextEquipmentDeck = {
+                ...nextEquipmentDeck,
+                drawPile: nextDrawPile,
+                discardPile: nextDiscardPile,
+              }
+              nextInventories = { ...nextInventories, [activeCharId]: lootRes.inventory }
+              triggerNotes.push('Bile de Dragão obtida!')
+            }
+          }
+        }
+      }
+    }
 
     const nextNav = syncNavigationEntities(
       {
@@ -2531,25 +3310,57 @@ export function dispatchSoloCommand(
       state.match.activePlayerId,
     )
 
+    const nextMatchBase = {
+      ...state.match,
+      revision: state.match.revision + 1,
+      navigation: nextNav,
+      mission: missionRes.state,
+      characters: nextCharacters,
+      inventories: nextInventories,
+      equipmentDeck: nextEquipmentDeck,
+      spawning: nextSpawning,
+      enemies: nextEnemies,
+      spawnZones: nextActiveSpawnZones,
+    }
+    const reSyncedMission = syncMissionSurvivors(nextMatchBase.mission, nextMatchBase, nextSpawnTokens)
+    const finalOutcome =
+      reSyncedMission.status === 'in_progress'
+        ? evaluateMissionOutcome(nextMatchBase.missionDefinition, reSyncedMission, false).state
+        : reSyncedMission
+
+    const colorLabel =
+      revealedColor === 'blue' ? 'Azul' : revealedColor === 'green' ? 'Verde' : 'Vermelho'
+    const details: string[] = [`+${xpAwarded} XP`, '-1 ação']
+    if (unlockedDoors.length > 0) {
+      details.push(`porta ${colorLabel.toLowerCase()} destrancada`)
+    }
+    if (missionRes.events.some(e => e.type === 'SPAWN_ZONE_ACTIVATED')) {
+      details.push(`spawn ${colorLabel.toLowerCase()} ativado`)
+    }
+    const triggerSuffix = triggerNotes.length > 0 ? ` ${triggerNotes.join(' ')}` : ''
+    const victorySuffix =
+      finalOutcome.status === 'victory'
+        ? ` Vitória: ${finalOutcome.outcomeReason ?? 'Missão concluída!'}`
+        : ''
+
     return {
       ok: true,
       state: {
         ...state,
+        rngCallsConsumed: rng.checkpoint().callsConsumed,
+        zombieDeck: nextZombieDeck,
         spawnTokens: nextSpawnTokens,
         freeReorganizeAllowedForCharId: null,
         match: {
-          ...state.match,
-          revision: state.match.revision + 1,
-          navigation: nextNav,
-          mission: missionRes.state,
-          characters: nextCharacters,
+          ...nextMatchBase,
+          mission: finalOutcome,
         },
         stats: {
           ...state.stats,
           totalXpEarned: state.stats.totalXpEarned + xpAwarded,
         },
       },
-      message: `${actorName} coletou o objetivo ${objectiveId} (+${xpAwarded} XP, -1 ação).`,
+      message: `${actorName} coletou o objetivo (${colorLabel}) (${details.join(', ')}).${triggerSuffix}${victorySuffix}`,
     }
   }
 
@@ -3114,9 +3925,33 @@ export function dispatchSoloCommand(
     }
 
     const actorZone = state.match.navigation.entities[activeCharId]?.zoneId ?? activeChar.zoneId
-    const nextNoise = res.makesNoise
+    const nextNoise = res.makesNoise || res.loudZoneId
       ? addNoise(state.match.noiseByZone, res.loudZoneId ?? actorZone, 1)
       : (state.match.noiseByZone ?? {})
+
+    let nextEnemies = state.match.enemies
+    if (command.request.skillId === 'shove' && res.affectedZoneId) {
+      nextEnemies = state.match.enemies.map(e =>
+        e.health > 0 && e.zoneId === actorZone ? { ...e, zoneId: res.affectedZoneId! } : e,
+      )
+    }
+
+    const nextMatchBase = {
+      ...state.match,
+      revision: state.match.revision + 1,
+      navigation: syncNavigationEntities(
+        state.match.navigation,
+        nextCharacters,
+        state.match.activePlayerId,
+      ),
+      characters: nextCharacters,
+      enemies: nextEnemies,
+      noiseByZone: nextNoise,
+    }
+    const syncedMission = syncMissionSurvivors(nextMatchBase.mission, nextMatchBase, state.spawnTokens)
+    const outcome = evaluateMissionOutcome(nextMatchBase.missionDefinition, syncedMission, false)
+    const skillMeta = getSkillMetadata(command.request.skillId)
+    const skillLabel = skillMeta?.namePt ?? command.request.skillId
 
     return {
       ok: true,
@@ -3124,18 +3959,13 @@ export function dispatchSoloCommand(
         ...state,
         freeReorganizeAllowedForCharId: null,
         match: {
-          ...state.match,
-          revision: state.match.revision + 1,
-          navigation: syncNavigationEntities(
-            state.match.navigation,
-            nextCharacters,
-            state.match.activePlayerId,
-          ),
-          characters: nextCharacters,
-          noiseByZone: nextNoise,
+          ...nextMatchBase,
+          mission: outcome.state,
         },
       },
-      message: `${actorName} ativou a habilidade "${command.request.skillId}".`,
+      message: res.movedToZoneId
+        ? `${actorName} ativou ${skillLabel} e avançou para ${res.movedToZoneId}!`
+        : `${actorName} ativou ${skillLabel}.`,
     }
   }
 
@@ -3202,20 +4032,7 @@ export function dispatchSoloCommand(
     }
 
     const inv = state.match.inventories[activeCharId]
-    const activeItems: ItemInstance[] = [...inv.hands]
-    if (inv.armor && activeDef?.bodySlotEquipmentId && inv.armor.definitionId === activeDef.bodySlotEquipmentId) {
-      activeItems.push(inv.armor)
-    }
-
-    const equippedWeaponPairs: Array<{ readonly instance: ItemInstance; readonly profile: ExtendedWeaponProfile }> = []
-    for (const item of activeItems) {
-      const def = resolveItemDef(state, item.definitionId)
-      if (!def) continue
-      const profile = toWeaponProfile(def, item.instanceId)
-      if (profile) {
-        equippedWeaponPairs.push({ instance: item, profile })
-      }
-    }
+    const equippedWeaponPairs = getEquippedWeaponEntries(state, activeCharId)
 
     if (equippedWeaponPairs.length === 0) {
       return {
@@ -3226,26 +4043,89 @@ export function dispatchSoloCommand(
       }
     }
 
-    const primaryEntry =
-      (command.weaponId
-        ? equippedWeaponPairs.find(
-            w => w.profile.id === command.weaponId || w.instance.instanceId === command.weaponId,
-          )
-        : undefined) ?? equippedWeaponPairs[0]
+    const attackerZone = state.match.navigation.entities[activeCharId]?.zoneId ?? activeChar.zoneId
 
-    if (!primaryEntry) {
-      return {
-        ok: false,
-        state,
-        errorCode: 'NO_WEAPON_EQUIPPED',
-        message: `Arma "${command.weaponId}" não está equipada nas mãos.`,
+    // Determina zona alvo (por targetZoneId explícito ou a partir do targetEnemyId)
+    let targetEnemy = command.targetEnemyId
+      ? livingEnemies.find(e => e.id === command.targetEnemyId)
+      : undefined
+    let targetZoneId: ZoneId | undefined = command.targetZoneId ?? targetEnemy?.zoneId
+
+    let primaryEntry: EquippedWeaponEntry | undefined
+    let resolvedMode: AttackKind | undefined = command.attackMode
+
+    if (command.weaponId) {
+      primaryEntry = equippedWeaponPairs.find(
+        w => w.profile.id === command.weaponId || w.instance.instanceId === command.weaponId,
+      )
+      if (!primaryEntry) {
+        return {
+          ok: false,
+          state,
+          errorCode: 'NO_WEAPON_EQUIPPED',
+          message: `Arma "${command.weaponId}" não está equipada nas mãos.`,
+        }
       }
+      if (targetZoneId && !resolvedMode) {
+        const d = getDistance(state.match.navigation.graph, attackerZone, targetZoneId)
+        if (d !== null && Number.isFinite(d)) {
+          resolvedMode =
+            findReachableAttackMode(state, activeChar, primaryEntry, attackerZone, targetZoneId, d) ??
+            undefined
+        }
+      }
+    } else if (targetZoneId) {
+      // Sem weaponId explícito: escolhe a primeira arma equipada capaz de alcançar a zona alvo
+      const d = getDistance(state.match.navigation.graph, attackerZone, targetZoneId)
+      if (d !== null && Number.isFinite(d)) {
+        for (const entry of equippedWeaponPairs) {
+          const mode = findReachableAttackMode(
+            state,
+            activeChar,
+            entry,
+            attackerZone,
+            targetZoneId,
+            d,
+            command.attackMode,
+          )
+          if (mode) {
+            primaryEntry = entry
+            resolvedMode = mode
+            break
+          }
+        }
+      }
+      primaryEntry = primaryEntry ?? equippedWeaponPairs[0]
+    } else {
+      // Sem arma nem alvo explícito: escolhe a primeira combinação (arma, inimigo) alcançável
+      for (const entry of equippedWeaponPairs) {
+        for (const enemy of livingEnemies) {
+          const d = getDistance(state.match.navigation.graph, attackerZone, enemy.zoneId)
+          if (d === null || !Number.isFinite(d)) continue
+          const mode = findReachableAttackMode(
+            state,
+            activeChar,
+            entry,
+            attackerZone,
+            enemy.zoneId,
+            d,
+            command.attackMode,
+          )
+          if (mode) {
+            primaryEntry = entry
+            resolvedMode = mode
+            targetEnemy = enemy
+            targetZoneId = enemy.zoneId
+            break
+          }
+        }
+        if (primaryEntry) break
+      }
+      primaryEntry = primaryEntry ?? equippedWeaponPairs[0]
     }
 
     const chosenWeapon = primaryEntry.profile
-    const effectiveMode: AttackKind =
-      command.attackMode ??
-      (chosenWeapon.profiles && command.attackMode ? command.attackMode : chosenWeapon.kind)
+    const effectiveMode: AttackKind = resolvedMode ?? chosenWeapon.kind
     const activeModeProfile = chosenWeapon.profiles?.[effectiveMode]
 
     const actionCheck = consumeActionOrTypedFree(activeChar, effectiveMode, 1)
@@ -3257,14 +4137,6 @@ export function dispatchSoloCommand(
         message: `${actorName} não tem ações restantes para atacar.`,
       }
     }
-
-    const attackerZone = state.match.navigation.entities[activeCharId]?.zoneId ?? activeChar.zoneId
-
-    // Determina zona alvo (por targetZoneId explícito ou a partir do targetEnemyId)
-    let targetEnemy = command.targetEnemyId
-      ? livingEnemies.find(e => e.id === command.targetEnemyId)
-      : undefined
-    let targetZoneId: ZoneId | undefined = command.targetZoneId ?? targetEnemy?.zoneId
 
     if (!targetZoneId) {
       const minR = activeModeProfile?.minRange ?? chosenWeapon.minRange
@@ -3597,8 +4469,21 @@ export function dispatchSoloCommand(
     }
   }
 
-  // --- INTERAGIR (Farol / Objetivo legado) ---
+  // --- INTERAGIR (Objetivo na zona atual ou Farol legado) ---
   if (command.type === 'interact') {
+    const currentZone = state.match.navigation.entities[activeCharId]?.zoneId ?? activeChar.zoneId
+    if (!state.match.beaconZones.includes(currentZone)) {
+      const untakenObjective = Object.values(state.match.mission.objectiveTokens ?? {}).find(
+        t => !t.taken && t.zoneId === currentZone,
+      )
+      if (untakenObjective) {
+        return dispatchSoloCommand(state, {
+          type: 'pickup_objective',
+          objectiveId: untakenObjective.id,
+        })
+      }
+    }
+
     if (activeChar.actionsRemaining <= 0) {
       return {
         ok: false,
@@ -3608,7 +4493,6 @@ export function dispatchSoloCommand(
       }
     }
 
-    const currentZone = state.match.navigation.entities[activeCharId]?.zoneId ?? activeChar.zoneId
     const syncedMission = syncMissionSurvivors(state.match.mission, state.match, state.spawnTokens)
     const missionRes = applyMissionCommand(state.match.missionDefinition, syncedMission, {
       type: 'LIGHT_BEACON',
@@ -3736,6 +4620,7 @@ export function dispatchSoloCommand(
   let workingZombieDeck = state.zombieDeck
   let workingSpawnTokens: readonly BoardSpawnToken[] = state.spawnTokens
   const enemyAttacks: SoloEnemyAttackRecord[] = []
+  const enemyMoves: SoloEnemyMoveRecord[] = []
   const extinguishedLights: ZoneId[] = []
   const escapedNecromancerIds: string[] = []
   let totalSplits = 0
@@ -3845,6 +4730,19 @@ export function dispatchSoloCommand(
   totalActivatedCount += phaseRes.activatedEnemyIds.length
   totalSplits += phaseRes.splits.length
   applyPhaseAttacks(phaseRes.attacks)
+  for (const mv of phaseRes.moves) {
+    const typeId =
+      phaseRes.state.enemies[mv.enemyId]?.typeId ??
+      livingEnemyRecord[mv.enemyId]?.typeId ??
+      'walker'
+    enemyMoves.push({
+      enemyId: mv.enemyId,
+      typeId,
+      fromZoneId: mv.fromZoneId,
+      toZoneId: mv.toZoneId,
+      step: mv.step === 'runner_second_action' ? 'runner_second_action' : 'first_action',
+    })
+  }
 
   for (const ev of phaseRes.events) {
     if (ev.type === 'LIGHT_EXTINGUISHED' && !extinguishedLights.includes(ev.zoneId)) {
@@ -3973,6 +4871,19 @@ export function dispatchSoloCommand(
 
     totalActivatedCount += extraRes.activatedEnemyIds.length
     applyPhaseAttacks(extraRes.attacks)
+    for (const mv of extraRes.moves) {
+      const typeId =
+        extraRes.state.enemies[mv.enemyId]?.typeId ??
+        currentEnemies.find(e => e.id === mv.enemyId)?.typeId ??
+        extraType
+      enemyMoves.push({
+        enemyId: mv.enemyId,
+        typeId,
+        fromZoneId: mv.fromZoneId,
+        toZoneId: mv.toZoneId,
+        step: mv.step === 'runner_second_action' ? 'runner_second_action' : 'first_action',
+      })
+    }
     for (const esc of extraRes.escapedNecromancers) {
       escapedNecromancerIds.push(esc.enemyId)
     }
@@ -4041,14 +4952,48 @@ export function dispatchSoloCommand(
     nextFirstPlayerId,
   )
 
+  const spawnedIdsByCardZone = new Map<string, string[]>()
+  for (const ev of spawnStepRes.events) {
+    if (ev.type === 'ZOMBIES_SPAWNED') {
+      const key = `${ev.cardId}@${ev.zoneId}`
+      const prev = spawnedIdsByCardZone.get(key) ?? []
+      spawnedIdsByCardZone.set(key, [...prev, ...ev.enemyIds])
+    } else if (ev.type === 'NECROMANCER_SPAWNED') {
+      // Associa o Necromante e eventuais zumbis da carta imediata à zona da carta do Necromante
+      const necroKey = `necromancer@${ev.zoneId}`
+      const prev = spawnedIdsByCardZone.get(necroKey) ?? []
+      const extraFromImmediate = ev.immediateCardId
+        ? (spawnedIdsByCardZone.get(`${ev.immediateCardId}@${ev.zoneId}`) ?? [])
+        : []
+      spawnedIdsByCardZone.set(necroKey, [...prev, ev.enemyId, ...extraFromImmediate])
+    }
+  }
+
+  const drawnSpawnCards = spawnStepRes.drawnCards.map(rec => {
+    const directIds = spawnedIdsByCardZone.get(`${rec.cardId}@${rec.zoneId}`) ?? []
+    const necroIds =
+      rec.category === 'necromancer'
+        ? (spawnedIdsByCardZone.get(`necromancer@${rec.zoneId}`) ?? [])
+        : []
+    return {
+      cardId: rec.cardId,
+      zoneId: rec.zoneId,
+      wrapAroundPass: rec.wrapAroundPass,
+      reshuffledBeforeDraw: rec.reshuffledBeforeDraw,
+      spawnedEnemyIds: [...new Set([...directIds, ...necroIds])],
+    }
+  })
+
   const roundResolution: SoloRoundResolution = {
     roundCompleted: state.match.round,
     nextRound: finalMission.round,
     activatedEnemyCount: totalActivatedCount,
     enemyAttacks,
+    enemyMoves,
     extinguishedLights,
     spawnedEnemies: spawnedSummaries,
     drawnSpawnCardIds: spawnStepRes.drawnCards.map(c => c.cardId),
+    drawnSpawnCards,
     extraActivations: extraActivationsResolved,
     escapedNecromancerIds,
     splitCount: totalSplits,

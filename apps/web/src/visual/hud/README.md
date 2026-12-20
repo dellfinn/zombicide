@@ -15,13 +15,14 @@ Cartões atendidos: `C03`, `C07`, `C08`, `C11`, `C13` (`docs/casos.md`).
 ### Componentes React
 - `GameHudLayout`: container overlay responsivo com slots `topSlot`, `bannerSlot`, `rightSlot`, `bottomSlot` e `logSlot`.
 - `CharacterSheetPanel`: consome `readonly CharacterSheetViewModel[]`, permite alternância suave entre sobreviventes e recolhimento sem perder o mapa (`C03`), exibindo vida (`current/max`), ações restantes, XP, nível de perigo (`blue | yellow | orange | red`), pressão (`C13`), habilidades desbloqueadas e slots de mãos, armadura e mochila.
-- `ActionBar`: botões para `move`, `search`, `equip`, `trade`, `attack`, `open_door`, `interact` (acender farol/interagir) e `end_turn`, espelhando exatamente `enabled`/`disabledReason` de `ActionAvailability` e emitindo `HudActionIntent`.
+- `ActionBar`: botões para `move`, `search`, `equip`, `trade`, `attack`, `open_door`, `interact` (acender farol/interagir) e `end_turn`, espelhando exatamente `enabled`/`disabledReason` de `ActionAvailability` e emitindo `HudActionIntent`. Também oferece tooltip rico ao passar o mouse e inspetor interativo (`ItemDetailCard`) ao clicar em itens de Mão Esq., Mão Dir., Armadura ou Mochila, emitindo `HudInventoryAction` (troca atômica mão ↔ mochila mesmo com inventário 2/2 + 5/5 cheio, equipar, guardar, consumir comida +1 XP, conjurar encantamentos e descartar grátis).
+- `ItemDetailCard`: carta flutuante medieval (modo tooltip ou inspetor interativo) que exibe arte, atributos de combate/armadura, tags táticas, descrição em PT-BR e botões de ação de inventário.
 - `CombatResultBanner`: exibe resultado determinístico de ataque confirmado pelo servidor (dados rolados, limiar, acertos, dano aplicado, bloqueio por armadura, inimigos eliminados e XP ganho).
 - `MissionStatusHud`: exibe rodada atual, fase (`players | enemies | spawn | ended`), jogador ativo, objetivo e faróis acesos, nível de pressão e banner de vitória/derrota (`C11`, `C13`).
 - `EventLogPanel`: histórico cronológico pesquisável, filtrável por categoria, ordenável (`asc`/`desc`) e recolhível, com tradução de códigos de recusa via `explainCommandRejection`.
 
 ### Formatadores Puros & Fixtures
-- `formatCharacterSheet`, `selectSurvivorSheet`, `mapActionBarItems`, `createHudActionIntent`, `formatCombatResult`, `formatMissionStatus`, `formatEventLog`, `resolveRejectionMessage`.
+- `formatCharacterSheet`, `selectSurvivorSheet`, `mapActionBarItems`, `createHudActionIntent`, `formatCombatResult`, `formatMissionStatus`, `formatEventLog`, `resolveRejectionMessage`, `resolveItemDetails`, `formatItemSummaryText`, `computeItemActions`.
 - Fixtures de desenvolvimento: `DEMO_CHARACTER_SHEETS`, `DEMO_COMBAT_RESULT`, `DEMO_MISSION_IN_PROGRESS`, `DEMO_EVENT_LOG`.
 
 ## Dependências

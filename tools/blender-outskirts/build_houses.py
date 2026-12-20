@@ -32,9 +32,12 @@ import style_kit
 from style_kit import (
     OUTSKIRTS_MAX_TRIS,
     apply_bevel,
+    bake_and_attach_ao,
     build_shared_materials,
     export_glb,
     finalize_and_ground,
+    generate_consistent_uvs,
+    polish_mesh_normals,
     render_and_compare,
     reset_scene,
     save_blend,
@@ -105,7 +108,7 @@ def make_box(
     obj.rotation_euler = rotation
     obj.data.materials.append(mat)
     if bevel > 0.0:
-        apply_bevel(obj, width=bevel, segments=1)
+        apply_bevel(obj, width=bevel, segments=2, angle_deg=30.0)
     return obj
 
 
@@ -177,7 +180,7 @@ def make_gable_prism(
 
     obj.data.materials.append(mat)
     if bevel > 0.0:
-        apply_bevel(obj, width=bevel, segments=1)
+        apply_bevel(obj, width=bevel, segments=2, angle_deg=30.0)
     return obj
 
 
@@ -203,60 +206,71 @@ def add_timber_framing(
     h = z1 - z0
     zc = (z0 + z1) * 0.5
 
+    d_post = d - 0.006
+    d_brace = d - 0.012
+    off_plate = d * 0.35
+    off_post = d * 0.35 - 0.003
+    off_brace = d * 0.35 - 0.006
+    post_h = max(0.1, h - t * 1.95)
+
     for z_plate, tag in ((z0 + t * 0.5, "Sill"), (z1 - t * 0.5, "Top")):
         for sy, stag in ((-1.0, "S"), (1.0, "N")):
-            parts.append(make_box(f"{prefix}_{tag}{stag}", (wx + d, d, t), (0.0, sy * (hy + d * 0.35), z_plate), mat))
+            parts.append(make_box(f"{prefix}_{tag}{stag}", (wx + d, d, t), (0.0, sy * (hy + off_plate), z_plate), mat))
         for sx, stag in ((-1.0, "W"), (1.0, "E")):
-            parts.append(make_box(f"{prefix}_{tag}{stag}", (d, dy + d, t), (sx * (hx + d * 0.35), 0.0, z_plate), mat))
+            parts.append(make_box(f"{prefix}_{tag}{stag}", (d, dy - d * 0.2, t), (sx * (hx + off_plate), 0.0, z_plate), mat))
 
     for i in range(bays_x + 1):
         px = -hx + (wx * i / bays_x)
         for sy, stag in ((-1.0, "S"), (1.0, "N")):
-            parts.append(make_box(f"{prefix}_PostX{i}_{stag}", (t, d, h), (px, sy * (hy + d * 0.35), zc), mat))
+            parts.append(make_box(f"{prefix}_PostX{i}_{stag}", (t, d_post, post_h), (px, sy * (hy + off_post), zc), mat))
 
     for j in range(1, bays_y):
         py = -hy + (dy * j / bays_y)
         for sx, stag in ((-1.0, "W"), (1.0, "E")):
-            parts.append(make_box(f"{prefix}_PostY{j}_{stag}", (d, t, h), (sx * (hx + d * 0.35), py, zc), mat))
+            parts.append(make_box(f"{prefix}_PostY{j}_{stag}", (d_post, t, post_h), (sx * (hx + off_post), py, zc), mat))
 
     for sx in (-1.0, 1.0):
         for sy in (-1.0, 1.0):
-            parts.append(make_box(f"{prefix}_Corner_{sx}_{sy}", (t * 1.15, t * 1.15, h + 0.04), (sx * hx, sy * hy, zc), mat))
+            parts.append(make_box(f"{prefix}_Corner_{sx}_{sy}", (t * 1.18, t * 1.18, h + 0.04), (sx * hx, sy * hy, zc), mat))
 
     if front_braces:
         bay_w = wx / bays_x
         for sy in (-1.0, 1.0):
-            yy = sy * (hy + d * 0.35)
-            parts.append(make_beam(f"{prefix}_BraceL_{sy}", (-hx + 0.04, yy, z0 + 0.06), (-hx + bay_w * 0.65, yy, z1 - 0.06), t * 0.8, d, mat))
-            parts.append(make_beam(f"{prefix}_BraceR_{sy}", (hx - 0.04, yy, z0 + 0.06), (hx - bay_w * 0.65, yy, z1 - 0.06), t * 0.8, d, mat))
+            yy = sy * (hy + off_brace)
+            parts.append(make_beam(f"{prefix}_BraceL_{sy}", (-hx + 0.04, yy, z0 + 0.06), (-hx + bay_w * 0.65, yy, z1 - 0.06), t * 0.8, d_brace, mat))
+            parts.append(make_beam(f"{prefix}_BraceR_{sy}", (hx - 0.04, yy, z0 + 0.06), (hx - bay_w * 0.65, yy, z1 - 0.06), t * 0.8, d_brace, mat))
     else:
         bay_d = dy / bays_y
         for sx in (-1.0, 1.0):
-            xx = sx * (hx + d * 0.35)
-            parts.append(make_beam(f"{prefix}_SBrace1_{sx}", (xx, -hy + 0.04, z0 + 0.06), (xx, -hy + bay_d * 0.72, z1 - 0.06), t * 0.8, d, mat))
-            parts.append(make_beam(f"{prefix}_SBrace2_{sx}", (xx, hy - 0.04, z0 + 0.06), (xx, hy - bay_d * 0.72, z1 - 0.06), t * 0.8, d, mat))
+            xx = sx * (hx + off_brace)
+            parts.append(make_beam(f"{prefix}_SBrace1_{sx}", (xx, -hy + 0.04, z0 + 0.06), (xx, -hy + bay_d * 0.72, z1 - 0.06), t * 0.8, d_brace, mat))
+            parts.append(make_beam(f"{prefix}_SBrace2_{sx}", (xx, hy - 0.04, z0 + 0.06), (xx, hy - bay_d * 0.72, z1 - 0.06), t * 0.8, d_brace, mat))
 
     if gable_truss:
         if ridge_along_x:
             for sx in (-1.0, 1.0):
-                xx = sx * (hx + d * 0.35)
-                parts.append(make_box(f"{prefix}_GKing_{sx}", (d, t, peak_z), (xx, 0.0, z1 + peak_z * 0.5), mat))
+                xx_king = sx * (hx + off_plate)
+                xx_col = sx * (hx + off_post)
+                xx_br = sx * (hx + off_brace)
+                parts.append(make_box(f"{prefix}_GKing_{sx}", (d, t, peak_z), (xx_king, 0.0, z1 + peak_z * 0.5), mat))
                 col_z = z1 + peak_z * 0.45
-                parts.append(make_box(f"{prefix}_GCollar_{sx}", (d, dy * 0.55, t * 0.85), (xx, 0.0, col_z), mat))
-                parts.append(make_beam(f"{prefix}_GV1_{sx}", (xx, 0.0, z1 + 0.05), (xx, -hy * 0.52, z1 + peak_z * 0.48), t * 0.8, d, mat))
-                parts.append(make_beam(f"{prefix}_GV2_{sx}", (xx, 0.0, z1 + 0.05), (xx, hy * 0.52, z1 + peak_z * 0.48), t * 0.8, d, mat))
-                parts.append(make_beam(f"{prefix}_GRake1_{sx}", (xx, -hy, z1), (xx, 0.0, z1 + peak_z), t, d * 1.2, mat))
-                parts.append(make_beam(f"{prefix}_GRake2_{sx}", (xx, hy, z1), (xx, 0.0, z1 + peak_z), t, d * 1.2, mat))
+                parts.append(make_box(f"{prefix}_GCollar_{sx}", (d_post, dy * 0.55, t * 0.85), (xx_col, 0.0, col_z), mat))
+                parts.append(make_beam(f"{prefix}_GV1_{sx}", (xx_br, 0.0, z1 + 0.05), (xx_br, -hy * 0.52, z1 + peak_z * 0.48), t * 0.8, d_brace, mat))
+                parts.append(make_beam(f"{prefix}_GV2_{sx}", (xx_br, 0.0, z1 + 0.05), (xx_br, hy * 0.52, z1 + peak_z * 0.48), t * 0.8, d_brace, mat))
+                parts.append(make_beam(f"{prefix}_GRake1_{sx}", (xx_king, -hy, z1), (xx_king, 0.0, z1 + peak_z), t, d * 1.25, mat))
+                parts.append(make_beam(f"{prefix}_GRake2_{sx}", (xx_king, hy, z1), (xx_king, 0.0, z1 + peak_z), t, d * 1.25, mat))
         else:
             for sy in (-1.0, 1.0):
-                yy = sy * (hy + d * 0.35)
-                parts.append(make_box(f"{prefix}_GKing_{sy}", (t, d, peak_z), (0.0, yy, z1 + peak_z * 0.5), mat))
+                yy_king = sy * (hy + off_plate)
+                yy_col = sy * (hy + off_post)
+                yy_br = sy * (hy + off_brace)
+                parts.append(make_box(f"{prefix}_GKing_{sy}", (t, d, peak_z), (0.0, yy_king, z1 + peak_z * 0.5), mat))
                 col_z = z1 + peak_z * 0.45
-                parts.append(make_box(f"{prefix}_GCollar_{sy}", (wx * 0.55, d, t * 0.85), (0.0, yy, col_z), mat))
-                parts.append(make_beam(f"{prefix}_GV1_{sy}", (0.0, yy, z1 + 0.05), (-hx * 0.52, yy, z1 + peak_z * 0.48), t * 0.85, d, mat))
-                parts.append(make_beam(f"{prefix}_GV2_{sy}", (0.0, yy, z1 + 0.05), (hx * 0.52, yy, z1 + peak_z * 0.48), t * 0.85, d, mat))
-                parts.append(make_beam(f"{prefix}_GRake1_{sy}", (-hx, yy, z1), (0.0, yy, z1 + peak_z), t, d * 1.2, mat))
-                parts.append(make_beam(f"{prefix}_GRake2_{sy}", (hx, yy, z1), (0.0, yy, z1 + peak_z), t, d * 1.2, mat))
+                parts.append(make_box(f"{prefix}_GCollar_{sy}", (wx * 0.55, d_post, t * 0.85), (0.0, yy_col, col_z), mat))
+                parts.append(make_beam(f"{prefix}_GV1_{sy}", (0.0, yy_br, z1 + 0.05), (-hx * 0.52, yy_br, z1 + peak_z * 0.48), t * 0.85, d_brace, mat))
+                parts.append(make_beam(f"{prefix}_GV2_{sy}", (0.0, yy_br, z1 + 0.05), (hx * 0.52, yy_br, z1 + peak_z * 0.48), t * 0.85, d_brace, mat))
+                parts.append(make_beam(f"{prefix}_GRake1_{sy}", (-hx, yy_king, z1), (0.0, yy_king, z1 + peak_z), t, d * 1.25, mat))
+                parts.append(make_beam(f"{prefix}_GRake2_{sy}", (hx, yy_king, z1), (0.0, yy_king, z1 + peak_z), t, d * 1.25, mat))
 
 
 def make_roof_with_hole(
@@ -788,15 +802,20 @@ def build_house_c(mats: dict[str, bpy.types.Material]) -> bpy.types.Object:
 
 def optimize_and_validate_asset(
     asset: bpy.types.Object, asset_id: str, max_tris: int
-) -> tuple[int, float, tuple[float, float]]:
-    """Weld duplicate vertices, ensure outward normals, and enforce triangle/pivot/grounding asserts."""
-    bm = bmesh.new()
-    bm.from_mesh(asset.data)
-    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.0005)
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    bm.to_mesh(asset.data)
-    bm.free()
-    asset.data.update()
+) -> tuple[int, float, tuple[float, float], str]:
+    """Weld doubles, auto-smooth 30 deg + weighted normals, metric UV + AO bake, and assert budgets."""
+    polish_mesh_normals(asset, merge_dist=0.0005, auto_smooth_angle_deg=30.0)
+    generate_consistent_uvs(asset, texel_scale=1.0, ao_uv_name="UVMap_AO", ao_margin=0.018)
+    ao_png = bake_and_attach_ao(
+        asset,
+        ao_output_png=os.path.join(PREVIEW_DIR, "ao", f"{asset_id}_ao.png"),
+        resolution=1024,
+        samples=24,
+        distance=1.15,
+        gamma=1.45,
+        ao_uv_name="UVMap_AO",
+        ao_strength=0.85,
+    )
 
     tris = triangle_count(asset)
     assert tris <= max_tris, f"{asset_id} exceeds triangle budget: {tris} > {max_tris}"
@@ -807,7 +826,7 @@ def optimize_and_validate_asset(
     cy = 0.5 * (min(v.y for v in corners) + max(v.y for v in corners))
     assert abs(min_z) < 1e-3, f"{asset_id} is not grounded at Z=0 (min_z={min_z})"
     assert abs(cx) < 1e-2 and abs(cy) < 1e-2, f"{asset_id} is not XY-centered ({cx}, {cy})"
-    return tris, round(min_z, 5), (round(cx, 5), round(cy, 5))
+    return tris, round(min_z, 5), (round(cx, 5), round(cy, 5)), ao_png
 
 
 def main() -> None:
@@ -825,7 +844,7 @@ def main() -> None:
         mats = build_shared_materials()
         asset = builder(mats)
         max_tris = OUTSKIRTS_MAX_TRIS["house"]
-        tris, min_z, center_xy = optimize_and_validate_asset(asset, asset_id, max_tris)
+        tris, min_z, center_xy, ao_png = optimize_and_validate_asset(asset, asset_id, max_tris)
         dims = tuple(round(d, 3) for d in asset.dimensions)
 
         metrics = render_and_compare(

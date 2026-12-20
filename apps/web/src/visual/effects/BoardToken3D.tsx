@@ -12,6 +12,10 @@ export type BoardTokenKind =
   | 'apodrecido'
   | 'bilis-derramada'
   | 'barulho'
+  | 'cripta-amarela-fechada'
+  | 'cripta-amarela-aberta'
+  | 'cripta-violeta-fechada'
+  | 'cripta-violeta-aberta'
 
 const TOKEN_LABELS: Readonly<Record<BoardTokenKind, string>> = {
   'primeiro-jogador': 'Primeiro Jogador',
@@ -19,6 +23,10 @@ const TOKEN_LABELS: Readonly<Record<BoardTokenKind, string>> = {
   apodrecido: 'Apodrecido',
   'bilis-derramada': 'Bílis Derramada',
   barulho: 'Barulho',
+  'cripta-amarela-fechada': 'Cripta Amarela (Fechada)',
+  'cripta-amarela-aberta': 'Cripta Amarela (Aberta)',
+  'cripta-violeta-fechada': 'Cripta Violeta (Fechada)',
+  'cripta-violeta-aberta': 'Cripta Violeta (Aberta)',
 }
 
 const TOKEN_COLORS: Readonly<Record<BoardTokenKind, string>> = {
@@ -27,6 +35,10 @@ const TOKEN_COLORS: Readonly<Record<BoardTokenKind, string>> = {
   apodrecido: '#7a8a3e',
   'bilis-derramada': '#4fa832',
   barulho: '#e87a38',
+  'cripta-amarela-fechada': '#e5b93b',
+  'cripta-amarela-aberta': '#f7d66b',
+  'cripta-violeta-fechada': '#9b59d0',
+  'cripta-violeta-aberta': '#c285f2',
 }
 
 export interface BoardToken3DProps {
@@ -37,12 +49,13 @@ export interface BoardToken3DProps {
   readonly showLabel?: boolean
   readonly labelOverride?: string
   readonly active?: boolean
+  readonly onSelect?: () => void
 }
 
 /**
  * Marcadores 3D de tabuleiro usando os GLBs oficiais em `previews/pecas/`:
- * `primeiro-jogador.glb`, `acao-gratis.glb`, `apodrecido.glb`, `bilis-derramada.glb`
- * e disco procedural para fichas de `barulho`.
+ * `primeiro-jogador.glb`, `acao-gratis.glb`, `apodrecido.glb`, `bilis-derramada.glb`,
+ * `cripta-amarela-*.glb`, `cripta-violeta-*.glb` e disco procedural para fichas de `barulho`.
  */
 export function BoardToken3D({
   id,
@@ -52,6 +65,7 @@ export function BoardToken3D({
   showLabel = false,
   labelOverride,
   active = true,
+  onSelect,
 }: BoardToken3DProps) {
   const pool = useEffectsResourcePool()
   const asset = useMemo(
@@ -78,7 +92,20 @@ export function BoardToken3D({
   }
 
   return (
-    <group name={`board-token-${kind}-${id}`} position={position}>
+    <group
+      name={`board-token-${kind}-${id}`}
+      position={position}
+      onClick={
+        onSelect
+          ? event => {
+              event.stopPropagation()
+              if (event.delta < 5) {
+                onSelect()
+              }
+            }
+          : undefined
+      }
+    >
       {asset ? (
         <GltfPieceModel
           previewPath={asset.path}

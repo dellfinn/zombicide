@@ -4,9 +4,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type * as THREE from 'three'
 import { getCryptPieceAsset } from '../assets'
 import { GltfPieceModel } from './GltfPieceModel'
+import { ObjectiveSealAura } from './ObjectiveSealAura'
 import { computeMarkerOffset } from './positioning'
 import { getOrCreateStandardMaterial, useEffectsResourcePool } from './resources'
-import { FLAT_TOKEN_BASE_Y, type MarkerSlot, type ZoneWorldBounds } from './types'
+import { DEFAULT_TILE_SIZE, FLAT_TOKEN_BASE_Y, type MarkerSlot, type ZoneWorldBounds } from './types'
 
 export type CryptColor = 'yellow' | 'violet'
 
@@ -18,6 +19,7 @@ export interface CryptMarker3DProps {
   readonly zone: ZoneWorldBounds
   readonly color: CryptColor
   readonly isOpen: boolean
+  readonly tileSize?: number
   readonly slot?: MarkerSlot
   readonly showLabel?: boolean
   readonly onInteractCrypt?: (cryptId: string, zoneId: string) => void
@@ -26,6 +28,7 @@ export interface CryptMarker3DProps {
 /**
  * Entrada de cripta 3D (amarela ou violeta) usando `previews/pecas/cripta-*-fechada.glb`
  * com animação simultânea das duas folhas (`Alcapao_E` → -1.9 rad, `Alcapao_D` → +1.9 rad),
+ * acompanhada do anel rúnico translúcido (`objective-seal-ring-only.svg`) sob o alçapão,
  * preservando o estado aberto em reconexões sem reproduzir novamente a abertura já concluída.
  */
 export function CryptMarker3D({
@@ -33,6 +36,7 @@ export function CryptMarker3D({
   zone,
   color,
   isOpen,
+  tileSize = DEFAULT_TILE_SIZE,
   slot = 'southwest',
   showLabel = false,
   onInteractCrypt,
@@ -58,7 +62,9 @@ export function CryptMarker3D({
     invalidate()
   }, [isOpen, invalidate])
 
-  const accentColor = color === 'violet' ? '#9e5ce6' : '#e0b341'
+  const accentColor = color === 'violet' ? '#c084fc' : '#f5b942'
+  const sealKind = color === 'violet' ? 'vault_violet' : 'vault_yellow'
+
   const fallbackMat = useMemo(
     () =>
       getOrCreateStandardMaterial(pool, {
@@ -135,6 +141,19 @@ export function CryptMarker3D({
         if (hovered) setHovered(false)
       }}
     >
+      {/* Anel rúnico translúcido sob o alçapão da cripta (amarelo ou violeta) */}
+      <group position={[0, -FLAT_TOKEN_BASE_Y, 0]}>
+        <ObjectiveSealAura
+          kind={sealKind}
+          active
+          highlighted={hovered || isOpen}
+          tileSize={tileSize}
+          zoneBounds={{ width: zone.width, depth: zone.depth }}
+          diameterScale={1.08}
+          enablePointLight
+        />
+      </group>
+
       <GltfPieceModel
         previewPath={pieceAsset.path}
         scale={pieceAsset.scale}

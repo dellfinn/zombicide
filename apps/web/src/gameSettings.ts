@@ -6,17 +6,31 @@ import type {
 } from '../../../packages/engine/scenarios/index.ts'
 import {
   dispatchSoloCommand,
+  hasUsableTypedFreeAction,
   type SoloCommand,
   type SoloCommandResult,
   type SoloMatchState,
+  type UsableFreeActionOptions,
 } from '../../../packages/engine/singleplayer/index.ts'
+
+export type GraphicsQuality = 'low' | 'medium' | 'high'
 
 export interface GameSettings {
   readonly autoEndTurnWhenOutOfActions: boolean
+  readonly masterVolume: number
+  readonly musicVolume: number
+  readonly sfxVolume: number
+  readonly graphicsQuality: GraphicsQuality
+  readonly shadowsEnabled: boolean
 }
 
 export const DEFAULT_GAME_SETTINGS: GameSettings = {
   autoEndTurnWhenOutOfActions: true,
+  masterVolume: 75,
+  musicVolume: 60,
+  sfxVolume: 85,
+  graphicsQuality: 'high',
+  shadowsEnabled: true,
 }
 
 export const GAME_SETTINGS_STORAGE_KEY = 'vigilia:game:settings:v1'
@@ -38,6 +52,11 @@ function resolveStorage(storage?: SettingsStorageLike | null): SettingsStorageLi
   return null
 }
 
+function clampPercent(value: unknown, fallback: number): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return fallback
+  return Math.max(0, Math.min(100, Math.round(value)))
+}
+
 export function loadGameSettings(storage?: SettingsStorageLike | null): GameSettings {
   const target = resolveStorage(storage)
   if (!target) return { ...DEFAULT_GAME_SETTINGS }
@@ -49,25 +68,43 @@ export function loadGameSettings(storage?: SettingsStorageLike | null): GameSett
       return { ...DEFAULT_GAME_SETTINGS }
     }
     const candidate = parsed as Partial<Record<keyof GameSettings, unknown>>
+    const quality =
+      candidate.graphicsQuality === 'low' ||
+      candidate.graphicsQuality === 'medium' ||
+      candidate.graphicsQuality === 'high'
+        ? candidate.graphicsQuality
+        : DEFAULT_GAME_SETTINGS.graphicsQuality
+
     return {
       autoEndTurnWhenOutOfActions:
         typeof candidate.autoEndTurnWhenOutOfActions === 'boolean'
           ? candidate.autoEndTurnWhenOutOfActions
           : DEFAULT_GAME_SETTINGS.autoEndTurnWhenOutOfActions,
+      masterVolume: clampPercent(candidate.masterVolume, DEFAULT_GAME_SETTINGS.masterVolume),
+      musicVolume: clampPercent(candidate.musicVolume, DEFAULT_GAME_SETTINGS.musicVolume),
+      sfxVolume: clampPercent(candidate.sfxVolume, DEFAULT_GAME_SETTINGS.sfxVolume),
+      graphicsQuality: quality,
+      shadowsEnabled:
+        typeof candidate.shadowsEnabled === 'boolean'
+          ? candidate.shadowsEnabled
+          : DEFAULT_GAME_SETTINGS.shadowsEnabled,
     }
   } catch {
     return { ...DEFAULT_GAME_SETTINGS }
   }
 }
 
+export type GameSettingsInput = Pick<GameSettings, 'autoEndTurnWhenOutOfActions'> & Partial<GameSettings>
+
 export function saveGameSettings(
-  settings: GameSettings,
+  settings: GameSettingsInput,
   storage?: SettingsStorageLike | null,
 ): void {
   const target = resolveStorage(storage)
   if (!target) return
   try {
-    target.setItem(GAME_SETTINGS_STORAGE_KEY, JSON.stringify(settings))
+    const merged: GameSettings = { ...DEFAULT_GAME_SETTINGS, ...settings }
+    target.setItem(GAME_SETTINGS_STORAGE_KEY, JSON.stringify(merged))
   } catch {
     // Ignora falhas de quota/privacidade do navegador sem interromper a partida.
   }
@@ -75,7 +112,8 @@ export function saveGameSettings(
 
 export function shouldAutoEndTurn(
   match: PlayableMatchState,
-  settings: GameSettings,
+  settings: GameSettingsInput,
+  freeActionOptions?: UsableFreeActionOptions,
 ): boolean {
   if (!settings.autoEndTurnWhenOutOfActions) return false
   if (match.mission.status !== 'in_progress') return false
@@ -83,7 +121,26 @@ export function shouldAutoEndTurn(
   if (!activeParticipant) return false
   const activeCharacter = match.characters[activeParticipant.characterId]
   if (!activeCharacter) return false
-  return activeCharacter.actionsRemaining <= 0
+  if (activeCharacter.actionsRemaining > 0) return false
+
+  // Mantém o turno aberto apenas se houver alguma ação livre tipada ou movimento bônus efetivamente utilizável agora
+  if (hasUsableTypedFreeAction(match, activeParticipant.characterId, freeActionOptions)) {
+    return false
+  }
+
+  return true
+}
+
+export function getSoloFreeActionOptions(state: SoloMatchState): UsableFreeActionOptions {
+  const activeParticipant = state.match.participants.find(
+    p => p.playerId === state.match.activePlayerId,
+  )
+  const activeCharId = activeParticipant?.characterId
+  return {
+    unloadedWeaponIds: state.unloadedWeaponIds,
+    castEnchantmentCopyIdsThisTurn: state.castEnchantmentCopyIdsThisTurn,
+    speedBonusMoves: activeCharId ? (state.speedBonusMovesByChar[activeCharId] ?? 0) : 0,
+  }
 }
 
 export interface AdvanceTurnResult {
@@ -181,7 +238,7 @@ export interface AutoEndCheckResult {
 
 export function applyActionWithAutoEnd(
   matchAfterAction: PlayableMatchState,
-  settings: GameSettings,
+  settings: GameSettingsInput,
   scenarioStartZoneId: ZoneId,
 ): AutoEndCheckResult {
   if (!shouldAutoEndTurn(matchAfterAction, settings)) {
@@ -216,7 +273,7 @@ export interface SoloCommandWithAutoEndResult {
 export function dispatchSoloCommandWithAutoEnd(
   state: SoloMatchState,
   command: SoloCommand,
-  settings: GameSettings,
+  settings: GameSettingsInput,
 ): SoloCommandWithAutoEndResult {
   const result = dispatchSoloCommand(state, command)
   if (!result.ok) {
@@ -227,7 +284,10 @@ export function dispatchSoloCommandWithAutoEnd(
     }
   }
 
-  if (command.type === 'end_turn' || !shouldAutoEndTurn(result.state.match, settings)) {
+  if (
+    command.type === 'end_turn' ||
+    !shouldAutoEndTurn(result.state.match, settings, getSoloFreeActionOptions(result.state))
+  ) {
     return {
       result,
       autoEndResult: null,

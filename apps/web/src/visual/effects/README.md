@@ -5,10 +5,10 @@
 Implementa os marcadores 3D apoiados sobre o tabuleiro e a bandeja visual de dados de combate (HUD), sempre subordinados ao estado e aos resultados confirmados pelo servidor:
 
 - **`DoorMarker3D`**: portas posicionadas na fronteira entre duas zonas (`open`, `closed`, `locked`), com diferenciação visual + simbólica, animação suave de folhas compatível com `frameloop="demand"` e emissão de intenção tipada (`OpenDoorIntent`) ao clicar em portas fechadas.
-- **`ObjectiveBeacon3D`**: faróis/objetivos (`lit`, `unlit`, `completed`) com luz quente sutil quando acesos (`C11`, `C13`), além de variantes geométricas para **carroça** (`variant="cart"`) e **saída** (`variant="exit"`).
+- **`ObjectiveBeacon3D`**: objetivos coletáveis (`red`, `blue`, `green`, `q2-black-book`), zona de saída (`variant="exit"`), faróis (`lit`, `unlit`, `completed` em `C11`/`C13`) e carroça (`variant="cart"`). Direção visual e referências oficiais documentadas em `references/objectives/README.md` (alinhadas ao círculo rúnico de `PortalAura`/`SpawnZoneMarker3D`; fidelidade ≥ 90% nos selos SVG).
 - **`NoiseToken3D`**: token metálico de ruído apoiado em `Y = 0.03` com contador e escala visual por intensidade.
 - **`SpawnZoneMarker3D`**: selo rúnico de zona de invasão (`active` / `inactive`, variantes `standard`, `necromancer`, `breach`) apoiado em `Y = 0.03`.
-- **`DiceTrayOverlay`**: bandeja visual de dados em HTML/SVG + CSS Modules com estética medieval sombria. Recebe `rolls`, `threshold` e `hits` exatos do servidor, executa giro cosmético determinístico (**zero `Math.random()`**) e destaca acertos/erros preservando exatamente a ordem e os valores recebidos.
+- **`DiceTrayOverlay`**: bandeja visual unificada de dados com animação 3D (`Dice3DCanvas` usando `pecas/dado.glb`), bandeja 2D sincronizada, moldura medieval (`OrnateFrame`) e fita inferior opcional de resumo de combate (`combatSummary` com dano, armadura, eliminações e XP). Recebe `rolls`, `threshold` e `hits` exatos do servidor, executa giro cosmético determinístico (**zero `Math.random()`**) e destaca acertos/erros preservando exatamente a ordem e os valores recebidos.
 
 ## Contrato Compartilhado 3D
 
@@ -30,6 +30,7 @@ Implementa os marcadores 3D apoiados sobre o tabuleiro e a bandeja visual de dad
   - `computeEdgeMidpoint(fromZone, toZone, elevationY?)`
   - `computeMarkerOffset(zone, slot?, options?)`
   - `classifyDiceRolls(rolls, threshold, expectedHits?, effectiveRolls?, sides?)`
+  - `formatDiceTraySummary(classification, combatSummary?, isRolling?)`
   - `getDeterministicSpinFace(dieIndex, step, finalValue, sides?)`
   - `getDoorVisualState(state)`
   - `getBeaconVisualState(status, variant?)`

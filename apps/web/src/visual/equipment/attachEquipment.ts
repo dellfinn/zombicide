@@ -55,16 +55,21 @@ export function findSkeletonBone(
 }
 
 /**
- * Remove todos os equipamentos previamente anexados ao esqueleto por este sistema.
+ * Remove todos os equipamentos previamente anexados ao esqueleto por este sistema,
+ * sem afetar os ossos do esqueleto nem reter referências nos grupos removidos.
  */
 export function clearAttachedEquipment(root: THREE.Object3D): void {
   const toRemove: THREE.Object3D[] = []
   root.traverse((node) => {
-    if (node.name.startsWith(ATTACHED_MARKER_PREFIX)) {
+    if (
+      node.name.startsWith(ATTACHED_MARKER_PREFIX) &&
+      !(node instanceof THREE.Bone)
+    ) {
       toRemove.push(node)
     }
   })
   for (const node of toRemove) {
+    node.clear()
     node.removeFromParent()
   }
 }

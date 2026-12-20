@@ -17,6 +17,27 @@ export { CombatResultBanner } from './CombatResultBanner'
 export { MissionStatusHud, ObjectiveTrackerHud } from './MissionStatusHud'
 export type { ObjectiveTrackerHudProps } from './MissionStatusHud'
 export { EventLogPanel } from './EventLogPanel'
+export { TradeModal } from './TradeModal'
+export type { TradeConfirmPayload, TradeModalProps } from './TradeModal'
+export { computeTradePreview } from './tradeHelpers'
+export type { TradePreview } from './tradeHelpers'
+export { ItemDetailCard } from './ItemDetailCard'
+export type { ItemDetailCardProps } from './ItemDetailCard'
+export {
+  computeItemActions,
+  formatItemSummaryText,
+  resolveItemDetails,
+} from './itemDetails'
+export type {
+  ComputeItemActionsOptions,
+  EnchantmentKind,
+  InventoryActionOption,
+  ItemActionModel,
+  ItemDetailInfo,
+  ItemDetailTag,
+  ItemSlotLocation,
+  ItemWeaponStats,
+} from './itemDetails'
 
 export {
   ACTION_SHORTCUT_KEYS,
@@ -52,6 +73,7 @@ export type {
   ActionAvailability,
   ActionBarExtraAvailability,
   ActionBarProps,
+  ActivatableSkillView,
   BoardViewModel,
   CharacterSheetPanelProps,
   CharacterSheetViewModel,
@@ -74,6 +96,7 @@ export type {
   HudActionIntent,
   HudActionKind,
   HudEventCategory,
+  HudInventoryAction,
   HudLogEntry,
   HudMatchPhase,
   MissionObjective,

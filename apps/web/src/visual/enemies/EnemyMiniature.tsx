@@ -785,6 +785,7 @@ export function EnemyMiniature({
   const handleClick = (event: ThreeEvent<MouseEvent>) => {
     if (!onSelectEnemy) return
     event.stopPropagation()
+    if (event.delta >= 8) return
     onSelectEnemy({
       kind: 'select_enemy',
       enemyId: enemy.id,
@@ -809,6 +810,9 @@ export function EnemyMiniature({
     onHoverEnemy(null)
   }
 
+  const hitColliderRadius = Math.max(0.46, spec.baseRadius * 1.45)
+  const hitColliderHeight = Math.max(1.45, spec.bodyHeight * 1.15)
+
   const proceduralFallback = (
     <ProceduralEnemySculpt
       archetype={spec.archetype}
@@ -829,6 +833,15 @@ export function EnemyMiniature({
       onPointerOver={handlePointerOver}
       onPointerOut={handlePointerOut}
     >
+      {/* Cilindro invisível de hitbox confiável sobre SkinnedMesh GLB, evitando cliques vazarem para o piso da zona */}
+      <mesh
+        name={`enemy-hitbox-${enemy.id}`}
+        geometry={cache.geometries.cylinder12}
+        material={cache.hitColliderMaterial}
+        position={[0, hitColliderHeight * 0.5, 0]}
+        scale={[hitColliderRadius, hitColliderHeight, hitColliderRadius]}
+      />
+
       {/* Anel de alvo em combate na camada de overlay (Y = 0.04 ∈ [0.02, 0.06]) */}
       <mesh
         ref={ringRef}

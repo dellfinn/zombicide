@@ -47,7 +47,7 @@ describe('Single Player UI Storage & Selection Helpers', () => {
     })
     assert.equal(isSoloMatchCompatibleWith3x3Grid(solo), true)
 
-    const moved = dispatchSoloCommand(solo, { type: 'search' })
+    const moved = dispatchSoloCommand(solo, { type: 'end_turn' })
     assert.equal(moved.ok, true)
 
     assert.equal(saveSoloMatch(moved.state, storage, '2026-12-18T12:00:00.000Z'), true)
@@ -133,6 +133,37 @@ describe('Single Player UI Storage & Selection Helpers', () => {
 
     assert.equal(isSoloMatchCompatibleWith3x3Grid(legacy2x2State), false)
     storage.setItem(SOLO_STORAGE_KEY, serializeSoloMatch(legacy2x2State, '2026-12-19T08:00:00.000Z'))
+
+    assert.equal(loadSoloMatch(storage), null)
+    assert.equal(storage.getItem(SOLO_STORAGE_KEY), null)
+  })
+
+  it('descarta e limpa save v2 cujo layout de tiles diverge do catálogo oficial atual', () => {
+    const storage = createMemoryStorage()
+    const solo = createSoloMatch({
+      scenarioId: 0,
+      characterIds: ['clovis', 'nelly'],
+      difficulty: 'normal',
+      seed: 101,
+    })
+
+    // Simula um save antigo da Missão 0 com ordem/rotação de tiles anterior à correção
+    const stalePlacements = solo.match.board.placements.map((p, idx) =>
+      idx === 0 ? { ...p, tileDefId: '4V', rotation: 0 as const } : { ...p, tileDefId: '9R', rotation: 90 as const },
+    )
+    const staleBoardState: SoloMatchState = {
+      ...solo,
+      match: {
+        ...solo.match,
+        board: {
+          ...solo.match.board,
+          placements: stalePlacements,
+        },
+      },
+    }
+
+    assert.equal(isSoloMatchCompatibleWith3x3Grid(staleBoardState), false)
+    storage.setItem(SOLO_STORAGE_KEY, serializeSoloMatch(staleBoardState, '2026-12-20T08:00:00.000Z'))
 
     assert.equal(loadSoloMatch(storage), null)
     assert.equal(storage.getItem(SOLO_STORAGE_KEY), null)

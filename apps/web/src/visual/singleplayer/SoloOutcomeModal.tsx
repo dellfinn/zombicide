@@ -1,6 +1,16 @@
 import { RotateCcw, Settings, Skull, Trophy } from '../icons'
 import type { SoloStats } from '../../../../../packages/engine/singleplayer'
+import { getSurvivorCardAsset } from '../hud/survivorCardAssets'
+import { screenKitStyles } from '../ui/screenKit'
 import styles from './SoloOutcomeModal.module.css'
+
+export interface OutcomeSurvivorSummary {
+  readonly characterId: string
+  readonly name: string
+  readonly xp: number
+  readonly health: number
+  readonly maxHealth: number
+}
 
 export interface SoloOutcomeModalProps {
   readonly status: 'victory' | 'defeat'
@@ -8,6 +18,8 @@ export interface SoloOutcomeModalProps {
   readonly reason?: string
   readonly round: number
   readonly stats: SoloStats
+  readonly survivorSummaries?: readonly OutcomeSurvivorSummary[]
+  readonly backLabel?: string
   readonly onRestart: () => void
   readonly onBackToSetup: () => void
 }
@@ -18,28 +30,36 @@ export function SoloOutcomeModal({
   reason,
   round,
   stats,
+  survivorSummaries,
+  backLabel = 'Voltar ao Lobby / Setup',
   onRestart,
   onBackToSetup,
 }: SoloOutcomeModalProps) {
   const isVictory = status === 'victory'
 
   return (
-    <div className={styles.backdrop} role="dialog" aria-modal="true" aria-label="Resultado da partida solo">
+    <div
+      className={styles.backdrop}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Resultado da partida"
+    >
       <div className={`${styles.modal} ${isVictory ? styles.victory : styles.defeat}`}>
         <div className={styles.header}>
-          {isVictory ? (
-            <Trophy size={34} color="#f5d484" aria-hidden="true" />
-          ) : (
-            <Skull size={34} color="#f28c7d" aria-hidden="true" />
-          )}
-          <div>
-            <h2 className={styles.title}>
-              {isVictory ? 'Vitória da Vigília!' : 'A Vigília Caiu'}
-            </h2>
-            <p className={styles.reason}>
-              {missionName} — {reason ?? (isVictory ? 'Objetivo concluído.' : 'A horda venceu.')}
-            </p>
+          <div className={styles.crestCircle} aria-hidden="true">
+            {isVictory ? (
+              <Trophy size={30} color="#f5d484" />
+            ) : (
+              <Skull size={30} color="#f28c7d" />
+            )}
           </div>
+          <h2 className={styles.title}>
+            {isVictory ? 'Vitória da Vigília!' : 'A Vigília Caiu'}
+          </h2>
+          <p className={styles.reason}>
+            {missionName} —{' '}
+            {reason ?? (isVictory ? 'Objetivo concluído com sucesso.' : 'A horda venceu.')}
+          </p>
         </div>
 
         <div className={styles.statsGrid}>
@@ -63,18 +83,51 @@ export function SoloOutcomeModal({
           </div>
         </div>
 
+        {survivorSummaries && survivorSummaries.length > 0 ? (
+          <div className={styles.companySection}>
+            <div className={styles.companyHeader}>
+              <span className={styles.companyLine} aria-hidden="true" />
+              <span>Resumo da Companhia</span>
+              <span className={styles.companyLine} aria-hidden="true" />
+            </div>
+
+            <div className={styles.companyGrid}>
+              {survivorSummaries.map((hero, idx) => {
+                const asset = getSurvivorCardAsset(hero.characterId, idx)
+                return (
+                  <div key={hero.characterId} className={styles.survivorSummaryCard}>
+                    {asset ? (
+                      <img
+                        src={asset.portraitUrl}
+                        alt={hero.name}
+                        className={styles.survivorThumb}
+                      />
+                    ) : null}
+                    <div className={styles.survivorInfo}>
+                      <span className={styles.survivorName}>{hero.name}</span>
+                      <span className={styles.survivorStats}>
+                        {hero.xp} XP · Vida {hero.health}/{hero.maxHealth}
+                      </span>
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          </div>
+        ) : null}
+
         <div className={styles.actions}>
           <button
             type="button"
-            className={styles.secondaryButton}
+            className={screenKitStyles.btnSecondary}
             onClick={onBackToSetup}
           >
             <Settings size={15} aria-hidden="true" />
-            Alterar Setup Solo
+            {backLabel}
           </button>
           <button
             type="button"
-            className={styles.primaryButton}
+            className={screenKitStyles.btnGold}
             onClick={onRestart}
           >
             <RotateCcw size={15} aria-hidden="true" />

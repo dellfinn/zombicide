@@ -1,0 +1,79 @@
+{
+  "id": "abominacao",
+  "label": "Abominação",
+  "archetype": "humanoid_brute",
+  "references": {
+    "conceptPath": "references/cards/zombies/fAbomination-BP.webp",
+    "conceptWebUrl": "/previews/pipeline/references/fAbomination-BP.webp",
+    "miniaturePath": "references/cards/zombies/mAbomination-BP.webp",
+    "miniatureWebUrl": "/previews/pipeline/references/mAbomination-BP.webp"
+  },
+  "colorSignatureChecks": [
+    {
+      "bucket": "warm_skin_flesh",
+      "label": "Pele pálida/necrótica bege",
+      "minRatio": 0.18,
+      "maxRatio": 0.85
+    },
+    {
+      "bucket": "crimson_blood",
+      "label": "Sangue nos punhos, boca e peito",
+      "minRatio": 0.03,
+      "maxRatio": 0.45
+    },
+    {
+      "bucket": "green_olive_undead",
+      "label": "Limite de verde-orc (evitar pele esverdeada genérica)",
+      "minRatio": 0.0,
+      "maxRatio": 0.22
+    }
+  ],
+  "silhouetteChecks": {
+    "maxWaistToShoulderRatio": 0.62,
+    "notes": "Miniatura mAbomination-BP.webp possui ombros/braços descomunais e cintura muito estreita/esquelética."
+  },
+  "visualLandmarks": [
+    {
+      "id": "capuz_de_carrasco",
+      "label": "Capuz de carrasco rasgado sobre a cabeça",
+      "critical": true,
+      "status": "PASS",
+      "note": "Modelado no Blender MCP em tecido carvão fosco sobre crânio/testa com abertura frontal para olhos e mandíbula."
+    },
+    {
+      "id": "corda_da_forca",
+      "label": "Corda da forca enrolada no pescoço descendo pelo peito",
+      "critical": true,
+      "status": "PASS",
+      "note": "Tubo contínuo trançado em torno do pescoço descendo até a cintura com skinning em Neck/Chest/Spine/Hips."
+    },
+    {
+      "id": "cintura_fina_deformada",
+      "label": "Cintura estreita/esquelética com costelas e carne rasgada",
+      "critical": true,
+      "status": "PASS",
+      "note": "Cintura afunilada no Blender MCP com braços hipertrofiados para aproximar a proporção de mAbomination-BP.webp."
+    },
+    {
+      "id": "ossos_quebrados_antebracos",
+      "label": "Ossos quebrados assimétricos saindo dos antebraços e punhos",
+      "critical": true,
+      "status": "PASS",
+      "note": "Espinhos genéricos de ombro removidos; lascas ósseas assimétricas adicionadas nos antebraços (Left/RightLowerArm)."
+    },
+    {
+      "id": "tanga_rasgada_sem_bermuda",
+      "label": "Tanga rasgada amarrada com corda e trapos nos tornozelos",
+      "critical": true,
+      "status": "PASS",
+      "note": "Bermuda/cinto/corrente removidos; tanga verde-oliva rasgada com corda na cintura e trapos nos tornozelos."
+    },
+    {
+      "id": "sangue_punhos_boca_peito",
+      "label": "Sangue pesado nos punhos, mandíbula aberta e tronco",
+      "critical": true,
+      "status": "PASS",
+      "note": "Pele pálida necrótica bege (sem verde-orc) com sangue carmesim brilhante nos punhos, mandíbula e peito."
+    }
+  ]
+}

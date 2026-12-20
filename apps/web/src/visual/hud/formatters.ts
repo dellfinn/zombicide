@@ -176,6 +176,7 @@ export function mapActionBarItems(
   sheet: CharacterSheetViewModel | null,
   extra?: ActionBarExtraAvailability,
 ): readonly HudActionButtonView[] {
+  const interactShortLabel = extra?.interactShortLabel ?? 'Farol'
   if (!sheet) {
     const unavailableReason = 'Nenhum sobrevivente selecionado.'
     return [
@@ -185,7 +186,7 @@ export function mapActionBarItems(
       { kind: 'trade', label: 'Trocar', shortLabel: 'Trocar', shortcut: 'T', enabled: false, disabledReason: unavailableReason, isPrimary: false },
       { kind: 'attack', label: 'Atacar', shortLabel: 'Atacar', shortcut: 'A', enabled: false, disabledReason: unavailableReason, isPrimary: true },
       { kind: 'open_door', label: 'Abrir Porta', shortLabel: 'Porta', shortcut: 'P', enabled: false, disabledReason: unavailableReason, isPrimary: false },
-      { kind: 'interact', label: extra?.interactLabel ?? 'Acender Farol', shortLabel: 'Farol', shortcut: 'F', enabled: false, disabledReason: unavailableReason, isPrimary: false },
+      { kind: 'interact', label: extra?.interactLabel ?? 'Acender Farol', shortLabel: interactShortLabel, shortcut: 'F', enabled: false, disabledReason: unavailableReason, isPrimary: false },
       { kind: 'end_turn', label: 'Encerrar Turno', shortLabel: 'Encerrar', shortcut: 'Enter', enabled: false, disabledReason: unavailableReason, isPrimary: false, isDestructive: true },
     ]
   }
@@ -291,7 +292,7 @@ export function mapActionBarItems(
     {
       kind: 'interact',
       label: extra?.interactLabel ?? 'Acender Farol',
-      shortLabel: 'Farol',
+      shortLabel: interactShortLabel,
       shortcut: 'F',
       enabled: interactEnabled,
       disabledReason: interactDisabledReason,
@@ -360,44 +361,130 @@ export function formatCombatResult(
   }
 }
 
+const ENEMY_TYPE_LABELS: Readonly<Record<string, string>> = {
+  walker: 'Lerdo',
+  runner: 'Corredor',
+  fatty: 'Balofo',
+  abomination: 'Abominação',
+  necromancer: 'Necromante',
+}
+
+function formatQuestRequirementPt(
+  req: NonNullable<MissionStatusView['officialQuest']>['requirements'][number],
+  mission: MissionStatusView,
+  takenTokens: number,
+  totalTokens: number,
+): string {
+  switch (req.kind) {
+    case 'take_all_objectives':
+      return `Coletar todos os objetivos (${takenTokens}/${totalTokens})`
+    case 'take_specific_objective': {
+      const done = Boolean(mission.objectiveTokens?.[req.objectiveId]?.taken)
+      return done ? 'Objetivo-chave coletado' : 'Coletar objetivo-chave'
+    }
+    case 'take_vault_artifacts': {
+      const taken = mission.vaultArtifactsTakenCount ?? 0
+      return `Coletar artefatos de cofre (${taken}/${req.count})`
+    }
+    case 'kill_enemy_type': {
+      const killed = mission.killedEnemiesByType?.[req.enemyType] ?? 0
+      const enemyName = ENEMY_TYPE_LABELS[req.enemyType] ?? req.enemyType
+      return `Eliminar ${enemyName} (${killed}/${req.count})`
+    }
+    case 'reach_danger_level':
+      return 'Alcançar Nível Vermelho (43+ XP)'
+    case 'gather_food_cards':
+      return 'Reunir provisões (Água, Maçãs e Carne Salgada)'
+    case 'all_survivors_in_zone_end_phase':
+      return `Reunir o grupo em ${req.zoneId}`
+    case 'all_survivors_escape':
+      return `Evacuar pela saída ${req.exitZoneId}`
+    case 'consolidate_all_spawns_in_zone':
+      return `Concentrar zonas de spawn em ${req.targetZoneId}`
+    case 'trigger_dragon_fire_in_zone':
+      return `Acender Fogo de Dragão em ${req.targetZoneId}`
+  }
+}
+
 export function formatMissionStatus(
   mission: MissionStatusView,
 ): FormattedMissionStatus {
   const activeBeacons = new Set(mission.activeBeaconZones)
+  const tokenList = Object.values(mission.objectiveTokens ?? {})
+  const totalTokens = tokenList.length
+  const takenTokens = tokenList.filter(t => t.taken).length
 
   let objectiveTitle: string
   let objectiveProgressText: string
+  let counterLabel = 'Faróis'
   let beaconsCountText: string
 
-  switch (mission.objective.kind) {
-    case 'beacon_and_exit': {
-      const beaconLit = activeBeacons.has(mission.objective.beaconZoneId)
-      objectiveTitle = 'Acender o farol e alcançar a saída'
-      objectiveProgressText = beaconLit
-        ? `Farol em ${mission.objective.beaconZoneId} aceso · Levar o grupo à saída ${mission.objective.exitZoneId}`
-        : `Acender farol em ${mission.objective.beaconZoneId} e evacuar por ${mission.objective.exitZoneId}`
-      beaconsCountText = `${beaconLit ? 1 : 0}/1 farol`
-      break
+  if (mission.officialQuest || totalTokens > 0) {
+    const quest = mission.officialQuest
+    objectiveTitle = quest
+      ? `Quest ${quest.questNumber} · ${quest.officialTitle}`
+      : mission.missionName
+
+    if (quest) {
+      const parts = quest.requirements.map(req =>
+        formatQuestRequirementPt(req, mission, takenTokens, totalTokens),
+      )
+      if (quest.finalRequirement) {
+        parts.push(
+          formatQuestRequirementPt(
+            quest.finalRequirement,
+            mission,
+            takenTokens,
+            totalTokens,
+          ),
+        )
+      }
+      objectiveProgressText =
+        parts.length > 0
+          ? parts.join(' · ')
+          : `Coletar objetivos (${takenTokens}/${totalTokens})`
+    } else {
+      objectiveProgressText = `Coletar objetivos no tabuleiro (${takenTokens}/${totalTokens})`
     }
-    case 'escort_cart': {
-      const currentZone = mission.cartZoneId ?? mission.objective.originZoneId
-      const arrived = currentZone === mission.objective.destinationZoneId
-      objectiveTitle = 'Escoltar a carroça até o refúgio'
-      objectiveProgressText = arrived
-        ? `Carroça chegou ao destino (${mission.objective.destinationZoneId})`
-        : `Carroça em ${currentZone} → destino ${mission.objective.destinationZoneId}`
-      beaconsCountText = `${mission.activeBeaconZones.length} faróis`
-      break
+
+    if (totalTokens > 0) {
+      counterLabel = 'Objetivos'
+      beaconsCountText = `${takenTokens}/${totalTokens}`
+    } else {
+      counterLabel = 'Missão'
+      beaconsCountText = quest ? `Quest ${quest.questNumber}` : 'Ativa'
     }
-    case 'hold_beacons': {
-      const [b1, b2] = mission.objective.beaconZoneIds
-      const litCount =
-        (activeBeacons.has(b1) ? 1 : 0) + (activeBeacons.has(b2) ? 1 : 0)
-      const held = mission.beaconHoldRounds ?? 0
-      objectiveTitle = 'Manter dois faróis ativos'
-      objectiveProgressText = `${litCount}/2 faróis acesos (${b1}, ${b2}) · Sustentados ${held}/${mission.objective.requiredRounds} rodadas`
-      beaconsCountText = `${litCount}/2 faróis`
-      break
+  } else {
+    switch (mission.objective.kind) {
+      case 'beacon_and_exit': {
+        const beaconLit = activeBeacons.has(mission.objective.beaconZoneId)
+        objectiveTitle = 'Acender o farol e alcançar a saída'
+        objectiveProgressText = beaconLit
+          ? `Farol em ${mission.objective.beaconZoneId} aceso · Levar o grupo à saída ${mission.objective.exitZoneId}`
+          : `Acender farol em ${mission.objective.beaconZoneId} e evacuar por ${mission.objective.exitZoneId}`
+        beaconsCountText = `${beaconLit ? 1 : 0}/1 farol`
+        break
+      }
+      case 'escort_cart': {
+        const currentZone = mission.cartZoneId ?? mission.objective.originZoneId
+        const arrived = currentZone === mission.objective.destinationZoneId
+        objectiveTitle = 'Escoltar a carroça até o refúgio'
+        objectiveProgressText = arrived
+          ? `Carroça chegou ao destino (${mission.objective.destinationZoneId})`
+          : `Carroça em ${currentZone} → destino ${mission.objective.destinationZoneId}`
+        beaconsCountText = `${mission.activeBeaconZones.length} faróis`
+        break
+      }
+      case 'hold_beacons': {
+        const [b1, b2] = mission.objective.beaconZoneIds
+        const litCount =
+          (activeBeacons.has(b1) ? 1 : 0) + (activeBeacons.has(b2) ? 1 : 0)
+        const held = mission.beaconHoldRounds ?? 0
+        objectiveTitle = 'Manter dois faróis ativos'
+        objectiveProgressText = `${litCount}/2 faróis acesos (${b1}, ${b2}) · Sustentados ${held}/${mission.objective.requiredRounds} rodadas`
+        beaconsCountText = `${litCount}/2 faróis`
+        break
+      }
     }
   }
 
@@ -427,6 +514,7 @@ export function formatMissionStatus(
     statusLabel: MISSION_STATUS_LABELS[mission.status],
     objectiveTitle,
     objectiveProgressText,
+    counterLabel,
     beaconsCountText,
     litZonesCount: mission.litZones.length,
     pressureLevel: Math.max(0, mission.pressureLevel),

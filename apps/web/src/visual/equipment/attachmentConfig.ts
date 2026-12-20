@@ -10,6 +10,18 @@ export type SkeletonBoneName =
 
 export type EquipmentHandedness = 'right' | 'left' | 'either' | 'body' | 'back'
 
+/**
+ * Compatível estruturalmente com `EquipmentStance` do controlador de animações.
+ */
+export type EquipmentAttachmentStance =
+  | 'unarmed'
+  | 'sword_1h'
+  | 'heavy_2h'
+  | 'sword_shield'
+  | 'bow'
+  | 'crossbow'
+  | 'magic'
+
 export interface EquipmentAttachmentConfig {
   readonly boneName: SkeletonBoneName
   readonly positionOffset: readonly [number, number, number]
@@ -22,6 +34,21 @@ export interface EquipmentAttachmentConfig {
    */
   readonly visibleWhenEquipped: boolean
 }
+
+export interface ResolvedEquippedSlot {
+  readonly equipmentId: EquipmentAssetId
+  readonly slotIndex: number
+  readonly config: EquipmentAttachmentConfig
+}
+
+/**
+ * Sinais de espelhamento no plano YZ aplicados quando um item `handedness: 'either'`
+ * é deslocado para a mão oposta (ex.: segunda adaga ou segunda espada na `LeftHand`).
+ */
+export const LEFT_HAND_MIRROR = {
+  positionSign: [-1, 1, 1] as readonly [number, number, number],
+  rotationSign: [1, -1, -1] as readonly [number, number, number],
+} as const
 
 /**
  * Nós de apresentação soltos nos GLBs originais que devem ser ocultados
@@ -39,7 +66,7 @@ export const DEFAULT_PRESENTATION_NODES: Readonly<Record<string, readonly string
 
 /**
  * Encaixes padrão em ossos do esqueleto (GLBs têm origem na empunhadura e eixo longo em +Y;
- * escudo tem frente em +Z).
+ * arco tem corda voltada para -X; escudo tem frente em +Z).
  */
 export const DEFAULT_EQUIPMENT_ATTACHMENTS: Readonly<
   Record<EquipmentAssetId, EquipmentAttachmentConfig>
@@ -270,35 +297,196 @@ export const DEFAULT_EQUIPMENT_ATTACHMENTS: Readonly<
   },
 }
 
-/** Ajustes finos específicos por personagem (ex.: Samson mais compacto, Baldric cajado). */
+/**
+ * Ajustes finos de posição e rotação por postura ativa (`EquipmentAttachmentStance`).
+ */
+export const STANCE_ATTACHMENT_OVERRIDES: Readonly<
+  Partial<
+    Record<
+      EquipmentAttachmentStance,
+      Readonly<Partial<Record<EquipmentAssetId, Partial<EquipmentAttachmentConfig>>>>
+    >
+  >
+> = {
+  sword_1h: {
+    espada: { positionOffset: [0.01, 0.02, 0.02], rotationOffset: [Math.PI * 0.44, 0.06, 0] },
+    'espada-curta': { positionOffset: [0.01, 0.02, 0.02], rotationOffset: [Math.PI * 0.44, 0.06, 0] },
+    adaga: { positionOffset: [0.01, 0.01, 0.02], rotationOffset: [Math.PI * 0.44, 0.08, 0] },
+    machado: { positionOffset: [0.01, 0.02, 0.02], rotationOffset: [Math.PI * 0.44, 0.05, 0] },
+  },
+  sword_shield: {
+    espada: { positionOffset: [0.01, 0.02, 0.02], rotationOffset: [Math.PI * 0.42, 0.08, 0] },
+    'espada-curta': { positionOffset: [0.01, 0.02, 0.02], rotationOffset: [Math.PI * 0.42, 0.08, 0] },
+    adaga: { positionOffset: [0.01, 0.01, 0.02], rotationOffset: [Math.PI * 0.42, 0.1, 0] },
+    machado: { positionOffset: [0.01, 0.02, 0.02], rotationOffset: [Math.PI * 0.42, 0.06, 0] },
+    escudo: { positionOffset: [-0.04, 0.02, 0.06], rotationOffset: [0, -Math.PI * 0.32, 0] },
+  },
+  heavy_2h: {
+    martelo: { positionOffset: [0, 0.03, 0.03], rotationOffset: [Math.PI * 0.38, 0, 0] },
+    'machado-duplo': { positionOffset: [0, 0.03, 0.03], rotationOffset: [Math.PI * 0.38, 0, 0] },
+  },
+  bow: {
+    'arco-curto': { boneName: 'LeftHand', positionOffset: [0, 0.02, 0.03], rotationOffset: [0, Math.PI * 0.5, 0] },
+    'arco-longo': { boneName: 'LeftHand', positionOffset: [0, 0.02, 0.03], rotationOffset: [0, Math.PI * 0.5, 0] },
+  },
+  crossbow: {
+    besta: { positionOffset: [0, 0.02, 0.04], rotationOffset: [Math.PI * 0.5, 0, 0] },
+    'besta-de-mao': { positionOffset: [0, 0.02, 0.03], rotationOffset: [Math.PI * 0.5, 0, 0] },
+    'besta-de-repeticao': { positionOffset: [0, 0.02, 0.04], rotationOffset: [Math.PI * 0.5, 0, 0] },
+    'besta-orc': { positionOffset: [0, 0.02, 0.04], rotationOffset: [Math.PI * 0.5, 0, 0] },
+  },
+  magic: {
+    grimorio: { positionOffset: [0, 0.04, 0.06], rotationOffset: [0.3, 0.12, 0] },
+    'grimorio-azul': { positionOffset: [0, 0.04, 0.06], rotationOffset: [0.3, 0.12, 0] },
+    pergaminho: { positionOffset: [0, 0.03, 0.05], rotationOffset: [0.24, 0.1, 0] },
+    tocha: { positionOffset: [0, 0.04, 0.04], rotationOffset: [Math.PI * 0.3, 0, 0] },
+    'bilis-de-dragao': { positionOffset: [0, 0.02, 0.05], rotationOffset: [0.1, 0, 0] },
+  },
+}
+
+/**
+ * Escala proporcional por personagem aplicada uniformemente a qualquer equipamento,
+ * garantindo que todos os heróis possam usar qualquer arma sem hardcode por item.
+ */
+export const CHARACTER_SCALE_OVERRIDES: Readonly<Record<string, number>> = {
+  samson: 0.9,
+  silas: 1.02,
+  ann: 0.96,
+  nelly: 0.97,
+  baldric: 1,
+  clovis: 1,
+}
+
+/**
+ * Mantido para compatibilidade com a API pública anterior.
+ * Prefira `CHARACTER_SCALE_OVERRIDES` para escala proporcional independente de arma.
+ */
 export const CHARACTER_EQUIPMENT_OVERRIDES: Readonly<
   Record<string, Readonly<Partial<Record<EquipmentAssetId, Partial<EquipmentAttachmentConfig>>>>>
-> = {
-  samson: {
-    martelo: { scale: 0.92, positionOffset: [0, 0.01, 0.02] },
-    machado: { scale: 0.9, positionOffset: [0, 0.01, 0.02] },
-  },
-  silas: {
-    'arco-longo': { boneName: 'LeftHand', scale: 1.02 },
-    'arco-curto': { boneName: 'LeftHand', scale: 1 },
-  },
+> = {}
+
+function normalizeZero(value: number): number {
+  return value === 0 ? 0 : value
+}
+
+function mirrorForOppositeHand(config: EquipmentAttachmentConfig): EquipmentAttachmentConfig {
+  return {
+    ...config,
+    positionOffset: [
+      normalizeZero(config.positionOffset[0] * LEFT_HAND_MIRROR.positionSign[0]),
+      normalizeZero(config.positionOffset[1] * LEFT_HAND_MIRROR.positionSign[1]),
+      normalizeZero(config.positionOffset[2] * LEFT_HAND_MIRROR.positionSign[2]),
+    ],
+    rotationOffset: [
+      normalizeZero(config.rotationOffset[0] * LEFT_HAND_MIRROR.rotationSign[0]),
+      normalizeZero(config.rotationOffset[1] * LEFT_HAND_MIRROR.rotationSign[1]),
+      normalizeZero(config.rotationOffset[2] * LEFT_HAND_MIRROR.rotationSign[2]),
+    ],
+  }
+}
+
+function applyHandBone(
+  config: EquipmentAttachmentConfig,
+  targetBone: 'RightHand' | 'LeftHand',
+): EquipmentAttachmentConfig {
+  if (config.boneName === targetBone) {
+    return config
+  }
+  const mirrored = mirrorForOppositeHand(config)
+  return {
+    ...mirrored,
+    boneName: targetBone,
+  }
 }
 
 export function resolveEquipmentAttachment(
   characterId: string,
   equipmentId: EquipmentAssetId,
   slotIndex = 0,
+  stance?: EquipmentAttachmentStance,
 ): EquipmentAttachmentConfig {
+  const characterKey = characterId.toLowerCase()
   const base = DEFAULT_EQUIPMENT_ATTACHMENTS[equipmentId]
-  const override = CHARACTER_EQUIPMENT_OVERRIDES[characterId.toLowerCase()]?.[equipmentId]
-  const merged: EquipmentAttachmentConfig = override ? { ...base, ...override } : base
+  const stanceOverride = stance ? STANCE_ATTACHMENT_OVERRIDES[stance]?.[equipmentId] : undefined
+  const charOverride = CHARACTER_EQUIPMENT_OVERRIDES[characterKey]?.[equipmentId]
+  const heroScale = CHARACTER_SCALE_OVERRIDES[characterKey] ?? 1
 
-  // Se o item puder ir em qualquer mão e estiver no 2º slot (mão esquerda), direciona para LeftHand
+  const merged: EquipmentAttachmentConfig = {
+    ...base,
+    ...stanceOverride,
+    ...charOverride,
+    scale: charOverride?.scale ?? (stanceOverride?.scale ?? base.scale) * heroScale,
+  }
+
+  // Se o item puder ir em qualquer mão e estiver no 2º slot (mão esquerda), direciona para LeftHand com espelhamento
   if (merged.handedness === 'either' && slotIndex === 1) {
-    return {
-      ...merged,
-      boneName: 'LeftHand',
-    }
+    return applyHandBone(merged, 'LeftHand')
   }
   return merged
+}
+
+/**
+ * Resolve o loadout completo evitando sobreposição em `RightHand` e `LeftHand`.
+ *
+ * Passo 1: aloca itens de mão fixa (`left`/`right`) e itens corporais/costas (`body`/`back`).
+ * Passo 2: aloca itens flexíveis (`either`) na mão preferida livre, ou na mão oposta espelhada.
+ */
+export function resolveEquipmentLoadout(
+  characterId: string,
+  equippedItemIds: readonly EquipmentAssetId[],
+  stance?: EquipmentAttachmentStance,
+): readonly ResolvedEquippedSlot[] {
+  const resolved: Array<ResolvedEquippedSlot | undefined> = new Array(equippedItemIds.length)
+  const occupiedHands = new Set<'RightHand' | 'LeftHand'>()
+
+  const baseConfigs = equippedItemIds.map((equipmentId) =>
+    resolveEquipmentAttachment(characterId, equipmentId, 0, stance),
+  )
+
+  // Passo 1: itens com mão fixa ou não-manuais
+  for (let slotIndex = 0; slotIndex < equippedItemIds.length; slotIndex += 1) {
+    const equipmentId = equippedItemIds[slotIndex]
+    const config = baseConfigs[slotIndex]
+
+    if (!config.visibleWhenEquipped || config.handedness !== 'either') {
+      resolved[slotIndex] = { equipmentId, slotIndex, config }
+      if (
+        config.visibleWhenEquipped &&
+        (config.boneName === 'RightHand' || config.boneName === 'LeftHand')
+      ) {
+        occupiedHands.add(config.boneName)
+      }
+    }
+  }
+
+  // Passo 2: itens flexíveis ('either') sem sobrepor mãos já ocupadas
+  for (let slotIndex = 0; slotIndex < equippedItemIds.length; slotIndex += 1) {
+    if (resolved[slotIndex] !== undefined) continue
+
+    const equipmentId = equippedItemIds[slotIndex]
+    const config = baseConfigs[slotIndex]
+    const preferred: 'RightHand' | 'LeftHand' =
+      config.boneName === 'LeftHand' ? 'LeftHand' : 'RightHand'
+    const alternate: 'RightHand' | 'LeftHand' =
+      preferred === 'RightHand' ? 'LeftHand' : 'RightHand'
+
+    let finalConfig: EquipmentAttachmentConfig
+    if (!occupiedHands.has(preferred)) {
+      finalConfig = applyHandBone(config, preferred)
+      occupiedHands.add(preferred)
+    } else if (!occupiedHands.has(alternate)) {
+      finalConfig = applyHandBone(config, alternate)
+      occupiedHands.add(alternate)
+    } else {
+      // Fallback defensivo caso mais de 2 itens de mão visíveis sejam enviados
+      finalConfig = {
+        ...config,
+        boneName: 'Spine',
+      }
+    }
+
+    resolved[slotIndex] = { equipmentId, slotIndex, config: finalConfig }
+  }
+
+  return resolved as ResolvedEquippedSlot[]
 }

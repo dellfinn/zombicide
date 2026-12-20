@@ -434,9 +434,14 @@ export function CameraController({
     [camera, invalidate],
   )
 
+  const registerController = context?.registerController
+
   // Register handle with CameraProvider and optional imperative controllerRef.
+  // Depend strictly on `registerController` (stable useCallback) instead of `context`,
+  // because `context` changes whenever `isAnimating` or `lastPose` updates — depending
+  // on `context` would run cleanup and immediately cancel every active transition.
   useEffect(() => {
-    context?.registerController(handle)
+    registerController?.(handle)
     if (controllerRef) {
       controllerRef.current = handle
     }
@@ -444,13 +449,13 @@ export function CameraController({
       cancelTransition()
       shakeRef.current = null
       shakeAppliedRef.current = false
-      context?.registerController(null)
+      registerController?.(null)
       if (controllerRef && controllerRef.current === handle) {
         controllerRef.current = null
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [context, controllerRef, handle])
+  }, [registerController, controllerRef, handle])
 
   // Initial synchronous camera fit on mount.
   useLayoutEffect(() => {

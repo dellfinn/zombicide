@@ -1,0 +1,40 @@
+{
+  "stages": [
+    "eyes",
+    "mouth",
+    "pbr",
+    "sculpt"
+  ],
+  "sculpt": {
+    "face_edges_subdivided": 845,
+    "verts_before": 26423,
+    "verts_after": 27268,
+    "verts_sculpted": 561
+  },
+  "eyes": {
+    "objects_added": [
+      "Abom_Eye_R",
+      "Abom_Eye_L"
+    ]
+  },
+  "mouth": {
+    "objects_added": [
+      "Abom_MouthCavity",
+      "Abom_Teeth"
+    ]
+  },
+  "pbr": {
+    "normal_map_created": true,
+    "normal_map_size": [
+      2048,
+      2048
+    ],
+    "normal_strength": 0.65,
+    "roughness_refined": true
+  },
+  "output": "/Volumes/SSD/Projects/zombicide/previews/pipeline/generated/abominacao_ai3d_refined_rigged.glb",
+  "after_tris": 37244,
+  "after_bytes": 2054356,
+  "mesh_count": 5,
+  "material_count": 5
+}

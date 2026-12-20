@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
+import * as animationsModule from '../animations'
 import {
   CharacterAnimationController,
   type VisualAnimationState,
@@ -13,11 +14,13 @@ import {
   resolveAssetUrl,
   type EquipmentAssetId,
 } from '../assets'
+import * as equipmentModule from '../equipment'
 import {
   attachEquipmentToSkeleton,
   clearAttachedEquipment,
   prepareCharacterGltfHierarchy,
   resolveEquipmentAttachment,
+  type EquipmentAttachmentConfig,
 } from '../equipment'
 import { DEFAULT_MINIATURE_BASE_HEIGHT } from './constants'
 import { ProceduralSurvivorMesh } from './ProceduralSurvivorMesh'
@@ -28,6 +31,157 @@ import type {
   SurvivorModelSpec,
 } from './types'
 import { isValidModelUrl } from './visualState'
+
+/**
+ * Contrato compartilhado de posturas de equipamento (`EquipmentStance`).
+ * Compatível estruturalmente com `../animations` (Agente 2).
+ */
+export type EquipmentStance =
+  | 'unarmed'
+  | 'sword_1h'
+  | 'heavy_2h'
+  | 'sword_shield'
+  | 'bow'
+  | 'crossbow'
+  | 'magic'
+
+export const EQUIPMENT_STANCE_LABELS: Readonly<Record<EquipmentStance, string>> = {
+  unarmed: 'Desarmado',
+  sword_1h: 'Espada 1M',
+  heavy_2h: 'Arma Pesada 2M',
+  sword_shield: 'Espada + Escudo',
+  bow: 'Arco',
+  crossbow: 'Besta',
+  magic: 'Magia',
+}
+
+export interface EquipmentLoadoutEntry {
+  readonly itemId: string
+  readonly assetId: EquipmentAssetId
+  readonly config: EquipmentAttachmentConfig
+}
+
+type AnimationControllerWithStance = CharacterAnimationController & {
+  setStance?: (stance: EquipmentStance) => unknown
+}
+
+const SWORD_1H_ITEMS = new Set(['espada', 'espada-curta', 'adaga', 'machado'])
+const HEAVY_2H_ITEMS = new Set(['martelo', 'machado-duplo'])
+const BOW_ITEMS = new Set(['arco-curto', 'arco-longo'])
+const CROSSBOW_ITEMS = new Set([
+  'besta',
+  'besta-de-mao',
+  'besta-de-repeticao',
+  'besta-orc',
+])
+const MAGIC_ITEMS = new Set([
+  'grimorio',
+  'grimorio-azul',
+  'pergaminho',
+  'tocha',
+  'bilis-de-dragao',
+])
+
+/**
+ * Deriva a postura ativa (`EquipmentStance`) a partir dos itens equipados nas mãos.
+ * Usa `resolveEquipmentStance` de `../animations` quando disponível (Agente 2),
+ * com fallback local compatível para builds isolados.
+ */
+export function resolveEquipmentStanceWithFallback(
+  equippedItemIds: readonly string[] | undefined,
+): EquipmentStance {
+  const items = (equippedItemIds ?? [])
+    .map((id) => id.trim().toLowerCase())
+    .filter(Boolean)
+
+  const externalFn = (
+    animationsModule as unknown as {
+      resolveEquipmentStance?: (ids: readonly string[]) => EquipmentStance
+    }
+  ).resolveEquipmentStance
+  if (typeof externalFn === 'function') {
+    return externalFn(items)
+  }
+
+  if (items.length === 0) return 'unarmed'
+  if (items.some((id) => CROSSBOW_ITEMS.has(id))) return 'crossbow'
+  if (items.some((id) => BOW_ITEMS.has(id))) return 'bow'
+  if (items.some((id) => HEAVY_2H_ITEMS.has(id))) return 'heavy_2h'
+  if (items.includes('escudo')) return 'sword_shield'
+  if (items.some((id) => MAGIC_ITEMS.has(id))) return 'magic'
+  if (items.some((id) => SWORD_1H_ITEMS.has(id))) return 'sword_1h'
+  return 'unarmed'
+}
+
+/**
+ * Resolve os encaixes ósseos de até 2 equipamentos equipados sem colisão na mesma mão.
+ * Usa `resolveEquipmentLoadout` de `../equipment` quando disponível (Agente 3),
+ * com fallback para `resolveEquipmentAttachment` + prevenção de colisão.
+ */
+export function resolveEquipmentLoadoutWithFallback(
+  characterId: string,
+  equippedItemIds: readonly string[] | undefined,
+  stance: EquipmentStance,
+): readonly EquipmentLoadoutEntry[] {
+  const validItems = (equippedItemIds ?? []).filter(Boolean).slice(0, 2)
+  if (validItems.length === 0) return []
+
+  const externalLoadoutFn = (
+    equipmentModule as unknown as {
+      resolveEquipmentLoadout?: (
+        charId: string,
+        ids: readonly string[],
+        activeStance: EquipmentStance,
+      ) => readonly EquipmentLoadoutEntry[]
+    }
+  ).resolveEquipmentLoadout
+
+  if (typeof externalLoadoutFn === 'function') {
+    const resolved = externalLoadoutFn(characterId, validItems, stance)
+    if (Array.isArray(resolved)) {
+      return resolved.filter((entry) => entry?.config?.visibleWhenEquipped !== false)
+    }
+  }
+
+  const initial: EquipmentLoadoutEntry[] = []
+  for (let slotIndex = 0; slotIndex < validItems.length; slotIndex++) {
+    const itemId = validItems[slotIndex]
+    const assetEntry = getEquipmentAsset(itemId)
+    if (!assetEntry) continue
+    const assetId = assetEntry.id as EquipmentAssetId
+    const config = resolveEquipmentAttachment(characterId, assetId, slotIndex)
+    if (!config.visibleWhenEquipped) continue
+    initial.push({ itemId, assetId, config })
+  }
+
+  // Reserva ossos fixos primeiro (ex.: escudo -> LeftHand) para evitar que
+  // combinações como ['escudo', 'espada'] ou ['adaga', 'adaga'] colidam na mesma mão.
+  const occupiedHandBones = new Set<string>()
+  for (const entry of initial) {
+    if (entry.config.handedness === 'left' || entry.config.handedness === 'right') {
+      occupiedHandBones.add(entry.config.boneName)
+    }
+  }
+
+  return initial.map((entry) => {
+    const { config } = entry
+    if (config.handedness !== 'either') {
+      return entry
+    }
+    let boneName = config.boneName
+    if (occupiedHandBones.has(boneName)) {
+      boneName = boneName === 'RightHand' ? 'LeftHand' : 'RightHand'
+    }
+    occupiedHandBones.add(boneName)
+    if (boneName === config.boneName) {
+      return entry
+    }
+    return {
+      ...entry,
+      config: { ...config, boneName },
+    }
+  })
+}
 
 export interface GltfSurvivorModelProps {
   readonly model: SurvivorModelSpec
@@ -43,8 +197,9 @@ export interface GltfSurvivorModelProps {
 /**
  * Carrega o modelo GLB do herói via cache compartilhado + SkeletonUtils.clone,
  * oculta nós de apresentação soltos e a base duplicada, apoia os pés exatamente
- * sobre a base da mesa (Y = DEFAULT_MINIATURE_BASE_HEIGHT), encaixa equipamentos
- * reais nos ossos RightHand/LeftHand e executa animações esqueléticas via AnimationMixer.
+ * sobre a base da mesa (Y = DEFAULT_MINIATURE_BASE_HEIGHT), deriva a postura ativa
+ * (`EquipmentStance`), encaixa equipamentos reais nos ossos RightHand/LeftHand
+ * sem colisão e atualiza o AnimationMixer sem recarregar a malha corporal.
  */
 export function GltfSurvivorModel({
   model,
@@ -59,13 +214,23 @@ export function GltfSurvivorModel({
   const invalidate = useThree((state) => state.invalidate)
   const [loadedRoot, setLoadedRoot] = useState<THREE.Group | null>(null)
   const characterSceneRef = useRef<THREE.Object3D | null>(null)
-  const controllerRef = useRef<CharacterAnimationController | null>(null)
+  const controllerRef = useRef<AnimationControllerWithStance | null>(null)
   const lastAnimStateRef = useRef<VisualAnimationState | null>(null)
+  const lastStanceRef = useRef<EquipmentStance | null>(null)
 
   const validUrl = isValidModelUrl(model.modelUrl) ? model.modelUrl!.trim() : null
-  const validAnimUrl = isValidModelUrl(model.animationUrl) ? model.animationUrl!.trim() : undefined
+  const validAnimUrl = isValidModelUrl(model.animationUrl)
+    ? model.animationUrl!.trim()
+    : undefined
 
-  // 1. Carrega malha clonada (SkeletonUtils.clone) + clipes de animação
+  const equippedKey = (equippedHandItemIds ?? []).join('|')
+  const activeStance = useMemo(
+    () => resolveEquipmentStanceWithFallback(equippedHandItemIds),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [equippedKey],
+  )
+
+  // 1. Carrega malha clonada (SkeletonUtils.clone) + clipes de animação (sem depender de equippedHandItemIds)
   useEffect(() => {
     if (!validUrl) {
       setLoadedRoot(null)
@@ -81,15 +246,12 @@ export function GltfSurvivorModel({
       .then(({ scene, animations }) => {
         if (cancelled) return
 
-        // Oculta objetos de apresentação soltos (Espada, Arco, Aljava etc.) e Base embutida
-        // ANTES de medir bounds para evitar flutuação e base duplicada.
         prepareCharacterGltfHierarchy(scene, {
           presentationNodes: model.presentationNodes,
           hideBaseNode: Boolean(model.baseNodeName),
           baseNodeName: model.baseNodeName,
         })
 
-        // Calcula bounds apenas dos nós visíveis para apoiar as solas exatamente em Y = 0 local
         scene.updateMatrixWorld(true)
         const box = new THREE.Box3()
         scene.traverse((node) => {
@@ -115,7 +277,7 @@ export function GltfSurvivorModel({
         }
         root.add(scene)
 
-        const controller =
+        const controller: AnimationControllerWithStance | null =
           animations.length > 0
             ? new CharacterAnimationController(scene, animations, {
                 defaultFadeSec: 0.14,
@@ -123,9 +285,13 @@ export function GltfSurvivorModel({
             : null
 
         if (controller) {
+          if ('setStance' in controller && typeof controller.setStance === 'function') {
+            controller.setStance(activeStance)
+          }
           controller.transitionTo(animationState, { fadeInSec: 0 })
           controller.update(0)
           lastAnimStateRef.current = animationState
+          lastStanceRef.current = activeStance
         }
 
         characterSceneRef.current = scene
@@ -154,6 +320,7 @@ export function GltfSurvivorModel({
         characterSceneRef.current = null
       }
       lastAnimStateRef.current = null
+      lastStanceRef.current = null
       setLoadedRoot(null)
     }
   }, [
@@ -169,7 +336,25 @@ export function GltfSurvivorModel({
     onStatusChange,
   ])
 
-  // 2. Transiciona animação esquelética conforme o estado visual derivado do domínio
+  // 2. Atualiza postura ativa com cross-fade suave sem recarregar o GLB do corpo
+  useEffect(() => {
+    const controller = controllerRef.current
+    if (!controller) return
+    if (lastStanceRef.current === activeStance) return
+
+    lastStanceRef.current = activeStance
+    if ('setStance' in controller && typeof controller.setStance === 'function') {
+      controller.setStance(activeStance)
+    } else if (animationState === 'IDLE' || animationState === 'ATTACKING') {
+      controller.transitionTo(animationState, { fadeInSec: 0.16 })
+    }
+    if (reducedMotion) {
+      controller.update(0)
+    }
+    invalidate()
+  }, [activeStance, animationState, reducedMotion, invalidate])
+
+  // 3. Transiciona animação esquelética conforme o estado visual derivado do domínio
   useEffect(() => {
     const controller = controllerRef.current
     if (!controller) return
@@ -183,8 +368,7 @@ export function GltfSurvivorModel({
     invalidate()
   }, [animationState, reducedMotion, invalidate])
 
-  // 3. Encaixa equipamentos reais nos ossos RightHand / LeftHand conforme inventário equipado
-  const equippedKey = (equippedHandItemIds ?? []).join('|')
+  // 4. Encaixa equipamentos reais nos ossos RightHand / LeftHand sem colisão
   useEffect(() => {
     const scene = characterSceneRef.current
     if (!scene || !loadedRoot) return
@@ -192,29 +376,27 @@ export function GltfSurvivorModel({
     let cancelled = false
     clearAttachedEquipment(scene)
 
-    const items = equippedHandItemIds ?? []
-    if (items.length === 0) {
+    const heroId = model.heroId ?? model.modelId.replace(/^preset-/, '')
+    const loadout = resolveEquipmentLoadoutWithFallback(
+      heroId,
+      equippedHandItemIds,
+      activeStance,
+    )
+
+    if (loadout.length === 0) {
       invalidate()
       return
     }
 
-    const heroId = model.heroId ?? model.modelId.replace(/^preset-/, '')
-
     Promise.all(
-      items.slice(0, 2).map(async (itemId, slotIndex) => {
-        const assetEntry = getEquipmentAsset(itemId)
+      loadout.map(async (entry) => {
+        const assetEntry = getEquipmentAsset(entry.assetId)
         if (!assetEntry) return
-        const config = resolveEquipmentAttachment(
-          heroId,
-          assetEntry.id as EquipmentAssetId,
-          slotIndex,
-        )
-        if (!config.visibleWhenEquipped) return
         try {
           const gltf = await loadGltfAsset(resolveAssetUrl(assetEntry.path))
           if (cancelled) return
           const clone = cloneSkinnedGltfScene(gltf)
-          attachEquipmentToSkeleton(scene, clone, assetEntry.id, config)
+          attachEquipmentToSkeleton(scene, clone, assetEntry.id, entry.config)
         } catch {
           // Ignora silenciosamente item sem GLB carregável sem travar a miniatura
         }
@@ -226,9 +408,9 @@ export function GltfSurvivorModel({
     return () => {
       cancelled = true
     }
-  }, [loadedRoot, equippedKey, model.heroId, model.modelId, invalidate])
+  }, [loadedRoot, equippedKey, activeStance, model.heroId, model.modelId, invalidate])
 
-  // 4. Atualiza AnimationMixer em delta segundos (compatível com frameloop="demand")
+  // 5. Atualiza AnimationMixer em delta segundos (compatível com frameloop="demand")
   useFrame((_, delta) => {
     const controller = controllerRef.current
     if (!controller || reducedMotion) return
@@ -243,8 +425,10 @@ export function GltfSurvivorModel({
 
   if (loadedRoot) {
     return (
-      <group name={`survivor-gltf-${model.modelId}`}>
-        {/* Base circular padronizada da mesa em Y = 0 (evita base duplicada com o GLB) */}
+      <group
+        name={`survivor-gltf-${model.modelId}`}
+        userData={{ equipmentStance: activeStance, equippedKey }}
+      >
         <ProceduralSurvivorMesh
           model={model}
           flags={flags}

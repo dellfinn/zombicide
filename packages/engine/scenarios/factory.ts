@@ -182,13 +182,30 @@ function resolveParticipants(
   return { participants, definitionsById }
 }
 
+function resolveColoredDoorId(
+  doors: Readonly<Record<string, Door>>,
+  cd: ColoredDoorDefinition,
+): string | null {
+  if (doors[cd.doorId]) return cd.doorId
+  // O assembler gera IDs no formato "<tileId>:door:<localId>", enquanto o catálogo pode usar "<tileId>:<localId>"
+  const shortMatch = /^([^:]+):([^:]+)$/.exec(cd.doorId)
+  if (shortMatch) {
+    const assembledId = `${shortMatch[1]}:door:${shortMatch[2]}`
+    if (doors[assembledId]) return assembledId
+  }
+  return null
+}
+
 function attachVaultsAndColoredDoors(
   baseGraph: NavigationGraph,
   vaults: readonly VaultDefinition[] = [],
   coloredDoors: readonly ColoredDoorDefinition[] = [],
-): NavigationGraph {
+): {
+  readonly graph: NavigationGraph
+  readonly resolvedColoredDoors: readonly ColoredDoorDefinition[]
+} {
   if (vaults.length === 0 && coloredDoors.length === 0) {
-    return baseGraph
+    return { graph: baseGraph, resolvedColoredDoors: coloredDoors }
   }
 
   const zones: Record<string, Zone> = { ...baseGraph.zones }
@@ -249,23 +266,27 @@ function attachVaultsAndColoredDoors(
     })
   }
 
-  // Atualiza metadados/estado de portas coloridas não-Vault no grafo
-  for (const cd of coloredDoors) {
-    if (cd.isVaultDoor) continue
-    const existing = doors[cd.doorId]
-    if (existing) {
-      doors[cd.doorId] = {
-        ...existing,
-        state: cd.unlockCondition.kind === 'always_openable' ? existing.state : 'locked',
-        metadata: {
-          ...(existing.metadata ?? {}),
-          color: cd.color,
-        },
-      }
+  // Atualiza metadados/estado de portas coloridas não-Vault no grafo e normaliza o doorId
+  const resolvedColoredDoors: ColoredDoorDefinition[] = coloredDoors.map(cd => {
+    if (cd.isVaultDoor) return cd
+    const resolvedId = resolveColoredDoorId(doors, cd)
+    if (!resolvedId) return cd
+    const existing = doors[resolvedId]
+    doors[resolvedId] = {
+      ...existing,
+      state: cd.unlockCondition.kind === 'always_openable' ? existing.state : 'locked',
+      metadata: {
+        ...(existing.metadata ?? {}),
+        color: cd.color,
+      },
     }
-  }
+    return resolvedId === cd.doorId ? cd : { ...cd, doorId: resolvedId }
+  })
 
-  return { zones, connections, doors }
+  return {
+    graph: { zones, connections, doors },
+    resolvedColoredDoors,
+  }
 }
 
 function buildCompleteDeckEntries(
@@ -343,7 +364,11 @@ export function createPlayableMatch(input: CreatePlayableMatchInput): PlayableMa
     )
   }
 
-  const graph = attachVaultsAndColoredDoors(assembled.graph, spec.vaults, spec.coloredDoors)
+  const { graph, resolvedColoredDoors } = attachVaultsAndColoredDoors(
+    assembled.graph,
+    spec.vaults,
+    spec.coloredDoors,
+  )
   const graphValidation = validateGraph(graph)
   if (!graphValidation.valid) {
     const details = graphValidation.issues.map(i => i.message).join(' | ')
@@ -381,7 +406,7 @@ export function createPlayableMatch(input: CreatePlayableMatchInput): PlayableMa
     objective: structuredClone(spec.objective),
     officialQuest: structuredClone(spec.officialQuest),
     ...(spec.objectiveTokens ? { objectiveTokens: structuredClone(spec.objectiveTokens) } : {}),
-    ...(spec.coloredDoors ? { coloredDoors: structuredClone(spec.coloredDoors) } : {}),
+    ...(spec.coloredDoors ? { coloredDoors: structuredClone(resolvedColoredDoors) } : {}),
     ...(spec.vaults ? { vaults: structuredClone(spec.vaults) } : {}),
     ...(spec.coloredSpawnZones
       ? { coloredSpawnZones: structuredClone(spec.coloredSpawnZones) }

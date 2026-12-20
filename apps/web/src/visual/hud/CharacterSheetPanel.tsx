@@ -7,8 +7,10 @@ import {
   Skull,
   Volume2,
 } from '../icons'
+import { DEFAULT_ITEM_DEFINITIONS } from '../../../../../packages/engine/scenarios'
 import { EquipmentCardArt } from './EquipmentCardArt'
 import { formatCharacterSheet, selectSurvivorSheet } from './formatters'
+import { formatItemSummaryText } from './itemDetails'
 import {
   getEquipmentCardStats,
   getSurvivorCardAsset,
@@ -62,7 +64,7 @@ function EquipmentCard({ item, emptyLabel, compact = false, onClick }: Equipment
       type="button"
       className={compact ? `${styles.equipCard} ${styles.equipCardCompact}` : styles.equipCard}
       onClick={onClick}
-      title={`${item.name} (${stats.categoryLabel})`}
+      title={formatItemSummaryText(item, DEFAULT_ITEM_DEFINITIONS)}
     >
       {/* Textura de pergaminho rachado + iluminação direcional da mesa */}
       <span className={styles.cardLightingOverlay} aria-hidden="true" />
@@ -419,7 +421,7 @@ export function CharacterSheetPanel({
                       type="button"
                       className={styles.backpackCardTab}
                       onClick={() => onSelectItem?.(formatted.characterId, slot.item!)}
-                      title={slot.item.name}
+                      title={formatItemSummaryText(slot.item, DEFAULT_ITEM_DEFINITIONS)}
                     >
                       <span className={styles.backpackCardTitle}>{slot.item.name}</span>
                     </button>

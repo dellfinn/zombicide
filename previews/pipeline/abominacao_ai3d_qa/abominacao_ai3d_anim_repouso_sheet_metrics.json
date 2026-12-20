@@ -1,0 +1,23 @@
+{
+  "clip": "repouso",
+  "isLoop": true,
+  "status": "WARN",
+  "maxMotionDelta": 0.00573,
+  "meanMotionDelta": 0.00566,
+  "loopSeamDelta": 0.0,
+  "groundingMinZ": 1.2196,
+  "groundingMaxZ": 1.2434,
+  "bboxExplosionRatio": 1.012,
+  "issues": [],
+  "warnings": [
+    "Personagem flutua acima do piso (max_min_z=1.243m > 0.14m)"
+  ],
+  "contactSheetPng": "/Volumes/SSD/Projects/zombicide/previews/pipeline/abominacao_ai3d_qa/abominacao_ai3d_anim_repouso_sheet.png",
+  "frameCount": 5,
+  "frameDeltas": [
+    0.00565,
+    0.00573,
+    0.00558,
+    0.00567
+  ]
+}

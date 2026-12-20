@@ -16,7 +16,9 @@ import type {
 } from './contractTypes.ts'
 import { EdgeTransitionLayer } from './EdgeTransitionLayer'
 import { FloorDecalLayer } from './FloorDecalLayer'
+import { InteriorWallLayer } from './InteriorWallLayer'
 import { ModularZoneMesh } from './ModularZoneMesh'
+import { RoadNetworkLayer } from './RoadNetworkLayer'
 import { createThreePbrMaterialPool } from './pbrMaterialPool.ts'
 
 export interface ModularFloorRendererProps {
@@ -160,6 +162,15 @@ export function ModularFloorRenderer({
         receiveShadow={receiveShadow}
       />
 
+      {/* Camada 1.5: Estradas interconectadas em Y = 0.0015 */}
+      <RoadNetworkLayer
+        plan={plan}
+        boardMetrics={boardMetrics}
+        gridSize={resolvedGridSize}
+        sharedUnitPlane={sharedResources.unitPlane}
+        receiveShadow={receiveShadow}
+      />
+
       {/* Camada 2: Decalques em Y = 0.004 */}
       <FloorDecalLayer
         decals={plan.decals}
@@ -177,6 +188,15 @@ export function ModularFloorRenderer({
         boardMetrics={boardMetrics}
         gridSize={resolvedGridSize}
         sharedUnitBox={sharedResources.unitBox}
+        receiveShadow={receiveShadow}
+        castShadow={castShadow}
+      />
+
+      {/* Camada 4: Paredes internas 3D modulares */}
+      <InteriorWallLayer
+        transitions={plan.transitions}
+        boardMetrics={boardMetrics}
+        gridSize={resolvedGridSize}
         receiveShadow={receiveShadow}
         castShadow={castShadow}
       />

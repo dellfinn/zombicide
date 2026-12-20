@@ -1,0 +1,23 @@
+{
+  "clip": "andar",
+  "isLoop": true,
+  "status": "WARN",
+  "maxMotionDelta": 0.02091,
+  "meanMotionDelta": 0.02023,
+  "loopSeamDelta": 4e-05,
+  "groundingMinZ": 1.126,
+  "groundingMaxZ": 1.17,
+  "bboxExplosionRatio": 1.036,
+  "issues": [],
+  "warnings": [
+    "Personagem flutua acima do piso (max_min_z=1.170m > 0.14m)"
+  ],
+  "contactSheetPng": "/Volumes/SSD/Projects/zombicide/previews/pipeline/abominacao_ai3d_qa/abominacao_ai3d_anim_andar_sheet.png",
+  "frameCount": 5,
+  "frameDeltas": [
+    0.01951,
+    0.02091,
+    0.02084,
+    0.01967
+  ]
+}

@@ -97,6 +97,7 @@ export {
 } from './tileArchitecture'
 export {
   classifyDiceRolls,
+  formatDiceTraySummary,
   getBeaconVisualState,
   getDeterministicSpinFace,
   getDoorVisualState,
@@ -140,7 +141,9 @@ export {
   type ClassifiedDie,
   type DiceRollClassification,
   type DiceRollResult,
+  type DiceTrayCombatSummary,
   type DiceTrayOverlayProps,
+  type DiceTraySummaryView,
   type DoorBadgeView,
   type DoorMarker3DProps,
   type DoorState,

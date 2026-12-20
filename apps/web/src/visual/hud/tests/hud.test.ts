@@ -255,3 +255,56 @@ test('MissionStatusHud: resume estados em andamento, vitória e derrota (C11, C1
   assert.equal(defeat.pressureLevel, 5)
   assert.match(defeat.outcomeDescription ?? '', /apagaram/)
 })
+
+test('MissionStatusHud: formata Quests oficiais com objetivoTokens e ActionBar com interactShortLabel contextual', () => {
+  const quest0Mission: MissionStatusView = {
+    missionId: 'scenario-0-tutorial',
+    missionName: 'Quest 0 · Tutorial: Danse Macabre',
+    round: 1,
+    phase: 'players',
+    activePlayerId: 'solo-1',
+    activePlayerName: 'Clovis',
+    status: 'in_progress',
+    objective: {
+      kind: 'beacon_and_exit',
+      beaconZoneId: 't0:w',
+      exitZoneId: 't1:e',
+    },
+    officialQuest: {
+      kind: 'official_quest',
+      questNumber: 0,
+      officialTitle: 'Tutorial: Danse Macabre',
+      difficulty: 'easy',
+      requirements: [{ kind: 'take_all_objectives' }],
+      finalRequirement: { kind: 'all_survivors_escape', exitZoneId: 't1:e', requireNoZombies: true },
+      specialRules: [],
+    },
+    objectiveTokens: {
+      'q0-obj-blue': { id: 'q0-obj-blue', zoneId: 't0:nw', color: 'blue', revealed: true, taken: true },
+      'q0-obj-red-1': { id: 'q0-obj-red-1', zoneId: 't0:se', color: 'red', revealed: false, taken: false },
+      'q0-obj-green': { id: 'q0-obj-green', zoneId: 't1:se', color: 'green', revealed: false, taken: false },
+    },
+    activeBeaconZones: [],
+    litZones: ['t0:w'],
+    pressureLevel: 0,
+  }
+
+  const formatted = formatters.formatMissionStatus(quest0Mission)
+  assert.equal(formatted.objectiveTitle, 'Quest 0 · Tutorial: Danse Macabre')
+  assert.equal(formatted.counterLabel, 'Objetivos')
+  assert.equal(formatted.beaconsCountText, '1/3')
+  assert.match(formatted.objectiveProgressText, /Coletar todos os objetivos \(1\/3\)/)
+  assert.match(formatted.objectiveProgressText, /Evacuar pela saída t1:e/)
+
+  const [aldren] = fixtures.DEMO_CHARACTER_SHEETS
+  assert.ok(aldren)
+  const buttons = formatters.mapActionBarItems(aldren, {
+    canInteract: true,
+    interactLabel: 'Coletar Objetivo (+5 XP)',
+    interactShortLabel: 'Objetivo',
+  })
+  const interactBtn = buttons.find(b => b.kind === 'interact')
+  assert.equal(interactBtn?.enabled, true)
+  assert.equal(interactBtn?.label, 'Coletar Objetivo (+5 XP)')
+  assert.equal(interactBtn?.shortLabel, 'Objetivo')
+})
