@@ -90,11 +90,14 @@ import {
   canSurvivorSearch,
   createSoloMatch,
   dispatchSoloCommand,
+  executeSoloCommandSequence,
   getActivatableSkills,
   getAdjacentClosedDoors,
   getBestDoorOpener,
   getMovementCostForZone,
   getValidAttackTargetIds,
+  planMeleeChargeAndAttack,
+  planMultiStepMove,
   type ActivatableSkillInfo,
   type SoloCommand,
   type SoloMatchConfig,
@@ -592,8 +595,14 @@ export function GameTable3D({
     if (!hoveredZoneId || !activeCharacterId) return null
     const originZone = match.navigation.entities[activeCharacterId]?.zoneId
     if (!originZone || originZone === hoveredZoneId) return null
-    return findShortestPath(match.navigation.graph, originZone, hoveredZoneId)
-  }, [interactionMode, hoveredZoneId, activeCharacterId, match.navigation])
+    const shortest = findShortestPath(match.navigation.graph, originZone, hoveredZoneId)
+    if (!shortest.reachable) return shortest
+    const plan = planMultiStepMove(soloState, hoveredZoneId, activeCharacterId)
+    return {
+      ...shortest,
+      totalCost: plan.path.length >= 2 ? plan.totalApCost : shortest.totalCost,
+    }
+  }, [interactionMode, hoveredZoneId, activeCharacterId, match.navigation, soloState])
 
   const reducedMotion = useReducedMotion()
   const activeZoneId = match.navigation.entities[activeCharacterId]?.zoneId ?? null
@@ -811,6 +820,128 @@ export function GameTable3D({
       }
     },
     [soloState, settings, match.characterDefinitions, activeCharacterId, targetedEnemyId, appendLog, audio.emit, showEffects],
+  )
+
+  const executeCommandSequence = useCallback(
+    (commands: readonly SoloCommand[]) => {
+      if (commands.length === 0) return
+      const actorName = match.characterDefinitions[activeCharacterId]?.name ?? activeCharacterId
+      const execution = executeSoloCommandSequence(soloState, commands)
+      if (!execution.ok && execution.steps.length === 0) {
+        const failed = execution.failedStep?.result
+        if (failed) {
+          const msg = failed.errorCode
+            ? explainCommandRejection(failed.errorCode, failed.message)
+            : failed.message
+          appendLog('rejection', msg, actorName, failed.errorCode)
+        }
+        return
+      }
+
+      let lastMovedZone: ZoneId | null = null
+      let latestRoundResolution = execution.steps[execution.steps.length - 1]?.result.roundResolution
+
+      for (const step of execution.steps) {
+        if (!step.result.ok) {
+          const msg = step.result.errorCode
+            ? explainCommandRejection(step.result.errorCode, step.result.message)
+            : step.result.message
+          appendLog('rejection', msg, actorName, step.result.errorCode)
+          break
+        }
+        for (const event of audioRevisionGate.current(step.prevState.match, step.command, step.result)) {
+          audio.emit(event)
+        }
+        if (step.result.roundResolution) {
+          latestRoundResolution = step.result.roundResolution
+        }
+        if (step.command.type === 'move') {
+          lastMovedZone = step.command.targetZoneId
+          appendLog('action', step.result.message, actorName, undefined, step.result.state.match.round)
+        } else if (step.command.type === 'attack' && step.result.combat) {
+          const c = step.result.combat
+          setInteractionMode('move')
+          setDiceRoll({
+            id: c.attackId,
+            rolls: c.rolls,
+            threshold: c.accuracy,
+            hits: c.hits,
+            subtitle: `${c.attackerName} (${c.weaponName}) → ${c.targetName}`,
+          })
+          setCombatBanner({
+            attackId: c.attackId,
+            attackerId: c.attackerId,
+            attackerName: c.attackerName,
+            weaponName: c.weaponName,
+            targetName: c.targetName,
+            rolls: c.rolls,
+            accuracy: c.accuracy,
+            hits: c.hits,
+            totalDamage: c.totalDamage,
+            armorBlocked: c.armorBlocked,
+            eliminatedEnemies: c.eliminatedEnemies ?? (c.enemyDefeated
+              ? [{ id: c.targetEnemyId, name: c.targetName }]
+              : []),
+            xpGained: c.xpGained,
+          })
+          if (c.enemyDefeated && targetedEnemyId === c.targetEnemyId) {
+            setTargetedEnemyId(null)
+          }
+          appendLog('combat', step.result.message, actorName, undefined, step.result.state.match.round)
+        } else {
+          appendLog('action', step.result.message, actorName, undefined, step.result.state.match.round)
+        }
+      }
+
+      if (lastMovedZone) {
+        setSelectedZoneId(lastMovedZone)
+      }
+
+      let finalState = execution.finalState
+      let autoEndResult = null as ReturnType<typeof dispatchSoloCommand> | null
+      if (shouldAutoEndTurn(finalState.match, settings)) {
+        const candidate = dispatchSoloCommand(finalState, { type: 'end_turn' })
+        if (candidate.ok) {
+          autoEndResult = candidate
+          for (const event of audioRevisionGate.current(finalState.match, { type: 'end_turn' }, candidate)) {
+            audio.emit(event)
+          }
+          finalState = candidate.state
+          if (candidate.roundResolution) {
+            latestRoundResolution = candidate.roundResolution
+          }
+        }
+      }
+
+      const moves = computeEnemyMovements(soloState.match.enemies, finalState.match.enemies)
+      if (Object.keys(moves).length > 0) {
+        setEnemyMovements(moves)
+      }
+      setSoloState(finalState)
+
+      if (latestRoundResolution) {
+        setZombiePhaseNotice(
+          `Fase dos Zumbis (Rodada ${latestRoundResolution.roundCompleted}): ${latestRoundResolution.activatedEnemyCount} ativação(ões), ${latestRoundResolution.enemyAttacks.length} ataque(s), ${latestRoundResolution.spawnedEnemies.length} reforço(s).`,
+        )
+      }
+
+      if (autoEndResult) {
+        const nextActive = finalState.match.participants.find(
+          p => p.playerId === finalState.match.activePlayerId,
+        )
+        if (nextActive) {
+          setSelectedCharacterId(nextActive.characterId)
+        }
+        appendLog(
+          'system',
+          `Ações esgotadas — turno encerrado automaticamente. ${autoEndResult.message}`,
+          actorName,
+          undefined,
+          finalState.match.round,
+        )
+      }
+    },
+    [soloState, settings, match.characterDefinitions, activeCharacterId, targetedEnemyId, appendLog, audio.emit],
   )
 
   const executeActiveSkillOnZone = useCallback(
@@ -1124,6 +1255,18 @@ export function GameTable3D({
             activeCharacterName,
           )
         }
+        return
+      }
+      if (interactionMode === 'move' && match.mission.status === 'in_progress') {
+        if (zoneId === activeZoneId || boardView.accessibleDestinationIds.includes(zoneId)) {
+          return
+        }
+        const movePlan = planMultiStepMove(soloState, zoneId, activeCharacterId)
+        if (movePlan.ok && movePlan.commands.length > 0) {
+          executeCommandSequence(movePlan.commands)
+        } else if (movePlan.reasonCode && movePlan.reasonCode !== 'SAME_ZONE') {
+          appendLog('rejection', movePlan.message, activeCharacterName, movePlan.reasonCode)
+        }
       }
     },
     [
@@ -1132,8 +1275,14 @@ export function GameTable3D({
       activeSkillZoneSet,
       executeActiveSkillOnZone,
       match.enemies,
+      match.mission.status,
       validAttackTargetSet,
       executeCommand,
+      executeCommandSequence,
+      activeZoneId,
+      boardView.accessibleDestinationIds,
+      soloState,
+      activeCharacterId,
       appendLog,
       activeCharacterName,
     ],
@@ -1158,13 +1307,22 @@ export function GameTable3D({
       }
       if (validAttackTargetSet.has(intent.enemyId)) {
         executeCommand({ type: 'attack', targetEnemyId: intent.enemyId })
-      } else {
-        appendLog(
-          'rejection',
-          'Este zumbi está fora do alcance ou sem linha de visão da arma equipada.',
-          activeCharacterName,
-        )
+        return
       }
+      if (interactionMode === 'move') {
+        const chargePlan = planMeleeChargeAndAttack(soloState, intent.enemyId, activeCharacterId)
+        if (chargePlan.ok && chargePlan.commands.length > 0) {
+          executeCommandSequence(chargePlan.commands)
+        } else {
+          appendLog('rejection', chargePlan.message, activeCharacterName, chargePlan.reasonCode)
+        }
+        return
+      }
+      appendLog(
+        'rejection',
+        'Este zumbi está fora do alcance ou sem linha de visão da arma equipada.',
+        activeCharacterName,
+      )
     },
     [
       match.mission.status,
@@ -1174,6 +1332,9 @@ export function GameTable3D({
       executeActiveSkillOnZone,
       validAttackTargetSet,
       executeCommand,
+      executeCommandSequence,
+      soloState,
+      activeCharacterId,
       appendLog,
       activeCharacterName,
     ],

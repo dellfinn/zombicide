@@ -19,6 +19,17 @@ export {
   type SearchEligibility,
 } from './solo.ts'
 
+export {
+  executeSoloCommandSequence,
+  hasOnlyMeleeWeaponsEquipped,
+  planMeleeChargeAndAttack,
+  planMultiStepMove,
+  type MeleeChargeAndAttackPlan,
+  type MultiStepMovePlan,
+  type SoloCommandSequenceExecution,
+  type SoloCommandSequenceStep,
+} from './tacticalClickPlan.ts'
+
 export type {
   PendingSearchLoot,
   SerializedSoloMatch,
