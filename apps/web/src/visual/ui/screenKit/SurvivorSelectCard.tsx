@@ -52,6 +52,62 @@ export function SurvivorSelectCard({
     .filter(Boolean)
     .join(' ')
 
+  if (layout === 'vertical') {
+    return (
+      <button
+        type="button"
+        className={classes}
+        style={cardStyle}
+        aria-pressed={selected}
+        disabled={disabled || taken}
+        onClick={onClick}
+      >
+        <div className={styles.portraitStage}>
+          {orderNumber !== null && orderNumber > 0 ? (
+            <span className={styles.orderBadge} title={`Turno #${orderNumber}`}>
+              {orderNumber}
+            </span>
+          ) : null}
+
+          {asset ? (
+            <img
+              src={asset.portraitUrl}
+              alt={name}
+              className={styles.portraitImg}
+            />
+          ) : null}
+
+          <div className={styles.portraitOverlay}>
+            <span className={styles.survivorName}>
+              {name}
+              {selected ? ' ★' : ''}
+            </span>
+            {showPips ? (
+              <div className={styles.survivorPipsRow}>
+                <HealthPips current={3} max={3} />
+                <ActionPips remaining={3} max={3} />
+              </div>
+            ) : null}
+          </div>
+        </div>
+
+        <div className={styles.survivorFooterStrip}>
+          <span className={styles.survivorRole}>{role}</span>
+          {startingWeapon ? (
+            <span className={styles.survivorWeapon} title={startingWeapon}>
+              {startingWeapon}
+            </span>
+          ) : null}
+          {blueSkill ? (
+            <span className={styles.survivorSkill} title={blueSkill}>
+              {blueSkill}
+            </span>
+          ) : null}
+        </div>
+      </button>
+    )
+  }
+
   return (
     <button
       type="button"
@@ -80,7 +136,7 @@ export function SurvivorSelectCard({
       <div className={styles.survivorMeta}>
         <span className={styles.survivorName}>
           {name}
-          {selected && layout === 'vertical' ? ' ★' : ''}
+          {selected ? ' ★' : ''}
         </span>
         <span className={styles.survivorRole}>{role}</span>
 
@@ -89,18 +145,6 @@ export function SurvivorSelectCard({
             <HealthPips current={3} max={3} />
             <ActionPips remaining={3} max={3} />
           </div>
-        ) : null}
-
-        {startingWeapon ? (
-          <span className={styles.survivorWeapon} title={startingWeapon}>
-            Início: {startingWeapon}
-          </span>
-        ) : null}
-
-        {blueSkill ? (
-          <span className={styles.survivorSkill} title={blueSkill}>
-            Azul: {blueSkill}
-          </span>
         ) : null}
 
         {ownerLabel ? (

@@ -29,7 +29,7 @@ export function ScreenBackdrop({
     <div className={[styles.backdrop, className ?? ''].filter(Boolean).join(' ')}>
       <div className={styles.backdropInner}>
         {!hideHeader && title ? (
-          <header className={styles.topHeader}>
+          <div className={styles.topHeader} role="banner">
             <div className={styles.headerLeft}>
               {onBack ? (
                 <button
@@ -50,7 +50,7 @@ export function ScreenBackdrop({
             </div>
 
             <div className={styles.headerRight}>{headerRight}</div>
-          </header>
+          </div>
         ) : null}
 
         {children}
