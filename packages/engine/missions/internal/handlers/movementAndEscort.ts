@@ -133,6 +133,15 @@ export function handleEscapeSurvivor(
       events: [],
     }
   }
+  if (survivor.escaped) {
+    return {
+      ok: false,
+      state,
+      errorCode: 'ALREADY_ESCAPED',
+      errorMessage: `Sobrevivente "${survivor.id}" já escapou pela Exit Zone.`,
+      events: [],
+    }
+  }
   const exitZoneId = getExitZoneForMission(definition)
   if (!exitZoneId) {
     return {
