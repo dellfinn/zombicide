@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import { describe, it } from 'node:test'
 import { computeEdgeMidpoint, computeMarkerOffset } from '../positioning.ts'
 import {
   classifyDiceRolls,
+  formatDiceTraySummary,
   getBeaconVisualState,
   getDeterministicSpinFace,
   getDoorVisualState,
@@ -189,6 +192,91 @@ describe('classifyDiceRolls (DiceTrayOverlay determinística)', () => {
     for (const face of firstPass) {
       assert.ok(face >= 1 && face <= 6)
     }
+  })
+
+  it('formatDiceTraySummary combina resumo de combate, estado de rolagem, bloqueio por armadura e rolagem de porta', () => {
+    const hitClassification = classifyDiceRolls([2, 5, 6], 4, 2)
+    const rollingSummary = formatDiceTraySummary(
+      hitClassification,
+      {
+        weaponName: 'Short Sword',
+        totalDamage: 2,
+        armorBlocked: false,
+        eliminatedCount: 1,
+        eliminatedNames: ['Lerdo'],
+        xpGained: 1,
+      },
+      true,
+    )
+    assert.equal(rollingSummary.frameVariant, 'bronze')
+    assert.equal(rollingSummary.showGlow, false)
+
+    const hitSummary = formatDiceTraySummary(
+      hitClassification,
+      {
+        weaponName: 'Short Sword',
+        totalDamage: 2,
+        armorBlocked: false,
+        eliminatedCount: 1,
+        eliminatedNames: ['Lerdo'],
+        xpGained: 1,
+      },
+      false,
+    )
+    assert.equal(hitSummary.frameVariant, 'bronze')
+    assert.equal(hitSummary.showGlow, true)
+    assert.equal(hitSummary.thresholdLabel, '4+')
+    assert.equal(hitSummary.hitsLabel, '2 acertos')
+    assert.equal(hitSummary.damageLabel, '2 de dano')
+    assert.equal(hitSummary.eliminatedLabel, 'Eliminado: Lerdo')
+    assert.equal(hitSummary.xpLabel, '+1 XP')
+
+    const missClassification = classifyDiceRolls([3], 4, 0)
+    const missSummary = formatDiceTraySummary(
+      missClassification,
+      {
+        weaponName: 'Short Sword',
+        totalDamage: 0,
+        armorBlocked: false,
+        eliminatedCount: 0,
+        xpGained: 0,
+      },
+      false,
+    )
+    assert.equal(missSummary.frameVariant, 'crimson')
+    assert.equal(missSummary.showGlow, false)
+    assert.equal(missSummary.hitsLabel, '0 acertos')
+    assert.equal(missSummary.eliminatedLabel, null)
+
+    const blockedSummary = formatDiceTraySummary(
+      hitClassification,
+      {
+        weaponName: 'Short Sword',
+        totalDamage: 0,
+        armorBlocked: true,
+        eliminatedCount: 0,
+        xpGained: 0,
+      },
+      false,
+    )
+    assert.equal(blockedSummary.frameVariant, 'crimson')
+    assert.equal(blockedSummary.showGlow, false)
+    assert.equal(blockedSummary.damageLabel, 'Bloqueado por armadura (0 de dano)')
+
+    const doorSummary = formatDiceTraySummary(classifyDiceRolls([5], 4, 1), undefined, false)
+    assert.equal(doorSummary.frameVariant, 'bronze')
+    assert.equal(doorSummary.showGlow, true)
+    assert.equal(doorSummary.damageLabel, null)
+    assert.equal(doorSummary.xpLabel, null)
+  })
+
+  it('regressão: GameTable3D renderiza apenas o DiceTrayOverlay animado (sem CombatResultBanner duplicado)', () => {
+    const gameTableSource = readFileSync(
+      fileURLToPath(new URL('../../../GameTable3D.tsx', import.meta.url)),
+      'utf8',
+    )
+    assert.equal(/<DiceTrayOverlay\b/.test(gameTableSource), true)
+    assert.equal(/<CombatResultBanner\b/.test(gameTableSource), false)
   })
 })
 

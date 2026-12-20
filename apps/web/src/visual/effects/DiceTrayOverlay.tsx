@@ -1,7 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { Dices, Shield, Skull, Sparkles, Swords, Target, X } from '../icons'
+import { OrnateFrame } from '../ui/OrnateFrame'
 import { Dice3DCanvas } from './Dice3DCanvas'
 import styles from './DiceTrayOverlay.module.css'
-import { classifyDiceRolls, getDeterministicSpinFace } from './stateMapping'
+import {
+  classifyDiceRolls,
+  formatDiceTraySummary,
+  getDeterministicSpinFace,
+} from './stateMapping'
 import type { DiceTrayOverlayProps } from './types'
 
 const D6_PIP_COORDS: Readonly<Record<number, readonly (readonly [number, number])[]>> = {
@@ -84,6 +90,7 @@ export function DiceTrayOverlay({
   rollId,
   title = 'Rolagem de Combate',
   subtitle,
+  combatSummary,
   animate = true,
   animationDurationMs = 650,
   visible = true,
@@ -144,6 +151,11 @@ export function DiceTrayOverlay({
     }
   }, [visible, animate, animationDurationMs, rollsSignature, classification])
 
+  const summary = useMemo(
+    () => formatDiceTraySummary(classification, combatSummary, isRolling),
+    [classification, combatSummary, isRolling],
+  )
+
   const handleSkip = () => {
     setSkipSignal((prev) => prev + 1)
     setIsRolling(false)
@@ -157,110 +169,183 @@ export function DiceTrayOverlay({
 
   return (
     <section
-      className={className ? `${styles.tray} ${className}` : styles.tray}
+      className={className ? `${styles.shell} ${className}` : styles.shell}
       role="region"
       aria-label={title}
       aria-live="polite"
       data-rolling={isRolling ? 'true' : 'false'}
     >
-      <header className={styles.header}>
-        <div className={styles.titleGroup}>
-          <h3 className={styles.title}>{title}</h3>
-          {subtitle && <p className={styles.subtitle}>{subtitle}</p>}
-        </div>
-        <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
-          {isRolling && (
-            <button
-              type="button"
-              className={styles.closeButton}
-              onClick={handleSkip}
-              aria-label="Pular animação dos dados"
-              style={{ width: 'auto', padding: '0 8px', fontSize: '11px' }}
-            >
-              Pular
-            </button>
-          )}
-          {onClose && (
-            <button
-              type="button"
-              className={styles.closeButton}
-              onClick={onClose}
-              aria-label="Fechar bandeja de dados"
-            >
-              ✕
-            </button>
-          )}
-        </div>
-      </header>
-
-      {sides === 6 && classification.totalDice > 0 && (
-        <Dice3DCanvas
-          rolls={rolls}
-          threshold={threshold}
-          animate={animate && !prefersReducedMotion()}
-          durationMs={animationDurationMs}
-          skipSignal={skipSignal}
-        />
-      )}
-
-      <div className={styles.felt}>
-        {classification.totalDice === 0 ? (
-          <p className={styles.emptyState}>Nenhum dado rolado.</p>
-        ) : (
-          classification.dice.map((die) => {
-            const shownValue = isRolling
-              ? getDeterministicSpinFace(die.index, spinStep, die.value, classification.sides)
-              : die.value
-
-            const dieClasses = [styles.die]
-            if (isRolling) {
-              dieClasses.push(styles.dieRolling)
-            } else if (die.isHit) {
-              dieClasses.push(styles.dieHit)
-              if (die.isMaxFace) {
-                dieClasses.push(styles.dieCritical)
-              }
-            } else {
-              dieClasses.push(styles.dieMiss)
-            }
-
-            return (
-              <div
-                key={`${rollsSignature}-${die.index}`}
-                className={styles.dieSlot}
-                data-die-index={die.index}
-                data-die-value={die.value}
-                data-die-outcome={die.outcome}
+      <OrnateFrame
+        variant={summary.frameVariant}
+        padding="md"
+        glow={summary.showGlow}
+        className={combatSummary ? `${styles.tray} ${styles.trayWithRibbon}` : styles.tray}
+      >
+        <header className={styles.header}>
+          <div className={styles.titleRow}>
+            {combatSummary ? (
+              <Swords size={16} color="#f5d996" className={styles.titleIcon} aria-hidden="true" />
+            ) : (
+              <Dices size={16} color="#f5d996" className={styles.titleIcon} aria-hidden="true" />
+            )}
+            <div className={styles.titleGroup}>
+              <h3 className={styles.title}>{title}</h3>
+              {subtitle && <p className={styles.subtitle}>{subtitle}</p>}
+            </div>
+          </div>
+          <div className={styles.headerActions}>
+            {isRolling && (
+              <button
+                type="button"
+                className={`${styles.closeButton} ${styles.skipButton}`}
+                onClick={handleSkip}
+                aria-label="Pular animação dos dados"
               >
-                <div
-                  className={dieClasses.join(' ')}
-                  aria-label={`Dado ${die.index + 1}: ${die.value} (${die.isHit ? 'acerto' : 'erro'})`}
-                >
-                  <DieFaceSvg value={shownValue} sides={classification.sides} />
-                </div>
-                <span
-                  className={`${styles.dieBadge} ${
-                    die.isHit ? styles.dieBadgeHit : styles.dieBadgeMiss
-                  }`}
-                >
-                  {isRolling ? '…' : die.isHit ? `✓ ${die.value}` : `✕ ${die.value}`}
-                </span>
-              </div>
-            )
-          })
-        )}
-      </div>
+                Pular
+              </button>
+            )}
+            {onClose && (
+              <button
+                type="button"
+                className={styles.closeButton}
+                onClick={onClose}
+                aria-label="Fechar bandeja de dados"
+              >
+                <X size={13} aria-hidden="true" />
+              </button>
+            )}
+          </div>
+        </header>
 
-      <footer className={styles.footer}>
-        <span className={styles.thresholdTag}>Acerto: {classification.threshold}+</span>
-        <span className={styles.summary}>
-          <span>Acertos:</span>
-          <strong className={styles.hitsCount}>
-            {isRolling ? '—' : classification.serverHits}
-          </strong>
-          <span>/ {classification.totalDice}</span>
-        </span>
-      </footer>
+        {sides === 6 && classification.totalDice > 0 && (
+          <Dice3DCanvas
+            rolls={rolls}
+            threshold={threshold}
+            animate={animate && !prefersReducedMotion()}
+            durationMs={animationDurationMs}
+            skipSignal={skipSignal}
+          />
+        )}
+
+        <div className={styles.felt}>
+          {classification.totalDice === 0 ? (
+            <p className={styles.emptyState}>Nenhum dado rolado.</p>
+          ) : (
+            classification.dice.map((die) => {
+              const shownValue = isRolling
+                ? getDeterministicSpinFace(die.index, spinStep, die.value, classification.sides)
+                : die.value
+
+              const dieClasses = [styles.die]
+              if (isRolling) {
+                dieClasses.push(styles.dieRolling)
+              } else if (die.isHit) {
+                dieClasses.push(styles.dieHit)
+                if (die.isMaxFace) {
+                  dieClasses.push(styles.dieCritical)
+                }
+              } else {
+                dieClasses.push(styles.dieMiss)
+              }
+
+              return (
+                <div
+                  key={`${rollsSignature}-${die.index}`}
+                  className={styles.dieSlot}
+                  data-die-index={die.index}
+                  data-die-value={die.value}
+                  data-die-outcome={die.outcome}
+                >
+                  <span
+                    className={
+                      isRolling
+                        ? `${styles.outcomePill} ${styles.outcomePillRolling}`
+                        : die.isHit
+                          ? `${styles.outcomePill} ${styles.outcomePillHit}`
+                          : `${styles.outcomePill} ${styles.outcomePillMiss}`
+                    }
+                  >
+                    {isRolling ? 'ROLANDO' : die.isHit ? 'ACERTO' : 'ERRO'}
+                  </span>
+                  <div
+                    className={dieClasses.join(' ')}
+                    aria-label={`Dado ${die.index + 1}: ${die.value} (${die.isHit ? 'acerto' : 'erro'})`}
+                  >
+                    <DieFaceSvg value={shownValue} sides={classification.sides} />
+                  </div>
+                  <span
+                    className={`${styles.dieBadge} ${
+                      isRolling
+                        ? styles.dieBadgeRolling
+                        : die.isHit
+                          ? styles.dieBadgeHit
+                          : styles.dieBadgeMiss
+                    }`}
+                  >
+                    {isRolling ? '…' : die.isHit ? `✓ ${die.value}` : `✕ ${die.value}`}
+                  </span>
+                </div>
+              )
+            })
+          )}
+        </div>
+
+        {!combatSummary && (
+          <footer className={styles.footer}>
+            <span className={styles.thresholdTag}>Acerto: {summary.thresholdLabel}</span>
+            <span className={styles.summary}>
+              <span>Acertos:</span>
+              <strong className={styles.hitsCount}>
+                {isRolling ? '—' : classification.serverHits}
+              </strong>
+              <span>/ {classification.totalDice}</span>
+            </span>
+          </footer>
+        )}
+      </OrnateFrame>
+
+      {combatSummary && (
+        <div className={styles.summaryRibbon} aria-label="Resumo do combate">
+          <span className={styles.ribbonPrimary}>
+            {combatSummary.weaponName.toUpperCase()} ({summary.thresholdLabel})
+          </span>
+          <span className={styles.ribbonDot}>·</span>
+          {isRolling ? (
+            <span className={styles.statBadge}>Rolando dados…</span>
+          ) : (
+            <>
+              <span className={styles.statBadge}>
+                <Target size={11} color="#fde68a" aria-hidden="true" />
+                {summary.hitsLabel}
+              </span>
+              {summary.damageLabel && (
+                <span
+                  className={
+                    summary.armorBlocked
+                      ? `${styles.statBadge} ${styles.armorBadge}`
+                      : styles.statBadge
+                  }
+                >
+                  <Shield size={11} aria-hidden="true" />
+                  {summary.damageLabel}
+                </span>
+              )}
+              {summary.eliminatedLabel && (
+                <span className={`${styles.statBadge} ${styles.eliminatedBadge}`}>
+                  <Skull size={11} aria-hidden="true" />
+                  {summary.eliminatedLabel}
+                </span>
+              )}
+              {summary.xpLabel && (
+                <span className={`${styles.statBadge} ${styles.xpBadge}`}>
+                  <Sparkles size={11} aria-hidden="true" />
+                  {summary.xpLabel}
+                </span>
+              )}
+            </>
+          )}
+        </div>
+      )}
     </section>
   )
 }

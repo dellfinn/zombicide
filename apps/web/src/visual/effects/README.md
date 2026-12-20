@@ -8,7 +8,7 @@ Implementa os marcadores 3D apoiados sobre o tabuleiro e a bandeja visual de dad
 - **`ObjectiveBeacon3D`**: faróis/objetivos (`lit`, `unlit`, `completed`) com luz quente sutil quando acesos (`C11`, `C13`), além de variantes geométricas para **carroça** (`variant="cart"`) e **saída** (`variant="exit"`).
 - **`NoiseToken3D`**: token metálico de ruído apoiado em `Y = 0.03` com contador e escala visual por intensidade.
 - **`SpawnZoneMarker3D`**: selo rúnico de zona de invasão (`active` / `inactive`, variantes `standard`, `necromancer`, `breach`) apoiado em `Y = 0.03`.
-- **`DiceTrayOverlay`**: bandeja visual de dados em HTML/SVG + CSS Modules com estética medieval sombria. Recebe `rolls`, `threshold` e `hits` exatos do servidor, executa giro cosmético determinístico (**zero `Math.random()`**) e destaca acertos/erros preservando exatamente a ordem e os valores recebidos.
+- **`DiceTrayOverlay`**: bandeja visual unificada de dados com animação 3D (`Dice3DCanvas` usando `pecas/dado.glb`), bandeja 2D sincronizada, moldura medieval (`OrnateFrame`) e fita inferior opcional de resumo de combate (`combatSummary` com dano, armadura, eliminações e XP). Recebe `rolls`, `threshold` e `hits` exatos do servidor, executa giro cosmético determinístico (**zero `Math.random()`**) e destaca acertos/erros preservando exatamente a ordem e os valores recebidos.
 
 ## Contrato Compartilhado 3D
 
@@ -30,6 +30,7 @@ Implementa os marcadores 3D apoiados sobre o tabuleiro e a bandeja visual de dad
   - `computeEdgeMidpoint(fromZone, toZone, elevationY?)`
   - `computeMarkerOffset(zone, slot?, options?)`
   - `classifyDiceRolls(rolls, threshold, expectedHits?, effectiveRolls?, sides?)`
+  - `formatDiceTraySummary(classification, combatSummary?, isRolling?)`
   - `getDeterministicSpinFace(dieIndex, step, finalValue, sides?)`
   - `getDoorVisualState(state)`
   - `getBeaconVisualState(status, variant?)`

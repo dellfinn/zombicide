@@ -2,6 +2,8 @@ import type {
   BeaconVisualState,
   ClassifiedDie,
   DiceRollClassification,
+  DiceTrayCombatSummary,
+  DiceTraySummaryView,
   DoorState,
   DoorVisualState,
   MissionObjective,
@@ -375,4 +377,61 @@ export function getDeterministicSpinFace(
   const safeSides = Number.isInteger(sides) && sides >= 2 ? sides : 6
   const offset = Math.abs(Math.floor(dieIndex * 3 + step * 5 + finalValue))
   return (offset % safeSides) + 1
+}
+
+/**
+ * Formata o estado visual e o resumo da bandeja unificada de dados (combate ou porta),
+ * combinando o feedback da animação de rolagem com o resumo de dano, armadura, eliminações e XP.
+ */
+export function formatDiceTraySummary(
+  classification: DiceRollClassification,
+  combatSummary?: DiceTrayCombatSummary,
+  isRolling: boolean = false,
+): DiceTraySummaryView {
+  const thresholdLabel = `${classification.threshold}+`
+  const hits = classification.serverHits
+  const hitsLabel = hits === 1 ? '1 acerto' : `${hits} acertos`
+
+  if (!combatSummary) {
+    const succeeded = hits > 0
+    return {
+      frameVariant: isRolling || succeeded ? 'bronze' : 'crimson',
+      showGlow: !isRolling && succeeded,
+      thresholdLabel,
+      hitsLabel,
+      damageLabel: null,
+      eliminatedLabel: null,
+      xpLabel: null,
+      armorBlocked: false,
+    }
+  }
+
+  const isSuccess = hits > 0 && !combatSummary.armorBlocked
+  const damageLabel = combatSummary.armorBlocked
+    ? 'Bloqueado por armadura (0 de dano)'
+    : `${combatSummary.totalDamage} de dano`
+
+  let eliminatedLabel: string | null = null
+  if (combatSummary.eliminatedNames && combatSummary.eliminatedNames.length > 0) {
+    eliminatedLabel =
+      combatSummary.eliminatedNames.length === 1
+        ? `Eliminado: ${combatSummary.eliminatedNames[0]}`
+        : `Eliminados (${combatSummary.eliminatedNames.length}): ${combatSummary.eliminatedNames.join(', ')}`
+  } else if (combatSummary.eliminatedCount > 0) {
+    eliminatedLabel =
+      combatSummary.eliminatedCount === 1
+        ? '1 eliminado'
+        : `${combatSummary.eliminatedCount} eliminados`
+  }
+
+  return {
+    frameVariant: isRolling || isSuccess ? 'bronze' : 'crimson',
+    showGlow: !isRolling && isSuccess,
+    thresholdLabel,
+    hitsLabel,
+    damageLabel,
+    eliminatedLabel,
+    xpLabel: `+${combatSummary.xpGained} XP`,
+    armorBlocked: combatSummary.armorBlocked,
+  }
 }

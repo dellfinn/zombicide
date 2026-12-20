@@ -43,6 +43,7 @@ import {
   resolveBoardDoorPlacement,
   SpawnZoneMarker3D,
   TILE_ZONE_REGIONS_BY_FACE,
+  type DiceTrayCombatSummary,
   type EdgeMidpointResult,
 } from './visual/effects'
 import {
@@ -53,14 +54,12 @@ import {
 import {
   ActionBar,
   CharacterSheetPanel,
-  CombatResultBanner,
   EventLogPanel,
   GameHudLayout,
   MissionStatusHud,
   ObjectiveTrackerHud,
   PartyTurnRail,
   TradeModal,
-  type CombatResultView,
   type TradeConfirmPayload,
   type EquippedItemView,
   type HudActionIntent,
@@ -170,7 +169,50 @@ interface ActiveDiceRoll {
   readonly rolls: readonly number[]
   readonly threshold: number
   readonly hits: number
+  readonly title?: string
   readonly subtitle: string
+  readonly combatSummary?: DiceTrayCombatSummary
+}
+
+function buildCombatDiceRoll(
+  combat: {
+    readonly attackId: string
+    readonly attackerName: string
+    readonly weaponName: string
+    readonly targetName: string
+    readonly rolls: readonly number[]
+    readonly accuracy: number
+    readonly hits: number
+    readonly totalDamage: number
+    readonly armorBlocked?: boolean
+    readonly enemyDefeated: boolean
+    readonly targetEnemyId: string
+    readonly eliminatedEnemies?: readonly { readonly id: string; readonly name: string }[]
+    readonly xpGained: number
+  },
+  skillName?: string,
+): ActiveDiceRoll {
+  const eliminated =
+    combat.eliminatedEnemies ??
+    (combat.enemyDefeated ? [{ id: combat.targetEnemyId, name: combat.targetName }] : [])
+  return {
+    id: combat.attackId,
+    rolls: combat.rolls,
+    threshold: combat.accuracy,
+    hits: combat.hits,
+    title: `${combat.attackerName} atacou ${combat.targetName} com ${combat.weaponName}`,
+    subtitle: skillName
+      ? `${combat.attackerName} (${skillName} · ${combat.weaponName}) → ${combat.targetName}`
+      : `${combat.attackerName} (${combat.weaponName}) → ${combat.targetName}`,
+    combatSummary: {
+      weaponName: combat.weaponName,
+      totalDamage: combat.totalDamage,
+      armorBlocked: combat.armorBlocked ?? false,
+      eliminatedCount: eliminated.length,
+      eliminatedNames: eliminated.map(e => e.name),
+      xpGained: combat.xpGained,
+    },
+  }
 }
 
 const DEFAULT_SOLO_CHARACTER_IDS = DEFAULT_CHARACTER_CATALOG.slice(0, 3).map(char => char.id)
@@ -462,7 +504,6 @@ export function GameTable3D({
   const [targetedEnemyId, setTargetedEnemyId] = useState<string | null>(null)
   const [isDraggingBoard, setIsDraggingBoard] = useState(false)
   const [isSceneReady, setIsSceneReady] = useState(false)
-  const [combatBanner, setCombatBanner] = useState<CombatResultView | null>(null)
   const [diceRoll, setDiceRoll] = useState<ActiveDiceRoll | null>(null)
   const [isSheetOpen, setIsSheetOpen] = useState(false)
   const [isTradeModalOpen, setIsTradeModalOpen] = useState(false)
@@ -1128,6 +1169,7 @@ export function GameTable3D({
             rolls: da.rolls,
             threshold: da.accuracy ?? 4,
             hits: da.opened ? 1 : 0,
+            title: 'Arrombamento de Porta',
             subtitle: da.opened
               ? `${da.actorName} (${da.itemName}) — Porta ABERTA!`
               : `${da.actorName} (${da.itemName}) — Falhou ao arrombar${da.noisy ? ' (Barulho!)' : ''}`,
@@ -1137,29 +1179,7 @@ export function GameTable3D({
       } else if (command.type === 'attack' && result.combat) {
         const c = result.combat
         setInteractionMode('move')
-        setDiceRoll({
-          id: c.attackId,
-          rolls: c.rolls,
-          threshold: c.accuracy,
-          hits: c.hits,
-          subtitle: `${c.attackerName} (${c.weaponName}) → ${c.targetName}`,
-        })
-        setCombatBanner({
-          attackId: c.attackId,
-          attackerId: c.attackerId,
-          attackerName: c.attackerName,
-          weaponName: c.weaponName,
-          targetName: c.targetName,
-          rolls: c.rolls,
-          accuracy: c.accuracy,
-          hits: c.hits,
-          totalDamage: c.totalDamage,
-          armorBlocked: c.armorBlocked,
-          eliminatedEnemies: c.eliminatedEnemies ?? (c.enemyDefeated
-            ? [{ id: c.targetEnemyId, name: c.targetName }]
-            : []),
-          xpGained: c.xpGained,
-        })
+        setDiceRoll(buildCombatDiceRoll(c))
         if (c.enemyDefeated && targetedEnemyId === c.targetEnemyId) {
           setTargetedEnemyId(null)
         }
@@ -1237,29 +1257,7 @@ export function GameTable3D({
         } else if (step.command.type === 'attack' && step.result.combat) {
           const c = step.result.combat
           setInteractionMode('move')
-          setDiceRoll({
-            id: c.attackId,
-            rolls: c.rolls,
-            threshold: c.accuracy,
-            hits: c.hits,
-            subtitle: `${c.attackerName} (${c.weaponName}) → ${c.targetName}`,
-          })
-          setCombatBanner({
-            attackId: c.attackId,
-            attackerId: c.attackerId,
-            attackerName: c.attackerName,
-            weaponName: c.weaponName,
-            targetName: c.targetName,
-            rolls: c.rolls,
-            accuracy: c.accuracy,
-            hits: c.hits,
-            totalDamage: c.totalDamage,
-            armorBlocked: c.armorBlocked,
-            eliminatedEnemies: c.eliminatedEnemies ?? (c.enemyDefeated
-              ? [{ id: c.targetEnemyId, name: c.targetName }]
-              : []),
-            xpGained: c.xpGained,
-          })
+          setDiceRoll(buildCombatDiceRoll(c))
           if (c.enemyDefeated && targetedEnemyId === c.targetEnemyId) {
             setTargetedEnemyId(null)
           }
@@ -1472,29 +1470,7 @@ export function GameTable3D({
             }
             if (chained.result.combat) {
               const c = chained.result.combat
-              setDiceRoll({
-                id: c.attackId,
-                rolls: c.rolls,
-                threshold: c.accuracy,
-                hits: c.hits,
-                subtitle: `${c.attackerName} (${skill.name} · ${c.weaponName}) → ${c.targetName}`,
-              })
-              setCombatBanner({
-                attackId: c.attackId,
-                attackerId: c.attackerId,
-                attackerName: c.attackerName,
-                weaponName: c.weaponName,
-                targetName: c.targetName,
-                rolls: c.rolls,
-                accuracy: c.accuracy,
-                hits: c.hits,
-                totalDamage: c.totalDamage,
-                armorBlocked: c.armorBlocked,
-                eliminatedEnemies:
-                  c.eliminatedEnemies ??
-                  (c.enemyDefeated ? [{ id: c.targetEnemyId, name: c.targetName }] : []),
-                xpGained: c.xpGained,
-              })
+              setDiceRoll(buildCombatDiceRoll(c, skill.name))
               if (c.enemyDefeated && targetedEnemyId === c.targetEnemyId) {
                 setTargetedEnemyId(null)
               }
@@ -2331,12 +2307,7 @@ export function GameTable3D({
                 {zombiePhaseNotice}
               </div>
             ) : null}
-            {combatBanner ? (
-              <CombatResultBanner
-                result={combatBanner}
-                onDismiss={() => setCombatBanner(null)}
-              />
-            ) : null}
+
           </div>
         }
         rightSlot={
@@ -2410,7 +2381,9 @@ export function GameTable3D({
             rolls={diceRoll.rolls}
             threshold={diceRoll.threshold}
             hits={diceRoll.hits}
+            title={diceRoll.title}
             subtitle={diceRoll.subtitle}
+            combatSummary={diceRoll.combatSummary}
             onClose={() => setDiceRoll(null)}
           />
         </div>
