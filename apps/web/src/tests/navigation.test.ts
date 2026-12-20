@@ -235,4 +235,22 @@ describe('Navegação por URL e histórico do navegador', () => {
     assert.equal(createdFresh.scenarioNumber, 1)
     assert.equal(createdFresh.state.match.round, 1)
   })
+
+  it('mantém pointer-events: auto no botão do menu da mesa (topLeftSlot usa pointer-events: none)', async () => {
+    const fs = await import('node:fs')
+    const path = await import('node:path')
+    const { fileURLToPath } = await import('node:url')
+    const cssPath = path.resolve(
+      path.dirname(fileURLToPath(import.meta.url)),
+      '../GameApp.module.css',
+    )
+    const css = fs.readFileSync(cssPath, 'utf8')
+    const match = css.match(/\.menuTriggerBtn\s*\{([^}]*)\}/)
+    assert.ok(match, 'Classe .menuTriggerBtn deve existir em GameApp.module.css')
+    assert.match(
+      match[1],
+      /pointer-events\s*:\s*auto\s*;/,
+      '.menuTriggerBtn deve receber cliques mesmo dentro do topLeftSlot',
+    )
+  })
 })
