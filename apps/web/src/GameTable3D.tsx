@@ -70,6 +70,8 @@ import {
 import { NavigationLayer } from './visual/navigation'
 import { SoloOutcomeModal } from './visual/singleplayer'
 import {
+  buildSurvivorOccupiedSlotsByZone,
+  DEFAULT_MINIATURE_BASE_RADIUS,
   DEFAULT_PLAYER_COLORS,
   SURVIVOR_MODEL_PRESETS,
   SurvivorsLayer,
@@ -877,6 +879,31 @@ export function GameTable3D({
     presentationEnemyState,
     presentationQueue.length,
   ])
+
+  const contestedZoneIds = useMemo(() => {
+    const enemyZones = new Set<string>()
+    for (const enemy of enemyInstances) {
+      enemyZones.add(enemy.zoneId)
+    }
+    const contested = new Set<string>()
+    for (const entry of survivorEntries) {
+      if (enemyZones.has(entry.state.zoneId)) {
+        contested.add(entry.state.zoneId)
+      }
+    }
+    return contested
+  }, [enemyInstances, survivorEntries])
+
+  const survivorOccupiedSlotsByZone = useMemo(
+    () =>
+      buildSurvivorOccupiedSlotsByZone(
+        survivorEntries,
+        zoneBoundsById,
+        contestedZoneIds,
+        DEFAULT_MINIATURE_BASE_RADIUS,
+      ),
+    [survivorEntries, zoneBoundsById, contestedZoneIds],
+  )
 
   const pathPreview = useMemo(() => {
     if (interactionMode !== 'move') return null
@@ -2180,6 +2207,7 @@ export function GameTable3D({
               <SurvivorsLayer
                 survivors={survivorEntries}
                 zoneBoundsById={zoneBoundsById}
+                contestedZoneIds={contestedZoneIds}
                 onSelect={(entityId, zoneId) => {
                   setSelectedCharacterId(entityId)
                   setSelectedZoneId(zoneId)
@@ -2190,6 +2218,7 @@ export function GameTable3D({
                 enemies={enemyInstances}
                 zoneBoundsById={zoneBoundsById}
                 definitions={match.enemyDefinitions}
+                occupiedSlotsByZone={survivorOccupiedSlotsByZone}
                 hoveredEnemyId={hoveredEnemyId}
                 targetedEnemyIds={
                   interactionMode === 'skill'

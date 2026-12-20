@@ -320,3 +320,120 @@ describe('sampleEnemyAnimation (frameloop="demand" visual states)', () => {
     assert.equal(attackingMid.active, true)
   })
 })
+
+describe('Célula real de tabuleiro (1.667×1.667) — anti-sobreposição herói×zumbi e zumbi×zumbi', () => {
+  const streetCell: ZoneWorldBounds = {
+    zoneId: 't0:street_mid',
+    tileId: 'tile-0',
+    center: [0, 0, 0],
+    width: 5 / 3,
+    depth: 5 / 3,
+  }
+
+  it('separa 1 sobrevivente + 1 a 3 zumbis na mesma célula sem clipping nem sobreposição', async () => {
+    const { buildSurvivorOccupiedSlotsByZone } = (await import(
+      new URL('../../survivors/zoneLayout.ts', import.meta.url).href
+    )) as typeof import('../../survivors/zoneLayout')
+
+    const contested = new Set([streetCell.zoneId])
+    const occupiedByZone = buildSurvivorOccupiedSlotsByZone(
+      [{ state: { entityId: 'clovis', zoneId: streetCell.zoneId } }],
+      { [streetCell.zoneId]: streetCell },
+      contested,
+      0.28,
+    )
+    const survivorSlots = occupiedByZone[streetCell.zoneId]
+    assert.equal(survivorSlots.length, 1)
+    // Sobrevivente solitário desloca-se do centro quando a zona tem inimigos
+    assert.ok(
+      Math.hypot(survivorSlots[0].position[0], survivorSlots[0].position[2]) > 0.15,
+      'Sobrevivente deve sair do centro em zona contestada para dar espaço aos zumbis',
+    )
+
+    for (const enemyCount of [1, 2, 3]) {
+      const enemies: EnemyLayoutInput[] = Array.from({ length: enemyCount }, (_, i) => ({
+        id: `walker-${i + 1}`,
+        typeId: 'walker',
+      }))
+      const layout = computeEnemySlotOffsets(streetCell, enemies, {
+        occupiedSlots: survivorSlots,
+        definitions: SAMPLE_ENEMY_DEFINITIONS,
+      })
+
+      assert.equal(
+        layout.placements.length,
+        enemyCount,
+        `Todos os ${enemyCount} zumbis devem caber visíveis ao lado do sobrevivente`,
+      )
+      assert.equal(layout.hiddenEnemyIds.length, 0)
+
+      for (const p of layout.placements) {
+        const distToHero = Math.hypot(
+          p.worldPosition[0] - survivorSlots[0].position[0],
+          p.worldPosition[2] - survivorSlots[0].position[2],
+        )
+        const minHeroDist = p.baseRadius + survivorSlots[0].radius + DEFAULT_SLOT_PADDING
+        assert.ok(
+          distToHero >= minHeroDist - 1e-3,
+          `Zumbi ${p.enemyId} invadiu espaço do herói (dist=${distToHero.toFixed(3)}, min=${minHeroDist.toFixed(3)})`,
+        )
+      }
+
+      for (let i = 0; i < layout.placements.length; i++) {
+        for (let j = i + 1; j < layout.placements.length; j++) {
+          const a = layout.placements[i]
+          const b = layout.placements[j]
+          const dist = Math.hypot(
+            a.worldPosition[0] - b.worldPosition[0],
+            a.worldPosition[2] - b.worldPosition[2],
+          )
+          const minDist = a.baseRadius + b.baseRadius + DEFAULT_SLOT_PADDING
+          assert.ok(
+            dist >= minDist - 1e-3,
+            `Zumbis ${a.enemyId} e ${b.enemyId} sobrepostos (dist=${dist.toFixed(3)}, min=${minDist.toFixed(3)})`,
+          )
+        }
+      }
+    }
+  })
+
+  it('espalha de 2 a 4 zumbis pela área disponível da célula sem aglomerar no centro', () => {
+    for (const enemyCount of [2, 3, 4]) {
+      const enemies: EnemyLayoutInput[] = Array.from({ length: enemyCount }, (_, i) => ({
+        id: `z-${i + 1}`,
+        typeId: 'walker',
+      }))
+      const layout = computeEnemySlotOffsets(streetCell, enemies, {
+        definitions: SAMPLE_ENEMY_DEFINITIONS,
+      })
+
+      assert.equal(layout.placements.length, enemyCount)
+      assert.equal(layout.hiddenEnemyIds.length, 0)
+
+      let minPairDist = Infinity
+      for (let i = 0; i < layout.placements.length; i++) {
+        for (let j = i + 1; j < layout.placements.length; j++) {
+          const a = layout.placements[i]
+          const b = layout.placements[j]
+          const dist = Math.hypot(
+            a.worldPosition[0] - b.worldPosition[0],
+            a.worldPosition[2] - b.worldPosition[2],
+          )
+          if (dist < minPairDist) minPairDist = dist
+          const minDist = a.baseRadius + b.baseRadius + DEFAULT_SLOT_PADDING
+          assert.ok(
+            dist >= minDist - 1e-3,
+            `Zumbis ${a.enemyId} e ${b.enemyId} sobrepostos (dist=${dist.toFixed(3)}, min=${minDist.toFixed(3)})`,
+          )
+        }
+      }
+
+      if (enemyCount === 2) {
+        assert.ok(
+          minPairDist >= 0.75,
+          `2 zumbis devem aproveitar o espaço livre da célula (obtido dist=${minPairDist.toFixed(3)}m)`,
+        )
+      }
+    }
+  })
+})
