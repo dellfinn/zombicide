@@ -69,7 +69,7 @@ function servePreviewsPlugin(): Plugin {
         const ext = path.extname(absPath).toLowerCase()
         res.setHeader('Content-Type', MIME_BY_EXT[ext] ?? 'application/octet-stream')
         res.setHeader('Content-Length', String(stat.size))
-        res.setHeader('Cache-Control', 'public, max-age=3600')
+        res.setHeader('Cache-Control', 'no-store, must-revalidate')
         fs.createReadStream(absPath).pipe(res)
       })
     },
