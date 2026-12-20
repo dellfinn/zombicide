@@ -1,0 +1,428 @@
+{
+  "id": "samson",
+  "label": "Samson",
+  "archetype": "humanoid_hero",
+  "archetypeLabel": "Sobrevivente Humanoide (Herói)",
+  "generatedAt": "2026-12-20T08:07:48.308836+00:00",
+  "overallStatus": "FAIL",
+  "iterationsRun": 5,
+  "iterationPolicy": {
+    "min": 5,
+    "max": 10
+  },
+  "bestIteration": 4,
+  "referenceUrl": "/previews/pipeline/references/ref_samson_concept.png",
+  "turnaroundCompareUrl": "/previews/pipeline/samson/samson_turnaround_compare.png",
+  "backViewUrl": "/previews/pipeline/samson/samson_back.png",
+  "sideViewUrl": "/previews/pipeline/samson/samson_side.png",
+  "telemetry": {
+    "meshCount": 1,
+    "triangleCount": 58026,
+    "materialCount": 18,
+    "uvLayers": [
+      "UVMap"
+    ],
+    "boneCount": 21,
+    "bones": [
+      "Hips",
+      "Spine",
+      "Chest",
+      "Neck",
+      "Head",
+      "LeftShoulder",
+      "LeftUpperArm",
+      "LeftLowerArm",
+      "LeftHand",
+      "RightShoulder",
+      "RightUpperArm",
+      "RightLowerArm",
+      "RightHand",
+      "Cape",
+      "Hem",
+      "LeftUpperLeg",
+      "LeftLowerLeg",
+      "LeftFoot",
+      "RightUpperLeg",
+      "RightLowerLeg",
+      "RightFoot"
+    ],
+    "maxBoneInfluences": 2,
+    "boundsMeters": {
+      "width": 1.217,
+      "depth": 0.491,
+      "height": 1.367,
+      "minZ": -0.0
+    }
+  },
+  "paletteMetrics": {
+    "front_vs_ref": {
+      "ref": {
+        "foreground_ratio": 0.9246,
+        "mean_luma": 0.2634,
+        "std_luma": 0.1409,
+        "mean_sat": 0.566,
+        "mean_r": 0.4377,
+        "mean_g": 0.2196,
+        "mean_b": 0.1842
+      },
+      "candidate": {
+        "foreground_ratio": 0.2281,
+        "mean_luma": 0.2587,
+        "std_luma": 0.1103,
+        "mean_sat": 0.3826,
+        "mean_r": 0.3287,
+        "mean_g": 0.2435,
+        "mean_b": 0.203
+      },
+      "luma_delta": -0.0047,
+      "sat_delta": -0.1834,
+      "rgb_distance": 0.1132,
+      "palette_status": "PASS"
+    },
+    "iso_vs_ref": {
+      "ref": {
+        "foreground_ratio": 0.9246,
+        "mean_luma": 0.2634,
+        "std_luma": 0.1409,
+        "mean_sat": 0.566,
+        "mean_r": 0.4377,
+        "mean_g": 0.2196,
+        "mean_b": 0.1842
+      },
+      "candidate": {
+        "foreground_ratio": 0.219,
+        "mean_luma": 0.2011,
+        "std_luma": 0.1142,
+        "mean_sat": 0.4224,
+        "mean_r": 0.2751,
+        "mean_g": 0.1851,
+        "mean_b": 0.1413
+      },
+      "luma_delta": -0.0623,
+      "sat_delta": -0.1436,
+      "rgb_distance": 0.1717,
+      "palette_status": "PASS"
+    }
+  },
+  "stageGates": [
+    {
+      "stage": "0-1",
+      "name": "Especificação, Arquétipo & Referência",
+      "status": "PASS",
+      "summary": "Arquétipo Sobrevivente Humanoide (Herói) · 8 clipes mapeados"
+    },
+    {
+      "stage": "2",
+      "name": "Silhueta & Escala (A-pose)",
+      "status": "PASS",
+      "summary": "Altura 1.37m (faixa 1.30m–2.05m) · minZ=-0.000m"
+    },
+    {
+      "stage": "3",
+      "name": "Detalhes, Topologia & UVs",
+      "status": "WARN",
+      "summary": "58,026 tris (recomendado ≤ 25,000 · teto 90,000) · 1 mapa(s) UV"
+    },
+    {
+      "stage": "4-5",
+      "name": "Cores, Texturas PBR & Paleta",
+      "status": "PASS",
+      "summary": "ΔLuma=-0.005 · ΔSat=-0.183 · DistRGB=0.113 · 18 mat(s)"
+    },
+    {
+      "stage": "6",
+      "name": "Rigging, Pesos & Sockets",
+      "status": "PASS",
+      "summary": "21 ossos · máx 2 influências/vértice · todos os sockets presentes"
+    },
+    {
+      "stage": "7",
+      "name": "Animações & Detecção de Artefatos",
+      "status": "FAIL",
+      "summary": "8 clipes auditados · 1 PASS · 6 WARN · 1 FAIL"
+    }
+  ],
+  "iterations": [
+    {
+      "iteration": 1,
+      "exposure": -0.25,
+      "compareUrl": "/previews/pipeline/samson/samson_iter_01_compare.png",
+      "frontRgbDistance": 0.161,
+      "isoRgbDistance": 0.2375,
+      "frontLumaDelta": -0.0477,
+      "frontSatDelta": -0.1706,
+      "paletteStatus": "PASS",
+      "avgRgbDistance": 0.1992
+    },
+    {
+      "iteration": 2,
+      "exposure": -0.05,
+      "compareUrl": "/previews/pipeline/samson/samson_iter_02_compare.png",
+      "frontRgbDistance": 0.1414,
+      "isoRgbDistance": 0.2141,
+      "frontLumaDelta": -0.0327,
+      "frontSatDelta": -0.1742,
+      "paletteStatus": "PASS",
+      "avgRgbDistance": 0.1778
+    },
+    {
+      "iteration": 3,
+      "exposure": 0.15,
+      "compareUrl": "/previews/pipeline/samson/samson_iter_03_compare.png",
+      "frontRgbDistance": 0.1244,
+      "isoRgbDistance": 0.19,
+      "frontLumaDelta": -0.0175,
+      "frontSatDelta": -0.1777,
+      "paletteStatus": "PASS",
+      "avgRgbDistance": 0.1572
+    },
+    {
+      "iteration": 4,
+      "exposure": 0.3,
+      "compareUrl": "/previews/pipeline/samson/samson_iter_04_compare.png",
+      "frontRgbDistance": 0.1132,
+      "isoRgbDistance": 0.1717,
+      "frontLumaDelta": -0.0047,
+      "frontSatDelta": -0.1834,
+      "paletteStatus": "PASS",
+      "avgRgbDistance": 0.1424
+    },
+    {
+      "iteration": 5,
+      "exposure": 0.18,
+      "compareUrl": "/previews/pipeline/samson/samson_iter_05_compare.png",
+      "frontRgbDistance": 0.1216,
+      "isoRgbDistance": 0.1864,
+      "frontLumaDelta": -0.0146,
+      "frontSatDelta": -0.1794,
+      "paletteStatus": "PASS",
+      "avgRgbDistance": 0.154
+    }
+  ],
+  "animations": [
+    {
+      "clip": "abrir",
+      "isLoop": false,
+      "status": "WARN",
+      "maxMotionDelta": 0.01197,
+      "meanMotionDelta": 0.00974,
+      "loopSeamDelta": 0.00022,
+      "groundingMinZ": 0.4435,
+      "groundingMaxZ": 0.4652,
+      "bboxExplosionRatio": 1.0,
+      "issues": [],
+      "warnings": [
+        "Personagem flutua acima do piso (max_min_z=0.465m > 0.12m)"
+      ],
+      "contactSheetPng": "/Volumes/SSD/Projects/zombicide/previews/pipeline/samson/samson_anim_abrir_sheet.png",
+      "frameCount": 5,
+      "frameDeltas": [
+        0.0075,
+        0.01197,
+        0.0089,
+        0.01057
+      ],
+      "contactSheetUrl": "/previews/pipeline/samson/samson_anim_abrir_sheet.png",
+      "frameRange": [
+        0.0,
+        29.45
+      ]
+    },
+    {
+      "clip": "andar",
+      "isLoop": true,
+      "status": "WARN",
+      "maxMotionDelta": 0.02093,
+      "meanMotionDelta": 0.02006,
+      "loopSeamDelta": 5e-05,
+      "groundingMinZ": 0.4207,
+      "groundingMaxZ": 0.4323,
+      "bboxExplosionRatio": 1.036,
+      "issues": [],
+      "warnings": [
+        "Personagem flutua acima do piso (max_min_z=0.432m > 0.12m)"
+      ],
+      "contactSheetPng": "/Volumes/SSD/Projects/zombicide/previews/pipeline/samson/samson_anim_andar_sheet.png",
+      "frameCount": 5,
+      "frameDeltas": [
+        0.02093,
+        0.01933,
+        0.01916,
+        0.02082
+      ],
+      "contactSheetUrl": "/previews/pipeline/samson/samson_anim_andar_sheet.png",
+      "frameRange": [
+        0.0,
+        30.02
+      ]
+    },
+    {
+      "clip": "atacar",
+      "isLoop": false,
+      "status": "WARN",
+      "maxMotionDelta": 0.01866,
+      "meanMotionDelta": 0.00996,
+      "loopSeamDelta": 0.0,
+      "groundingMinZ": 0.4358,
+      "groundingMaxZ": 0.4652,
+      "bboxExplosionRatio": 1.0,
+      "issues": [],
+      "warnings": [
+        "Personagem flutua acima do piso (max_min_z=0.465m > 0.12m)"
+      ],
+      "contactSheetPng": "/Volumes/SSD/Projects/zombicide/previews/pipeline/samson/samson_anim_atacar_sheet.png",
+      "frameCount": 5,
+      "frameDeltas": [
+        0.0,
+        0.01866,
+        0.00388,
+        0.01731
+      ],
+      "contactSheetUrl": "/previews/pipeline/samson/samson_anim_atacar_sheet.png",
+      "frameRange": [
+        0.0,
+        24.64
+      ]
+    },
+    {
+      "clip": "correr",
+      "isLoop": true,
+      "status": "WARN",
+      "maxMotionDelta": 0.02721,
+      "meanMotionDelta": 0.02649,
+      "loopSeamDelta": 0.00163,
+      "groundingMinZ": 0.4041,
+      "groundingMaxZ": 0.4536,
+      "bboxExplosionRatio": 1.036,
+      "issues": [],
+      "warnings": [
+        "Personagem flutua acima do piso (max_min_z=0.454m > 0.12m)"
+      ],
+      "contactSheetPng": "/Volumes/SSD/Projects/zombicide/previews/pipeline/samson/samson_anim_correr_sheet.png",
+      "frameCount": 5,
+      "frameDeltas": [
+        0.02721,
+        0.02595,
+        0.02594,
+        0.02685
+      ],
+      "contactSheetUrl": "/previews/pipeline/samson/samson_anim_correr_sheet.png",
+      "frameRange": [
+        0.0,
+        20.39
+      ]
+    },
+    {
+      "clip": "dano",
+      "isLoop": false,
+      "status": "WARN",
+      "maxMotionDelta": 0.01754,
+      "meanMotionDelta": 0.00954,
+      "loopSeamDelta": 0.00017,
+      "groundingMinZ": 0.4473,
+      "groundingMaxZ": 0.4652,
+      "bboxExplosionRatio": 1.0,
+      "issues": [],
+      "warnings": [
+        "Personagem flutua acima do piso (max_min_z=0.465m > 0.12m)"
+      ],
+      "contactSheetPng": "/Volumes/SSD/Projects/zombicide/previews/pipeline/samson/samson_anim_dano_sheet.png",
+      "frameCount": 5,
+      "frameDeltas": [
+        0.01754,
+        0.00509,
+        0.01088,
+        0.00467
+      ],
+      "contactSheetUrl": "/previews/pipeline/samson/samson_anim_dano_sheet.png",
+      "frameRange": [
+        0.0,
+        14.44
+      ]
+    },
+    {
+      "clip": "magia",
+      "isLoop": false,
+      "status": "FAIL",
+      "maxMotionDelta": 0.0,
+      "meanMotionDelta": 0.0,
+      "loopSeamDelta": 0.0,
+      "groundingMinZ": 0.4652,
+      "groundingMaxZ": 0.4652,
+      "bboxExplosionRatio": 1.0,
+      "issues": [
+        "Clipe congelado ou sem movimento detectável (max_delta=0.00000 < 0.002)"
+      ],
+      "warnings": [
+        "Personagem flutua acima do piso (max_min_z=0.465m > 0.12m)"
+      ],
+      "contactSheetPng": "/Volumes/SSD/Projects/zombicide/previews/pipeline/samson/samson_anim_magia_sheet.png",
+      "frameCount": 5,
+      "frameDeltas": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "contactSheetUrl": "/previews/pipeline/samson/samson_anim_magia_sheet.png",
+      "frameRange": [
+        0.0,
+        41.91
+      ]
+    },
+    {
+      "clip": "morrer",
+      "isLoop": false,
+      "status": "PASS",
+      "maxMotionDelta": 0.04349,
+      "meanMotionDelta": 0.03207,
+      "loopSeamDelta": 0.04266,
+      "groundingMinZ": -0.1742,
+      "groundingMaxZ": 0.4652,
+      "bboxExplosionRatio": 1.169,
+      "issues": [],
+      "warnings": [],
+      "contactSheetPng": "/Volumes/SSD/Projects/zombicide/previews/pipeline/samson/samson_anim_morrer_sheet.png",
+      "frameCount": 5,
+      "frameDeltas": [
+        0.02616,
+        0.04185,
+        0.04349,
+        0.01679
+      ],
+      "contactSheetUrl": "/previews/pipeline/samson/samson_anim_morrer_sheet.png",
+      "frameRange": [
+        0.0,
+        33.42
+      ]
+    },
+    {
+      "clip": "repouso",
+      "isLoop": true,
+      "status": "WARN",
+      "maxMotionDelta": 0.00639,
+      "meanMotionDelta": 0.00633,
+      "loopSeamDelta": 0.0,
+      "groundingMinZ": 0.4545,
+      "groundingMaxZ": 0.4652,
+      "bboxExplosionRatio": 1.012,
+      "issues": [],
+      "warnings": [
+        "Personagem flutua acima do piso (max_min_z=0.465m > 0.12m)"
+      ],
+      "contactSheetPng": "/Volumes/SSD/Projects/zombicide/previews/pipeline/samson/samson_anim_repouso_sheet.png",
+      "frameCount": 5,
+      "frameDeltas": [
+        0.00627,
+        0.00636,
+        0.0063,
+        0.00639
+      ],
+      "contactSheetUrl": "/previews/pipeline/samson/samson_anim_repouso_sheet.png",
+      "frameRange": [
+        0.0,
+        73.63
+      ]
+    }
+  ]
+}

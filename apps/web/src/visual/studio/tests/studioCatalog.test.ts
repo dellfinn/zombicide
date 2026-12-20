@@ -11,6 +11,7 @@ import {
   getStudioModelById,
   isDebugStudioPath,
   parseStudioModelIdFromSearch,
+  parseStudioTabFromSearch,
 } from '../studioCatalog.ts'
 
 describe('Debug Studio 3D — Catálogo, validação de animações e rotas', () => {
@@ -73,9 +74,14 @@ describe('Debug Studio 3D — Catálogo, validação de animações e rotas', ()
 
     assert.equal(buildStudioUrl(), '/debug/studio')
     assert.equal(buildStudioUrl('baldric'), '/debug/studio?modelo=baldric')
+    assert.equal(buildStudioUrl('samson', 'pipeline'), '/debug/studio?modelo=samson&aba=pipeline')
+    assert.equal(buildStudioUrl(undefined, 'pipeline'), '/debug/studio?aba=pipeline')
     assert.equal(parseStudioModelIdFromSearch('?modelo=ann'), 'ann')
     assert.equal(parseStudioModelIdFromSearch('?model=necromante'), 'necromante')
     assert.equal(parseStudioModelIdFromSearch('?modelo=inexistente'), null)
+    assert.equal(parseStudioTabFromSearch('?modelo=samson&aba=pipeline'), 'pipeline')
+    assert.equal(parseStudioTabFromSearch('?tab=qa'), 'pipeline')
+    assert.equal(parseStudioTabFromSearch('?modelo=samson'), 'inspector')
     assert.equal(formatTimeSec(1.234), '1.23s')
     assert.equal(formatTimeSec(-1), '0.00s')
   })

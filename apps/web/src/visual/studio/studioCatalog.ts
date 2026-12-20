@@ -12,6 +12,7 @@ export type StudioModelKind = 'hero' | 'enemy'
 export type StudioCategoryFilter = 'all' | StudioModelKind
 export type StudioCameraPresetId = 'front' | 'isometric' | 'side' | 'back' | 'face'
 export type StudioLightingPresetId = 'studio' | 'tabletop' | 'contrast'
+export type StudioRightTab = 'inspector' | 'pipeline'
 
 export interface StudioModelEntry {
   readonly id: string
@@ -326,7 +327,17 @@ export function parseStudioModelIdFromSearch(search: string): string | null {
   return STUDIO_MODELS.some((m) => m.id === normalized) ? normalized : null
 }
 
-export function buildStudioUrl(modelId?: string): string {
-  if (!modelId) return '/debug/studio'
-  return `/debug/studio?modelo=${encodeURIComponent(modelId)}`
+export function parseStudioTabFromSearch(search: string): StudioRightTab {
+  if (!search) return 'inspector'
+  const params = new URLSearchParams(search.startsWith('?') ? search.slice(1) : search)
+  const raw = (params.get('aba') ?? params.get('tab') ?? '').trim().toLowerCase()
+  return raw === 'pipeline' || raw === 'qa' ? 'pipeline' : 'inspector'
+}
+
+export function buildStudioUrl(modelId?: string, tab: StudioRightTab = 'inspector'): string {
+  const params = new URLSearchParams()
+  if (modelId) params.set('modelo', modelId)
+  if (tab === 'pipeline') params.set('aba', 'pipeline')
+  const qs = params.toString()
+  return qs ? `/debug/studio?${qs}` : '/debug/studio'
 }

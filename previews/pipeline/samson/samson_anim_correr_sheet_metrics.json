@@ -1,0 +1,23 @@
+{
+  "clip": "correr",
+  "isLoop": true,
+  "status": "WARN",
+  "maxMotionDelta": 0.02721,
+  "meanMotionDelta": 0.02649,
+  "loopSeamDelta": 0.00163,
+  "groundingMinZ": 0.4041,
+  "groundingMaxZ": 0.4536,
+  "bboxExplosionRatio": 1.036,
+  "issues": [],
+  "warnings": [
+    "Personagem flutua acima do piso (max_min_z=0.454m > 0.12m)"
+  ],
+  "contactSheetPng": "/Volumes/SSD/Projects/zombicide/previews/pipeline/samson/samson_anim_correr_sheet.png",
+  "frameCount": 5,
+  "frameDeltas": [
+    0.02721,
+    0.02595,
+    0.02594,
+    0.02685
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "clip": "morrer",
+  "isLoop": false,
+  "status": "PASS",
+  "maxMotionDelta": 0.04349,
+  "meanMotionDelta": 0.03207,
+  "loopSeamDelta": 0.04266,
+  "groundingMinZ": -0.1742,
+  "groundingMaxZ": 0.4652,
+  "bboxExplosionRatio": 1.169,
+  "issues": [],
+  "warnings": [],
+  "contactSheetPng": "/Volumes/SSD/Projects/zombicide/previews/pipeline/samson/samson_anim_morrer_sheet.png",
+  "frameCount": 5,
+  "frameDeltas": [
+    0.02616,
+    0.04185,
+    0.04349,
+    0.01679
+  ]
+}

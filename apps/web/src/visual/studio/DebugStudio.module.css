@@ -645,14 +645,125 @@
   word-break: break-all;
 }
 
+.workspacePipeline {
+  grid-template-columns: 230px minmax(0, 1fr) 520px;
+}
+
+.pipelinePanel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pipelinePilotChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.pipelineGateList {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pipelineGateRow {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: rgba(12, 10, 8, 0.72);
+  border: 1px solid rgba(217, 180, 108, 0.14);
+}
+
+.pipelineGateTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.pipelineGateName {
+  font-size: 11px;
+  font-weight: 700;
+  color: #f3e4c6;
+}
+
+.pipelineImageLink {
+  display: block;
+  border-radius: 6px;
+  overflow: hidden;
+  border: 1px solid rgba(217, 180, 108, 0.24);
+  background: #11161d;
+}
+
+.pipelineCompareImg,
+.pipelineStripImg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.pipelineAnimList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pipelineAnimCard {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  border-radius: 7px;
+  background: rgba(12, 10, 8, 0.78);
+  border: 1px solid rgba(217, 180, 108, 0.18);
+}
+
+.pipelineAnimCardActive {
+  border-color: rgba(245, 213, 139, 0.72);
+  background: rgba(40, 31, 20, 0.85);
+}
+
+.pipelineAnimTitleBtn {
+  border: none;
+  background: transparent;
+  padding: 0;
+  color: #f5d58b;
+  font-size: 12px;
+  font-weight: 700;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  cursor: pointer;
+  text-align: left;
+}
+
+.pipelineAnimTitleBtn:hover {
+  text-decoration: underline;
+}
+
+.pipelineIssueText {
+  font-size: 10px;
+  color: #ffb4b4;
+}
+
+.pipelineWarnText {
+  font-size: 10px;
+  color: #f6d58e;
+}
+
 @media (max-width: 1120px) {
   .workspace {
     grid-template-columns: 220px minmax(0, 1fr) 280px;
   }
+  .workspacePipeline {
+    grid-template-columns: 200px minmax(0, 1fr) 380px;
+  }
 }
 
 @media (max-width: 860px) {
-  .workspace {
+  .workspace,
+  .workspacePipeline {
     grid-template-columns: 1fr;
     grid-template-rows: 200px 420px auto;
     overflow-y: auto;

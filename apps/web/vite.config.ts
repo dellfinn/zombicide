@@ -20,6 +20,7 @@ const ACTIVE_PREVIEW_CATEGORIES = [
 const MIME_BY_EXT: Readonly<Record<string, string>> = {
   '.glb': 'model/gltf-binary',
   '.gltf': 'model/gltf+json',
+  '.json': 'application/json; charset=utf-8',
   '.jpg': 'image/jpeg',
   '.jpeg': 'image/jpeg',
   '.png': 'image/png',

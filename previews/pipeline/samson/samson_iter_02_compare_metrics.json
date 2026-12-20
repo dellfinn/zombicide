@@ -1,0 +1,83 @@
+{
+  "mode": "character_4panel_turnaround",
+  "label": "samson | iter 02/05 | 58026 tris",
+  "output_png": "/Volumes/SSD/Projects/zombicide/previews/pipeline/samson/samson_iter_02_compare.png",
+  "panels": [
+    "reference_concept",
+    "render_front",
+    "render_3_4",
+    "render_iso_game_angle"
+  ],
+  "front_vs_ref": {
+    "ref": {
+      "foreground_ratio": 0.9246,
+      "mean_luma": 0.2634,
+      "std_luma": 0.1409,
+      "mean_sat": 0.566,
+      "mean_r": 0.4377,
+      "mean_g": 0.2196,
+      "mean_b": 0.1842
+    },
+    "candidate": {
+      "foreground_ratio": 0.2207,
+      "mean_luma": 0.2307,
+      "std_luma": 0.0968,
+      "mean_sat": 0.3918,
+      "mean_r": 0.2965,
+      "mean_g": 0.2165,
+      "mean_b": 0.1781
+    },
+    "luma_delta": -0.0327,
+    "sat_delta": -0.1742,
+    "rgb_distance": 0.1414,
+    "palette_status": "PASS"
+  },
+  "r34_vs_ref": {
+    "ref": {
+      "foreground_ratio": 0.9246,
+      "mean_luma": 0.2634,
+      "std_luma": 0.1409,
+      "mean_sat": 0.566,
+      "mean_r": 0.4377,
+      "mean_g": 0.2196,
+      "mean_b": 0.1842
+    },
+    "candidate": {
+      "foreground_ratio": 0.5085,
+      "mean_luma": 0.1874,
+      "std_luma": 0.0959,
+      "mean_sat": 0.3654,
+      "mean_r": 0.2258,
+      "mean_g": 0.1787,
+      "mean_b": 0.1606
+    },
+    "luma_delta": -0.076,
+    "sat_delta": -0.2006,
+    "rgb_distance": 0.2171,
+    "palette_status": "PASS"
+  },
+  "iso_vs_ref": {
+    "ref": {
+      "foreground_ratio": 0.9246,
+      "mean_luma": 0.2634,
+      "std_luma": 0.1409,
+      "mean_sat": 0.566,
+      "mean_r": 0.4377,
+      "mean_g": 0.2196,
+      "mean_b": 0.1842
+    },
+    "candidate": {
+      "foreground_ratio": 0.2131,
+      "mean_luma": 0.1742,
+      "std_luma": 0.1045,
+      "mean_sat": 0.4449,
+      "mean_r": 0.2431,
+      "mean_g": 0.1594,
+      "mean_b": 0.1183
+    },
+    "luma_delta": -0.0892,
+    "sat_delta": -0.1211,
+    "rgb_distance": 0.2141,
+    "palette_status": "PASS"
+  }
+}

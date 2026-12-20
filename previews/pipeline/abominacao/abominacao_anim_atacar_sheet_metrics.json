@@ -1,0 +1,23 @@
+{
+  "clip": "atacar",
+  "isLoop": false,
+  "status": "WARN",
+  "maxMotionDelta": 0.02007,
+  "meanMotionDelta": 0.0106,
+  "loopSeamDelta": 0.0,
+  "groundingMinZ": 1.1649,
+  "groundingMaxZ": 1.2434,
+  "bboxExplosionRatio": 1.0,
+  "issues": [],
+  "warnings": [
+    "Personagem flutua acima do piso (max_min_z=1.243m > 0.14m)"
+  ],
+  "contactSheetPng": "previews/pipeline/abominacao/abominacao_anim_atacar_sheet.png",
+  "frameCount": 5,
+  "frameDeltas": [
+    0.0,
+    0.02007,
+    0.00419,
+    0.01814
+  ]
+}

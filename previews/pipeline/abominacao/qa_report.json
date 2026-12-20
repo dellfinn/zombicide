@@ -1,0 +1,368 @@
+{
+  "id": "abominacao",
+  "label": "Abominação",
+  "archetype": "humanoid_brute",
+  "archetypeLabel": "Brutamontes / Abominação / Balofo",
+  "generatedAt": "2026-12-20T08:09:20.126705+00:00",
+  "overallStatus": "WARN",
+  "iterationsRun": 5,
+  "iterationPolicy": {
+    "min": 5,
+    "max": 10
+  },
+  "bestIteration": 4,
+  "referenceUrl": "/previews/pipeline/references/ref_abominacao_concept.png",
+  "turnaroundCompareUrl": "/previews/pipeline/abominacao/abominacao_turnaround_compare.png",
+  "backViewUrl": "/previews/pipeline/abominacao/abominacao_back.png",
+  "sideViewUrl": "/previews/pipeline/abominacao/abominacao_side.png",
+  "telemetry": {
+    "meshCount": 1,
+    "triangleCount": 25604,
+    "materialCount": 19,
+    "uvLayers": [
+      "UVMap"
+    ],
+    "boneCount": 19,
+    "bones": [
+      "Hips",
+      "Spine",
+      "Chest",
+      "Neck",
+      "Head",
+      "RightShoulder",
+      "RightUpperArm",
+      "RightLowerArm",
+      "RightHand",
+      "LeftShoulder",
+      "LeftUpperArm",
+      "LeftLowerArm",
+      "LeftHand",
+      "RightUpperLeg",
+      "RightLowerLeg",
+      "RightFoot",
+      "LeftUpperLeg",
+      "LeftLowerLeg",
+      "LeftFoot"
+    ],
+    "maxBoneInfluences": 2,
+    "boundsMeters": {
+      "width": 2.303,
+      "depth": 1.064,
+      "height": 2.524,
+      "minZ": -0.0
+    }
+  },
+  "paletteMetrics": {
+    "front_vs_ref": {
+      "ref": {
+        "foreground_ratio": 0.4264,
+        "mean_luma": 0.388,
+        "std_luma": 0.2149,
+        "mean_sat": 0.4388,
+        "mean_r": 0.4926,
+        "mean_g": 0.3668,
+        "mean_b": 0.2902
+      },
+      "candidate": {
+        "foreground_ratio": 0.2367,
+        "mean_luma": 0.3084,
+        "std_luma": 0.138,
+        "mean_sat": 0.2125,
+        "mean_r": 0.3311,
+        "mean_g": 0.306,
+        "mean_b": 0.2647
+      },
+      "luma_delta": -0.0796,
+      "sat_delta": -0.2263,
+      "rgb_distance": 0.1744,
+      "palette_status": "PASS"
+    },
+    "iso_vs_ref": {
+      "ref": {
+        "foreground_ratio": 0.4264,
+        "mean_luma": 0.388,
+        "std_luma": 0.2149,
+        "mean_sat": 0.4388,
+        "mean_r": 0.4926,
+        "mean_g": 0.3668,
+        "mean_b": 0.2902
+      },
+      "candidate": {
+        "foreground_ratio": 0.218,
+        "mean_luma": 0.2429,
+        "std_luma": 0.1773,
+        "mean_sat": 0.2542,
+        "mean_r": 0.2695,
+        "mean_g": 0.2395,
+        "mean_b": 0.1977
+      },
+      "luma_delta": -0.1451,
+      "sat_delta": -0.1846,
+      "rgb_distance": 0.273,
+      "palette_status": "ADJUST_NEEDED"
+    }
+  },
+  "stageGates": [
+    {
+      "stage": "0-1",
+      "name": "Especificação, Arquétipo & Referência",
+      "status": "PASS",
+      "summary": "Arquétipo Brutamontes / Abominação / Balofo · 6 clipes mapeados"
+    },
+    {
+      "stage": "2",
+      "name": "Silhueta & Escala (A-pose)",
+      "status": "PASS",
+      "summary": "Altura 2.52m (faixa 1.75m–2.80m) · minZ=-0.000m"
+    },
+    {
+      "stage": "3",
+      "name": "Detalhes, Topologia & UVs",
+      "status": "WARN",
+      "summary": "25,604 tris (recomendado ≤ 20,000 · teto 65,000) · 1 mapa(s) UV"
+    },
+    {
+      "stage": "4-5",
+      "name": "Cores, Texturas PBR & Paleta",
+      "status": "PASS",
+      "summary": "ΔLuma=-0.080 · ΔSat=-0.226 · DistRGB=0.174 · 19 mat(s)"
+    },
+    {
+      "stage": "6",
+      "name": "Rigging, Pesos & Sockets",
+      "status": "PASS",
+      "summary": "19 ossos · máx 2 influências/vértice · todos os sockets presentes"
+    },
+    {
+      "stage": "7",
+      "name": "Animações & Detecção de Artefatos",
+      "status": "WARN",
+      "summary": "6 clipes auditados · 1 PASS · 5 WARN · 0 FAIL"
+    }
+  ],
+  "iterations": [
+    {
+      "iteration": 1,
+      "exposure": -0.25,
+      "compareUrl": "/previews/pipeline/abominacao/abominacao_iter_01_compare.png",
+      "frontRgbDistance": 0.2441,
+      "isoRgbDistance": 0.3452,
+      "frontLumaDelta": -0.1252,
+      "frontSatDelta": -0.2098,
+      "paletteStatus": "ADJUST_NEEDED",
+      "avgRgbDistance": 0.2947
+    },
+    {
+      "iteration": 2,
+      "exposure": -0.05,
+      "compareUrl": "/previews/pipeline/abominacao/abominacao_iter_02_compare.png",
+      "frontRgbDistance": 0.217,
+      "isoRgbDistance": 0.3195,
+      "frontLumaDelta": -0.108,
+      "frontSatDelta": -0.2155,
+      "paletteStatus": "PASS",
+      "avgRgbDistance": 0.2682
+    },
+    {
+      "iteration": 3,
+      "exposure": 0.15,
+      "compareUrl": "/previews/pipeline/abominacao/abominacao_iter_03_compare.png",
+      "frontRgbDistance": 0.1922,
+      "isoRgbDistance": 0.2933,
+      "frontLumaDelta": -0.0917,
+      "frontSatDelta": -0.2215,
+      "paletteStatus": "PASS",
+      "avgRgbDistance": 0.2428
+    },
+    {
+      "iteration": 4,
+      "exposure": 0.3,
+      "compareUrl": "/previews/pipeline/abominacao/abominacao_iter_04_compare.png",
+      "frontRgbDistance": 0.1744,
+      "isoRgbDistance": 0.273,
+      "frontLumaDelta": -0.0796,
+      "frontSatDelta": -0.2263,
+      "paletteStatus": "PASS",
+      "avgRgbDistance": 0.2237
+    },
+    {
+      "iteration": 5,
+      "exposure": 0.18,
+      "compareUrl": "/previews/pipeline/abominacao/abominacao_iter_05_compare.png",
+      "frontRgbDistance": 0.1908,
+      "isoRgbDistance": 0.2893,
+      "frontLumaDelta": -0.0908,
+      "frontSatDelta": -0.2232,
+      "paletteStatus": "PASS",
+      "avgRgbDistance": 0.24
+    }
+  ],
+  "animations": [
+    {
+      "clip": "andar",
+      "isLoop": true,
+      "status": "WARN",
+      "maxMotionDelta": 0.02091,
+      "meanMotionDelta": 0.02065,
+      "loopSeamDelta": 5e-05,
+      "groundingMinZ": 1.1265,
+      "groundingMaxZ": 1.1745,
+      "bboxExplosionRatio": 1.036,
+      "issues": [],
+      "warnings": [
+        "Personagem flutua acima do piso (max_min_z=1.175m > 0.14m)"
+      ],
+      "contactSheetPng": "previews/pipeline/abominacao/abominacao_anim_andar_sheet.png",
+      "frameCount": 5,
+      "frameDeltas": [
+        0.02059,
+        0.0206,
+        0.02091,
+        0.02048
+      ],
+      "contactSheetUrl": "/previews/pipeline/abominacao/abominacao_anim_andar_sheet.png",
+      "frameRange": [
+        0.0,
+        30.02
+      ]
+    },
+    {
+      "clip": "atacar",
+      "isLoop": false,
+      "status": "WARN",
+      "maxMotionDelta": 0.02007,
+      "meanMotionDelta": 0.0106,
+      "loopSeamDelta": 0.0,
+      "groundingMinZ": 1.1649,
+      "groundingMaxZ": 1.2434,
+      "bboxExplosionRatio": 1.0,
+      "issues": [],
+      "warnings": [
+        "Personagem flutua acima do piso (max_min_z=1.243m > 0.14m)"
+      ],
+      "contactSheetPng": "previews/pipeline/abominacao/abominacao_anim_atacar_sheet.png",
+      "frameCount": 5,
+      "frameDeltas": [
+        0.0,
+        0.02007,
+        0.00419,
+        0.01814
+      ],
+      "contactSheetUrl": "/previews/pipeline/abominacao/abominacao_anim_atacar_sheet.png",
+      "frameRange": [
+        0.0,
+        24.64
+      ]
+    },
+    {
+      "clip": "correr",
+      "isLoop": true,
+      "status": "WARN",
+      "maxMotionDelta": 0.02806,
+      "meanMotionDelta": 0.02746,
+      "loopSeamDelta": 0.00159,
+      "groundingMinZ": 1.0818,
+      "groundingMaxZ": 1.2315,
+      "bboxExplosionRatio": 1.036,
+      "issues": [],
+      "warnings": [
+        "Personagem flutua acima do piso (max_min_z=1.232m > 0.14m)"
+      ],
+      "contactSheetPng": "previews/pipeline/abominacao/abominacao_anim_correr_sheet.png",
+      "frameCount": 5,
+      "frameDeltas": [
+        0.02806,
+        0.027,
+        0.02692,
+        0.02784
+      ],
+      "contactSheetUrl": "/previews/pipeline/abominacao/abominacao_anim_correr_sheet.png",
+      "frameRange": [
+        0.0,
+        20.39
+      ]
+    },
+    {
+      "clip": "dano",
+      "isLoop": false,
+      "status": "WARN",
+      "maxMotionDelta": 0.01859,
+      "meanMotionDelta": 0.01048,
+      "loopSeamDelta": 0.00016,
+      "groundingMinZ": 1.1957,
+      "groundingMaxZ": 1.2434,
+      "bboxExplosionRatio": 1.0,
+      "issues": [],
+      "warnings": [
+        "Personagem flutua acima do piso (max_min_z=1.243m > 0.14m)"
+      ],
+      "contactSheetPng": "previews/pipeline/abominacao/abominacao_anim_dano_sheet.png",
+      "frameCount": 5,
+      "frameDeltas": [
+        0.01859,
+        0.00595,
+        0.01209,
+        0.00528
+      ],
+      "contactSheetUrl": "/previews/pipeline/abominacao/abominacao_anim_dano_sheet.png",
+      "frameRange": [
+        0.0,
+        14.44
+      ]
+    },
+    {
+      "clip": "morrer",
+      "isLoop": false,
+      "status": "PASS",
+      "maxMotionDelta": 0.04792,
+      "meanMotionDelta": 0.03486,
+      "loopSeamDelta": 0.03988,
+      "groundingMinZ": -0.1727,
+      "groundingMaxZ": 1.2434,
+      "bboxExplosionRatio": 1.187,
+      "issues": [],
+      "warnings": [],
+      "contactSheetPng": "previews/pipeline/abominacao/abominacao_anim_morrer_sheet.png",
+      "frameCount": 5,
+      "frameDeltas": [
+        0.02451,
+        0.04195,
+        0.04792,
+        0.02507
+      ],
+      "contactSheetUrl": "/previews/pipeline/abominacao/abominacao_anim_morrer_sheet.png",
+      "frameRange": [
+        0.0,
+        33.42
+      ]
+    },
+    {
+      "clip": "repouso",
+      "isLoop": true,
+      "status": "WARN",
+      "maxMotionDelta": 0.00552,
+      "meanMotionDelta": 0.00548,
+      "loopSeamDelta": 0.0,
+      "groundingMinZ": 1.221,
+      "groundingMaxZ": 1.2434,
+      "bboxExplosionRatio": 1.012,
+      "issues": [],
+      "warnings": [
+        "Personagem flutua acima do piso (max_min_z=1.243m > 0.14m)"
+      ],
+      "contactSheetPng": "previews/pipeline/abominacao/abominacao_anim_repouso_sheet.png",
+      "frameCount": 5,
+      "frameDeltas": [
+        0.00544,
+        0.00552,
+        0.00544,
+        0.00552
+      ],
+      "contactSheetUrl": "/previews/pipeline/abominacao/abominacao_anim_repouso_sheet.png",
+      "frameRange": [
+        0.0,
+        73.63
+      ]
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "clip": "correr",
+  "isLoop": true,
+  "status": "WARN",
+  "maxMotionDelta": 0.02806,
+  "meanMotionDelta": 0.02746,
+  "loopSeamDelta": 0.00159,
+  "groundingMinZ": 1.0818,
+  "groundingMaxZ": 1.2315,
+  "bboxExplosionRatio": 1.036,
+  "issues": [],
+  "warnings": [
+    "Personagem flutua acima do piso (max_min_z=1.232m > 0.14m)"
+  ],
+  "contactSheetPng": "previews/pipeline/abominacao/abominacao_anim_correr_sheet.png",
+  "frameCount": 5,
+  "frameDeltas": [
+    0.02806,
+    0.027,
+    0.02692,
+    0.02784
+  ]
+}

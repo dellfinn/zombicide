@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ChevronLeft, Play, RefreshCw, RotateCcw, Sparkles } from '../icons'
 import { GameLoadingOverlay } from '../ui/GameLoadingOverlay'
+import { PipelineQaPanel } from './PipelineQaPanel'
 import { StudioViewport3D } from './StudioViewport3D'
 import {
   STUDIO_CAMERA_PRESETS,
@@ -14,10 +15,12 @@ import {
   filterStudioModels,
   formatTimeSec,
   getStudioModelById,
+  parseStudioTabFromSearch,
   type StudioCameraPresetId,
   type StudioCategoryFilter,
   type StudioLightingPresetId,
   type StudioModelTelemetry,
+  type StudioRightTab,
 } from './studioCatalog'
 import styles from './DebugStudio.module.css'
 
@@ -31,6 +34,9 @@ const FRAME_STEP_SEC = 1 / 30
 export function DebugStudio({ initialModelId, onBack }: DebugStudioProps) {
   const [selectedModelId, setSelectedModelId] = useState<string>(
     () => getStudioModelById(initialModelId).id,
+  )
+  const [activeTab, setActiveTab] = useState<StudioRightTab>(() =>
+    typeof window !== 'undefined' ? parseStudioTabFromSearch(window.location.search) : 'inspector',
   )
   const [categoryFilter, setCategoryFilter] = useState<StudioCategoryFilter>('all')
   const [searchQuery, setSearchQuery] = useState('')
@@ -93,16 +99,20 @@ export function DebugStudio({ initialModelId, onBack }: DebugStudioProps) {
     modelUrl: '',
   })
 
-  // Sincroniza URL (?modelo=<id>) ao trocar personagem
+  // Sincroniza URL (?modelo=<id>&aba=pipeline) ao trocar personagem ou aba
   useEffect(() => {
     if (typeof window === 'undefined') return
-    const targetUrl = buildStudioUrl(selectedModel.id)
+    const targetUrl = buildStudioUrl(selectedModel.id, activeTab)
     const current = `${window.location.pathname}${window.location.search}`
     if (current !== targetUrl) {
-      window.history.replaceState({ studio: true, modelId: selectedModel.id }, '', targetUrl)
+      window.history.replaceState(
+        { studio: true, modelId: selectedModel.id, tab: activeTab },
+        '',
+        targetUrl,
+      )
     }
-    document.title = `Debug Studio 3D · ${selectedModel.label} — Vigília de Cinzas`
-  }, [selectedModel.id, selectedModel.label])
+    document.title = `Debug Studio 3D · ${selectedModel.label}${activeTab === 'pipeline' ? ' (Pipeline QA)' : ''} — Vigília de Cinzas`
+  }, [selectedModel.id, selectedModel.label, activeTab])
 
   // Reseta equipamentos padrão e animação ao trocar de personagem
   const handleSelectModel = useCallback((modelId: string) => {
@@ -260,6 +270,26 @@ export function DebugStudio({ initialModelId, onBack }: DebugStudioProps) {
         </div>
 
         <div className={styles.topRight}>
+          <div className={styles.pillGroup} role="tablist" aria-label="Modo do Debug Studio">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'inspector'}
+              className={`${styles.pillBtn} ${activeTab === 'inspector' ? styles.pillBtnActive : ''}`}
+              onClick={() => setActiveTab('inspector')}
+            >
+              Inspetor 3D
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'pipeline'}
+              className={`${styles.pillBtn} ${activeTab === 'pipeline' ? styles.pillBtnActive : ''}`}
+              onClick={() => setActiveTab('pipeline')}
+            >
+              Pipeline 3D · QA
+            </button>
+          </div>
           <button
             type="button"
             className={`${styles.ctrlBtn} ${autoRotate ? styles.ctrlBtnActive : ''}`}
@@ -280,7 +310,7 @@ export function DebugStudio({ initialModelId, onBack }: DebugStudioProps) {
         </div>
       </div>
 
-      <div className={styles.workspace}>
+      <div className={`${styles.workspace} ${activeTab === 'pipeline' ? styles.workspacePipeline : ''}`}>
         {/* COLUNA ESQUERDA: CATÁLOGO DE MODELOS */}
         <div role="complementary" className={styles.sidebarLeft} aria-label="Catálogo de modelos">
           <div className={styles.sidebarHeader}>
@@ -521,8 +551,21 @@ export function DebugStudio({ initialModelId, onBack }: DebugStudioProps) {
           </div>
         </div>
 
-        {/* COLUNA DIREITA: ANIMAÇÕES, EQUIPAMENTOS, OVERLAYS E TELEMETRIA */}
+        {/* COLUNA DIREITA: PIPELINE QA OU INSPETOR DE ANIMAÇÕES/TELEMETRIA */}
         <div role="complementary" className={styles.sidebarRight} aria-label="Inspetor de animações e diagnóstico">
+          {activeTab === 'pipeline' ? (
+            <PipelineQaPanel
+              selectedModelId={selectedModel.id}
+              selectedClipName={selectedClipName}
+              onSelectModel={handleSelectModel}
+              onSelectClip={(clipName) => {
+                setAutoCycle(false)
+                setSelectedClipName(clipName)
+                setIsPlaying(true)
+              }}
+            />
+          ) : (
+            <>
           {/* Estados Visuais do Jogo */}
           <div className={styles.panelCard}>
             <div className={styles.panelHeader}>
@@ -770,6 +813,8 @@ export function DebugStudio({ initialModelId, onBack }: DebugStudioProps) {
               <div className={styles.pathText}>Animações: {telemetry.animationUrl}</div>
             ) : null}
           </div>
+            </>
+          )}
         </div>
       </div>
     </div>

@@ -1,0 +1,23 @@
+{
+  "clip": "dano",
+  "isLoop": false,
+  "status": "WARN",
+  "maxMotionDelta": 0.01859,
+  "meanMotionDelta": 0.01048,
+  "loopSeamDelta": 0.00016,
+  "groundingMinZ": 1.1957,
+  "groundingMaxZ": 1.2434,
+  "bboxExplosionRatio": 1.0,
+  "issues": [],
+  "warnings": [
+    "Personagem flutua acima do piso (max_min_z=1.243m > 0.14m)"
+  ],
+  "contactSheetPng": "previews/pipeline/abominacao/abominacao_anim_dano_sheet.png",
+  "frameCount": 5,
+  "frameDeltas": [
+    0.01859,
+    0.00595,
+    0.01209,
+    0.00528
+  ]
+}
