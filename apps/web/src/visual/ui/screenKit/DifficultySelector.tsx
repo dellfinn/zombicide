@@ -2,7 +2,6 @@ import {
   SOLO_DIFFICULTY_META,
   type SoloDifficulty,
 } from '../../../../../../packages/engine/singleplayer'
-import { FiligreeCorners } from './OrnateDecor'
 import styles from './screenKit.module.css'
 
 const DIFFICULTIES: readonly SoloDifficulty[] = ['normal', 'veteran', 'nightmare']
@@ -56,7 +55,6 @@ export function DifficultySelector({
               .join(' ')}
             onClick={() => onChange(diff)}
           >
-            <FiligreeCorners size="md" active={isSelected} />
             <span className={styles.difficultyLabel}>{meta.label}</span>
             {layout === 'vertical' ? (
               <span className={styles.difficultySummary}>

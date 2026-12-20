@@ -80,15 +80,7 @@
   padding: 7px 22px;
   min-width: 112px;
   clip-path: polygon(11px 0%, calc(100% - 11px) 0%, 100% 50%, calc(100% - 11px) 100%, 11px 100%, 0% 50%);
-  background:
-    repeating-linear-gradient(
-      115deg,
-      rgba(255, 224, 158, 0.03) 0px,
-      rgba(255, 224, 158, 0.03) 2px,
-      rgba(0, 0, 0, 0.08) 2px,
-      rgba(0, 0, 0, 0.08) 5px
-    ),
-    linear-gradient(180deg, #2d251c 0%, #1b1611 58%, #13100d 100%);
+  background: linear-gradient(180deg, #2d251c 0%, #1b1611 58%, #13100d 100%);
   color: #d7c7aa;
   font-family: Georgia, 'Times New Roman', serif;
   font-size: 12px;
