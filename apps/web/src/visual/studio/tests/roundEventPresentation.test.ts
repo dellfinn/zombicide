@@ -39,6 +39,9 @@ test('buildRoundPresentationQueue monta overlay de carta normal de spawn', () =>
     assert.equal(queue[0].multiplier, 1)
     assert.equal(queue[0].cards.length, 1)
     assert.equal(queue[0].cards[0].cardCode, 'Z08')
+    assert.equal(queue[0].cards[0].title, 'INVASÃO DE ZUMBIS')
+    assert.ok(queue[0].cards[0].rowEnemies, 'rowEnemies deve ser preenchido para silhuetas')
+    assert.equal(queue[0].cards[0].rowEnemies?.blue, 'walker')
     assert.equal(queue[0].zoneLabel, 'Zona T1_Z0')
   }
 })
@@ -169,6 +172,13 @@ test('buildRoundPresentationQueue diferencia Extra Activation no Amarelo (banner
 
   assert.equal(blueQueue.length, 1)
   assert.equal(blueQueue[0].kind, 'spawn_card')
+  if (blueQueue[0].kind === 'spawn_card') {
+    assert.equal(blueQueue[0].cards[0].title, 'QUANDO PARECIA QUE NÃO PODIA PIORAR!')
+    assert.equal(blueQueue[0].cards[0].rowEnemies?.blue, null)
+    assert.equal(blueQueue[0].cards[0].rowEnemies?.yellow, 'walker')
+    assert.equal(blueQueue[0].cards[0].rowEnemies?.orange, 'walker')
+    assert.equal(blueQueue[0].cards[0].rowEnemies?.red, 'walker')
+  }
 })
 
 test('buildRoundPresentationQueue inclui rolagem de armadura apenas quando armadura nao e ignorada', () => {

@@ -7,13 +7,22 @@ import {
 } from '../../../../../packages/engine/singleplayer/index.ts'
 import type { ZombieSpawnCard } from '../../../../../packages/engine/spawning/index.ts'
 
+export type SpawnSilhouetteKind = 'walker' | 'runner' | 'fatty' | 'abomination' | 'necromancer'
+
 export interface PresentationSpawnCardData {
   readonly cardCode: string
+  readonly title?: string
   readonly rows: {
     readonly blue: string
     readonly yellow: string
     readonly orange: string
     readonly red: string
+  }
+  readonly rowEnemies?: {
+    readonly blue: SpawnSilhouetteKind | null
+    readonly yellow: SpawnSilhouetteKind | null
+    readonly orange: SpawnSilhouetteKind | null
+    readonly red: SpawnSilhouetteKind | null
   }
 }
 
@@ -47,14 +56,43 @@ export type RoundPresentationItem =
       readonly reason: string
     }
 
+function resolveRowEnemy(card: ZombieSpawnCard, level: DangerLevel): SpawnSilhouetteKind | null {
+  const eff = card.levels[level]
+  if (eff.kind === 'spawn' || eff.kind === 'extra_activation') {
+    return eff.enemyTypeId as SpawnSilhouetteKind
+  }
+  if (eff.kind === 'necromancer') return 'necromancer'
+  return null
+}
+
+function resolveCardTitle(card: ZombieSpawnCard): string {
+  switch (card.category) {
+    case 'extra_activation':
+      return 'QUANDO PARECIA QUE NÃO PODIA PIORAR!'
+    case 'double_spawn':
+      return 'ENTRADA EM DOBRO!'
+    case 'necromancer':
+      return 'APARIÇÃO DO NECROMANTE!'
+    default:
+      return 'INVASÃO DE ZUMBIS'
+  }
+}
+
 function toSpawnCardData(card: ZombieSpawnCard): PresentationSpawnCardData {
   return {
     cardCode: card.id,
+    title: resolveCardTitle(card),
     rows: {
       blue: formatZombieCardEffect(card, 'blue'),
       yellow: formatZombieCardEffect(card, 'yellow'),
       orange: formatZombieCardEffect(card, 'orange'),
       red: formatZombieCardEffect(card, 'red'),
+    },
+    rowEnemies: {
+      blue: resolveRowEnemy(card, 'blue'),
+      yellow: resolveRowEnemy(card, 'yellow'),
+      orange: resolveRowEnemy(card, 'orange'),
+      red: resolveRowEnemy(card, 'red'),
     },
   }
 }

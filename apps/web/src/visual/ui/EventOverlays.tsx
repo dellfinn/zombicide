@@ -21,6 +21,11 @@ import { resolveEquipmentCardArt } from '../hud/equipmentCardCatalog'
 import aaahhZombieArt from './assets/overlays/aaahh-zombie-art.webp'
 import extraActivationSkullArt from './assets/overlays/extra-activation-skull.webp'
 import necromancerCardArt from './assets/overlays/necromancer-card-art.webp'
+import silhouetteAbominationArt from './assets/overlays/silhouette-abomination.webp'
+import silhouetteFattyArt from './assets/overlays/silhouette-fatty.webp'
+import silhouetteNecromancerArt from './assets/overlays/silhouette-necromancer.webp'
+import silhouetteRunnerArt from './assets/overlays/silhouette-runner.webp'
+import silhouetteWalkerArt from './assets/overlays/silhouette-walker.webp'
 import styles from './uiKit.module.css'
 
 /* ---------- Dado 3D SVG Realista (Combate e Armadura) ---------- */
@@ -256,9 +261,18 @@ function Die3D({
 
 /* ---------- 1 & 2. Spawn Normal e Double Spawn (x2 / x4) ---------- */
 
+export type SpawnCardSilhouetteKind =
+  | 'walker'
+  | 'runner'
+  | 'fatty'
+  | 'abomination'
+  | 'necromancer'
+
 export interface SpawnCardData {
   readonly cardCode: string
+  readonly title?: string
   readonly rows: Readonly<Record<DangerLevel, string>>
+  readonly rowEnemies?: Readonly<Record<DangerLevel, SpawnCardSilhouetteKind | null>>
 }
 
 export interface SpawnCardOverlayProps {
@@ -269,13 +283,118 @@ export interface SpawnCardOverlayProps {
   readonly onContinue?: () => void
 }
 
-const LEVELS_ORDER: readonly DangerLevel[] = ['blue', 'yellow', 'orange', 'red']
+/** Ordem oficial da carta física de Zombicide (topo → base): Vermelho, Laranja, Amarelo, Azul */
+const OFFICIAL_BANDS_ORDER: readonly DangerLevel[] = ['red', 'orange', 'yellow', 'blue']
 
-const SPAWN_ROW_VARIANT_CLASS: Readonly<Record<DangerLevel, string>> = {
-  blue: styles.spawnRowBlue,
-  yellow: styles.spawnRowYellow,
-  orange: styles.spawnRowOrange,
-  red: styles.spawnRowRed,
+const SPAWN_BAND_COLOR_CLASS: Readonly<Record<DangerLevel, string>> = {
+  red: styles.spawnBandRed,
+  orange: styles.spawnBandOrange,
+  yellow: styles.spawnBandYellow,
+  blue: styles.spawnBandBlue,
+}
+
+const SILHOUETTE_ASSETS: Readonly<Record<SpawnCardSilhouetteKind, string>> = {
+  walker: silhouetteWalkerArt,
+  runner: silhouetteRunnerArt,
+  fatty: silhouetteFattyArt,
+  abomination: silhouetteAbominationArt,
+  necromancer: silhouetteNecromancerArt,
+}
+
+function formatCardStamp(cardCode: string): string {
+  const digits = cardCode.match(/\d+/)?.[0]
+  return digits ? `#${digits}` : `#${cardCode}`
+}
+
+function inferSilhouetteFromText(text: string): SpawnCardSilhouetteKind | null {
+  const normalized = text.toLowerCase()
+  if (
+    normalized.includes('nenhum') ||
+    normalized.includes('nada') ||
+    normalized.includes('still cool') ||
+    normalized.includes('double spawn') ||
+    normalized.includes('entrada em dobro')
+  ) {
+    return null
+  }
+  if (normalized.includes('abomina')) return 'abomination'
+  if (normalized.includes('necromant')) return 'necromancer'
+  if (normalized.includes('balofo') || normalized.includes('fatty')) return 'fatty'
+  if (normalized.includes('corredor') || normalized.includes('runner')) return 'runner'
+  if (normalized.includes('lerdo') || normalized.includes('walker')) return 'walker'
+  return null
+}
+
+function SpawnCardFace({
+  card,
+  activeLevel,
+  zoneLabel,
+  compact = false,
+  className = '',
+  animationDelayMs = 0,
+}: {
+  readonly card: SpawnCardData
+  readonly activeLevel: DangerLevel
+  readonly zoneLabel: string
+  readonly compact?: boolean
+  readonly className?: string
+  readonly animationDelayMs?: number
+}) {
+  const stamp = formatCardStamp(card.cardCode)
+  const heading = (card.title ?? 'INVASÃO DE ZUMBIS').toUpperCase()
+
+  return (
+    <div
+      className={`${styles.zombicideCard} ${compact ? styles.zombicideCardCompact : ''} ${styles.cardFlipIn} ${className}`}
+      style={{ animationDelay: `${animationDelayMs}ms` }}
+    >
+      <span className={styles.zombicideCardScratches} aria-hidden="true" />
+      <span className={styles.zombicideCardStamp} aria-hidden="true">
+        {stamp}
+      </span>
+
+      <div className={styles.zombicideCardHeader}>
+        <div className={styles.zombicideCardTitle}>{heading}</div>
+        <div className={styles.zombicideCardZone}>{zoneLabel}</div>
+      </div>
+
+      <div className={styles.zombicideBands}>
+        {OFFICIAL_BANDS_ORDER.map(level => {
+          const isActive = level === activeLevel
+          const rowText = card.rows[level]
+          const silhouette =
+            card.rowEnemies !== undefined
+              ? card.rowEnemies[level]
+              : inferSilhouetteFromText(rowText)
+          const dangerLabel = DANGER_META[level].label
+
+          return (
+            <div
+              key={level}
+              aria-label={`${dangerLabel}: ${rowText}`}
+              className={`${styles.zombicideBand} ${
+                isActive ? styles.zombicideBandActive : styles.zombicideBandInactive
+              }`}
+            >
+              <div className={styles.zombicideBandTextPane}>
+                <span className={styles.zombicideBandValue}>{rowText}</span>
+              </div>
+              <div className={`${styles.zombicideBandArtPane} ${SPAWN_BAND_COLOR_CLASS[level]}`}>
+                {silhouette ? (
+                  <img
+                    src={SILHOUETTE_ASSETS[silhouette]}
+                    alt=""
+                    aria-hidden="true"
+                    className={styles.zombicideSilhouette}
+                  />
+                ) : null}
+              </div>
+            </div>
+          )
+        })}
+      </div>
+    </div>
+  )
 }
 
 export function SpawnCardOverlay({
@@ -291,20 +410,21 @@ export function SpawnCardOverlay({
     return (
       <div className={styles.overlayStage} role="status" aria-live="polite">
         <div className={styles.doubleSpawnArena}>
-          {/* Carta esquerda: Selo flamejante ×2 */}
-          <OrnateFrame
-            variant="crimson"
-            padding="md"
-            className={`${styles.cardFlipIn} ${styles.doubleSpawnOriginCard}`}
-          >
-            <div className={styles.doubleSpawnTitle}>DOUBLE SPAWN</div>
+          {/* Carta esquerda: Carta oficial de Entrada em Dobro (×2 / ×4) */}
+          <div className={`${styles.zombicideCard} ${styles.cardFlipIn} ${styles.doubleSpawnOriginCard}`}>
+            <span className={styles.zombicideCardScratches} aria-hidden="true" />
+            <span className={styles.zombicideCardStamp} aria-hidden="true">
+              ×{multiplier}
+            </span>
+            <div className={styles.doubleSpawnHeader}>
+              <div className={styles.doubleSpawnTitle}>ENTRADA EM DOBRO!</div>
+              <div className={styles.zombicideCardZone}>DOUBLE SPAWN</div>
+            </div>
             <div className={styles.doubleSpawnSealWrap}>
               <span className={styles.multiplierSeal}>×{multiplier}</span>
             </div>
-            <div className={styles.doubleSpawnFoot}>
-              NENHUM ZUMBI AQUI
-            </div>
-          </OrnateFrame>
+            <div className={styles.doubleSpawnFoot}>NENHUM ZUMBI AQUI</div>
+          </div>
 
           {/* Arco de energia flamejante */}
           <div className={styles.doubleSpawnArc} aria-hidden="true">
@@ -313,40 +433,17 @@ export function SpawnCardOverlay({
 
           {/* Cartas duplicadas em leque à direita */}
           <div className={styles.doubleSpawnTargets}>
-            <div className={styles.fanCards}>
+            <div className={`${styles.fanCards} ${cards.length > 2 ? styles.fanCardsWide : ''}`}>
               {cards.map((card, idx) => (
-                <OrnateFrame
-                  key={card.cardCode}
-                  variant="crimson"
-                  padding="sm"
-                  className={`${styles.cardFlipIn} ${styles.spawnCardCompact} ${
-                    idx === 0 ? styles.fanLeft : styles.fanRight
-                  }`}
-                  style={{ animationDelay: `${(idx + 1) * 110}ms` }}
-                >
-                  <div className={styles.spawnCardHeader}>
-                    <span className={styles.spawnCardTitle}>ZOMBIE SPAWN</span>
-                    <span className={styles.spawnCardCode}>{card.cardCode}</span>
-                  </div>
-                  <div className={styles.spawnZoneSubtitle}>{zoneLabel}</div>
-                  <div className={styles.spawnRows}>
-                    {LEVELS_ORDER.map(level => {
-                      const isActive = level === activeLevel
-                      const meta = DANGER_META[level]
-                      return (
-                        <div
-                          key={level}
-                          className={`${styles.spawnRow} ${SPAWN_ROW_VARIANT_CLASS[level]} ${
-                            isActive ? styles.spawnRowActive : ''
-                          }`}
-                        >
-                          <span className={styles.spawnRowLevel}>{meta.label.toUpperCase()}:</span>
-                          <span className={styles.spawnRowValue}>{card.rows[level]}</span>
-                        </div>
-                      )
-                    })}
-                  </div>
-                </OrnateFrame>
+                <SpawnCardFace
+                  key={`${card.cardCode}-${idx}`}
+                  card={card}
+                  activeLevel={activeLevel}
+                  zoneLabel={zoneLabel}
+                  compact
+                  className={idx % 2 === 0 ? styles.fanLeft : styles.fanRight}
+                  animationDelayMs={(idx + 1) * 110}
+                />
               ))}
             </div>
             <span className={styles.doubleSpawnOverlaySeal} aria-hidden="true">
@@ -366,42 +463,17 @@ export function SpawnCardOverlay({
 
   return (
     <div className={styles.overlayStage} role="status" aria-live="polite">
-      {cards.map((card, idx) => (
-        <OrnateFrame
-          key={card.cardCode}
-          variant="bronze"
-          padding="md"
-          glow
-          className={`${styles.cardFlipIn} ${styles.spawnNormalCard}`}
-          style={{ animationDelay: `${idx * 110}ms` }}
-        >
-          <div className={styles.spawnNormalHeading}>
-            <div className={styles.spawnNormalTitle}>NORMAL ZOMBIE SPAWN</div>
-            <div className={styles.spawnNormalMeta}>
-              <Skull size={13} color="#d6a853" aria-hidden="true" />
-              <span>Carta {card.cardCode} · {zoneLabel}</span>
-            </div>
-          </div>
-
-          <div className={styles.spawnRows}>
-            {LEVELS_ORDER.map(level => {
-              const isActive = level === activeLevel
-              const meta = DANGER_META[level]
-              return (
-                <div
-                  key={level}
-                  className={`${styles.spawnRow} ${SPAWN_ROW_VARIANT_CLASS[level]} ${
-                    isActive ? styles.spawnRowActive : ''
-                  }`}
-                >
-                  <span className={styles.spawnRowLevel}>{meta.label.toUpperCase()}:</span>
-                  <span className={styles.spawnRowValue}>{card.rows[level]}</span>
-                </div>
-              )
-            })}
-          </div>
-        </OrnateFrame>
-      ))}
+      <div className={styles.spawnCardsRow}>
+        {cards.map((card, idx) => (
+          <SpawnCardFace
+            key={`${card.cardCode}-${idx}`}
+            card={card}
+            activeLevel={activeLevel}
+            zoneLabel={zoneLabel}
+            animationDelayMs={idx * 110}
+          />
+        ))}
+      </div>
 
       {onContinue ? (
         <OrnateButton variant="primary" size="sm" onClick={onContinue}>

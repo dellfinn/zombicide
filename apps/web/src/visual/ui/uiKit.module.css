@@ -817,117 +817,251 @@
   animation: bpAaahhShake 440ms cubic-bezier(0.36, 0.07, 0.19, 0.97);
 }
 
-/* ---------- 1. Spawn Normal (01-spawn-normal.jpg) ---------- */
+/* ---------- 1 & 2. Cartas Oficiais de Spawn Zombicide & Double Spawn (x2 / x4) ---------- */
 
-.spawnNormalCard {
-  width: 268px;
-}
-
-.spawnNormalHeading {
-  text-align: center;
-  padding-bottom: 10px;
-  border-bottom: 1px solid rgba(214, 168, 83, 0.28);
-}
-
-.spawnNormalTitle {
-  font-family: Georgia, 'Times New Roman', serif;
-  font-size: 1.06rem;
-  font-weight: 700;
-  letter-spacing: 0.07em;
-  line-height: 1.2;
-  color: #f3e0b5;
-  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9);
-}
-
-.spawnNormalMeta {
-  margin-top: 5px;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 0.7rem;
-  color: #bba98c;
-  letter-spacing: 0.04em;
-}
-
-.spawnRows {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-  margin-top: 12px;
-}
-
-.spawnRow {
+.spawnCardsRow {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  padding: 8px 10px;
-  border-radius: 4px;
-  font-size: 0.76rem;
-  font-weight: 700;
-  letter-spacing: 0.05em;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.zombicideCard {
+  position: relative;
+  width: 282px;
+  padding: 16px 14px 15px;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1.5px solid rgba(255, 250, 240, 0.34);
+  background:
+    radial-gradient(110% 38% at 50% 0%, rgba(246, 244, 240, 0.96) 0%, rgba(214, 210, 203, 0.88) 54%, transparent 100%),
+    radial-gradient(95% 45% at 15% 48%, rgba(72, 66, 62, 0.42), transparent 68%),
+    radial-gradient(95% 48% at 88% 52%, rgba(78, 68, 62, 0.38), transparent 66%),
+    linear-gradient(
+      180deg,
+      #e5e2dc 0%,
+      #d4d0c9 20%,
+      #9a8780 35%,
+      #8e1a16 54%,
+      #77120f 78%,
+      #590b09 100%
+    );
+  box-shadow:
+    0 24px 54px rgba(0, 0, 0, 0.86),
+    0 0 0 1px rgba(10, 6, 5, 0.92),
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    inset 0 -18px 28px rgba(34, 4, 4, 0.42);
+  color: #151210;
+  user-select: none;
+}
+
+.zombicideCardCompact {
+  width: 238px;
+  padding: 13px 11px 12px;
+  border-radius: 12px;
+}
+
+.zombicideCardScratches {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+  opacity: 0.32;
+  background-image:
+    repeating-linear-gradient(
+      -62deg,
+      transparent 0px,
+      transparent 17px,
+      rgba(255, 255, 255, 0.55) 17px,
+      rgba(255, 255, 255, 0.55) 18px,
+      transparent 18px,
+      transparent 43px
+    ),
+    repeating-linear-gradient(
+      24deg,
+      transparent 0px,
+      transparent 29px,
+      rgba(255, 255, 255, 0.32) 29px,
+      rgba(255, 255, 255, 0.32) 30px,
+      transparent 30px,
+      transparent 71px
+    ),
+    radial-gradient(circle at 18% 24%, rgba(40, 34, 30, 0.14) 0%, transparent 24%),
+    radial-gradient(circle at 78% 82%, rgba(255, 255, 255, 0.14) 0%, transparent 28%);
+}
+
+.zombicideCardStamp {
+  position: absolute;
+  top: 7px;
+  right: 10px;
+  z-index: 2;
+  font-family: Impact, 'Arial Narrow', 'Franklin Gothic Condensed', sans-serif;
+  font-size: 1.5rem;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: rgba(112, 108, 104, 0.62);
+  transform: rotate(12deg);
+  pointer-events: none;
+}
+
+.zombicideCardCompact .zombicideCardStamp {
+  font-size: 1.24rem;
+  top: 6px;
+  right: 8px;
+}
+
+.zombicideCardHeader {
+  position: relative;
+  z-index: 3;
+  text-align: center;
+  padding: 2px 20px 10px;
+}
+
+.zombicideCardCompact .zombicideCardHeader {
+  padding: 1px 16px 8px;
+}
+
+.zombicideCardTitle {
+  font-family: Impact, 'Arial Narrow', 'Franklin Gothic Condensed', system-ui, sans-serif;
+  font-size: 1.16rem;
+  font-weight: 900;
+  line-height: 1.06;
+  letter-spacing: 0.02em;
   text-transform: uppercase;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  color: rgba(242, 232, 213, 0.78);
-  transition: transform 160ms ease, box-shadow 160ms ease;
+  color: #14110f;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.48);
 }
 
-.spawnRowBlue {
-  background: linear-gradient(180deg, rgba(28, 56, 98, 0.72), rgba(16, 32, 58, 0.88));
-  border-color: rgba(96, 165, 250, 0.35);
+.zombicideCardCompact .zombicideCardTitle {
+  font-size: 0.96rem;
 }
 
-.spawnRowYellow {
-  background: linear-gradient(180deg, rgba(132, 92, 18, 0.72), rgba(78, 52, 10, 0.88));
-  border-color: rgba(250, 204, 21, 0.35);
-}
-
-.spawnRowOrange {
-  background: linear-gradient(180deg, rgba(136, 56, 18, 0.74), rgba(78, 30, 10, 0.88));
-  border-color: rgba(251, 146, 60, 0.35);
-}
-
-.spawnRowRed {
-  background: linear-gradient(180deg, rgba(124, 24, 28, 0.76), rgba(66, 12, 15, 0.9));
-  border-color: rgba(248, 113, 113, 0.35);
-}
-
-.spawnRowActive {
-  color: #fffef5;
-  transform: scale(1.04);
-  border: 2px solid #fff2ba;
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
-}
-
-.spawnRowBlue.spawnRowActive {
-  background: linear-gradient(180deg, #3b82f6, #1d4ed8);
-  box-shadow: 0 0 22px rgba(59, 130, 246, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.45);
-}
-
-.spawnRowYellow.spawnRowActive {
-  background: linear-gradient(180deg, #eab308, #b45309);
-  box-shadow: 0 0 26px rgba(250, 204, 21, 0.8), inset 0 1px 0 rgba(255, 251, 219, 0.65);
-}
-
-.spawnRowOrange.spawnRowActive {
-  background: linear-gradient(180deg, #f97316, #c2410c);
-  box-shadow: 0 0 24px rgba(249, 115, 22, 0.76), inset 0 1px 0 rgba(255, 237, 213, 0.55);
-}
-
-.spawnRowRed.spawnRowActive {
-  background: linear-gradient(180deg, #ef4444, #991b1b);
-  box-shadow: 0 0 24px rgba(239, 68, 68, 0.78), inset 0 1px 0 rgba(254, 226, 226, 0.55);
-}
-
-.spawnRowLevel {
-  opacity: 0.92;
-}
-
-.spawnRowValue {
+.zombicideCardZone {
+  margin-top: 4px;
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: rgba(20, 16, 14, 0.12);
+  font-size: 0.62rem;
   font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #3a312c;
 }
 
-/* ---------- 2. Double Spawn ×2 (02-spawn-double.jpg) ---------- */
+.zombicideBands {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.zombicideCardCompact .zombicideBands {
+  gap: 6px;
+}
+
+.zombicideBand {
+  position: relative;
+  display: grid;
+  grid-template-columns: 56% 44%;
+  min-height: 62px;
+  border-radius: 2px;
+  overflow: hidden;
+  box-shadow: -3px 3px 0 rgba(12, 6, 5, 0.68);
+  transition: transform 160ms ease, box-shadow 160ms ease, opacity 160ms ease;
+}
+
+.zombicideCardCompact .zombicideBand {
+  min-height: 50px;
+}
+
+.zombicideBandInactive {
+  opacity: 0.78;
+  filter: saturate(0.92);
+}
+
+.zombicideBandActive {
+  opacity: 1;
+  z-index: 5;
+  transform: scale(1.04);
+  outline: 2.5px solid #fde047;
+  outline-offset: -1px;
+  box-shadow:
+    0 0 0 2px rgba(253, 224, 71, 0.85),
+    0 0 22px rgba(250, 204, 21, 0.72),
+    -3px 4px 10px rgba(0, 0, 0, 0.78);
+}
+
+.zombicideBandTextPane {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 8px;
+  text-align: center;
+  background:
+    radial-gradient(circle at 65% 22%, rgba(92, 84, 78, 0.14), transparent 55%),
+    linear-gradient(180deg, #faf9f6 0%, #eeece7 100%);
+}
+
+.zombicideBandValue {
+  font-family: Impact, 'Arial Narrow', 'Franklin Gothic Condensed', system-ui, sans-serif;
+  font-size: 0.96rem;
+  font-weight: 900;
+  line-height: 1.08;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: #13100e;
+  word-break: break-word;
+}
+
+.zombicideCardCompact .zombicideBandValue {
+  font-size: 0.8rem;
+}
+
+.zombicideBandArtPane {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  overflow: hidden;
+  padding: 2px 4px 0;
+}
+
+.spawnBandRed {
+  background: linear-gradient(180deg, #d1201a 0%, #b51813 100%);
+}
+
+.spawnBandOrange {
+  background: linear-gradient(180deg, #ec6a16 0%, #d4550e 100%);
+}
+
+.spawnBandYellow {
+  background: linear-gradient(180deg, #f8c216 0%, #e3a70b 100%);
+}
+
+.spawnBandBlue {
+  background: linear-gradient(180deg, #4296be 0%, #317da3 100%);
+}
+
+.zombicideSilhouette {
+  width: 96%;
+  height: 58px;
+  object-fit: contain;
+  object-position: center bottom;
+  display: block;
+  pointer-events: none;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.32));
+}
+
+.zombicideCardCompact .zombicideSilhouette {
+  height: 46px;
+}
+
+/* ---------- 2. Double Spawn ×2 / ×4 ---------- */
 
 .doubleSpawnArena {
   display: flex;
@@ -938,39 +1072,49 @@
 }
 
 .doubleSpawnOriginCard {
-  width: 176px;
+  width: 192px;
   text-align: center;
   transform: rotate(-4deg);
   box-shadow:
-    0 20px 44px rgba(0, 0, 0, 0.85),
-    0 0 36px rgba(249, 115, 22, 0.55);
+    0 22px 48px rgba(0, 0, 0, 0.86),
+    0 0 36px rgba(249, 115, 22, 0.52);
+}
+
+.doubleSpawnHeader {
+  position: relative;
+  z-index: 3;
+  text-align: center;
+  padding: 2px 10px 4px;
 }
 
 .doubleSpawnTitle {
-  font-family: Georgia, serif;
-  font-size: 0.82rem;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  color: #fde68a;
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+  font-family: Impact, 'Arial Narrow', 'Franklin Gothic Condensed', system-ui, sans-serif;
+  font-size: 1.06rem;
+  font-weight: 900;
+  line-height: 1.05;
+  letter-spacing: 0.03em;
+  color: #16110e;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.45);
 }
 
 .doubleSpawnSealWrap {
+  position: relative;
+  z-index: 3;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 20px 0;
+  padding: 26px 0;
 }
 
 .multiplierSeal {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 72px;
-  height: 72px;
+  width: 78px;
+  height: 78px;
   border-radius: 50%;
-  font-family: Georgia, serif;
-  font-size: 1.75rem;
+  font-family: Impact, Georgia, serif;
+  font-size: 2rem;
   font-weight: 900;
   color: #fffbe6;
   background: radial-gradient(circle at 38% 32%, #fb923c, #dc2626 62%, #450a0a 100%);
@@ -984,14 +1128,17 @@
 }
 
 .doubleSpawnFoot {
-  padding: 4px 6px;
-  border-radius: 3px;
-  background: rgba(10, 6, 5, 0.72);
-  border: 1px solid rgba(251, 146, 60, 0.35);
-  font-size: 0.64rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  color: #f5d0a9;
+  position: relative;
+  z-index: 3;
+  padding: 7px 8px;
+  border-radius: 2px;
+  background: #f5f3ee;
+  box-shadow: -3px 3px 0 rgba(12, 6, 5, 0.65);
+  font-family: Impact, 'Arial Narrow', 'Franklin Gothic Condensed', system-ui, sans-serif;
+  font-size: 0.82rem;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  color: #14110f;
 }
 
 .doubleSpawnArc {
@@ -1013,37 +1160,6 @@
   justify-content: center;
 }
 
-.spawnCardCompact {
-  width: 212px;
-}
-
-.spawnCardHeader {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-}
-
-.spawnCardTitle {
-  font-family: Georgia, serif;
-  font-size: 0.78rem;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  color: #fde68a;
-}
-
-.spawnCardCode {
-  font-size: 0.68rem;
-  font-weight: 700;
-  color: #fca5a5;
-}
-
-.spawnZoneSubtitle {
-  font-size: 0.66rem;
-  color: #d6b8a2;
-  margin-top: 2px;
-}
-
 .doubleSpawnOverlaySeal {
   position: absolute;
   bottom: -14px;
@@ -1056,8 +1172,8 @@
   width: 48px;
   height: 48px;
   border-radius: 50%;
-  font-family: Georgia, serif;
-  font-size: 1.15rem;
+  font-family: Impact, Georgia, serif;
+  font-size: 1.2rem;
   font-weight: 900;
   color: #fffbe6;
   background: radial-gradient(circle at 35% 30%, #fb923c, #b91c1c 68%, #450a0a);
@@ -1069,15 +1185,21 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 12px;
+  gap: 14px;
+}
+
+.fanCardsWide {
+  gap: 8px;
+  flex-wrap: wrap;
+  max-width: 520px;
 }
 
 .fanLeft {
-  transform: rotate(-4deg);
+  transform: rotate(-3.5deg);
 }
 
 .fanRight {
-  transform: rotate(4deg);
+  transform: rotate(3.5deg);
 }
 
 /* ---------- 3. Ativação Extra (03-extra-activation.jpg) ---------- */
