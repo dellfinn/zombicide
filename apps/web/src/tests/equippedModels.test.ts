@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { it } from 'node:test'
 import { createSoloMatch, dispatchSoloCommand } from '../../../../packages/engine/singleplayer/index.ts'
 import { getEquipmentAsset, equippedModels } from '../visual/assets/assetRegistry.ts'
+import { resolveEquipmentLoadoutWithFallback } from '../visual/equipment/handModels.ts'
 
 it('resolve os IDs do motor para os modelos já disponíveis', () => {
   for (const [id, model] of Object.entries({
@@ -85,4 +86,15 @@ it('mantém item encontrado na mochila fora dos modelos ativos até ser equipado
   const store = dispatchSoloCommand(equip.state, { type: 'unequip', instanceId: item.instanceId })
   assert.ok(store.ok)
   assert.deepEqual(equippedModels(store.state.match.inventories.clovis), ['short-sword'])
+})
+
+it('traduz IDs das mãos para encaixes 3D e preserva o vínculo com o item do motor', () => {
+  const entries = resolveEquipmentLoadoutWithFallback('clovis', ['short-sword', 'shield'], 'sword_shield')
+  assert.deepEqual(entries.map(e => [e.itemId, e.assetId, e.config.boneName]), [
+    ['short-sword', 'espada-curta', 'RightHand'],
+    ['shield', 'escudo', 'LeftHand'],
+  ])
+  assert.ok(entries.every(e => e.config.scale > 0))
+  assert.deepEqual(resolveEquipmentLoadoutWithFallback('silas', ['sem-modelo', 'short-bow'], 'bow')
+    .map(e => e.assetId), ['arco-curto'])
 })

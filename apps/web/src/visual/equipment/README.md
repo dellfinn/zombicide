@@ -4,6 +4,8 @@ Sistema modular de encaixe de equipamentos 3D (`previews/equipamentos/*.glb`) no
 
 ## Contrato Público
 
+- `handModels.ts` resolve os IDs das cartas e do estúdio para modelos antes de calcular os encaixes. Ignora itens sem modelo e conserva o ID original de cada item visível.
+
 - `resolveEquipmentAttachment(characterId, equipmentId, slotIndex?, stance?)`: resolve um único equipamento aplicando overrides por postura (`STANCE_ATTACHMENT_OVERRIDES`), escala proporcional do herói (`CHARACTER_SCALE_OVERRIDES`) e espelhamento (`LEFT_HAND_MIRROR`) quando um item `handedness: 'either'` vai para a mão oposta. Compatível com chamadas de 2, 3 ou 4 argumentos.
 - `resolveEquipmentLoadout(characterId, equippedItemIds, stance?)`: resolve um loadout completo sem sobrepor dois itens visíveis na mesma mão:
   1. Itens de mão fixa (`left`/`right`) e corporais/costas (`body`/`back`) são alocados primeiro.
