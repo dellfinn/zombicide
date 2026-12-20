@@ -19,6 +19,20 @@ import {
   type EnemyCardCategory,
   type EnemyCardStats,
 } from './enemyCardCatalog'
+import {
+  SURVIVOR_CARD_CATALOG,
+  formatSurvivorSkillId,
+  resolveSurvivorCardImageUrl,
+  type SurvivorCatalogSkills,
+} from './survivorCardCatalog'
+import {
+  UNIFIED_BOX_CATEGORY_LABELS,
+  UNIFIED_CATALOG_SUMMARY,
+  UNIFIED_EXPANSION_CATALOG,
+  UNIFIED_MANUAL_KIND_LABELS,
+  type UnifiedBoxCategory,
+  type UnifiedExpansionEntry,
+} from './unifiedExpansionCatalog'
 
 export type GrimoireEquipmentCategory =
   | 'all'
@@ -33,6 +47,20 @@ export type GrimoireEnemyFilter =
   | 'black_plague'
   | EnemyCardCategory
   | 'spawn_deck'
+
+export type GrimoireSurvivorFilter =
+  | 'all'
+  | 'playable'
+  | 'black_plague'
+  | 'with_art'
+  | 'core_boxes'
+  | 'special_guests'
+
+export type GrimoireExpansionFilter =
+  | 'all'
+  | 'has_pdf'
+  | 'has_guide'
+  | UnifiedBoxCategory
 
 export interface GrimoireEquipmentEntry {
   readonly code: string
@@ -85,6 +113,25 @@ export interface GrimoireSurvivorEntry {
   readonly bodySpecialization: string
   readonly startingWeapons: string
   readonly skills: readonly { readonly unlockAt: string; readonly name: string; readonly description: string }[]
+}
+
+export interface GrimoireFullSurvivorEntry {
+  readonly id: string
+  readonly slug: string
+  readonly name: string
+  readonly set: string
+  readonly role: string
+  readonly summary: string
+  readonly bodySpecialization: string
+  readonly startingWeapons: string | null
+  readonly isPlayable: boolean
+  readonly isBlackPlague: boolean
+  readonly isBlackPlagueCore: boolean
+  readonly isBlackPlagueUltimate: boolean
+  readonly imageUrl: string | null
+  readonly hasArt: boolean
+  readonly skills: SurvivorCatalogSkills
+  readonly playableSkills: readonly { readonly unlockAt: string; readonly name: string; readonly description: string }[]
 }
 
 export interface GrimoireRuleSection {
@@ -333,6 +380,53 @@ export function buildGrimoireSurvivorEntries(): readonly GrimoireSurvivorEntry[]
   })
 }
 
+export function buildGrimoireFullSurvivorEntries(baseUrl = '/'): readonly GrimoireFullSurvivorEntry[] {
+  const playableList = buildGrimoireSurvivorEntries()
+  const playableById = new Map(playableList.map(s => [s.id, s]))
+
+  return SURVIVOR_CARD_CATALOG.map(entry => {
+    const playable = entry.isBlackPlagueCore ? playableById.get(entry.id) : undefined
+    const catalogUrl = resolveSurvivorCardImageUrl(entry, baseUrl)
+    const imageUrl = catalogUrl ?? (playable?.portraitUrl || null)
+    const rawRole = playable?.role ?? (entry.role ? entry.role.replace(/;/g, ' · ') : 'Sobrevivente')
+    const bodySpec = playable?.bodySpecialization ?? (entry.body ? formatSurvivorSkillId(entry.body) : 'Armadura')
+
+    return {
+      id: entry.id,
+      slug: entry.slug,
+      name: entry.name,
+      set: entry.set,
+      role: rawRole,
+      summary: playable?.summary ?? `Sobrevivente da caixa ${entry.set}.`,
+      bodySpecialization: bodySpec,
+      startingWeapons: playable?.startingWeapons ?? null,
+      isPlayable: Boolean(playable),
+      isBlackPlague: entry.isBlackPlague,
+      isBlackPlagueCore: entry.isBlackPlagueCore,
+      isBlackPlagueUltimate: entry.isBlackPlagueUltimate,
+      imageUrl,
+      hasArt: imageUrl !== null,
+      skills: {
+        blue: entry.skills.blue.map(formatSurvivorSkillId),
+        yellow: entry.skills.yellow.map(formatSurvivorSkillId),
+        orange: entry.skills.orange.map(formatSurvivorSkillId),
+        red: entry.skills.red.map(formatSurvivorSkillId),
+      },
+      playableSkills: playable?.skills ?? [],
+    }
+  })
+}
+
+export function buildGrimoireExpansionEntries(): readonly UnifiedExpansionEntry[] {
+  return UNIFIED_EXPANSION_CATALOG
+}
+
+export const GRIMOIRE_EXPANSION_META = {
+  categoryLabels: UNIFIED_BOX_CATEGORY_LABELS,
+  manualKindLabels: UNIFIED_MANUAL_KIND_LABELS,
+  summary: UNIFIED_CATALOG_SUMMARY,
+} as const
+
 export const GRIMOIRE_RULE_SECTIONS: readonly GrimoireRuleSection[] = [
   {
     id: 'phases',
@@ -369,9 +463,10 @@ export const GRIMOIRE_RULE_SECTIONS: readonly GrimoireRuleSection[] = [
     id: 'catalog-meta',
     title: 'Acervo Integrado',
     bullets: [
-      `${Object.keys(EQUIPMENT_CARD_CATALOG).length} artes de equipamento disponíveis em alta definição no cliente.`,
-      `${ENEMY_CARD_CATALOG.length} inimigos e zumbis catalogados (${ENEMY_CARD_CATALOG.filter(e => e.imagePath !== null).length} artes em alta definição) + 54 cartas de invasão (Z01–Z54).`,
-      '71 códigos oficiais de equipamento (E01–E71) e 6 sobreviventes jogáveis com fichas de identidade.',
+      `${Object.keys(EQUIPMENT_CARD_CATALOG).length} artes de equipamento em alta definição + 71 códigos oficiais (E01–E71).`,
+      `${ENEMY_CARD_CATALOG.length} inimigos e zumbis catalogados (${ENEMY_CARD_CATALOG.filter(e => e.imagePath !== null).length} artes) + 54 cartas de invasão (Z01–Z54).`,
+      `${SURVIVOR_CARD_CATALOG.length} sobreviventes catalogados (${SURVIVOR_CARD_CATALOG.filter(s => s.imagePath !== null).length} artes em alta definição; 6 jogáveis no tabuleiro 3D atual).`,
+      `${UNIFIED_CATALOG_SUMMARY.totalBoxes} caixas e expansões unificadas (${UNIFIED_CATALOG_SUMMARY.uniquePdfFiles} manuais PDF validados + ${UNIFIED_CATALOG_SUMMARY.boxesWithPtBrGuide} guias de regras em PT-BR).`,
     ],
   },
 ]
