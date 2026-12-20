@@ -703,3 +703,29 @@
     grid-template-columns: 1fr;
   }
 }
+
+.loadingPanel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 220px;
+  text-align: center;
+}
+
+.loadingTitle {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #f3ca72;
+}
+
+.loadingHint {
+  margin: 0;
+  font-size: 13px;
+  color: #cbbda3;
+}
+

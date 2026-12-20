@@ -1,5 +1,5 @@
 import { createRoot } from 'react-dom/client'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react'
 import { AppErrorBoundary } from './AppErrorBoundary'
 import { installDevBrowserLogging, sendDevLog } from './devLogger'
 import { ChevronLeft } from './visual/icons'
@@ -14,7 +14,6 @@ import { GameTable3D } from './GameTable3D'
 import { GameSettingsModal, type SettingsModalTab } from './GameSettingsModal'
 import { loadGameSettings, saveGameSettings, type GameSettings } from './gameSettings'
 import { HomeScreen } from './visual/home'
-import { GrimoireScreen } from './visual/grimoire'
 import { LobbyView, useLobbyRoom, type SocketLike } from './visual/lobby'
 import { parseRoomCodeFromSearch } from './visual/lobby/roomCode'
 import {
@@ -26,11 +25,17 @@ import {
 } from './visual/singleplayer'
 import { screenKitStyles } from './visual/ui/screenKit'
 import {
-  DebugStudio,
   buildStudioUrl,
   isDebugStudioPath,
   parseStudioModelIdFromSearch,
-} from './visual/studio'
+} from './visual/studio/studioCatalog'
+
+const GrimoireScreen = lazy(() =>
+  import('./visual/grimoire/GrimoireScreen').then(m => ({ default: m.GrimoireScreen })),
+)
+const DebugStudio = lazy(() =>
+  import('./visual/studio/DebugStudio').then(m => ({ default: m.DebugStudio })),
+)
 import Mission from './Mission'
 import Collection from './Collection'
 import styles from './GameApp.module.css'
@@ -38,6 +43,31 @@ import './style.css'
 import './visual/ui/cursor/gameCursor.css'
 
 type ViewMode = 'home' | 'solo_setup' | 'table3d' | 'lobby' | 'grimoire' | 'legacy2d' | 'debug_studio'
+
+function LazyScreenFallback({ label }: { readonly label: string }) {
+  return (
+    <div
+      style={{
+        minHeight: '100vh',
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 10,
+        background: 'radial-gradient(circle at 50% 35%, #1d1711 0%, #0d0c0b 75%)',
+        color: '#f3ca72',
+        fontFamily: "Georgia, 'Times New Roman', serif",
+        letterSpacing: '0.06em',
+        textTransform: 'uppercase',
+        fontSize: 15,
+      }}
+      role="status"
+      aria-live="polite"
+    >
+      <span>{label}</span>
+    </div>
+  )
+}
 
 function detectInitialMode(): ViewMode {
   if (typeof window !== 'undefined') {
@@ -300,10 +330,12 @@ function App() {
 
       {mode === 'grimoire' ? (
         <div className={styles.lobbyScroll}>
-          <GrimoireScreen
-            onBackHome={() => setMode('home')}
-            onOpenLegacy2D={() => setMode('legacy2d')}
-          />
+          <Suspense fallback={<LazyScreenFallback label="Abrindo Grimório..." />}>
+            <GrimoireScreen
+              onBackHome={() => setMode('home')}
+              onOpenLegacy2D={() => setMode('legacy2d')}
+            />
+          </Suspense>
         </div>
       ) : null}
 
@@ -330,10 +362,12 @@ function App() {
       ) : null}
 
       {mode === 'debug_studio' ? (
-        <DebugStudio
-          initialModelId={studioInitialModelId}
-          onBack={handleCloseDebugStudio}
-        />
+        <Suspense fallback={<LazyScreenFallback label="Carregando Estúdio 3D..." />}>
+          <DebugStudio
+            initialModelId={studioInitialModelId}
+            onBack={handleCloseDebugStudio}
+          />
+        </Suspense>
       ) : null}
 
       <GameSettingsModal
