@@ -130,6 +130,42 @@ function sampleClipWorldPositions(gltf, bin, animDef, sampleCount = 5) {
   return { duration, samples }
 }
 
+function sampleChestAndHands(gltf, bin, animDef, frac = 0.25) {
+  const { root, nodes } = buildRig(gltf)
+  const byName = new Map(nodes.map((n) => [n.name, n]))
+  const tracks = []
+  let duration = 0
+
+  for (const ch of animDef.channels) {
+    if (ch.target.node === undefined) continue
+    const nodeName = gltf.nodes[ch.target.node].name
+    if (!nodeName) continue
+    const sampler = animDef.samplers[ch.sampler]
+    const times = readFloatAccessor(gltf, bin, sampler.input)
+    const values = readFloatAccessor(gltf, bin, sampler.output)
+    if (times.length > 0) duration = Math.max(duration, times[times.length - 1])
+    if (ch.target.path === 'rotation') {
+      tracks.push(new THREE.QuaternionKeyframeTrack(`${nodeName}.quaternion`, times, values))
+    } else if (ch.target.path === 'translation') {
+      tracks.push(new THREE.VectorKeyframeTrack(`${nodeName}.position`, times, values))
+    }
+  }
+
+  const clip = new THREE.AnimationClip(animDef.name, duration, tracks)
+  const mixer = new THREE.AnimationMixer(root)
+  mixer.clipAction(clip).play()
+  mixer.setTime(duration * frac)
+  root.updateMatrixWorld(true)
+
+  const chest = new THREE.Vector3()
+  const rightHand = new THREE.Vector3()
+  const leftHand = new THREE.Vector3()
+  byName.get('Chest').getWorldPosition(chest)
+  byName.get('RightHand').getWorldPosition(rightHand)
+  byName.get('LeftHand').getWorldPosition(leftHand)
+  return { chest, rightHand, leftHand }
+}
+
 test('os 6 heróis em previews/herois/*.glb não possuem armas fixas embutidas e têm todos os sockets canônicos', () => {
   for (const heroId of HERO_IDS) {
     const heroPath = path.join(HEROES_DIR, `${heroId}.glb`)
@@ -211,6 +247,76 @@ test('nenhuma mão colide com a cabeça em qualquer postura repouso_* dos 6 her�
           `${heroId} ${clipName} t=${s.t.toFixed(2)}s: LeftHand muito próxima de Head (${dLeft.toFixed(3)}m < ${minSafeHandToHeadDist}m)`
         )
       }
+    }
+  }
+})
+
+test('validação geométrica das posições relativas das mãos em repouso_bow, repouso_crossbow, repouso_sword_shield e repouso_unarmed', () => {
+  for (const heroId of HERO_IDS) {
+    const animPath = path.join(ANIM_DIR, `${heroId}.glb`)
+    const { gltf, bin } = readGlb(animPath)
+    const animByName = new Map((gltf.animations || []).map((a) => [a.name, a]))
+
+    // 1. repouso_crossbow: RightHand à frente na altura do peito/ombro segurando coronha,
+    //    LeftHand à frente apoiando a coronha dianteira, sem braços abertos de magia.
+    {
+      const { chest, rightHand, leftHand } = sampleChestAndHands(gltf, bin, animByName.get('repouso_crossbow'))
+      const handDist = rightHand.distanceTo(leftHand)
+      assert.ok(
+        rightHand.z > chest.z + 0.18,
+        `${heroId} repouso_crossbow: RightHand deve estar à frente do peito (RH.z=${rightHand.z.toFixed(3)}, Chest.z=${chest.z.toFixed(3)})`
+      )
+      assert.ok(
+        leftHand.z >= rightHand.z,
+        `${heroId} repouso_crossbow: LeftHand deve apoiar à frente da RightHand (LH.z=${leftHand.z.toFixed(3)}, RH.z=${rightHand.z.toFixed(3)})`
+      )
+      assert.ok(
+        Math.abs(rightHand.y - chest.y) <= 0.22,
+        `${heroId} repouso_crossbow: RightHand fora da altura peito/ombro (RH.y=${rightHand.y.toFixed(3)}, Chest.y=${chest.y.toFixed(3)})`
+      )
+      assert.ok(
+        handDist <= 0.55,
+        `${heroId} repouso_crossbow: mãos muito afastadas (braços abertos): ${handDist.toFixed(3)}m > 0.55m`
+      )
+    }
+
+    // 2. repouso_bow: LeftHand estendida à frente segurando arco, RightHand recuada na linha de saque.
+    {
+      const { chest, rightHand, leftHand } = sampleChestAndHands(gltf, bin, animByName.get('repouso_bow'))
+      assert.ok(
+        leftHand.z > chest.z + 0.25,
+        `${heroId} repouso_bow: LeftHand deve estar estendida à frente (LH.z=${leftHand.z.toFixed(3)}, Chest.z=${chest.z.toFixed(3)})`
+      )
+      assert.ok(
+        leftHand.z > rightHand.z + 0.15,
+        `${heroId} repouso_bow: LeftHand deve estar claramente à frente de RightHand (LH.z=${leftHand.z.toFixed(3)}, RH.z=${rightHand.z.toFixed(3)})`
+      )
+    }
+
+    // 3. repouso_sword_shield: LeftHand elevada protegendo a frente do tronco; RightHand em guarda à frente.
+    {
+      const { chest, rightHand, leftHand } = sampleChestAndHands(gltf, bin, animByName.get('repouso_sword_shield'))
+      assert.ok(
+        leftHand.z > chest.z + 0.30,
+        `${heroId} repouso_sword_shield: LeftHand (escudo) deve proteger a frente do tronco (LH.z=${leftHand.z.toFixed(3)}, Chest.z=${chest.z.toFixed(3)})`
+      )
+      assert.ok(
+        leftHand.y >= chest.y,
+        `${heroId} repouso_sword_shield: LeftHand (escudo) deve estar elevada na altura do peito (LH.y=${leftHand.y.toFixed(3)}, Chest.y=${chest.y.toFixed(3)})`
+      )
+      assert.ok(
+        rightHand.z > chest.z + 0.04,
+        `${heroId} repouso_sword_shield: RightHand deve estar à frente em guarda (RH.z=${rightHand.z.toFixed(3)}, Chest.z=${chest.z.toFixed(3)})`
+      )
+    }
+
+    // 4. repouso_unarmed: mãos relaxadas abaixo da altura do peito (sem gesto de conjuração).
+    {
+      const { chest, rightHand, leftHand } = sampleChestAndHands(gltf, bin, animByName.get('repouso_unarmed'))
+      assert.ok(
+        rightHand.y < chest.y && leftHand.y < chest.y,
+        `${heroId} repouso_unarmed: mãos devem estar relaxadas abaixo do peito (RH.y=${rightHand.y.toFixed(3)}, LH.y=${leftHand.y.toFixed(3)}, Chest.y=${chest.y.toFixed(3)})`
+      )
     }
   }
 })

@@ -128,89 +128,117 @@ const m = (relPath, opts = {}) => ({ source: 'mixamo', path: relPath, ...opts })
 const k = (clipName, opts = {}) => ({ source: 'kaykit', clip: clipName, ...opts })
 
 /**
- * World-space Euler pose offsets (degrees, XYZ) per stance, calibrated so hands
- * remain cleanly oriented and separated from head/torso across all 6 rigs.
+ * World-space Euler pose offsets (degrees, XYZ) per stance, calibrated so hands,
+ * forearms, and torso match each weapon silhouette cleanly across all 6 rigs.
+ *
+ * Coordinate frame (character facing +Z, +Y up, +X character-left, -X character-right):
+ * - Rx < 0 pitches a downward arm forward (+Z) / upward (+Y)
+ * - Ry > 0 rotates a forward (+Z) arm toward +X (inward for Right arm, outward for Left arm)
+ * - Ry < 0 rotates a forward (+Z) arm toward -X (outward for Right arm, inward for Left arm)
+ * - Rz < 0 abducts Right arm outward (-X); Rz > 0 abducts Left arm outward (+X)
  */
 const STANCE_OFFSETS = {
   unarmed: {
     repouso: {
-      RightUpperArm: [-8, 0, 26],
-      RightLowerArm: [-18, 4, 0],
-      LeftUpperArm: [-8, 0, -26],
-      LeftLowerArm: [-18, -4, 0],
+      // Relaxed neutral stance: arms close to sides below chest level, never raised in casting pose.
+      RightUpperArm: [-2, 6, 30],
+      RightLowerArm: [-10, 8, 12],
+      LeftUpperArm: [-2, -6, -30],
+      LeftLowerArm: [-10, -8, -12],
     },
     atacar: {},
   },
   sword_1h: {
     repouso: {
-      RightUpperArm: [-18, 0, 34],
-      RightLowerArm: [-36, 8, 0],
-      LeftUpperArm: [-10, 0, -32],
-      LeftLowerArm: [-22, -6, 0],
+      // Firm 1H sword guard: RightHand forward-right in front of torso, LeftHand relaxed near hip.
+      Chest: [0, 8, 0],
+      RightUpperArm: [-28, 22, 26],
+      RightLowerArm: [-44, 24, 8],
+      LeftUpperArm: [-8, -6, -28],
+      LeftLowerArm: [-16, -10, -10],
     },
     atacar: {
-      RightUpperArm: [-8, 0, 10],
+      RightUpperArm: [-10, 8, 10],
+      LeftUpperArm: [-6, -4, -14],
     },
   },
   heavy_2h: {
     repouso: {
-      RightUpperArm: [-14, 0, 38],
-      RightLowerArm: [-26, 6, 0],
-      LeftUpperArm: [-12, 0, -38],
-      LeftLowerArm: [-24, -6, 0],
+      // Firm two-handed grip in front of chest/waist without colliding with head or shoulders.
+      Chest: [4, 6, 0],
+      RightUpperArm: [-14, 18, 14],
+      RightLowerArm: [-20, 20, 4],
+      LeftUpperArm: [-14, -18, -14],
+      LeftLowerArm: [-20, -20, -4],
     },
     atacar: {
-      RightUpperArm: [-6, 0, 16],
-      LeftUpperArm: [-6, 0, -16],
+      RightUpperArm: [-6, 6, 0],
+      LeftUpperArm: [-6, -6, 0],
     },
   },
   sword_shield: {
     repouso: {
-      RightUpperArm: [-18, 0, 34],
-      RightLowerArm: [-36, 8, 0],
-      LeftUpperArm: [-34, 14, -22],
-      LeftLowerArm: [-46, -12, 0],
+      // LeftHand raised protecting front torso with shield; RightHand brought forward in sword guard.
+      Chest: [0, -8, 0],
+      LeftUpperArm: [-8, -22, -14],
+      LeftLowerArm: [-16, -26, -4],
+      RightUpperArm: [-42, 28, 24],
+      RightLowerArm: [-56, 26, 8],
     },
     atacar: {
-      LeftUpperArm: [-22, 10, -20],
-      LeftLowerArm: [-32, -8, 0],
+      LeftUpperArm: [-8, -14, -10],
+      LeftLowerArm: [-14, -18, 0],
+      RightUpperArm: [-22, 16, 12],
+      RightLowerArm: [-28, 16, 4],
     },
   },
   bow: {
     repouso: {
-      // LeftHand forward holding bow vertically; RightHand drawn near chest/cheek level.
-      LeftUpperArm: [-44, 10, -24],
-      LeftLowerArm: [-20, -6, 0],
-      RightUpperArm: [-18, -8, 36],
-      RightLowerArm: [-44, 12, 0],
+      // Base clip is KayKit 2H_Ranged_Aiming (LeftHand forward holding bow vertically, RightHand drawn back).
+      // Pull RightHand closer to chest/draw line while keeping LeftHand extended straight forward.
+      Chest: [0, 14, 0],
+      LeftUpperArm: [-6, 10, 2],
+      LeftLowerArm: [-4, 8, 0],
+      RightUpperArm: [-14, 26, 20],
+      RightLowerArm: [-24, 30, 8],
     },
     atacar: {
-      LeftUpperArm: [-36, 6, -14],
-      LeftLowerArm: [-14, -4, 0],
-      RightUpperArm: [-14, -6, 22],
+      LeftUpperArm: [-8, 8, 4],
+      LeftLowerArm: [-6, 6, 0],
+      RightUpperArm: [-8, 12, 8],
     },
   },
   crossbow: {
     repouso: {
-      // RightHand aiming steadily forward; LeftHand supporting front stock.
-      RightUpperArm: [-38, -8, 22],
-      RightLowerArm: [-28, 6, 0],
-      LeftUpperArm: [-28, 12, -26],
-      LeftLowerArm: [-36, -10, 0],
+      // Base clip is KayKit 2H_Melee_Idle (both hands forward).
+      // RightHand at chest/shoulder height holding stock; LeftHand further forward supporting front stock.
+      Chest: [0, 6, 0],
+      RightUpperArm: [-30, 24, 14],
+      RightLowerArm: [-44, 26, 4],
+      LeftUpperArm: [-46, -32, -10],
+      LeftLowerArm: [-32, -32, -4],
     },
     atacar: {
-      RightUpperArm: [-20, -4, 16],
-      LeftUpperArm: [-18, 8, -18],
+      // Base clip is KayKit 1H_Ranged_Shoot; keep RightHand steady on stock and LeftHand supporting front rail.
+      RightUpperArm: [-8, 16, 8],
+      RightLowerArm: [-8, 14, 4],
+      LeftUpperArm: [-48, -32, -14],
+      LeftLowerArm: [-44, -30, -4],
     },
   },
   magic: {
     repouso: {
-      RightUpperArm: [-22, 0, 30],
-      RightLowerArm: [-34, 10, 0],
-      LeftUpperArm: [-20, 0, -30],
-      LeftLowerArm: [-32, -10, 0],
+      // Arcane channeling stance: both hands forward-up in balanced mystical gesture, distinct from weapon guards.
+      Chest: [-4, 0, 0],
+      RightUpperArm: [-28, 16, 12],
+      RightLowerArm: [-36, 20, 4],
+      LeftUpperArm: [-40, -22, -16],
+      LeftLowerArm: [-46, -24, -4],
     },
-    atacar: {},
+    atacar: {
+      RightUpperArm: [-8, 6, 4],
+      LeftUpperArm: [-8, -6, -4],
+    },
   },
 }
 
@@ -235,7 +263,7 @@ const HERO_PROFILES = {
   baldric: {
     heightM: 1.82,
     defaultStance: 'magic',
-    armSpreadScale: 1.02,
+    armSpreadScale: 1.0,
     walk: m('Magic Locomotion Pack/Standing Walk Forward.fbx'),
     run: m('Magic Locomotion Pack/Standing Run Forward.fbx'),
     hit: k('Hit_B'),
@@ -247,7 +275,7 @@ const HERO_PROFILES = {
   clovis: {
     heightM: 1.88,
     defaultStance: 'sword_1h',
-    armSpreadScale: 1.04,
+    armSpreadScale: 1.02,
     walk: m('Magic Locomotion Pack/Standing Walk Forward.fbx'),
     run: m('Magic Locomotion Pack/Standing Run Forward.fbx'),
     hit: k('Hit_A'),
@@ -259,7 +287,7 @@ const HERO_PROFILES = {
   nelly: {
     heightM: 1.75,
     defaultStance: 'sword_1h',
-    armSpreadScale: 1.0,
+    armSpreadScale: 0.98,
     walk: m('Female Locomotion Pack/walking.fbx'),
     run: m('Female Locomotion Pack/running.fbx'),
     hit: k('Hit_B'),
@@ -271,15 +299,15 @@ const HERO_PROFILES = {
   samson: {
     heightM: 1.37,
     defaultStance: 'heavy_2h',
-    // Compact dwarf torso & wide shoulders: push arms slightly outward to prevent head/shoulder clipping.
-    armSpreadScale: 1.24,
+    // Compact dwarf torso & wide shoulders: push upper arms slightly outward (-Z right, +Z left) to prevent head/beard clipping.
+    armSpreadScale: 1.0,
     extraIdleOffset: {
-      RightUpperArm: [0, 0, 12],
-      LeftUpperArm: [0, 0, -12],
+      RightUpperArm: [4, -4, -8],
+      LeftUpperArm: [4, 4, 8],
     },
     extraAttackOffset: {
-      RightUpperArm: [0, 0, 10],
-      LeftUpperArm: [0, 0, -10],
+      RightUpperArm: [4, -4, -8],
+      LeftUpperArm: [4, 4, 8],
     },
     walk: m('Magic Locomotion Pack/Standing Walk Forward.fbx'),
     run: m('Magic Locomotion Pack/Standing Run Forward.fbx'),
@@ -292,7 +320,7 @@ const HERO_PROFILES = {
   silas: {
     heightM: 1.92,
     defaultStance: 'bow',
-    armSpreadScale: 1.05,
+    armSpreadScale: 1.0,
     walk: m('Magic Locomotion Pack/Standing Walk Forward.fbx'),
     run: m('Magic Locomotion Pack/Standing Run Forward.fbx'),
     hit: k('Hit_A'),
@@ -328,13 +356,13 @@ function buildHeroClipSpecMap(heroId) {
     mergePoseOffsets(STANCE_OFFSETS[stance].atacar, p.extraAttackOffset, p.armSpreadScale)
 
   const stanceIdles = {
-    repouso_unarmed: k('Unarmed_Idle', { poseOffsets: idleOff('unarmed') }),
+    repouso_unarmed: k('Idle', { poseOffsets: idleOff('unarmed') }),
     repouso_sword_1h: k('Idle', { poseOffsets: idleOff('sword_1h') }),
     repouso_heavy_2h: k('2H_Melee_Idle', { poseOffsets: idleOff('heavy_2h') }),
     repouso_sword_shield: k('Blocking', { poseOffsets: idleOff('sword_shield') }),
-    repouso_bow: k('Idle', { poseOffsets: idleOff('bow') }),
-    repouso_crossbow: k('2H_Ranged_Aiming', { poseOffsets: idleOff('crossbow') }),
-    repouso_magic: m('Magic Locomotion Pack/standing idle.fbx', { poseOffsets: idleOff('magic') }),
+    repouso_bow: k('2H_Ranged_Aiming', { poseOffsets: idleOff('bow') }),
+    repouso_crossbow: k('2H_Melee_Idle', { poseOffsets: idleOff('crossbow') }),
+    repouso_magic: k('Spellcast_Long', { poseOffsets: idleOff('magic') }),
   }
 
   const stanceAttacks = {
@@ -343,7 +371,7 @@ function buildHeroClipSpecMap(heroId) {
     atacar_heavy_2h: { ...p.heavy2hAttack, poseOffsets: atkOff('heavy_2h') },
     atacar_sword_shield: k('Block_Attack', { poseOffsets: atkOff('sword_shield') }),
     atacar_bow: m('Longbow Aiming Pack/standing aim recoil.fbx', { poseOffsets: atkOff('bow') }),
-    atacar_crossbow: k('2H_Ranged_Shoot', { poseOffsets: atkOff('crossbow') }),
+    atacar_crossbow: k('1H_Ranged_Shoot', { poseOffsets: atkOff('crossbow') }),
     atacar_magic: m('Magic Spell Pack/Standing 2H Magic Attack 01.fbx', { poseOffsets: atkOff('magic') }),
   }
 
