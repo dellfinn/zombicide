@@ -239,7 +239,9 @@ export function applyOutskirtsThemeMaterials(root: THREE.Object3D): void {
     const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material]
     for (const mat of materials) {
       const std = mat as THREE.MeshStandardMaterial
-      const baseName = (std.name ?? '').replace(/\.\d+$/, '')
+      const baseName = (std.name ?? '')
+        .replace(/\.\d+$/, '')
+        .replace(/^Mat_Shared_/, 'Mat_Outskirts_')
       const theme = OUTSKIRTS_MATERIAL_PALETTE[baseName] ?? OUTSKIRTS_MATERIAL_PALETTE.Mat_Outskirts_StoneDark
 
       std.color.set(theme.color)

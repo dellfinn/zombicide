@@ -408,3 +408,78 @@ describe('Interior Wall Layout — Detecção de Cantos em L e Escala', () => {
     assert.ok(Math.abs(customPlacements[0].scaleX - 3.0 / 1.6667) < 1e-12)
   })
 })
+
+describe('Interior Wall Doorway GLB — Regressão contra porta/arco duplicados', () => {
+  it('mantém o vão central livre acima da soleira para a porta interativa DoorMarker3D', async () => {
+    const fsMod = (await import('node:fs')) as unknown as {
+      readFileSync: (path: URL) => Uint8Array
+    }
+    const glbUrl = new URL('../../../../../public/models/interior-walls/interior_wall_doorway.glb', import.meta.url)
+    const bytes = fsMod.readFileSync(glbUrl)
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+    const decoder = new TextDecoder('utf-8')
+    assert.equal(decoder.decode(bytes.subarray(0, 4)), 'glTF', 'interior_wall_doorway.glb deve ser um arquivo GLB válido')
+
+    const jsonChunkLen = view.getUint32(12, true)
+    const gltf = JSON.parse(decoder.decode(bytes.subarray(20, 20 + jsonChunkLen))) as {
+      accessors?: Array<{
+        bufferView?: number
+        byteOffset?: number
+        componentType: number
+        count: number
+        type: string
+        min?: number[]
+        max?: number[]
+      }>
+      bufferViews?: Array<{ byteOffset?: number; byteStride?: number }>
+      meshes?: Array<{ primitives: Array<{ attributes?: { POSITION?: number } }> }>
+    }
+
+    const binChunkHeaderOffset = 20 + jsonChunkLen
+    const binDataOffset = binChunkHeaderOffset + 8
+
+    const positionAccessors = new Set<number>()
+    for (const mesh of gltf.meshes ?? []) {
+      for (const prim of mesh.primitives) {
+        if (typeof prim.attributes?.POSITION === 'number') {
+          positionAccessors.add(prim.attributes.POSITION)
+        }
+      }
+    }
+    assert.ok(positionAccessors.size > 0, 'GLB deve conter ao menos um primitivo com atributo POSITION')
+
+    let maxY = -Infinity
+    let obstructingVertices = 0
+
+    for (const accIdx of positionAccessors) {
+      const acc = gltf.accessors?.[accIdx]
+      assert.ok(acc && acc.type === 'VEC3' && acc.componentType === 5126, 'POSITION deve ser VEC3 FLOAT')
+      if (acc.max && acc.max[1] > maxY) {
+        maxY = acc.max[1]
+      }
+      const bv = gltf.bufferViews?.[acc.bufferView ?? -1]
+      assert.ok(bv, 'BufferView de POSITION deve existir')
+      const baseOffset = binDataOffset + (bv.byteOffset ?? 0) + (acc.byteOffset ?? 0)
+      const stride = bv.byteStride ?? 12
+
+      for (let i = 0; i < acc.count; i++) {
+        const off = baseOffset + i * stride
+        const x = view.getFloat32(off, true)
+        const y = view.getFloat32(off + 4, true)
+        if (Math.abs(x) < 0.32 && y > 0.06) {
+          obstructingVertices++
+        }
+      }
+    }
+
+    assert.ok(
+      maxY <= 0.65,
+      `Altura do vão de porta (${maxY.toFixed(3)}m) excede a parede lateral (0.62m), indicando arco duplicado`,
+    )
+    assert.equal(
+      obstructingVertices,
+      0,
+      `Foram encontrados ${obstructingVertices} vértices obstruindo o vão central da porta (porta estática duplicada)`,
+    )
+  })
+})
