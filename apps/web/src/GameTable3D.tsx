@@ -254,6 +254,7 @@ export function GameTable3D({
   const [enemyMovements, setEnemyMovements] = useState<Readonly<Record<string, ZoneId>>>({})
   const [selectedZoneId, setSelectedZoneId] = useState<ZoneId | null>(null)
   const [hoveredZoneId, setHoveredZoneId] = useState<ZoneId | null>(null)
+  const [hoveredEnemyId, setHoveredEnemyId] = useState<string | null>(null)
   const [selectedCharacterId, setSelectedCharacterId] = useState<string>(
     () => match.participants[0]?.characterId ?? DEFAULT_CHARACTER_CATALOG[0].id,
   )
@@ -312,6 +313,7 @@ export function GameTable3D({
     setInteractionMode('move')
     setActiveSkillId(null)
     setTargetedEnemyId(null)
+    setHoveredEnemyId(null)
   }, [match.activePlayerId, match.round])
 
   useEffect(() => {
@@ -1495,7 +1497,10 @@ export function GameTable3D({
   const canvasCursor = resolveGameCursor({
     isDraggingBoard,
     hasTargetedEnemy:
-      interactionMode === 'attack' || interactionMode === 'skill' || targetedEnemyId !== null,
+      interactionMode === 'attack' ||
+      interactionMode === 'skill' ||
+      targetedEnemyId !== null ||
+      hoveredEnemyId !== null,
   })
 
   const modeHint =
@@ -1565,11 +1570,11 @@ export function GameTable3D({
               <NavigationLayer
                 boardView={boardView}
                 zoneBounds={zoneBoundsById}
-                hoveredZoneId={hoveredZoneId}
+                hoveredZoneId={hoveredEnemyId ? null : hoveredZoneId}
                 selectedEntityId={activeCharacterId}
                 rangeZoneIds={rangeZoneIds}
                 movementCosts={movementCosts}
-                pathPreview={pathPreview}
+                pathPreview={hoveredEnemyId ? null : pathPreview}
                 showDoorOverlays={false}
                 allowMoveOnClick={interactionMode === 'move'}
                 themeOverrides={navigationThemeOverrides}
@@ -1592,6 +1597,7 @@ export function GameTable3D({
                 enemies={enemyInstances}
                 zoneBoundsById={zoneBoundsById}
                 definitions={match.enemyDefinitions}
+                hoveredEnemyId={hoveredEnemyId}
                 targetedEnemyIds={
                   interactionMode === 'skill'
                     ? activeSkillEnemyIds
@@ -1601,6 +1607,7 @@ export function GameTable3D({
                         ? [targetedEnemyId]
                         : []
                 }
+                onHoverEnemy={intent => setHoveredEnemyId(intent?.enemyId ?? null)}
                 onSelectEnemy={handleSelectEnemy}
               />
 
