@@ -15,10 +15,22 @@ import { resolveDangerLevelFromXp } from '../ui/uiKitHelpers'
 import wingLeftUrl from '../ui/assets/bottom/wing-left.svg'
 import wingRightUrl from '../ui/assets/bottom/wing-right.svg'
 import { EquipmentCardArt } from './EquipmentCardArt'
+import { ItemDetailCard } from './ItemDetailCard'
 import { resolveActionShortcut } from './actionShortcuts'
 import { createHudActionIntent, formatCharacterSheet, mapActionBarItems } from './formatters'
+import {
+  computeItemActions,
+  resolveItemDetails,
+  type InventoryActionOption,
+  type ItemSlotLocation,
+} from './itemDetails'
 import styles from './ActionBar.module.css'
-import type { ActionBarProps, EquippedItemView, HudActionKind } from './types'
+import type {
+  ActionBarProps,
+  EquippedItemView,
+  HudActionKind,
+  HudInventoryAction,
+} from './types'
 
 interface WeaponStatChips {
   readonly kind: 'weapon'
@@ -188,10 +200,26 @@ function SwapBadgeIcon() {
   )
 }
 
+function getSlotShortLabel(slotLocation: ItemSlotLocation): string {
+  switch (slotLocation) {
+    case 'leftHand':
+      return 'Mão Esquerda'
+    case 'rightHand':
+      return 'Mão Direita'
+    case 'armor':
+      return 'Armadura'
+    case 'backpack':
+      return 'Mochila'
+  }
+}
+
 export function ActionBar({
   sheet,
   onIntent,
   onSelectItem,
+  onInventoryAction,
+  freeReorganizeAllowed = false,
+  castEnchantmentCopyIdsThisTurn = [],
   activatableSkills = [],
   onActivateSkill,
   extraAvailability,
@@ -200,6 +228,19 @@ export function ActionBar({
   className,
 }: ActionBarProps) {
   const [isBackpackOpen, setIsBackpackOpen] = useState(false)
+  const [hoveredItem, setHoveredItem] = useState<{
+    readonly item: EquippedItemView
+    readonly slotLocation: ItemSlotLocation
+  } | null>(null)
+  const [inspectedItem, setInspectedItem] = useState<{
+    readonly instanceId: string
+    readonly slotLocation: ItemSlotLocation
+  } | null>(null)
+
+  useEffect(() => {
+    setInspectedItem(null)
+    setHoveredItem(null)
+  }, [sheet?.characterId])
 
   const buttons = mapActionBarItems(sheet, extraAvailability)
   const byKind = new Map(buttons.map(btn => [btn.kind, btn]))
@@ -225,6 +266,24 @@ export function ActionBar({
   const dangerLevel = resolveDangerLevelFromXp(xp)
   const xpMarkerPercent = computeSegmentedXpPercent(xp)
 
+  const inspectedEntry = (() => {
+    if (!inspectedItem || !sheet) return null
+    if (inspectedItem.slotLocation === 'leftHand' && leftHand?.instanceId === inspectedItem.instanceId) {
+      return { item: leftHand, slotLocation: 'leftHand' as const }
+    }
+    if (inspectedItem.slotLocation === 'rightHand' && rightHand?.instanceId === inspectedItem.instanceId) {
+      return { item: rightHand, slotLocation: 'rightHand' as const }
+    }
+    if (inspectedItem.slotLocation === 'armor' && bodyArmor?.instanceId === inspectedItem.instanceId) {
+      return { item: bodyArmor, slotLocation: 'armor' as const }
+    }
+    if (inspectedItem.slotLocation === 'backpack') {
+      const found = backpackSlots.find(s => s.item?.instanceId === inspectedItem.instanceId)?.item
+      if (found) return { item: found, slotLocation: 'backpack' as const }
+    }
+    return null
+  })()
+
   const trigger = (kind: HudActionKind | undefined, enabled: boolean | undefined) => {
     if (!sheet || !kind || !enabled || pendingAction !== null) return
     onIntent(createHudActionIntent(kind, sheet.characterId))
@@ -245,6 +304,11 @@ export function ActionBar({
         target instanceof HTMLElement &&
         (target.tagName === 'BUTTON' || target.tagName === 'A')
       ) {
+        return
+      }
+
+      if (e.key === 'Escape' && inspectedEntry) {
+        setInspectedItem(null)
         return
       }
 
@@ -307,6 +371,7 @@ export function ActionBar({
   }, [
     sheet,
     pendingAction,
+    inspectedEntry,
     isBackpackOpen,
     activatableSkills,
     onActivateSkill,
@@ -379,14 +444,103 @@ export function ActionBar({
   const shouldPulseEnd =
     !endDisabled && Boolean(sheet && sheet.isActiveTurn && sheet.actionsRemaining <= 0)
 
-  const handleEquipClick = (item: EquippedItemView | null) => {
+  const handleItemClick = (item: EquippedItemView | null, slotLocation: ItemSlotLocation) => {
     if (!sheet || !item) return
+    if (onInventoryAction) {
+      setHoveredItem(null)
+      setInspectedItem(prev =>
+        prev && prev.instanceId === item.instanceId && prev.slotLocation === slotLocation
+          ? null
+          : { instanceId: item.instanceId, slotLocation },
+      )
+      return
+    }
     if (onSelectItem) {
       onSelectItem(sheet.characterId, item)
     } else if (equipBtn?.enabled) {
       onIntent({ type: 'equip', characterId: sheet.characterId, itemInstanceId: item.instanceId })
     }
   }
+
+  const handleExecuteInventoryAction = (option: InventoryActionOption) => {
+    if (!sheet || !inspectedEntry || !onInventoryAction || !option.enabled) return
+    const itemId = inspectedEntry.item.instanceId
+    let payload: HudInventoryAction
+    switch (option.kind) {
+      case 'equip':
+        payload = {
+          type: 'equip',
+          characterId: sheet.characterId,
+          instanceId: itemId,
+          targetSlot: option.targetSlot,
+        }
+        break
+      case 'unequip':
+        payload = {
+          type: 'unequip',
+          characterId: sheet.characterId,
+          instanceId: itemId,
+        }
+        break
+      case 'swap':
+        payload = {
+          type: 'swap',
+          characterId: sheet.characterId,
+          instanceIdA: itemId,
+          instanceIdB: option.swapWithInstanceId,
+        }
+        break
+      case 'discard':
+        payload = {
+          type: 'discard',
+          characterId: sheet.characterId,
+          instanceId: itemId,
+        }
+        break
+      case 'consume_food':
+        payload = {
+          type: 'consume_food',
+          characterId: sheet.characterId,
+          instanceId: itemId,
+        }
+        break
+      case 'cast_enchantment':
+        payload = {
+          type: 'cast_enchantment',
+          characterId: sheet.characterId,
+          enchantmentId: option.enchantmentId,
+          copyInstanceId: itemId,
+        }
+        break
+    }
+    onInventoryAction(payload)
+    setInspectedItem(null)
+  }
+
+  const hoveredDetails = hoveredItem
+    ? resolveItemDetails(hoveredItem.item, DEFAULT_ITEM_DEFINITIONS)
+    : null
+
+  const inspectedActionModel = inspectedEntry && sheet
+    ? computeItemActions(
+        inspectedEntry.item,
+        inspectedEntry.slotLocation,
+        sheet,
+        DEFAULT_ITEM_DEFINITIONS,
+        {
+          freeReorganizeAllowed,
+          castEnchantmentCopyIdsThisTurn,
+        },
+      )
+    : null
+
+  const isSlotInspected = (item: EquippedItemView | null, slotLocation: ItemSlotLocation) =>
+    Boolean(
+      item &&
+        inspectedEntry &&
+        inspectedEntry.item.instanceId === item.instanceId &&
+        inspectedEntry.slotLocation === slotLocation,
+    )
 
   const renderStatBar = (item: EquippedItemView | null, fallbackLabel?: string) => {
     if (!item) {
@@ -423,6 +577,39 @@ export function ActionBar({
       className={className ? `${styles.dock} ${className}` : styles.dock}
       aria-label="Barra tática do sobrevivente"
     >
+      {/* Rich Hover Tooltip Card (non-interactive) */}
+      {hoveredItem && hoveredDetails && !inspectedEntry && sheet ? (
+        <div className={styles.itemTooltipAnchor}>
+          <ItemDetailCard
+            item={hoveredItem.item}
+            details={hoveredDetails}
+            slotLabel={getSlotShortLabel(hoveredItem.slotLocation)}
+            footerHint={
+              onInventoryAction
+                ? 'Clique para ver ações (trocar, usar ou descartar)'
+                : undefined
+            }
+          />
+        </div>
+      ) : null}
+
+      {/* Interactive Item Inspector & Swap/Use Menu (opened on click) */}
+      {inspectedEntry && inspectedActionModel && sheet ? (
+        <div className={styles.itemInspectorAnchor}>
+          <ItemDetailCard
+            item={inspectedEntry.item}
+            details={inspectedActionModel.details}
+            slotLabel={inspectedActionModel.slotLabel}
+            isFreeReorganize={inspectedActionModel.isFreeReorganize}
+            actions={inspectedActionModel.actions}
+            note={inspectedActionModel.note}
+            interactive
+            onAction={handleExecuteInventoryAction}
+            onClose={() => setInspectedItem(null)}
+          />
+        </div>
+      ) : null}
+
       {/* Floating Backpack Popover (BG3 style above the Backpack button) */}
       {isBackpackOpen && sheet ? (
         <div className={styles.backpackAnchor}>
@@ -447,13 +634,27 @@ export function ActionBar({
                     </div>
                   )
                 }
+                const active = isSlotInspected(item, 'backpack')
                 return (
                   <div key={item.instanceId} className={styles.backpackSlotCol}>
                     <button
                       type="button"
-                      className={styles.backpackItemBtn}
-                      onClick={() => handleEquipClick(item)}
-                      title={`${item.name} (${formatStatsTooltip(item)}) — clique para equipar`}
+                      className={`${styles.backpackItemBtn} ${active ? styles.itemInspectorActive : ''}`}
+                      onClick={() => handleItemClick(item, 'backpack')}
+                      onMouseEnter={() => setHoveredItem({ item, slotLocation: 'backpack' })}
+                      onMouseLeave={() =>
+                        setHoveredItem(prev =>
+                          prev?.item.instanceId === item.instanceId ? null : prev,
+                        )
+                      }
+                      onFocus={() => setHoveredItem({ item, slotLocation: 'backpack' })}
+                      onBlur={() =>
+                        setHoveredItem(prev =>
+                          prev?.item.instanceId === item.instanceId ? null : prev,
+                        )
+                      }
+                      aria-label={`Mochila: ${item.name} (${formatStatsTooltip(item)})`}
+                      aria-expanded={onInventoryAction ? active : undefined}
                     >
                       <span className={styles.swapBadge} aria-hidden="true">
                         <SwapBadgeIcon />
@@ -486,14 +687,31 @@ export function ActionBar({
               </div>
               <button
                 type="button"
-                className={`${styles.equipCard} ${styles.equipCardPrimary} ${leftHand ? styles.equipCardFilled : ''}`}
-                disabled={!leftHand || !sheet?.isActiveTurn}
-                onClick={() => handleEquipClick(leftHand)}
-                title={
+                className={`${styles.equipCard} ${styles.equipCardPrimary} ${leftHand ? styles.equipCardFilled : ''} ${isSlotInspected(leftHand, 'leftHand') ? styles.itemInspectorActive : ''}`}
+                disabled={!leftHand || (!onInventoryAction && !sheet?.isActiveTurn)}
+                onClick={() => handleItemClick(leftHand, 'leftHand')}
+                onMouseEnter={() =>
+                  leftHand && setHoveredItem({ item: leftHand, slotLocation: 'leftHand' })
+                }
+                onMouseLeave={() =>
+                  setHoveredItem(prev =>
+                    prev?.item.instanceId === leftHand?.instanceId ? null : prev,
+                  )
+                }
+                onFocus={() =>
+                  leftHand && setHoveredItem({ item: leftHand, slotLocation: 'leftHand' })
+                }
+                onBlur={() =>
+                  setHoveredItem(prev =>
+                    prev?.item.instanceId === leftHand?.instanceId ? null : prev,
+                  )
+                }
+                aria-label={
                   leftHand
-                    ? `Mão Esquerda: ${leftHand.name} (${formatStatsTooltip(leftHand)}) — clique para guardar na mochila`
+                    ? `Mão Esquerda: ${leftHand.name} (${formatStatsTooltip(leftHand)})`
                     : 'Mão Esquerda: vazio'
                 }
+                aria-expanded={leftHand && onInventoryAction ? isSlotInspected(leftHand, 'leftHand') : undefined}
               >
                 <span className={styles.equipCanvas}>
                   <span className={styles.equipArtWrap}>
@@ -524,14 +742,31 @@ export function ActionBar({
               </div>
               <button
                 type="button"
-                className={`${styles.equipCard} ${styles.equipCardSecondary} ${rightHand ? styles.equipCardFilled : ''}`}
-                disabled={!rightHand || !sheet?.isActiveTurn}
-                onClick={() => handleEquipClick(rightHand)}
-                title={
+                className={`${styles.equipCard} ${styles.equipCardSecondary} ${rightHand ? styles.equipCardFilled : ''} ${isSlotInspected(rightHand, 'rightHand') ? styles.itemInspectorActive : ''}`}
+                disabled={!rightHand || (!onInventoryAction && !sheet?.isActiveTurn)}
+                onClick={() => handleItemClick(rightHand, 'rightHand')}
+                onMouseEnter={() =>
+                  rightHand && setHoveredItem({ item: rightHand, slotLocation: 'rightHand' })
+                }
+                onMouseLeave={() =>
+                  setHoveredItem(prev =>
+                    prev?.item.instanceId === rightHand?.instanceId ? null : prev,
+                  )
+                }
+                onFocus={() =>
+                  rightHand && setHoveredItem({ item: rightHand, slotLocation: 'rightHand' })
+                }
+                onBlur={() =>
+                  setHoveredItem(prev =>
+                    prev?.item.instanceId === rightHand?.instanceId ? null : prev,
+                  )
+                }
+                aria-label={
                   rightHand
-                    ? `Mão Direita: ${rightHand.name} (${formatStatsTooltip(rightHand)}) — clique para guardar na mochila`
+                    ? `Mão Direita: ${rightHand.name} (${formatStatsTooltip(rightHand)})`
                     : 'Mão Direita: vazio'
                 }
+                aria-expanded={rightHand && onInventoryAction ? isSlotInspected(rightHand, 'rightHand') : undefined}
               >
                 <span className={styles.equipCanvas}>
                   <span className={styles.equipArtWrap}>
@@ -559,14 +794,31 @@ export function ActionBar({
             <div className={`${styles.equipSlotWrap} ${styles.equipSlotArmorWrap}`}>
               <button
                 type="button"
-                className={`${styles.equipCard} ${styles.equipCardArmor} ${bodyArmor ? styles.equipCardFilled : ''}`}
-                disabled={!bodyArmor || !sheet?.isActiveTurn}
-                onClick={() => handleEquipClick(bodyArmor)}
-                title={
+                className={`${styles.equipCard} ${styles.equipCardArmor} ${bodyArmor ? styles.equipCardFilled : ''} ${isSlotInspected(bodyArmor, 'armor') ? styles.itemInspectorActive : ''}`}
+                disabled={!bodyArmor || (!onInventoryAction && !sheet?.isActiveTurn)}
+                onClick={() => handleItemClick(bodyArmor, 'armor')}
+                onMouseEnter={() =>
+                  bodyArmor && setHoveredItem({ item: bodyArmor, slotLocation: 'armor' })
+                }
+                onMouseLeave={() =>
+                  setHoveredItem(prev =>
+                    prev?.item.instanceId === bodyArmor?.instanceId ? null : prev,
+                  )
+                }
+                onFocus={() =>
+                  bodyArmor && setHoveredItem({ item: bodyArmor, slotLocation: 'armor' })
+                }
+                onBlur={() =>
+                  setHoveredItem(prev =>
+                    prev?.item.instanceId === bodyArmor?.instanceId ? null : prev,
+                  )
+                }
+                aria-label={
                   bodyArmor
-                    ? `Armadura: ${bodyArmor.name} (${formatStatsTooltip(bodyArmor)}) — clique para guardar na mochila`
+                    ? `Armadura: ${bodyArmor.name} (${formatStatsTooltip(bodyArmor)})`
                     : 'Armadura: vazio'
                 }
+                aria-expanded={bodyArmor && onInventoryAction ? isSlotInspected(bodyArmor, 'armor') : undefined}
               >
                 <span className={`${styles.equipCanvas} ${styles.equipCanvasArmor}`}>
                   <span className={styles.equipArtWrapArmor}>

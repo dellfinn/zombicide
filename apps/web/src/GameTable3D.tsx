@@ -64,6 +64,7 @@ import {
   type TradeConfirmPayload,
   type EquippedItemView,
   type HudActionIntent,
+  type HudInventoryAction,
   type HudLogEntry,
   type MissionStatusView,
 } from './visual/hud'
@@ -1421,6 +1422,60 @@ export function GameTable3D({
     [activeCharacterId, match.inventories, executeCommand],
   )
 
+  const handleInventoryAction = useCallback(
+    (action: HudInventoryAction) => {
+      if (action.characterId !== activeCharacterId) return
+      switch (action.type) {
+        case 'equip':
+          executeCommand({
+            type: 'equip',
+            instanceId: action.instanceId,
+            targetSlot: action.targetSlot,
+          })
+          return
+        case 'unequip':
+          executeCommand({
+            type: 'unequip',
+            instanceId: action.instanceId,
+          })
+          return
+        case 'swap':
+          executeCommand({
+            type: 'reorganize',
+            operations: [
+              {
+                type: 'swap',
+                instanceIdA: action.instanceIdA,
+                instanceIdB: action.instanceIdB,
+              },
+            ],
+            free: soloState.freeReorganizeAllowedForCharId === activeCharacterId,
+          })
+          return
+        case 'discard':
+          executeCommand({
+            type: 'discard',
+            instanceId: action.instanceId,
+          })
+          return
+        case 'consume_food':
+          executeCommand({
+            type: 'consume_food',
+            instanceId: action.instanceId,
+          })
+          return
+        case 'cast_enchantment':
+          executeCommand({
+            type: 'cast_enchantment',
+            enchantmentId: action.enchantmentId,
+            copyInstanceId: action.copyInstanceId,
+          })
+          return
+      }
+    },
+    [activeCharacterId, soloState.freeReorganizeAllowedForCharId, executeCommand],
+  )
+
   const handleHudAction = useCallback(
     (intent: HudActionIntent) => {
       const actorName = match.characterDefinitions[activeCharacterId]?.name ?? activeCharacterId
@@ -2002,6 +2057,9 @@ export function GameTable3D({
             onActivateSkill={handleActivateSkill}
             onIntent={handleHudAction}
             onSelectItem={handleSelectItem}
+            onInventoryAction={handleInventoryAction}
+            freeReorganizeAllowed={soloState.freeReorganizeAllowedForCharId === selectedCharacterId}
+            castEnchantmentCopyIdsThisTurn={soloState.castEnchantmentCopyIdsThisTurn}
             extraAvailability={{
               canInteract: match.beaconZones.includes(
                 match.navigation.entities[activeCharacterId]?.zoneId ?? '',

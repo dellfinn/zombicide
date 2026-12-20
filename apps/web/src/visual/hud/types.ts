@@ -270,10 +270,48 @@ export interface ActivatableSkillView {
   readonly isActive?: boolean
 }
 
+export type HudInventoryAction =
+  | {
+      readonly type: 'equip'
+      readonly characterId: string
+      readonly instanceId: string
+      readonly targetSlot: 'hands' | 'armor'
+    }
+  | {
+      readonly type: 'unequip'
+      readonly characterId: string
+      readonly instanceId: string
+    }
+  | {
+      readonly type: 'swap'
+      readonly characterId: string
+      readonly instanceIdA: string
+      readonly instanceIdB: string
+    }
+  | {
+      readonly type: 'discard'
+      readonly characterId: string
+      readonly instanceId: string
+    }
+  | {
+      readonly type: 'consume_food'
+      readonly characterId: string
+      readonly instanceId: string
+    }
+  | {
+      readonly type: 'cast_enchantment'
+      readonly characterId: string
+      readonly enchantmentId: 'healing' | 'invisibility' | 'repulse' | 'speed'
+      readonly copyInstanceId: string
+    }
+
 export interface ActionBarProps {
   readonly sheet: CharacterSheetViewModel | null
   readonly onIntent: (intent: HudActionIntent) => void
   readonly onSelectItem?: (characterId: string, item: EquippedItemView) => void
+  readonly onInventoryAction?: (action: HudInventoryAction) => void
+  readonly freeReorganizeAllowed?: boolean
+  readonly castEnchantmentCopyIdsThisTurn?: readonly string[]
   readonly activatableSkills?: readonly ActivatableSkillView[]
   readonly onActivateSkill?: (skillId: string) => void
   readonly extraAvailability?: ActionBarExtraAvailability
