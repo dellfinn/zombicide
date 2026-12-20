@@ -145,6 +145,8 @@ export interface Dice3DCanvasProps {
   readonly animate: boolean
   readonly durationMs: number
   readonly skipSignal: number
+  readonly heightPx?: number
+  readonly fallback?: ReactNode
 }
 
 export function Dice3DCanvas({
@@ -153,21 +155,22 @@ export function Dice3DCanvas({
   animate,
   durationMs,
   skipSignal,
+  heightPx = 108,
+  fallback = null,
 }: Dice3DCanvasProps) {
   if (rolls.length === 0) return null
   const visibleRolls = rolls.slice(0, 6)
   const durationSec = Math.max(0.2, durationMs / 1000)
 
   return (
-    <Dice3DBoundary fallback={null}>
+    <Dice3DBoundary fallback={fallback}>
       <div
         style={{
           width: '100%',
-          height: '88px',
-          borderRadius: '8px',
+          height: `${heightPx}px`,
+          borderRadius: '7px',
           overflow: 'hidden',
           background: 'radial-gradient(circle at center, rgba(46,35,24,0.85), rgba(16,12,10,0.95))',
-          marginBottom: '8px',
         }}
         aria-hidden="true"
       >
