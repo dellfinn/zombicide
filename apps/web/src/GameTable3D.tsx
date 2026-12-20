@@ -298,9 +298,9 @@ function PresentationCameraFocus({
       }
       lastFocusKeyRef.current = focusKey
       currentHandle.focusEntity(position, {
-        durationMs: reducedMotion ? 0 : 540,
+        durationMs: reducedMotion ? 0 : 620,
         easing: 'easeInOutCubic',
-        zoomFactor: 1.85,
+        zoomFactor: 2.85,
         preserveZoomIfCloser: true,
       })
       return true
