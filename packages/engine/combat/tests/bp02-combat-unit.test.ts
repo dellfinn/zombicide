@@ -178,6 +178,36 @@ test('BP-02 Unit: Melee permite escolha livre de alvos via preferredTargetIds e 
   assert.deepEqual(res.friendlyFire, [])
 })
 
+test('BP-02 Unit: Melee com múltiplos acertos e Dano 1 não trava em Fatty e elimina os zumbis matáveis da zona', () => {
+  const enemies: CombatZoneEnemy[] = [
+    { id: 'fatty-1', category: 'fatty' },
+    { id: 'walker-1', category: 'walker' },
+    { id: 'runner-1', category: 'runner' },
+  ]
+
+  // Sword (2 dados, 4+, Dano 1) + bônus de 1 dado (3 dados total) -> 3 acertos:
+  // Deve eliminar walker-1 e runner-1 (1 por acerto) e desperdiçar apenas o 3º acerto no fatty-1
+  const { rng } = createDieSequenceRng([5, 6, 4])
+  const res = resolveCombatAttack({
+    attackerId: 'clovis',
+    targetZoneId: 'Z1',
+    enemiesInZone: enemies,
+    weapon: BLACK_PLAGUE_WEAPON_PROFILES['sword'],
+    diceBonus: 1,
+    preferredTargetIds: ['fatty-1'],
+    distance: 0,
+    rng,
+  })
+
+  assert.equal(res.ok, true)
+  assert.equal(res.totalHits, 3)
+  assert.deepEqual(res.killedEnemyIds, ['walker-1', 'runner-1'])
+  assert.deepEqual(res.survivingEnemyIds, ['fatty-1'])
+  assert.equal(res.xpGained, 2)
+  assert.equal(res.hitsApplied[2]?.enemyId, 'fatty-1')
+  assert.equal(res.hitsApplied[2]?.wasted, true)
+})
+
 /* ============================================================================
  * 2. Friendly Fire & Reroll de Munição
  * ============================================================================ */
