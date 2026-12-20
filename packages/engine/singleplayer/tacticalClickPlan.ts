@@ -602,7 +602,7 @@ export function planMoveAndPickupObjective(
 
 export interface InteractableEnemyOptions {
   readonly characterId?: string
-  readonly mode?: 'move' | 'attack' | 'door' | 'skill'
+  readonly mode?: 'inspect' | 'move' | 'attack' | 'door' | 'skill'
   readonly skillTargetZoneIds?: readonly ZoneId[] | ReadonlySet<ZoneId>
 }
 
@@ -637,7 +637,7 @@ export function getInteractableEnemyIds(
   }
 
   const validDirect = getValidAttackTargetIds(state, charId)
-  if (mode === 'attack') {
+  if (mode === 'attack' || mode === 'inspect') {
     return validDirect
   }
 
