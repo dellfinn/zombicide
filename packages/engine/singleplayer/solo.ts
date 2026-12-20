@@ -21,6 +21,7 @@ import {
   type ConcreteActionType,
   type DangerLevel,
   type SkillId,
+  type TypedFreeActionKind,
 } from '../characters/index.ts'
 import {
   BLACK_PLAGUE_WEAPON_PROFILES,
@@ -91,6 +92,7 @@ import {
   DEFAULT_CHARACTER_CATALOG,
   DEFAULT_ITEM_DEFINITIONS,
   createPlayableMatch,
+  type PlayableMatchState,
 } from '../scenarios/index.ts'
 import {
   applySevenPlusSurvivorsScaling,
@@ -694,6 +696,282 @@ export function getValidAttackTargetIds(
   }
 
   return validIds.sort(compareIds)
+}
+
+export interface UsableFreeActionOptions {
+  readonly unloadedWeaponIds?: readonly string[]
+  readonly castEnchantmentCopyIdsThisTurn?: readonly string[]
+  readonly speedBonusMoves?: number
+}
+
+function hasReachableAttackForModes(
+  match: PlayableMatchState,
+  survivor: CharacterState,
+  characterId: string,
+  originZone: ZoneId,
+  allowedModes: readonly AttackKind[],
+  unloadedWeaponIds: readonly string[],
+): boolean {
+  const inv = match.inventories[characterId]
+  if (!inv) return false
+
+  const def = match.characterDefinitions[characterId]
+  const activeItems: ItemInstance[] = [...inv.hands]
+  if (inv.armor && def?.bodySlotEquipmentId && inv.armor.definitionId === def.bodySlotEquipmentId) {
+    activeItems.push(inv.armor)
+  }
+
+  const unloadedSet = new Set(unloadedWeaponIds)
+  const weaponEntries: EquippedWeaponEntry[] = []
+  for (const item of activeItems) {
+    const itemDef =
+      match.equipmentDeck.definitions[item.definitionId] ??
+      DEFAULT_ITEM_DEFINITIONS[item.definitionId]
+    if (!itemDef) continue
+    const profile = toWeaponProfile(itemDef, item.instanceId)
+    if (profile) {
+      weaponEntries.push({ instance: item, profile })
+    }
+  }
+  if (weaponEntries.length === 0) return false
+
+  const livingEnemies = match.enemies.filter(enemy => enemy.health > 0)
+  if (livingEnemies.length === 0) return false
+
+  for (const enemy of livingEnemies) {
+    const dist = getDistance(match.navigation.graph, originZone, enemy.zoneId)
+    if (dist === null || !Number.isFinite(dist)) continue
+
+    for (const { instance, profile } of weaponEntries) {
+      const isUnloaded = unloadedSet.has(instance.instanceId)
+      for (const mode of allowedModes) {
+        const modeProfile = profile.profiles?.[mode]
+        if (profile.profiles) {
+          if (!modeProfile && mode !== profile.kind) continue
+        } else if (profile.kind !== mode) {
+          continue
+        }
+
+        const modeReloadRequired =
+          mode === 'melee' && profile.profiles?.melee ? false : Boolean(profile.reloadRequired)
+        if (isUnloaded && modeReloadRequired) continue
+
+        const baseMinRange = modeProfile?.minRange ?? profile.minRange
+        const baseMaxRange = modeProfile?.maxRange ?? profile.maxRange
+        const requiresLoS = modeProfile?.requiresLineOfSight ?? profile.requiresLineOfSight
+
+        const combatMods = getSurvivorCombatModifiers(survivor, {
+          actionType: mode,
+          range: dist,
+          baseMinRange,
+          baseMaxRange,
+        })
+        const effectiveMinRange = combatMods.allowRangeZeroOverride ? 0 : baseMinRange
+        const effectiveMaxRange = baseMaxRange + combatMods.maxRangeBonus
+
+        if (dist < effectiveMinRange || dist > effectiveMaxRange) continue
+        if (requiresLoS && dist > 0) {
+          const hasLoS = hasLineOfSight(match.navigation.graph, originZone, enemy.zoneId, {
+            maxRange: effectiveMaxRange,
+          })
+          if (!hasLoS) continue
+        }
+
+        return true
+      }
+    }
+  }
+
+  return false
+}
+
+function hasCastableEnchantmentInHands(
+  match: PlayableMatchState,
+  characterId: string,
+  originZone: ZoneId,
+  castCopyIdsThisTurn: readonly string[],
+): boolean {
+  const inv = match.inventories[characterId]
+  if (!inv || inv.hands.length === 0) return false
+
+  const castSet = new Set(castCopyIdsThisTurn)
+  for (const item of inv.hands) {
+    if (castSet.has(item.instanceId)) continue
+    const itemDef =
+      match.equipmentDeck.definitions[item.definitionId] ??
+      DEFAULT_ITEM_DEFINITIONS[item.definitionId]
+    if (!itemDef || itemDef.category !== 'spell') continue
+    const meta = (itemDef.metadata ?? {}) as Record<string, unknown>
+    if (meta.enchantment !== true) continue
+
+    if (itemDef.id === 'healing') {
+      const hasInjuredInRange = match.participants.some(p => {
+        const ch = match.characters[p.characterId]
+        if (!ch || ch.health <= 0 || ch.health >= ch.maxHealth) return false
+        const targetZone = match.navigation.entities[p.characterId]?.zoneId ?? ch.zoneId
+        if (!targetZone) return false
+        const dist = getDistance(match.navigation.graph, originZone, targetZone)
+        if (dist === null || dist > 1) return false
+        return (
+          targetZone === originZone ||
+          hasLineOfSight(match.navigation.graph, originZone, targetZone, { maxRange: 1 })
+        )
+      })
+      if (hasInjuredInRange) return true
+      continue
+    }
+
+    if (itemDef.id === 'repulse') {
+      const zombieZones = new Set(
+        match.enemies.filter(e => e.health > 0).map(e => e.zoneId),
+      )
+      for (const targetZone of zombieZones) {
+        const dist = getDistance(match.navigation.graph, originZone, targetZone)
+        if (dist === null || dist > 1) continue
+        if (
+          targetZone !== originZone &&
+          !hasLineOfSight(match.navigation.graph, originZone, targetZone, { maxRange: 1 })
+        ) {
+          continue
+        }
+        if (getAccessibleZones(match.navigation.graph, targetZone).length > 0) {
+          return true
+        }
+      }
+      continue
+    }
+
+    // Invisibility, Speed e demais encantamentos podem ser conjurados no próprio sobrevivente (alcance 0)
+    return true
+  }
+
+  return false
+}
+
+/**
+ * Verifica se o sobrevivente possui alguma ação gratuita (tipada ou de bônus de movimento)
+ * que seja efetivamente executável no estado atual do tabuleiro.
+ *
+ * Usado para evitar que o turno fique travado em 0 PA quando a única ação gratuita restante
+ * não tem alvo ou condição válida (ex.: Baldric com Conjurador sem zumbis no alcance nem encantamentos).
+ */
+export function hasUsableTypedFreeAction(
+  match: PlayableMatchState,
+  characterId: string,
+  options: UsableFreeActionOptions = {},
+): boolean {
+  const survivor = match.characters[characterId]
+  if (!survivor || survivor.health <= 0) return false
+
+  const originZone = match.navigation.entities[characterId]?.zoneId ?? survivor.zoneId
+  if (!originZone) return false
+
+  const accessibleZones = getAccessibleZones(match.navigation.graph, originZone)
+  const zombiesInOrigin = match.enemies.filter(
+    enemy => enemy.health > 0 && enemy.zoneId === originZone,
+  ).length
+  const moveMods = getSurvivorMovementModifiers(survivor, {
+    startingZoneZombieCount: zombiesInOrigin,
+  })
+  const exitZombiePenalty = moveMods.ignoresZombiesOnExit ? 0 : zombiesInOrigin
+  const canPerformFreeMove =
+    accessibleZones.length > 0 && exitZombiePenalty <= survivor.actionsRemaining
+
+  // Hit & Run ignora zumbis ao sair da zona
+  if ((survivor.pendingHitAndRunMoves ?? 0) > 0 && accessibleZones.length > 0) {
+    return true
+  }
+  if (((survivor.pendingBlitzMoves ?? 0) > 0 || (options.speedBonusMoves ?? 0) > 0) && canPerformFreeMove) {
+    return true
+  }
+
+  const unloadedWeaponIds = options.unloadedWeaponIds ?? []
+  const castCopyIds = options.castEnchantmentCopyIdsThisTurn ?? []
+  const freeActions = getSurvivorFreeActions(survivor)
+
+  for (const [kind, count] of Object.entries(freeActions.byType) as [TypedFreeActionKind, number | undefined][]) {
+    if (!count || count <= 0) continue
+
+    switch (kind) {
+      case 'move':
+        if (canPerformFreeMove) return true
+        break
+      case 'melee':
+        if (hasReachableAttackForModes(match, survivor, characterId, originZone, ['melee'], unloadedWeaponIds)) {
+          return true
+        }
+        break
+      case 'ranged':
+        if (hasReachableAttackForModes(match, survivor, characterId, originZone, ['ranged'], unloadedWeaponIds)) {
+          return true
+        }
+        break
+      case 'combat':
+        if (
+          hasReachableAttackForModes(
+            match,
+            survivor,
+            characterId,
+            originZone,
+            ['melee', 'ranged', 'magic'],
+            unloadedWeaponIds,
+          )
+        ) {
+          return true
+        }
+        break
+      case 'magic':
+        if (
+          hasReachableAttackForModes(match, survivor, characterId, originZone, ['magic'], unloadedWeaponIds) ||
+          hasCastableEnchantmentInHands(match, characterId, originZone, castCopyIds)
+        ) {
+          return true
+        }
+        break
+      case 'enchantment':
+        if (hasCastableEnchantmentInHands(match, characterId, originZone, castCopyIds)) {
+          return true
+        }
+        break
+      case 'search': {
+        const zone = match.navigation.graph.zones[originZone]
+        const searchMods = getSurvivorSearchModifiers(survivor)
+        const hasCards =
+          match.equipmentDeck.drawPile.length > 0 || match.equipmentDeck.discardPile.length > 0
+        if (
+          zone &&
+          zone.category !== 'vault' &&
+          (zone.category === 'building' || searchMods.canSearchAnyZone) &&
+          zombiesInOrigin === 0 &&
+          !match.searchedThisTurnByChar?.[characterId] &&
+          hasCards
+        ) {
+          return true
+        }
+        break
+      }
+      case 'open_door': {
+        const hasAdjacentClosedDoor = Object.values(match.navigation.graph.doors).some(
+          door => door.state === 'closed' && (door.zones[0] === originZone || door.zones[1] === originZone),
+        )
+        if (
+          hasAdjacentClosedDoor &&
+          getBestDoorOpener(
+            match.inventories[characterId],
+            match.equipmentDeck.definitions,
+            match.characterDefinitions[characterId]?.bodySlotEquipmentId,
+          ) !== null
+        ) {
+          return true
+        }
+        break
+      }
+      default:
+        return true
+    }
+  }
+
+  return false
 }
 
 export type ActivatableSkillTargeting = 'zone' | 'self' | 'ally' | 'door'

@@ -29,7 +29,7 @@ import {
   type FloorTextureManifest,
   type ZoneWorldBounds,
 } from './visual/board'
-import { CameraController, CameraProvider } from './visual/camera'
+import { CameraController, CameraProvider, useBoardCamera } from './visual/camera'
 import {
   resolveEnemyVariantAsset,
   resolveEntryUrls,
@@ -119,6 +119,7 @@ import {
 import {
   DEFAULT_GAME_SETTINGS,
   dispatchSoloCommandWithAutoEnd,
+  getSoloFreeActionOptions,
   shouldAutoEndTurn,
   type GameSettings,
 } from './gameSettings'
@@ -191,6 +192,36 @@ function computeEnemyMovements(
     }
   }
   return moves
+}
+
+function ActiveTurnCameraFocus({
+  turnKey,
+  position,
+  reducedMotion,
+  enabled,
+}: {
+  readonly turnKey: string
+  readonly position: readonly [number, number, number] | null
+  readonly reducedMotion: boolean
+  readonly enabled: boolean
+}) {
+  const camera = useBoardCamera()
+  const lastFocusedTurnKeyRef = useRef<string | null>(null)
+
+  useEffect(() => {
+    if (!enabled || !camera.isReady || !position) return
+    if (lastFocusedTurnKeyRef.current === turnKey) return
+    lastFocusedTurnKeyRef.current = turnKey
+    const currentZoom = camera.getPose().zoom
+    camera.focusEntity(position, {
+      durationMs: reducedMotion ? 0 : 520,
+      easing: 'easeInOutCubic',
+      zoom: currentZoom,
+      preserveZoomIfCloser: true,
+    })
+  }, [enabled, camera.isReady, camera.focusEntity, camera.getPose, turnKey, position, reducedMotion])
+
+  return null
 }
 
 export function GameTable3D({
@@ -677,7 +708,7 @@ export function GameTable3D({
   }, [match.navigation.graph, zoneBoundsById, boardTiles])
 
   useEffect(() => {
-    if (!shouldAutoEndTurn(soloState.match, settings)) return
+    if (!shouldAutoEndTurn(soloState.match, settings, getSoloFreeActionOptions(soloState))) return
     const actorName = match.characterDefinitions[activeCharacterId]?.name ?? activeCharacterId
     const autoEndResult = dispatchSoloCommand(soloState, { type: 'end_turn' })
     if (!autoEndResult.ok) return
@@ -901,7 +932,7 @@ export function GameTable3D({
 
       let finalState = execution.finalState
       let autoEndResult = null as ReturnType<typeof dispatchSoloCommand> | null
-      if (shouldAutoEndTurn(finalState.match, settings)) {
+      if (shouldAutoEndTurn(finalState.match, settings, getSoloFreeActionOptions(finalState))) {
         const candidate = dispatchSoloCommand(finalState, { type: 'end_turn' })
         if (candidate.ok) {
           autoEndResult = candidate
@@ -1143,7 +1174,7 @@ export function GameTable3D({
       }
 
       // Sem ataque encadeado: aplica estado da skill (respeitando auto-end-turn se 0 PA e 0 ações livres)
-      if (shouldAutoEndTurn(skillRes.state.match, settings)) {
+      if (shouldAutoEndTurn(skillRes.state.match, settings, getSoloFreeActionOptions(skillRes.state))) {
         const autoEnd = dispatchSoloCommand(skillRes.state, { type: 'end_turn' })
         const finalState = autoEnd.ok ? autoEnd.state : skillRes.state
         setSoloState(finalState)
@@ -1537,6 +1568,12 @@ export function GameTable3D({
             <color attach="background" args={['#0c0a09']} />
             <SceneEnvironmentAndPost />
             <CameraController boardBounds={boardBounds} config={{ defaultPolarAngle: .83, defaultAzimuthAngle: -.49, fitPadding: 1.29 }} />
+            <ActiveTurnCameraFocus
+              turnKey={`${match.matchId}:${match.round}:${match.activePlayerId}`}
+              position={activeHeroPosition}
+              reducedMotion={reducedMotion}
+              enabled={match.mission.status === 'in_progress'}
+            />
             <Atmosphere bounds={boardBounds} />
             <BoardRenderer
               tiles={boardTiles}

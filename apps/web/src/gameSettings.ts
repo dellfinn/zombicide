@@ -6,9 +6,11 @@ import type {
 } from '../../../packages/engine/scenarios/index.ts'
 import {
   dispatchSoloCommand,
+  hasUsableTypedFreeAction,
   type SoloCommand,
   type SoloCommandResult,
   type SoloMatchState,
+  type UsableFreeActionOptions,
 } from '../../../packages/engine/singleplayer/index.ts'
 
 export type GraphicsQuality = 'low' | 'medium' | 'high'
@@ -111,6 +113,7 @@ export function saveGameSettings(
 export function shouldAutoEndTurn(
   match: PlayableMatchState,
   settings: GameSettingsInput,
+  freeActionOptions?: UsableFreeActionOptions,
 ): boolean {
   if (!settings.autoEndTurnWhenOutOfActions) return false
   if (match.mission.status !== 'in_progress') return false
@@ -120,15 +123,24 @@ export function shouldAutoEndTurn(
   if (!activeCharacter) return false
   if (activeCharacter.actionsRemaining > 0) return false
 
-  // Não encerra automaticamente enquanto restarem ações livres tipadas ou movimentos bônus pendentes
-  const hasTypedFreeAction = Object.values(activeCharacter.typedFreeActionsRemaining ?? {}).some(
-    count => typeof count === 'number' && count > 0,
-  )
-  if (hasTypedFreeAction) return false
-  if ((activeCharacter.pendingHitAndRunMoves ?? 0) > 0) return false
-  if ((activeCharacter.pendingBlitzMoves ?? 0) > 0) return false
+  // Mantém o turno aberto apenas se houver alguma ação livre tipada ou movimento bônus efetivamente utilizável agora
+  if (hasUsableTypedFreeAction(match, activeParticipant.characterId, freeActionOptions)) {
+    return false
+  }
 
   return true
+}
+
+export function getSoloFreeActionOptions(state: SoloMatchState): UsableFreeActionOptions {
+  const activeParticipant = state.match.participants.find(
+    p => p.playerId === state.match.activePlayerId,
+  )
+  const activeCharId = activeParticipant?.characterId
+  return {
+    unloadedWeaponIds: state.unloadedWeaponIds,
+    castEnchantmentCopyIdsThisTurn: state.castEnchantmentCopyIdsThisTurn,
+    speedBonusMoves: activeCharId ? (state.speedBonusMovesByChar[activeCharId] ?? 0) : 0,
+  }
 }
 
 export interface AdvanceTurnResult {
@@ -272,7 +284,10 @@ export function dispatchSoloCommandWithAutoEnd(
     }
   }
 
-  if (command.type === 'end_turn' || !shouldAutoEndTurn(result.state.match, settings)) {
+  if (
+    command.type === 'end_turn' ||
+    !shouldAutoEndTurn(result.state.match, settings, getSoloFreeActionOptions(result.state))
+  ) {
     return {
       result,
       autoEndResult: null,

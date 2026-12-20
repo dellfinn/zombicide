@@ -256,12 +256,14 @@ describe('GameSettings e encerramento automático de turno', () => {
     assert.equal(d3.finalState.match.activePlayerId, secondPlayerId)
   })
 
-  it('não encerra o turno automaticamente enquanto houver ação livre tipada (ex.: Sede de Sangue no último PA)', () => {
+  it('não encerra o turno automaticamente enquanto houver ação livre tipada executável (ex.: Sede de Sangue com inimigo na zona)', () => {
     const { match } = buildTestMatch()
     const firstParticipant = match.participants[0]
+    const actorZone = match.navigation.entities[firstParticipant.characterId].zoneId
 
-    const matchWithFreeMelee = {
+    const matchWithFreeMeleeNoEnemy = {
       ...match,
+      enemies: [],
       characters: {
         ...match.characters,
         [firstParticipant.characterId]: {
@@ -272,19 +274,205 @@ describe('GameSettings e encerramento automático de turno', () => {
       },
     }
 
-    assert.equal(shouldAutoEndTurn(matchWithFreeMelee, DEFAULT_GAME_SETTINGS), false)
+    // Sem inimigo no alcance corpo a corpo, a ação gratuita melee não é utilizável → encerra automaticamente
+    assert.equal(shouldAutoEndTurn(matchWithFreeMeleeNoEnemy, DEFAULT_GAME_SETTINGS), true)
+
+    const matchWithFreeMeleeAndEnemy = {
+      ...matchWithFreeMeleeNoEnemy,
+      enemies: [
+        {
+          id: 'walker-test-1',
+          typeId: 'walker',
+          zoneId: actorZone,
+          health: 1,
+        },
+      ],
+    }
+
+    // Com inimigo na mesma zona, a ação gratuita melee é utilizável → mantém turno aberto
+    assert.equal(shouldAutoEndTurn(matchWithFreeMeleeAndEnemy, DEFAULT_GAME_SETTINGS), false)
 
     const matchAfterConsumingFreeMelee = {
-      ...matchWithFreeMelee,
+      ...matchWithFreeMeleeAndEnemy,
       characters: {
-        ...matchWithFreeMelee.characters,
+        ...matchWithFreeMeleeAndEnemy.characters,
         [firstParticipant.characterId]: {
-          ...matchWithFreeMelee.characters[firstParticipant.characterId],
+          ...matchWithFreeMeleeAndEnemy.characters[firstParticipant.characterId],
           typedFreeActionsRemaining: {},
         },
       },
     }
 
     assert.equal(shouldAutoEndTurn(matchAfterConsumingFreeMelee, DEFAULT_GAME_SETTINGS), true)
+  })
+
+  it('Baldric encerra o turno automaticamente ao gastar 3 PA sem zumbis no alcance mágico nem encantamentos', async () => {
+    const { createSoloMatch } = await import('../../../../packages/engine/singleplayer/index.ts')
+    const { getAccessibleZones } = await import('../../../../packages/engine/navigation/index.ts')
+    const { dispatchSoloCommandWithAutoEnd } = await import('../gameSettings.ts')
+
+    const initial = createSoloMatch({
+      scenarioId: 4,
+      characterIds: ['baldric', 'clovis'],
+      difficulty: 'normal',
+      seed: 2026,
+      skipDifficultyInitialWave: true,
+    })
+
+    // Confirma que Baldric inicia com ação gratuita tipada 'magic' (Conjurador) e sem inimigos no tabuleiro
+    assert.equal(initial.match.characters.baldric.typedFreeActionsRemaining?.magic, 1)
+    assert.equal(initial.match.enemies.length, 0)
+
+    const nextZone = (state: typeof initial) =>
+      getAccessibleZones(
+        state.match.navigation.graph,
+        state.match.navigation.entities.baldric.zoneId,
+      )[0]
+
+    const s1 = dispatchSoloCommandWithAutoEnd(
+      initial,
+      { type: 'move', targetZoneId: nextZone(initial) },
+      DEFAULT_GAME_SETTINGS,
+    )
+    assert.equal(s1.autoEndResult, null)
+
+    const s2 = dispatchSoloCommandWithAutoEnd(
+      s1.finalState,
+      { type: 'move', targetZoneId: nextZone(s1.finalState) },
+      DEFAULT_GAME_SETTINGS,
+    )
+    assert.equal(s2.autoEndResult, null)
+
+    const s3 = dispatchSoloCommandWithAutoEnd(
+      s2.finalState,
+      { type: 'move', targetZoneId: nextZone(s2.finalState) },
+      DEFAULT_GAME_SETTINGS,
+    )
+    assert.equal(s3.result.ok, true)
+    assert.notEqual(s3.autoEndResult, null)
+    assert.equal(s3.finalState.match.activePlayerId, initial.match.turnOrder[1])
+  })
+
+  it('Baldric mantém o turno aberto em 0 PA quando há zumbi no alcance mágico (Conjurador) e encerra após usar a magia grátis', async () => {
+    const { createSoloMatch } = await import('../../../../packages/engine/singleplayer/index.ts')
+    const { getAccessibleZones } = await import('../../../../packages/engine/navigation/index.ts')
+    const { dispatchSoloCommandWithAutoEnd } = await import('../gameSettings.ts')
+
+    const initial = createSoloMatch({
+      scenarioId: 4,
+      characterIds: ['baldric', 'clovis'],
+      difficulty: 'normal',
+      seed: 2026,
+      skipDifficultyInitialWave: true,
+    })
+
+    const startZone = initial.match.navigation.entities.baldric.zoneId
+    const adjZone = getAccessibleZones(initial.match.navigation.graph, startZone)[0]
+
+    // Coloca um zumbi na zona adjacente (alcance 1 de Explosão de Mana com linha de visão)
+    const withZombie = {
+      ...initial,
+      match: {
+        ...initial.match,
+        enemies: [
+          {
+            id: 'walker-magic-1',
+            typeId: 'walker',
+            zoneId: adjZone,
+            health: 1,
+          },
+        ],
+        characters: {
+          ...initial.match.characters,
+          baldric: {
+            ...initial.match.characters.baldric,
+            actionsRemaining: 1,
+          },
+        },
+      },
+    }
+
+    // Gasta o último PA fazendo barulho: ainda tem 1 ação gratuita 'magic' com alvo válido -> NÃO encerra
+    const afterNoise = dispatchSoloCommandWithAutoEnd(
+      withZombie,
+      { type: 'make_noise' },
+      DEFAULT_GAME_SETTINGS,
+    )
+    assert.equal(afterNoise.result.ok, true)
+    assert.equal(afterNoise.autoEndResult, null)
+    assert.equal(afterNoise.finalState.match.characters.baldric.actionsRemaining, 0)
+    assert.equal(afterNoise.finalState.match.activePlayerId, initial.match.turnOrder[0])
+
+    // Usa a ação gratuita 'magic' atacando o zumbi -> agora sem ações -> encerra automaticamente
+    const afterMagic = dispatchSoloCommandWithAutoEnd(
+      afterNoise.finalState,
+      { type: 'attack', targetEnemyId: 'walker-magic-1' },
+      DEFAULT_GAME_SETTINGS,
+    )
+    assert.equal(afterMagic.result.ok, true)
+    assert.notEqual(afterMagic.autoEndResult, null)
+    assert.equal(afterMagic.finalState.match.activePlayerId, initial.match.turnOrder[1])
+  })
+
+  it('Nelly mantém o turno aberto em 0 PA com movimento grátis livre, mas encerra se estiver travada por zumbi sem PA para sair', async () => {
+    const { createSoloMatch } = await import('../../../../packages/engine/singleplayer/index.ts')
+    const { getSoloFreeActionOptions } = await import('../gameSettings.ts')
+
+    const initial = createSoloMatch({
+      scenarioId: 4,
+      characterIds: ['nelly', 'clovis'],
+      difficulty: 'normal',
+      seed: 2026,
+      skipDifficultyInitialWave: true,
+    })
+    const nellyZone = initial.match.navigation.entities.nelly.zoneId
+
+    const zeroPaFreeExit = {
+      ...initial,
+      match: {
+        ...initial.match,
+        characters: {
+          ...initial.match.characters,
+          nelly: {
+            ...initial.match.characters.nelly,
+            actionsRemaining: 0,
+          },
+        },
+      },
+    }
+
+    // Sem zumbi na zona de Nelly, ela ainda pode usar o movimento gratuito (custo 0 PA)
+    assert.equal(
+      shouldAutoEndTurn(
+        zeroPaFreeExit.match,
+        DEFAULT_GAME_SETTINGS,
+        getSoloFreeActionOptions(zeroPaFreeExit),
+      ),
+      false,
+    )
+
+    // Com 1 zumbi na zona de Nelly, sair exige +1 PA além do movimento grátis → com 0 PA não pode sair → encerra
+    const zeroPaTrapped = {
+      ...zeroPaFreeExit,
+      match: {
+        ...zeroPaFreeExit.match,
+        enemies: [
+          {
+            id: 'walker-trap-1',
+            typeId: 'walker',
+            zoneId: nellyZone,
+            health: 1,
+          },
+        ],
+      },
+    }
+    assert.equal(
+      shouldAutoEndTurn(
+        zeroPaTrapped.match,
+        DEFAULT_GAME_SETTINGS,
+        getSoloFreeActionOptions(zeroPaTrapped),
+      ),
+      true,
+    )
   })
 })

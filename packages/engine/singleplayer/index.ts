@@ -12,11 +12,13 @@ export {
   getMovementCostForZone,
   getSoloDifficultyMeta,
   getValidAttackTargetIds,
+  hasUsableTypedFreeAction,
   serializeSoloMatch,
   type ActivatableSkillInfo,
   type ActivatableSkillTargeting,
   type DoorOpenerCapability,
   type SearchEligibility,
+  type UsableFreeActionOptions,
 } from './solo.ts'
 
 export {
