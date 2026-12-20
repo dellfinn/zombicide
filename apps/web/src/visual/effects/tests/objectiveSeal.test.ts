@@ -14,7 +14,7 @@ import {
   getObjectiveSealPalette,
   type ObjectiveSealKind,
 } from '../objectiveSealConfig.ts'
-import { DEFAULT_TILE_SIZE } from '../types.ts'
+import { DEFAULT_TILE_SIZE, REFERENCE_TILE_SIZE } from '../types.ts'
 
 const ALL_SEAL_KINDS: readonly ObjectiveSealKind[] = [
   'red',
@@ -77,13 +77,13 @@ describe('objectiveSealConfig — selos rúnicos SVG, paletas, métricas e faís
   })
 
   it('calcula métricas determinísticas com wallClearance e escala proporcional ao tileSize', () => {
-    const base = computeObjectiveSealMetrics(DEFAULT_TILE_SIZE)
+    const base = computeObjectiveSealMetrics(REFERENCE_TILE_SIZE)
     assert.equal(base.scaleFactor, 1)
     assert.equal(base.sealDiameter, OBJECTIVE_SEAL_BASE_DIAMETER)
 
     for (const tileSize of [3.5, 5, 7.5, 10]) {
       const m = computeObjectiveSealMetrics(tileSize)
-      const ratio = tileSize / DEFAULT_TILE_SIZE
+      const ratio = tileSize / REFERENCE_TILE_SIZE
       assert.ok(Math.abs(m.scaleFactor - ratio) < 1e-6)
       assert.ok(Math.abs(m.sealDiameter - base.sealDiameter * ratio) < 1e-6)
       assert.ok(Math.abs(m.sparkRiseHeight - base.sparkRiseHeight * ratio) < 1e-6)
@@ -91,7 +91,7 @@ describe('objectiveSealConfig — selos rúnicos SVG, paletas, métricas e faís
     }
 
     // Zona estreita deve respeitar wallClearance = 0.44 * scaleFactor
-    const narrowZone = computeObjectiveSealMetrics(DEFAULT_TILE_SIZE, { width: 1.4, depth: 3.0 })
+    const narrowZone = computeObjectiveSealMetrics(REFERENCE_TILE_SIZE, { width: 1.4, depth: 3.0 })
     assert.ok(
       narrowZone.sealDiameter <= 1.4 - 0.44 + 1e-6,
       `Selo (${narrowZone.sealDiameter}) excedeu folga segura da parede em zona estreita`,
@@ -99,7 +99,7 @@ describe('objectiveSealConfig — selos rúnicos SVG, paletas, métricas e faís
     assert.ok(narrowZone.sealDiameter >= 0.45)
 
     // Zona muito pequena mantém piso mínimo de 0.45 * scaleFactor
-    const tinyZone = computeObjectiveSealMetrics(DEFAULT_TILE_SIZE, { width: 0.5, depth: 0.5 })
+    const tinyZone = computeObjectiveSealMetrics(REFERENCE_TILE_SIZE, { width: 0.5, depth: 0.5 })
     assert.equal(tinyZone.sealDiameter, 0.45)
   })
 

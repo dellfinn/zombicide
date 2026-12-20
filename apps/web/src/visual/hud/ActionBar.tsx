@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type DragEvent } from 'react'
 import {
   Backpack,
   Crosshair,
@@ -20,8 +20,11 @@ import { resolveActionShortcut } from './actionShortcuts'
 import { createHudActionIntent, formatCharacterSheet, mapActionBarItems } from './formatters'
 import {
   computeItemActions,
+  resolveInventoryDropAction,
   resolveItemDetails,
   type InventoryActionOption,
+  type InventoryDragSource,
+  type InventoryDropTarget,
   type ItemSlotLocation,
 } from './itemDetails'
 import styles from './ActionBar.module.css'
@@ -236,10 +239,14 @@ export function ActionBar({
     readonly instanceId: string
     readonly slotLocation: ItemSlotLocation
   } | null>(null)
+  const [dragSource, setDragSource] = useState<InventoryDragSource | null>(null)
+  const [dragOverSlotKey, setDragOverSlotKey] = useState<string | null>(null)
 
   useEffect(() => {
     setInspectedItem(null)
     setHoveredItem(null)
+    setDragSource(null)
+    setDragOverSlotKey(null)
   }, [sheet?.characterId])
 
   const buttons = mapActionBarItems(sheet, extraAvailability)
@@ -534,6 +541,84 @@ export function ActionBar({
       )
     : null
 
+  const canDragItems = Boolean(
+    sheet &&
+      onInventoryAction &&
+      sheet.isActiveTurn &&
+      (freeReorganizeAllowed || sheet.actionsRemaining >= 1),
+  )
+
+  const getDropActionForTarget = (target: InventoryDropTarget): HudInventoryAction | null => {
+    if (!dragSource || !sheet) return null
+    return resolveInventoryDropAction(dragSource, target, sheet, DEFAULT_ITEM_DEFINITIONS, {
+      freeReorganizeAllowed,
+    })
+  }
+
+  const handleDragStart = (
+    e: DragEvent<HTMLElement>,
+    item: EquippedItemView | null,
+    slotLocation: ItemSlotLocation,
+  ) => {
+    if (!item || !canDragItems) {
+      e.preventDefault()
+      return
+    }
+    e.dataTransfer.effectAllowed = 'move'
+    e.dataTransfer.setData('text/plain', item.instanceId)
+    setDragSource({ instanceId: item.instanceId, item, slotLocation })
+    setHoveredItem(null)
+    setInspectedItem(null)
+  }
+
+  const handleDragEnd = () => {
+    setDragSource(null)
+    setDragOverSlotKey(null)
+  }
+
+  const handleDragOverSlot = (
+    e: DragEvent<HTMLElement>,
+    slotKey: string,
+    target: InventoryDropTarget,
+  ) => {
+    if (!dragSource) return
+    e.preventDefault()
+    const action = getDropActionForTarget(target)
+    e.dataTransfer.dropEffect = action ? 'move' : 'none'
+    if (dragOverSlotKey !== slotKey) {
+      setDragOverSlotKey(slotKey)
+    }
+  }
+
+  const handleDragLeaveSlot = (e: DragEvent<HTMLElement>, slotKey: string) => {
+    if (e.currentTarget.contains(e.relatedTarget as Node | null)) return
+    if (dragOverSlotKey === slotKey) {
+      setDragOverSlotKey(null)
+    }
+  }
+
+  const handleDropOnSlot = (e: DragEvent<HTMLElement>, target: InventoryDropTarget) => {
+    e.preventDefault()
+    const action = getDropActionForTarget(target)
+    setDragSource(null)
+    setDragOverSlotKey(null)
+    if (action && onInventoryAction) {
+      onInventoryAction(action)
+    }
+  }
+
+  const getSlotDragClass = (slotKey: string, target: InventoryDropTarget): string => {
+    if (!dragSource) return ''
+    if (target.existingItem && dragSource.instanceId === target.existingItem.instanceId) {
+      return styles.draggingSource
+    }
+    const action = getDropActionForTarget(target)
+    if (dragOverSlotKey === slotKey) {
+      return action ? styles.dropTargetValid : styles.dropTargetInvalid
+    }
+    return action ? styles.dropTargetHint : ''
+  }
+
   const isSlotInspected = (item: EquippedItemView | null, slotLocation: ItemSlotLocation) =>
     Boolean(
       item &&
@@ -578,7 +663,7 @@ export function ActionBar({
       aria-label="Barra tática do sobrevivente"
     >
       {/* Rich Hover Tooltip Card (non-interactive) */}
-      {hoveredItem && hoveredDetails && !inspectedEntry && sheet ? (
+      {hoveredItem && hoveredDetails && !inspectedEntry && !dragSource && sheet ? (
         <div className={styles.itemTooltipAnchor}>
           <ItemDetailCard
             item={hoveredItem.item}
@@ -586,7 +671,7 @@ export function ActionBar({
             slotLabel={getSlotShortLabel(hoveredItem.slotLocation)}
             footerHint={
               onInventoryAction
-                ? 'Clique para ver ações (trocar, usar ou descartar)'
+                ? 'Arraste para equipar/substituir ou clique para ações'
                 : undefined
             }
           />
@@ -622,10 +707,22 @@ export function ActionBar({
             <div className={styles.backpackGrid}>
               {backpackSlots.map(slot => {
                 const item = slot.item
+                const slotKey = `backpack-${slot.slotIndex}`
+                const dropTarget: InventoryDropTarget = {
+                  slotLocation: 'backpack',
+                  existingItem: item,
+                }
+                const dragCls = getSlotDragClass(slotKey, dropTarget)
                 if (!item) {
                   return (
                     <div key={`empty-${slot.slotIndex}`} className={styles.backpackSlotCol}>
-                      <div className={styles.backpackEmptySlot}>
+                      <div
+                        className={`${styles.backpackEmptySlot} ${dragCls}`}
+                        data-drop-slot={slotKey}
+                        onDragOver={e => handleDragOverSlot(e, slotKey, dropTarget)}
+                        onDragLeave={e => handleDragLeaveSlot(e, slotKey)}
+                        onDrop={e => handleDropOnSlot(e, dropTarget)}
+                      >
                         <span className={styles.swapBadgeMuted} aria-hidden="true">
                           <SwapBadgeIcon />
                         </span>
@@ -639,8 +736,15 @@ export function ActionBar({
                   <div key={item.instanceId} className={styles.backpackSlotCol}>
                     <button
                       type="button"
-                      className={`${styles.backpackItemBtn} ${active ? styles.itemInspectorActive : ''}`}
+                      draggable={canDragItems}
+                      data-drop-slot={slotKey}
+                      className={`${styles.backpackItemBtn} ${canDragItems ? styles.draggableSlot : ''} ${active ? styles.itemInspectorActive : ''} ${dragCls}`}
                       onClick={() => handleItemClick(item, 'backpack')}
+                      onDragStart={e => handleDragStart(e, item, 'backpack')}
+                      onDragEnd={handleDragEnd}
+                      onDragOver={e => handleDragOverSlot(e, slotKey, dropTarget)}
+                      onDragLeave={e => handleDragLeaveSlot(e, slotKey)}
+                      onDrop={e => handleDropOnSlot(e, dropTarget)}
                       onMouseEnter={() => setHoveredItem({ item, slotLocation: 'backpack' })}
                       onMouseLeave={() =>
                         setHoveredItem(prev =>
@@ -687,9 +791,27 @@ export function ActionBar({
               </div>
               <button
                 type="button"
-                className={`${styles.equipCard} ${styles.equipCardPrimary} ${leftHand ? styles.equipCardFilled : ''} ${isSlotInspected(leftHand, 'leftHand') ? styles.itemInspectorActive : ''}`}
-                disabled={!leftHand || (!onInventoryAction && !sheet?.isActiveTurn)}
+                draggable={Boolean(leftHand && canDragItems)}
+                data-drop-slot="leftHand"
+                className={`${styles.equipCard} ${styles.equipCardPrimary} ${leftHand ? styles.equipCardFilled : styles.equipCardEmpty} ${leftHand && canDragItems ? styles.draggableSlot : ''} ${isSlotInspected(leftHand, 'leftHand') ? styles.itemInspectorActive : ''} ${getSlotDragClass('leftHand', { slotLocation: 'leftHand', existingItem: leftHand })}`}
+                disabled={!onInventoryAction && (!leftHand || !sheet?.isActiveTurn)}
+                aria-disabled={!leftHand || undefined}
                 onClick={() => handleItemClick(leftHand, 'leftHand')}
+                onDragStart={e => handleDragStart(e, leftHand, 'leftHand')}
+                onDragEnd={handleDragEnd}
+                onDragOver={e =>
+                  handleDragOverSlot(e, 'leftHand', {
+                    slotLocation: 'leftHand',
+                    existingItem: leftHand,
+                  })
+                }
+                onDragLeave={e => handleDragLeaveSlot(e, 'leftHand')}
+                onDrop={e =>
+                  handleDropOnSlot(e, {
+                    slotLocation: 'leftHand',
+                    existingItem: leftHand,
+                  })
+                }
                 onMouseEnter={() =>
                   leftHand && setHoveredItem({ item: leftHand, slotLocation: 'leftHand' })
                 }
@@ -742,9 +864,27 @@ export function ActionBar({
               </div>
               <button
                 type="button"
-                className={`${styles.equipCard} ${styles.equipCardSecondary} ${rightHand ? styles.equipCardFilled : ''} ${isSlotInspected(rightHand, 'rightHand') ? styles.itemInspectorActive : ''}`}
-                disabled={!rightHand || (!onInventoryAction && !sheet?.isActiveTurn)}
+                draggable={Boolean(rightHand && canDragItems)}
+                data-drop-slot="rightHand"
+                className={`${styles.equipCard} ${styles.equipCardSecondary} ${rightHand ? styles.equipCardFilled : styles.equipCardEmpty} ${rightHand && canDragItems ? styles.draggableSlot : ''} ${isSlotInspected(rightHand, 'rightHand') ? styles.itemInspectorActive : ''} ${getSlotDragClass('rightHand', { slotLocation: 'rightHand', existingItem: rightHand })}`}
+                disabled={!onInventoryAction && (!rightHand || !sheet?.isActiveTurn)}
+                aria-disabled={!rightHand || undefined}
                 onClick={() => handleItemClick(rightHand, 'rightHand')}
+                onDragStart={e => handleDragStart(e, rightHand, 'rightHand')}
+                onDragEnd={handleDragEnd}
+                onDragOver={e =>
+                  handleDragOverSlot(e, 'rightHand', {
+                    slotLocation: 'rightHand',
+                    existingItem: rightHand,
+                  })
+                }
+                onDragLeave={e => handleDragLeaveSlot(e, 'rightHand')}
+                onDrop={e =>
+                  handleDropOnSlot(e, {
+                    slotLocation: 'rightHand',
+                    existingItem: rightHand,
+                  })
+                }
                 onMouseEnter={() =>
                   rightHand && setHoveredItem({ item: rightHand, slotLocation: 'rightHand' })
                 }
@@ -794,9 +934,27 @@ export function ActionBar({
             <div className={`${styles.equipSlotWrap} ${styles.equipSlotArmorWrap}`}>
               <button
                 type="button"
-                className={`${styles.equipCard} ${styles.equipCardArmor} ${bodyArmor ? styles.equipCardFilled : ''} ${isSlotInspected(bodyArmor, 'armor') ? styles.itemInspectorActive : ''}`}
-                disabled={!bodyArmor || (!onInventoryAction && !sheet?.isActiveTurn)}
+                draggable={Boolean(bodyArmor && canDragItems)}
+                data-drop-slot="armor"
+                className={`${styles.equipCard} ${styles.equipCardArmor} ${bodyArmor ? styles.equipCardFilled : styles.equipCardEmpty} ${bodyArmor && canDragItems ? styles.draggableSlot : ''} ${isSlotInspected(bodyArmor, 'armor') ? styles.itemInspectorActive : ''} ${getSlotDragClass('armor', { slotLocation: 'armor', existingItem: bodyArmor })}`}
+                disabled={!onInventoryAction && (!bodyArmor || !sheet?.isActiveTurn)}
+                aria-disabled={!bodyArmor || undefined}
                 onClick={() => handleItemClick(bodyArmor, 'armor')}
+                onDragStart={e => handleDragStart(e, bodyArmor, 'armor')}
+                onDragEnd={handleDragEnd}
+                onDragOver={e =>
+                  handleDragOverSlot(e, 'armor', {
+                    slotLocation: 'armor',
+                    existingItem: bodyArmor,
+                  })
+                }
+                onDragLeave={e => handleDragLeaveSlot(e, 'armor')}
+                onDrop={e =>
+                  handleDropOnSlot(e, {
+                    slotLocation: 'armor',
+                    existingItem: bodyArmor,
+                  })
+                }
                 onMouseEnter={() =>
                   bodyArmor && setHoveredItem({ item: bodyArmor, slotLocation: 'armor' })
                 }
@@ -959,11 +1117,25 @@ export function ActionBar({
 
               <button
                 type="button"
-                className={`${styles.actionBtn} ${isBackpackOpen ? styles.actionBtnActive : ''}`}
+                data-drop-slot="backpack-button"
+                className={`${styles.actionBtn} ${isBackpackOpen ? styles.actionBtnActive : ''} ${getSlotDragClass('backpack-button', { slotLocation: 'backpack', existingItem: null })}`}
                 aria-expanded={isBackpackOpen}
                 aria-label={`Abrir mochila (${backpackUsed}/${backpackMax})`}
-                title={`Mochila (${backpackUsed}/${backpackMax}) — clique para abrir e equipar itens`}
+                title={`Mochila (${backpackUsed}/${backpackMax}) — clique para abrir ou solte um item aqui para guardar`}
                 onClick={() => setIsBackpackOpen(prev => !prev)}
+                onDragOver={e =>
+                  handleDragOverSlot(e, 'backpack-button', {
+                    slotLocation: 'backpack',
+                    existingItem: null,
+                  })
+                }
+                onDragLeave={e => handleDragLeaveSlot(e, 'backpack-button')}
+                onDrop={e =>
+                  handleDropOnSlot(e, {
+                    slotLocation: 'backpack',
+                    existingItem: null,
+                  })
+                }
               >
                 <span className={styles.actionSquare}>
                   <kbd className={styles.keyBadge} aria-hidden="true">

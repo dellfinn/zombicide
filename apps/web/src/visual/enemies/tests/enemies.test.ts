@@ -436,4 +436,41 @@ describe('Célula real de tabuleiro (1.667×1.667) — anti-sobreposição heró
       }
     }
   })
+
+  it('garante ao menos 1 zumbi visível mesmo com 4 a 6 sobreviventes lotando uma célula compacta', async () => {
+    const { buildSurvivorOccupiedSlotsByZone } = (await import(
+      new URL('../../survivors/zoneLayout.ts', import.meta.url).href
+    )) as typeof import('../../survivors/zoneLayout')
+
+    const compactCell: ZoneWorldBounds = {
+      zoneId: 't0:c',
+      tileId: 't0',
+      center: [0, 0, 0],
+      width: 1.475,
+      depth: 1.5,
+    }
+    const contested = new Set([compactCell.zoneId])
+    const sixHeroes = ['clovis', 'nelly', 'baldric', 'ann', 'samson', 'silas'].map(id => ({
+      state: { entityId: id, zoneId: compactCell.zoneId },
+    }))
+    const occupiedByZone = buildSurvivorOccupiedSlotsByZone(
+      sixHeroes,
+      { [compactCell.zoneId]: compactCell },
+      contested,
+      0.28,
+    )
+
+    const layout = computeEnemySlotOffsets(
+      compactCell,
+      [{ id: 'runner-1', typeId: 'runner' }],
+      {
+        occupiedSlots: occupiedByZone[compactCell.zoneId],
+        definitions: SAMPLE_ENEMY_DEFINITIONS,
+      },
+    )
+
+    assert.equal(layout.placements.length, 1)
+    assert.equal(layout.hiddenEnemyIds.length, 0)
+    assert.equal(layout.showCrowdBadge, false)
+  })
 })

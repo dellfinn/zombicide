@@ -21,6 +21,7 @@ export interface EnemyHordeGroupProps {
   readonly occupiedSlotsByZone?: Readonly<Record<string, readonly OccupiedSlot[]>>
   readonly reservedAreasByZone?: Readonly<Record<string, readonly ReservedZoneArea[]>>
   readonly targetedEnemyIds?: ReadonlySet<string> | readonly string[]
+  readonly interactableEnemyIds?: ReadonlySet<string> | readonly string[]
   readonly hoveredEnemyId?: string | null
   readonly maxVisiblePerZone?: number
   readonly crowdThreshold?: number
@@ -41,6 +42,7 @@ export function EnemyHordeGroup({
   occupiedSlotsByZone,
   reservedAreasByZone,
   targetedEnemyIds,
+  interactableEnemyIds,
   hoveredEnemyId = null,
   maxVisiblePerZone,
   crowdThreshold,
@@ -62,6 +64,13 @@ export function EnemyHordeGroup({
       ? targetedEnemyIds
       : new Set<string>(targetedEnemyIds)
   }, [targetedEnemyIds])
+
+  const interactableSet = useMemo(() => {
+    if (!interactableEnemyIds) return null
+    return interactableEnemyIds instanceof Set
+      ? interactableEnemyIds
+      : new Set<string>(interactableEnemyIds)
+  }, [interactableEnemyIds])
 
   const zoneLayouts = useMemo(() => {
     const enemiesByZone = new Map<string, EnemyVisualInstance[]>()
@@ -150,6 +159,7 @@ export function EnemyHordeGroup({
                 }
                 assetCache={assetCache}
                 isHovered={hoveredEnemyId === rawEnemy.id}
+                isInteractable={interactableSet ? interactableSet.has(rawEnemy.id) : true}
                 onSelectEnemy={onSelectEnemy}
                 onHoverEnemy={onHoverEnemy}
               />

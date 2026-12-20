@@ -1,4 +1,4 @@
-import { DEFAULT_TILE_SIZE, type SpawnZoneVariant } from './types.ts'
+import { DEFAULT_TILE_SIZE, getTileScaleRatio, type SpawnZoneVariant } from './types.ts'
 
 export const SPAWN_SEAL_TEXTURE_URL = '/assets/effects/spawn-rune-seal.webp'
 
@@ -118,7 +118,7 @@ export function computeSpawnSealMetrics(
   zoneBounds?: { readonly width: number; readonly depth: number },
 ): SpawnSealMetrics {
   const safeTileSize = Number.isFinite(tileSize) && tileSize > 0 ? tileSize : DEFAULT_TILE_SIZE
-  const scaleFactor = safeTileSize / DEFAULT_TILE_SIZE
+  const scaleFactor = getTileScaleRatio(safeTileSize)
 
   // Garante folga segura (parede + margem visual) para o selo jamais entrar embaixo de paredes
   const wallClearance = 0.44 * scaleFactor

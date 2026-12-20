@@ -9,8 +9,10 @@ import { OUTSKIRTS_GROUND_Y } from './outskirtsMaterials'
 import { OutskirtsQuarksVfx } from './OutskirtsQuarksVfx'
 import { OutskirtsRing } from './OutskirtsRing'
 
+import { REFERENCE_TILE_SIZE } from '../boardScale'
+
 const GROUND_SIZE = 180
-const GROUND_TILE_REPEAT = GROUND_SIZE / 5.0 // Matches DEFAULT_TILE_SIZE = 5.0
+const GROUND_TILE_REPEAT = GROUND_SIZE / REFERENCE_TILE_SIZE
 
 export function useReducedMotion() {
   const [media] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)'))

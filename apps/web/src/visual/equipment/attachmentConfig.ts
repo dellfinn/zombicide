@@ -399,6 +399,15 @@ function applyHandBone(
   }
 }
 
+const FALLBACK_UNKNOWN_ATTACHMENT: EquipmentAttachmentConfig = {
+  boneName: 'RightHand',
+  positionOffset: [0, 0.02, 0.02],
+  rotationOffset: [0, 0, 0],
+  scale: 1,
+  handedness: 'either',
+  visibleWhenEquipped: false,
+}
+
 export function resolveEquipmentAttachment(
   characterId: string,
   equipmentId: EquipmentAssetId,
@@ -407,6 +416,9 @@ export function resolveEquipmentAttachment(
 ): EquipmentAttachmentConfig {
   const characterKey = characterId.toLowerCase()
   const base = DEFAULT_EQUIPMENT_ATTACHMENTS[equipmentId]
+  if (!base) {
+    return FALLBACK_UNKNOWN_ATTACHMENT
+  }
   const stanceOverride = stance ? STANCE_ATTACHMENT_OVERRIDES[stance]?.[equipmentId] : undefined
   const charOverride = CHARACTER_EQUIPMENT_OVERRIDES[characterKey]?.[equipmentId]
   const heroScale = CHARACTER_SCALE_OVERRIDES[characterKey] ?? 1

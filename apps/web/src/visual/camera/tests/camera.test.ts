@@ -29,6 +29,7 @@ import {
 import {
   DEFAULT_TILE_SIZE,
   DEFAULT_TILE_THICKNESS,
+  REFERENCE_TILE_SIZE,
   type BoardBounds,
   type BoardCameraHandle,
   type CameraPose,
@@ -41,7 +42,8 @@ const MOBILE_VIEWPORT: ViewportSize = { width: 390, height: 844 }
 
 describe('Shared 3D Contract & Coordinate Helpers', () => {
   it('preserves shared 3D contract constants and quarter-turn conversion', () => {
-    assert.equal(DEFAULT_TILE_SIZE, 5)
+    assert.equal(REFERENCE_TILE_SIZE, 5)
+    assert.ok(DEFAULT_TILE_SIZE > 0)
     assert.equal(DEFAULT_TILE_THICKNESS, 0.16)
     assert.equal(quarterTurnToRadians(0), 0)
     assert.ok(Math.abs(quarterTurnToRadians(90) + Math.PI / 2) < 1e-12)
@@ -54,9 +56,9 @@ describe('Shared 3D Contract & Coordinate Helpers', () => {
     const map2x2 = createBoardBoundsFromGrid(2, 2)
     const map3x3 = createBoardBoundsFromGrid(3, 3)
 
-    assert.deepEqual(map1x2, { width: 5, depth: 10, center: [0, 0, 0] })
-    assert.deepEqual(map2x2, { width: 10, depth: 10, center: [0, 0, 0] })
-    assert.deepEqual(map3x3, { width: 15, depth: 15, center: [0, 0, 0] })
+    assert.deepEqual(map1x2, { width: DEFAULT_TILE_SIZE, depth: DEFAULT_TILE_SIZE * 2, center: [0, 0, 0] })
+    assert.deepEqual(map2x2, { width: DEFAULT_TILE_SIZE * 2, depth: DEFAULT_TILE_SIZE * 2, center: [0, 0, 0] })
+    assert.deepEqual(map3x3, { width: DEFAULT_TILE_SIZE * 3, depth: DEFAULT_TILE_SIZE * 3, center: [0, 0, 0] })
   })
 
   it('keeps camera strictly above the Y = 0 board plane for all valid polar angles', () => {
@@ -297,7 +299,7 @@ describe('focusEntity, focusZone, resetCamera targets & interpolation', () => {
       boardBounds,
       DESKTOP_VIEWPORT,
     )
-    assert.deepEqual(clampedEntity.target, [7.5, 0, -7.5])
+    assert.deepEqual(clampedEntity.target, [boardBounds.width / 2, 0, -boardBounds.depth / 2])
   })
 
   it('focusZone frames both rectangular bounds and polygon bounds', () => {
@@ -420,7 +422,7 @@ describe('focusEntity, focusZone, resetCamera targets & interpolation', () => {
       'focusEntity:1,0,2',
       'focusZone:z-9',
       'resetCamera',
-      'fitBoard:15',
+      `fitBoard:${boardBounds.width}`,
     ])
   })
 

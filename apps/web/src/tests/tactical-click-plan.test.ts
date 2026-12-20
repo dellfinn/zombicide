@@ -5,6 +5,7 @@ import {
   createSoloMatch,
   dispatchSoloCommand,
   executeSoloCommandSequence,
+  getInteractableEnemyIds,
   hasOnlyMeleeWeaponsEquipped,
   planMeleeChargeAndAttack,
   planMultiStepMove,
@@ -288,4 +289,42 @@ test('planMeleeChargeAndAttack não anda até o zumbi quando o personagem tem ar
   const baldricPlan = planMeleeChargeAndAttack(baldricTurn.state, 'z-ranged', 'baldric')
   assert.equal(baldricPlan.ok, false)
   assert.equal(baldricPlan.reasonCode, 'NOT_MELEE_ONLY')
+})
+
+test('getInteractableEnemyIds exclui zumbis atrás de porta fechada ou fora de alcance (caso Baldric na Quest 0)', () => {
+  const state = createSoloMatch({
+    scenarioId: 0,
+    characterIds: ['baldric', 'clovis'],
+    difficulty: 'normal',
+    seed: 2026,
+  })
+
+  // Na Quest 0, Baldric começa em t0:e com Explosão de Mana (alcance 0-1):
+  // - walker#1 está em t0:c (adjacente e com linha de visão) -> atacável
+  // - fatty#1 (t0:nw) e runner#1 (t0:ne) estão atrás de porta fechada/parede -> NÃO clicáveis
+  const baldricClickable = getInteractableEnemyIds(state, {
+    characterId: 'baldric',
+    mode: 'move',
+  })
+  assert.equal(baldricClickable.includes('walker#1'), true)
+  assert.equal(baldricClickable.includes('fatty#1'), false)
+  assert.equal(baldricClickable.includes('runner#1'), false)
+
+  // Passa turno para Clovis (corpo a corpo em t0:e): pode avançar e atacar walker#1 em t0:c,
+  // mas zumbis atrás de portas fechadas continuam não clicáveis
+  const clovisTurn = dispatchSoloCommand(state, { type: 'end_turn' })
+  assert.equal(clovisTurn.ok, true)
+  const clovisClickable = getInteractableEnemyIds(clovisTurn.state, {
+    characterId: 'clovis',
+    mode: 'move',
+  })
+  assert.equal(clovisClickable.includes('walker#1'), true)
+  assert.equal(clovisClickable.includes('fatty#1'), false)
+  assert.equal(clovisClickable.includes('runner#1'), false)
+
+  // Em modo porta, nenhum inimigo é clicável
+  assert.deepEqual(
+    getInteractableEnemyIds(clovisTurn.state, { characterId: 'clovis', mode: 'door' }),
+    [],
+  )
 })

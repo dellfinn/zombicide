@@ -1,11 +1,20 @@
 import {useCallback, useEffect, useRef, useState} from 'react'
-import {cuePriority, cuesForEvent, selectMusic, type AudioEvent, type Cue} from './events'
-import {cueFiles, tracks, type MusicTrack} from './catalog'
-import type {MissionStatus} from '../../../../packages/engine/missions/types'
+import {cuePriority, cuesForEvent, selectMusic, type AudioEvent, type Cue} from './events.ts'
+import {cueFiles, tracks, type MusicTrack} from './catalog.ts'
+import type {MissionStatus} from '../../../../packages/engine/missions/types.ts'
 
 const url = (file:string) => `${import.meta.env.BASE_URL}audio/${file}`
 
 export const DEFAULT_AUDIO_ENABLED = true
+
+export function isAutomatedBrowserEnvironment(
+  nav: { readonly webdriver?: boolean; readonly userAgent?: string } | undefined =
+    typeof navigator !== 'undefined' ? navigator : undefined,
+): boolean {
+  if (!nav) return false
+  if (nav.webdriver === true) return true
+  return typeof nav.userAgent === 'string' && /HeadlessChrome|Playwright/i.test(nav.userAgent)
+}
 
 function isAudioDomError(error:unknown, name:string): boolean {
   return (
@@ -29,12 +38,17 @@ export class GameAudio {
   private voices = new Map<HTMLAudioElement, Cue>()
   private hidden = false
   private awaitingUserGesture = false
+  private readonly onError:(message:string) => void
+  private readonly mutedByAutomation:boolean
 
   constructor(
-    private readonly onError:(message:string) => void,
+    onError:(message:string) => void,
     initialEnabled:boolean = DEFAULT_AUDIO_ENABLED,
+    mutedByAutomation:boolean = isAutomatedBrowserEnvironment(),
   ) {
-    this.enabled = initialEnabled
+    this.onError = onError
+    this.mutedByAutomation = mutedByAutomation
+    this.enabled = mutedByAutomation ? false : initialEnabled
   }
 
   isEnabled() {
@@ -48,7 +62,7 @@ export class GameAudio {
   }
 
   setEnabled(enabled:boolean) {
-    this.enabled = enabled
+    this.enabled = this.mutedByAutomation ? false : enabled
     if (!enabled) {
       this.awaitingUserGesture = false
       this.stopFade()
@@ -90,6 +104,7 @@ export class GameAudio {
   }
 
   private nextMusic(track:MusicTrack) {
+    if (this.mutedByAutomation) return
     const playlist = tracks[track]
     const index = this.trackIndices.get(track) ?? 0
     const filename = playlist[index % playlist.length]
@@ -127,7 +142,7 @@ export class GameAudio {
   }
 
   private resumeMusic() {
-    if (!this.music || !this.track) return
+    if (this.mutedByAutomation || !this.music || !this.track) return
     if (this.music.ended && this.track !== 'victory' && this.track !== 'defeat') {
       this.nextMusic(this.track)
     } else if (!this.music.ended) {
@@ -140,7 +155,7 @@ export class GameAudio {
   }
 
   emit(event:AudioEvent) {
-    if (!this.enabled || this.hidden) return
+    if (this.mutedByAutomation || !this.enabled || this.hidden) return
     for (const cue of cuesForEvent(event).sort((a, b) => cuePriority(b) - cuePriority(a))) {
       if ([...this.voices.values()].filter(active => active === cue).length >= 2) continue
       if (this.voices.size >= 8) {
@@ -165,6 +180,7 @@ export class GameAudio {
   }
 
   private play(audio:HTMLAudioElement) {
+    if (this.mutedByAutomation) return
     void audio.play().catch(error => {
       this.removeVoice(audio)
       if (isAudioDomError(error, 'AbortError')) return
@@ -245,6 +261,7 @@ export function useGameAudio(status:MissionStatus, enemies:number, critical:bool
   useEffect(() => {
     const audio = new GameAudio(setError, DEFAULT_AUDIO_ENABLED)
     player.current = audio
+    if (!audio.isEnabled()) setEnabled(false)
     const visibility = () => audio.setHidden(document.hidden)
     const unlock = () => audio.unlockFromGesture()
     visibility()
@@ -269,7 +286,7 @@ export function useGameAudio(status:MissionStatus, enemies:number, critical:bool
     const next = !enabled
     setError('')
     player.current?.setEnabled(next)
-    setEnabled(next)
+    setEnabled(player.current ? player.current.isEnabled() : next)
   }, [enabled])
 
   const changeVolume = useCallback((value:number) => {

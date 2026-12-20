@@ -37,6 +37,7 @@ import {
   DEFAULT_TILE_SIZE,
   DEFAULT_TILE_THICKNESS,
   NAVIGATION_LAYER_Y,
+  REFERENCE_TILE_SIZE,
 } from '../types.ts'
 
 const boardEngine = await import(
@@ -61,7 +62,8 @@ const {
 const { explainCommandRejection, projectBoardView } = viewEngine
 
 test('Contrato 3D e conversão entre domínio, textura (UV), mundo 3D e ponteiro', () => {
-  assert.equal(DEFAULT_TILE_SIZE, 5)
+  assert.equal(REFERENCE_TILE_SIZE, 5)
+  assert.ok(DEFAULT_TILE_SIZE > 0)
   assert.equal(DEFAULT_TILE_THICKNESS, 0.16)
 
   // Todas as camadas de navegação permanecem em Y ∈ [0.02, 0.06]

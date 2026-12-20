@@ -44,6 +44,7 @@ export interface EnemyMiniatureProps {
   readonly facingRadians?: number
   readonly assetCache?: EnemyAssetCache
   readonly isHovered?: boolean
+  readonly isInteractable?: boolean
   readonly onSelectEnemy?: (intent: EnemySelectIntent) => void
   readonly onHoverEnemy?: (intent: EnemyHoverIntent | null) => void
 }
@@ -690,6 +691,7 @@ export function EnemyMiniature({
   facingRadians,
   assetCache,
   isHovered = false,
+  isInteractable = true,
   onSelectEnemy,
   onHoverEnemy,
 }: EnemyMiniatureProps) {
@@ -769,7 +771,7 @@ export function EnemyMiniature({
 
     const ring = ringRef.current
     if (ring) {
-      const showRing = isTargeted || isHovered
+      const showRing = isInteractable && (isTargeted || isHovered)
       ring.visible = showRing && sample.visible
       if (showRing) {
         const pulseScale = spec.baseRadius * (1.16 + sample.targetPulse * 0.14)
@@ -783,7 +785,7 @@ export function EnemyMiniature({
   })
 
   const handleClick = (event: ThreeEvent<MouseEvent>) => {
-    if (!onSelectEnemy) return
+    if (!isInteractable || !onSelectEnemy) return
     event.stopPropagation()
     if (event.delta >= 8) return
     onSelectEnemy({
@@ -795,7 +797,7 @@ export function EnemyMiniature({
   }
 
   const handlePointerOver = (event: ThreeEvent<PointerEvent>) => {
-    if (!onHoverEnemy) return
+    if (!isInteractable || !onHoverEnemy) return
     event.stopPropagation()
     onHoverEnemy({
       kind: 'hover_enemy',
@@ -829,18 +831,21 @@ export function EnemyMiniature({
       name={`enemy-miniature-${enemy.id}`}
       position={[position[0], MINIATURE_BASE_Y, position[2]]}
       rotation={[0, resolvedFacing, 0]}
-      onClick={handleClick}
-      onPointerOver={handlePointerOver}
-      onPointerOut={handlePointerOut}
+      onClick={isInteractable ? handleClick : undefined}
+      onPointerOver={isInteractable ? handlePointerOver : undefined}
+      onPointerOut={isInteractable ? handlePointerOut : undefined}
     >
-      {/* Cilindro invisível de hitbox confiável sobre SkinnedMesh GLB, evitando cliques vazarem para o piso da zona */}
-      <mesh
-        name={`enemy-hitbox-${enemy.id}`}
-        geometry={cache.geometries.cylinder12}
-        material={cache.hitColliderMaterial}
-        position={[0, hitColliderHeight * 0.5, 0]}
-        scale={[hitColliderRadius, hitColliderHeight, hitColliderRadius]}
-      />
+      {/* Cilindro invisível de hitbox confiável apenas quando o inimigo é um alvo clicável,
+          permitindo que cliques/hovers atravessem inimigos não atacáveis até o piso da zona */}
+      {isInteractable ? (
+        <mesh
+          name={`enemy-hitbox-${enemy.id}`}
+          geometry={cache.geometries.cylinder12}
+          material={cache.hitColliderMaterial}
+          position={[0, hitColliderHeight * 0.5, 0]}
+          scale={[hitColliderRadius, hitColliderHeight, hitColliderRadius]}
+        />
+      ) : null}
 
       {/* Anel de alvo em combate na camada de overlay (Y = 0.04 ∈ [0.02, 0.06]) */}
       <mesh
@@ -850,7 +855,7 @@ export function EnemyMiniature({
         position={[0, 0.04, 0]}
         rotation={[-Math.PI / 2, 0, 0]}
         scale={[spec.baseRadius * 1.2, spec.baseRadius * 1.2, 1]}
-        visible={isTargeted || isHovered}
+        visible={isInteractable && (isTargeted || isHovered)}
       />
 
       {enemy.modelUrl ? (

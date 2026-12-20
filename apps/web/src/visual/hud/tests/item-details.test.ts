@@ -6,6 +6,7 @@ import { createSoloMatch, dispatchSoloCommand } from '../../../../../../packages
 import {
   computeItemActions,
   formatItemSummaryText,
+  resolveInventoryDropAction,
   resolveItemDetails,
 } from '../itemDetails.ts'
 import type { CharacterSheetViewModel, EquippedItemView } from '../types.ts'
@@ -265,5 +266,183 @@ test('motor solo executa swap atômico com mãos 2/2 + mochila 5/5, consume_food
   assert.equal(
     discardRes.state.match.inventories[charId].backpack.some(i => i.instanceId === 'b-bow'),
     false,
+  )
+})
+
+test('resolveInventoryDropAction equipa em mão vazia e substitui (swap) quando o slot já está ocupado', () => {
+  const sword = makeItem('hand-0', 'short-sword')
+  const bow = makeItem('bp-0', 'short-bow')
+  const chainmail = makeItem('bp-armor', 'chainmail-armor')
+  const arrows = makeItem('bp-arrows', 'plenty-of-arrows')
+  const torch = makeItem('hand-1', 'torch')
+
+  // Caso 1: Mão Esq. ocupada, Mão Dir. vazia -> arrastar Arco Curto da mochila para Mão Dir. vazia
+  const oneHandSheet = makeFullInventorySheet({
+    hands: [sword],
+    backpack: [bow, chainmail, arrows],
+    armor: null,
+  })
+  const equipRight = resolveInventoryDropAction(
+    { instanceId: bow.instanceId, item: bow, slotLocation: 'backpack' },
+    { slotLocation: 'rightHand', existingItem: null },
+    oneHandSheet,
+    DEFAULT_ITEM_DEFINITIONS,
+  )
+  assert.deepEqual(equipRight, {
+    type: 'equip',
+    characterId: 'clovis',
+    instanceId: 'bp-0',
+    targetSlot: 'rightHand',
+  })
+
+  // Caso 2: Arrastar Arco Curto da mochila em cima da Mão Esq. ocupada -> substitui (swap)
+  const replaceLeft = resolveInventoryDropAction(
+    { instanceId: bow.instanceId, item: bow, slotLocation: 'backpack' },
+    { slotLocation: 'leftHand', existingItem: sword },
+    oneHandSheet,
+    DEFAULT_ITEM_DEFINITIONS,
+  )
+  assert.deepEqual(replaceLeft, {
+    type: 'swap',
+    characterId: 'clovis',
+    instanceIdA: 'bp-0',
+    instanceIdB: 'hand-0',
+  })
+
+  // Caso 3: Arrastar da Mão Esq. para Mochila vazia -> desequipar (unequip)
+  const unequip = resolveInventoryDropAction(
+    { instanceId: sword.instanceId, item: sword, slotLocation: 'leftHand' },
+    { slotLocation: 'backpack', existingItem: null },
+    oneHandSheet,
+    DEFAULT_ITEM_DEFINITIONS,
+  )
+  assert.deepEqual(unequip, {
+    type: 'unequip',
+    characterId: 'clovis',
+    instanceId: 'hand-0',
+  })
+
+  // Caso 4: Arrastar da Mão Esq. para item compatível na Mochila -> swap
+  const swapToBp = resolveInventoryDropAction(
+    { instanceId: sword.instanceId, item: sword, slotLocation: 'leftHand' },
+    { slotLocation: 'backpack', existingItem: bow },
+    oneHandSheet,
+    DEFAULT_ITEM_DEFINITIONS,
+  )
+  assert.deepEqual(swapToBp, {
+    type: 'swap',
+    characterId: 'clovis',
+    instanceIdA: 'hand-0',
+    instanceIdB: 'bp-0',
+  })
+
+  // Caso 5: Arrastar da Mão Esq. para item incompatível na Mochila (armadura pura) -> null
+  const invalidSwapWithArmor = resolveInventoryDropAction(
+    { instanceId: sword.instanceId, item: sword, slotLocation: 'leftHand' },
+    { slotLocation: 'backpack', existingItem: chainmail },
+    oneHandSheet,
+    DEFAULT_ITEM_DEFINITIONS,
+  )
+  assert.equal(invalidSwapWithArmor, null)
+
+  // Caso 6: Armadura pura na mochila -> slot Armadura vazio equipa; na mão -> null
+  const equipArmor = resolveInventoryDropAction(
+    { instanceId: chainmail.instanceId, item: chainmail, slotLocation: 'backpack' },
+    { slotLocation: 'armor', existingItem: null },
+    oneHandSheet,
+    DEFAULT_ITEM_DEFINITIONS,
+  )
+  assert.deepEqual(equipArmor, {
+    type: 'equip',
+    characterId: 'clovis',
+    instanceId: 'bp-armor',
+    targetSlot: 'armor',
+  })
+  assert.equal(
+    resolveInventoryDropAction(
+      { instanceId: chainmail.instanceId, item: chainmail, slotLocation: 'backpack' },
+      { slotLocation: 'rightHand', existingItem: null },
+      oneHandSheet,
+      DEFAULT_ITEM_DEFINITIONS,
+    ),
+    null,
+  )
+
+  // Caso 7: Arma no slot de Armadura -> null; munição passiva na mão -> null
+  assert.equal(
+    resolveInventoryDropAction(
+      { instanceId: sword.instanceId, item: sword, slotLocation: 'leftHand' },
+      { slotLocation: 'armor', existingItem: null },
+      oneHandSheet,
+      DEFAULT_ITEM_DEFINITIONS,
+    ),
+    null,
+  )
+  assert.equal(
+    resolveInventoryDropAction(
+      { instanceId: arrows.instanceId, item: arrows, slotLocation: 'backpack' },
+      { slotLocation: 'rightHand', existingItem: null },
+      oneHandSheet,
+      DEFAULT_ITEM_DEFINITIONS,
+    ),
+    null,
+  )
+
+  // Caso 8: Troca entre Mão Esq. e Mão Dir. quando ambas ocupadas -> swap; para outra mão vazia -> null
+  const twoHandsSheet = makeFullInventorySheet({ hands: [sword, torch], backpack: [bow] })
+  assert.deepEqual(
+    resolveInventoryDropAction(
+      { instanceId: sword.instanceId, item: sword, slotLocation: 'leftHand' },
+      { slotLocation: 'rightHand', existingItem: torch },
+      twoHandsSheet,
+      DEFAULT_ITEM_DEFINITIONS,
+    ),
+    {
+      type: 'swap',
+      characterId: 'clovis',
+      instanceIdA: 'hand-0',
+      instanceIdB: 'hand-1',
+    },
+  )
+  assert.equal(
+    resolveInventoryDropAction(
+      { instanceId: sword.instanceId, item: sword, slotLocation: 'leftHand' },
+      { slotLocation: 'rightHand', existingItem: null },
+      oneHandSheet,
+      DEFAULT_ITEM_DEFINITIONS,
+    ),
+    null,
+  )
+
+  // Caso 9: Sem PA (sem reorganização grátis) -> null; com reorganização grátis -> permitido
+  const zeroApSheet = makeFullInventorySheet({
+    hands: [sword],
+    backpack: [bow],
+    actionsRemaining: 0,
+  })
+  assert.equal(
+    resolveInventoryDropAction(
+      { instanceId: bow.instanceId, item: bow, slotLocation: 'backpack' },
+      { slotLocation: 'rightHand', existingItem: null },
+      zeroApSheet,
+      DEFAULT_ITEM_DEFINITIONS,
+      { freeReorganizeAllowed: false },
+    ),
+    null,
+  )
+  assert.deepEqual(
+    resolveInventoryDropAction(
+      { instanceId: bow.instanceId, item: bow, slotLocation: 'backpack' },
+      { slotLocation: 'rightHand', existingItem: null },
+      zeroApSheet,
+      DEFAULT_ITEM_DEFINITIONS,
+      { freeReorganizeAllowed: true },
+    ),
+    {
+      type: 'equip',
+      characterId: 'clovis',
+      instanceId: 'bp-0',
+      targetSlot: 'rightHand',
+    },
   )
 })

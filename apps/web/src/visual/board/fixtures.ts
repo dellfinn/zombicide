@@ -1,3 +1,4 @@
+import { DEFAULT_TILE_SIZE } from '../boardScale.ts'
 import type {
   BoardTileData,
   PlacedTile,
@@ -6,7 +7,7 @@ import type {
   TileDefinition,
 } from './types'
 
-const DEFAULT_FIXTURE_TILE_SIZE = 5
+const DEFAULT_FIXTURE_TILE_SIZE = DEFAULT_TILE_SIZE
 
 const ALL_OFFICIAL_FACES = [
   '1R', '1V', '2R', '2V', '3R', '3V',

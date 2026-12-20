@@ -22,11 +22,16 @@ import type {
   ZoneViewModel,
 } from '../../../../../packages/engine/view/types.ts'
 
+import {
+  DEFAULT_TILE_SIZE,
+  DEFAULT_TILE_THICKNESS,
+  REFERENCE_TILE_SIZE,
+} from '../boardScale.ts'
+
 /**
  * Constantes do Contrato Compartilhado 3D entre todos os módulos visuais.
  */
-export const DEFAULT_TILE_SIZE = 5
-export const DEFAULT_TILE_THICKNESS = 0.16
+export { DEFAULT_TILE_SIZE, DEFAULT_TILE_THICKNESS, REFERENCE_TILE_SIZE }
 
 /**
  * Camadas verticais reservadas para overlays de navegação (Y ∈ [0.02, 0.06]).

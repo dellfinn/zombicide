@@ -42,6 +42,21 @@ export interface MeleeChargeAndAttackPlan {
   readonly message: string
 }
 
+export interface MoveAndPickupObjectivePlan {
+  readonly ok: boolean
+  readonly commands: readonly SoloCommand[]
+  readonly path: readonly ZoneId[]
+  readonly moveSteps: number
+  readonly moveApCost: number
+  readonly pickupApCost: number
+  readonly totalApCost: number
+  readonly willPickup: boolean
+  readonly targetZoneId: ZoneId | null
+  readonly objectiveId: string
+  readonly reasonCode?: string
+  readonly message: string
+}
+
 export interface SoloCommandSequenceStep {
   readonly command: SoloCommand
   readonly prevState: SoloMatchState
@@ -412,6 +427,230 @@ export function planMeleeChargeAndAttack(
     targetEnemyId,
     message: `${actorName} avança ${moveSteps} zona(s) até ${enemy.zoneId} e ataca (${moveApCost + attackApCost} PA).`,
   }
+}
+
+/**
+ * Planeja mover o sobrevivente ativo até a zona de um token de objetivo (adjacente ou
+ * multi-zona) e, se ainda restar ao menos 1 PA após chegar, já coletá-lo em 1 clique.
+ * Caso haja PA suficiente apenas para entrar na zona (sem sobrar PA para coletar),
+ * retorna `ok: true` com `willPickup: false` e apenas os comandos de movimento.
+ */
+export function planMoveAndPickupObjective(
+  state: SoloMatchState,
+  objectiveId: string,
+  characterId?: string,
+): MoveAndPickupObjectivePlan {
+  const charId = resolveCharacterId(state, characterId)
+  const survivor = state.match.characters[charId]
+  const actorName = state.match.characterDefinitions[charId]?.name ?? charId
+
+  if (state.match.mission.status !== 'in_progress') {
+    return {
+      ok: false,
+      commands: [],
+      path: [],
+      moveSteps: 0,
+      moveApCost: 0,
+      pickupApCost: 0,
+      totalApCost: 0,
+      willPickup: false,
+      targetZoneId: null,
+      objectiveId,
+      reasonCode: 'MATCH_ALREADY_ENDED',
+      message: 'A partida já foi encerrada.',
+    }
+  }
+
+  if (!survivor || survivor.health <= 0) {
+    return {
+      ok: false,
+      commands: [],
+      path: [],
+      moveSteps: 0,
+      moveApCost: 0,
+      pickupApCost: 0,
+      totalApCost: 0,
+      willPickup: false,
+      targetZoneId: null,
+      objectiveId,
+      reasonCode: 'INVALID_ACTOR',
+      message: `${actorName} não pode coletar objetivos agora.`,
+    }
+  }
+
+  const token = state.match.mission.objectiveTokens?.[objectiveId]
+  if (!token || token.taken) {
+    return {
+      ok: false,
+      commands: [],
+      path: [],
+      moveSteps: 0,
+      moveApCost: 0,
+      pickupApCost: 0,
+      totalApCost: 0,
+      willPickup: false,
+      targetZoneId: null,
+      objectiveId,
+      reasonCode: 'INVALID_OBJECTIVE',
+      message: 'Este objetivo não está mais disponível.',
+    }
+  }
+
+  const originZone = state.match.navigation.entities[charId]?.zoneId ?? survivor.zoneId
+  if (!originZone) {
+    return {
+      ok: false,
+      commands: [],
+      path: [],
+      moveSteps: 0,
+      moveApCost: 0,
+      pickupApCost: 0,
+      totalApCost: 0,
+      willPickup: false,
+      targetZoneId: token.zoneId,
+      objectiveId,
+      reasonCode: 'INVALID_ZONE',
+      message: `${actorName} não está em uma zona válida.`,
+    }
+  }
+
+  if (originZone === token.zoneId) {
+    if (survivor.actionsRemaining < 1) {
+      return {
+        ok: false,
+        commands: [],
+        path: [originZone],
+        moveSteps: 0,
+        moveApCost: 0,
+        pickupApCost: 1,
+        totalApCost: 1,
+        willPickup: false,
+        targetZoneId: token.zoneId,
+        objectiveId,
+        reasonCode: 'INSUFFICIENT_ACTIONS',
+        message: `${actorName} não tem ações restantes para coletar o objetivo.`,
+      }
+    }
+    return {
+      ok: true,
+      commands: [{ type: 'pickup_objective', objectiveId }],
+      path: [originZone],
+      moveSteps: 0,
+      moveApCost: 0,
+      pickupApCost: 1,
+      totalApCost: 1,
+      willPickup: true,
+      targetZoneId: token.zoneId,
+      objectiveId,
+      message: `${actorName} coleta o objetivo (1 PA).`,
+    }
+  }
+
+  const movePlan = planMultiStepMove(state, token.zoneId, charId)
+  if (!movePlan.ok || !movePlan.previewState) {
+    return {
+      ok: false,
+      commands: [],
+      path: movePlan.path,
+      moveSteps: movePlan.stepsRequired,
+      moveApCost: movePlan.totalApCost,
+      pickupApCost: 1,
+      totalApCost: movePlan.totalApCost + 1,
+      willPickup: false,
+      targetZoneId: token.zoneId,
+      objectiveId,
+      reasonCode: movePlan.reasonCode ?? 'UNREACHABLE',
+      message: movePlan.message,
+    }
+  }
+
+  const survivorAfterMove = movePlan.previewState.match.characters[charId]
+  const canPickupAfterMove =
+    movePlan.previewState.match.mission.status === 'in_progress' &&
+    (survivorAfterMove?.actionsRemaining ?? 0) >= 1
+
+  if (canPickupAfterMove) {
+    return {
+      ok: true,
+      commands: [...movePlan.commands, { type: 'pickup_objective', objectiveId }],
+      path: movePlan.path,
+      moveSteps: movePlan.stepsRequired,
+      moveApCost: movePlan.totalApCost,
+      pickupApCost: 1,
+      totalApCost: movePlan.totalApCost + 1,
+      willPickup: true,
+      targetZoneId: token.zoneId,
+      objectiveId,
+      message: `${actorName} avança ${movePlan.stepsRequired} zona(s) até ${token.zoneId} e coleta o objetivo (${movePlan.totalApCost + 1} PA).`,
+    }
+  }
+
+  return {
+    ok: true,
+    commands: movePlan.commands,
+    path: movePlan.path,
+    moveSteps: movePlan.stepsRequired,
+    moveApCost: movePlan.totalApCost,
+    pickupApCost: 0,
+    totalApCost: movePlan.totalApCost,
+    willPickup: false,
+    targetZoneId: token.zoneId,
+    objectiveId,
+    message: `${actorName} avança ${movePlan.stepsRequired} zona(s) até ${token.zoneId} (${movePlan.totalApCost} PA).`,
+  }
+}
+
+export interface InteractableEnemyOptions {
+  readonly characterId?: string
+  readonly mode?: 'move' | 'attack' | 'door' | 'skill'
+  readonly skillTargetZoneIds?: readonly ZoneId[] | ReadonlySet<ZoneId>
+}
+
+/**
+ * Retorna os IDs dos inimigos vivos que o sobrevivente ativo pode de fato
+ * clicar/atacar neste momento (evitando hover, cursor de ataque ou clique
+ * em zumbis atrás de portas fechadas, sem linha de visão ou fora de alcance).
+ */
+export function getInteractableEnemyIds(
+  state: SoloMatchState,
+  options: InteractableEnemyOptions = {},
+): readonly string[] {
+  if (state.match.mission.status !== 'in_progress') {
+    return []
+  }
+
+  const charId = resolveCharacterId(state, options.characterId)
+  const mode = options.mode ?? 'move'
+
+  if (mode === 'door') {
+    return []
+  }
+
+  if (mode === 'skill') {
+    const zoneSet =
+      options.skillTargetZoneIds instanceof Set
+        ? options.skillTargetZoneIds
+        : new Set(options.skillTargetZoneIds ?? [])
+    return state.match.enemies
+      .filter(enemy => enemy.health > 0 && zoneSet.has(enemy.zoneId))
+      .map(enemy => enemy.id)
+  }
+
+  const validDirect = getValidAttackTargetIds(state, charId)
+  if (mode === 'attack') {
+    return validDirect
+  }
+
+  const ids = new Set<string>(validDirect)
+  if (hasOnlyMeleeWeaponsEquipped(state, charId)) {
+    for (const enemy of state.match.enemies) {
+      if (enemy.health <= 0 || ids.has(enemy.id)) continue
+      if (planMeleeChargeAndAttack(state, enemy.id, charId).ok) {
+        ids.add(enemy.id)
+      }
+    }
+  }
+  return [...ids]
 }
 
 /**

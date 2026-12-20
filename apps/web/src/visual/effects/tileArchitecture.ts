@@ -3,6 +3,8 @@ import { TILE_DEFINITIONS } from '../../../../../packages/engine/scenarios/tiles
 import {
   computeBoardGridMetrics,
   DEFAULT_TILE_SIZE,
+  getArchitecturalScale,
+  getTileScaleRatio,
   rotateLocalOffsetXZ,
   tileCoordToWorldCenter,
 } from '../board/coordinates.ts'
@@ -624,7 +626,7 @@ export function resolveWallSegmentLocal(
   const dx = x1 - x0
   const dz = z1 - z0
   const length = Math.hypot(dx, dz)
-  const scaleRatio = tileSize / DEFAULT_TILE_SIZE
+  const archScale = getArchitecturalScale(tileSize)
 
   return {
     localPosition: [cleanZero((x0 + x1) / 2), 0, cleanZero((z0 + z1) / 2)],
@@ -632,8 +634,8 @@ export function resolveWallSegmentLocal(
     length,
     scale: [
       length / WALL_MODEL_NATIVE_LENGTH,
-      WALL_BASE_HEIGHT_SCALE * scaleRatio,
-      WALL_BASE_THICKNESS_SCALE * scaleRatio,
+      WALL_BASE_HEIGHT_SCALE * archScale,
+      WALL_BASE_THICKNESS_SCALE * archScale,
     ],
   }
 }
@@ -650,7 +652,7 @@ function makeResolvedWallWorld(
   const dx = ex - sx
   const dz = ez - sz
   const length = Math.hypot(dx, dz)
-  const scaleRatio = effectiveSize / DEFAULT_TILE_SIZE
+  const archScale = getArchitecturalScale(effectiveSize)
   return {
     tileId,
     face,
@@ -661,10 +663,10 @@ function makeResolvedWallWorld(
     length,
     scale: [
       length / WALL_MODEL_NATIVE_LENGTH,
-      WALL_BASE_HEIGHT_SCALE * scaleRatio,
-      WALL_BASE_THICKNESS_SCALE * scaleRatio,
+      WALL_BASE_HEIGHT_SCALE * archScale,
+      WALL_BASE_THICKNESS_SCALE * archScale,
     ],
-    halfThickness: WALL_HALF_THICKNESS_WORLD * scaleRatio,
+    halfThickness: WALL_HALF_THICKNESS_WORLD * archScale,
   }
 }
 
@@ -816,7 +818,7 @@ export function collectBoardWallsWorld(
   if (seams.length === 0) return raw
 
   const insetWorld = WALL_EDGE_INSET_UV * tileSize
-  const seamTol = insetWorld + 0.05 * (tileSize / DEFAULT_TILE_SIZE)
+  const seamTol = insetWorld + 0.05 * getTileScaleRatio(tileSize)
 
   interface SeamBucket {
     readonly seam: SharedSeam
@@ -877,7 +879,7 @@ export function collectBoardWallsWorld(
     if (!consumedIndices.has(i)) out.push(raw[i])
   }
 
-  const minSegLen = 0.05 * (tileSize / DEFAULT_TILE_SIZE)
+  const minSegLen = 0.05 * getTileScaleRatio(tileSize)
 
   for (const { seam, neg, pos } of buckets.values()) {
     if (neg.length === 0) {
@@ -940,7 +942,7 @@ export function resolvePropPlacementLocal(
   prop: PropPlacementUV,
   tileSize: number = DEFAULT_TILE_SIZE,
 ): ResolvedPropLocal {
-  const scaleRatio = tileSize / DEFAULT_TILE_SIZE
+  const archScale = getArchitecturalScale(tileSize)
   return {
     asset: prop.asset,
     localPosition: [
@@ -949,7 +951,7 @@ export function resolvePropPlacementLocal(
       cleanZero((prop.v - 0.5) * tileSize),
     ],
     rotationY: prop.rotationY,
-    scale: prop.baseScale * scaleRatio,
+    scale: prop.baseScale * archScale,
   }
 }
 

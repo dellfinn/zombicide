@@ -295,6 +295,7 @@ export interface MissionCommandResult {
     | 'INVALID_DOOR'
     | 'DOOR_LOCKED'
     | 'EXIT_NOT_CONFIGURED'
+  | 'ALREADY_ESCAPED'
     | 'ZOMBIES_IN_EXIT_ZONE'
   readonly errorMessage?: string
   readonly events: readonly MissionEvent[]

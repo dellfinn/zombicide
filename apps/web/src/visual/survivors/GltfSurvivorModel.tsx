@@ -91,7 +91,11 @@ export function resolveEquipmentStanceWithFallback(
   equippedItemIds: readonly string[] | undefined,
 ): EquipmentStance {
   const items = (equippedItemIds ?? [])
-    .map((id) => id.trim().toLowerCase())
+    .map((id) => {
+      const trimmed = id.trim()
+      if (!trimmed) return ''
+      return getEquipmentAsset(trimmed)?.id ?? trimmed.toLowerCase()
+    })
     .filter(Boolean)
 
   const externalFn = (
@@ -126,29 +130,48 @@ export function resolveEquipmentLoadoutWithFallback(
   const validItems = (equippedItemIds ?? []).filter(Boolean).slice(0, 2)
   if (validItems.length === 0) return []
 
+  const mappedEntries: Array<{ readonly itemId: string; readonly assetId: EquipmentAssetId }> = []
+  for (const itemId of validItems) {
+    const assetEntry = getEquipmentAsset(itemId)
+    if (!assetEntry) continue
+    mappedEntries.push({ itemId, assetId: assetEntry.id as EquipmentAssetId })
+  }
+  if (mappedEntries.length === 0) return []
+
   const externalLoadoutFn = (
     equipmentModule as unknown as {
       resolveEquipmentLoadout?: (
         charId: string,
-        ids: readonly string[],
+        ids: readonly EquipmentAssetId[],
         activeStance: EquipmentStance,
-      ) => readonly EquipmentLoadoutEntry[]
+      ) => readonly {
+        readonly equipmentId: EquipmentAssetId
+        readonly slotIndex: number
+        readonly config: EquipmentAttachmentConfig
+      }[]
     }
   ).resolveEquipmentLoadout
 
   if (typeof externalLoadoutFn === 'function') {
-    const resolved = externalLoadoutFn(characterId, validItems, stance)
+    const resolved = externalLoadoutFn(
+      characterId,
+      mappedEntries.map((entry) => entry.assetId),
+      stance,
+    )
     if (Array.isArray(resolved)) {
-      return resolved.filter((entry) => entry?.config?.visibleWhenEquipped !== false)
+      return resolved
+        .filter((slot) => slot?.config?.visibleWhenEquipped !== false)
+        .map((slot) => ({
+          itemId: mappedEntries[slot.slotIndex]?.itemId ?? slot.equipmentId,
+          assetId: slot.equipmentId,
+          config: slot.config,
+        }))
     }
   }
 
   const initial: EquipmentLoadoutEntry[] = []
-  for (let slotIndex = 0; slotIndex < validItems.length; slotIndex++) {
-    const itemId = validItems[slotIndex]
-    const assetEntry = getEquipmentAsset(itemId)
-    if (!assetEntry) continue
-    const assetId = assetEntry.id as EquipmentAssetId
+  for (let slotIndex = 0; slotIndex < mappedEntries.length; slotIndex++) {
+    const { itemId, assetId } = mappedEntries[slotIndex]
     const config = resolveEquipmentAttachment(characterId, assetId, slotIndex)
     if (!config.visibleWhenEquipped) continue
     initial.push({ itemId, assetId, config })

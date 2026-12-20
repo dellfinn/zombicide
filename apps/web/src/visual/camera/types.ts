@@ -10,8 +10,13 @@
  * - Origin (0, 0, 0) at the geometric center of the board
  */
 
-export const DEFAULT_TILE_SIZE = 5
-export const DEFAULT_TILE_THICKNESS = 0.16
+import {
+  DEFAULT_TILE_SIZE,
+  DEFAULT_TILE_THICKNESS,
+  REFERENCE_TILE_SIZE,
+} from '../boardScale.ts'
+
+export { DEFAULT_TILE_SIZE, DEFAULT_TILE_THICKNESS, REFERENCE_TILE_SIZE }
 export const OVERLAY_Y_MIN = 0.02
 export const OVERLAY_Y_MAX = 0.06
 

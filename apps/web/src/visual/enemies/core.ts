@@ -18,8 +18,13 @@ import type {
   ZoneWorldBounds,
 } from './types'
 
-export const CORE_DEFAULT_TILE_SIZE = 5
-export const CORE_DEFAULT_TILE_THICKNESS = 0.16
+import {
+  DEFAULT_TILE_SIZE,
+  DEFAULT_TILE_THICKNESS,
+} from '../boardScale.ts'
+
+export const CORE_DEFAULT_TILE_SIZE = DEFAULT_TILE_SIZE
+export const CORE_DEFAULT_TILE_THICKNESS = DEFAULT_TILE_THICKNESS
 export const CORE_MINIATURE_BASE_Y = 0
 
 export const DEFAULT_MAX_VISIBLE_MINIATURES = 8
@@ -597,8 +602,53 @@ export function computeEnemySlotOffsets(
     }
 
     if (foundX === null || foundZ === null) {
-      hiddenEnemyIds.push(enemy.id)
-      continue
+      // Nunca ocultar TODOS os inimigos de uma zona: em células compactas lotadas de sobreviventes
+      // (ex.: 4–6 heróis + 1 zumbi), garante ao menos 1 miniatura visível e clicável no ponto de maior folga.
+      if (placements.length === 0) {
+        const relaxedMargin = Math.min(margin, 0.04)
+        const relaxedHalfW = Math.max(0, zoneBounds.width / 2 - relaxedMargin - radius * 0.65)
+        const relaxedHalfD = Math.max(0, zoneBounds.depth / 2 - relaxedMargin - radius * 0.65)
+        const fallbackCandidates: Array<readonly [number, number]> = [
+          [zoneBounds.center[0] - relaxedHalfW, zoneBounds.center[2] - relaxedHalfD],
+          [zoneBounds.center[0] + relaxedHalfW, zoneBounds.center[2] - relaxedHalfD],
+          [zoneBounds.center[0] - relaxedHalfW, zoneBounds.center[2] + relaxedHalfD],
+          [zoneBounds.center[0] + relaxedHalfW, zoneBounds.center[2] + relaxedHalfD],
+          [zoneBounds.center[0], zoneBounds.center[2] - relaxedHalfD],
+          [zoneBounds.center[0], zoneBounds.center[2] + relaxedHalfD],
+          [zoneBounds.center[0] - relaxedHalfW, zoneBounds.center[2]],
+          [zoneBounds.center[0] + relaxedHalfW, zoneBounds.center[2]],
+          [zoneBounds.center[0], zoneBounds.center[2]],
+        ]
+        if (relaxedHalfW > 0 && relaxedHalfD > 0) {
+          const step = Math.max(0.12, Math.min(relaxedHalfW, relaxedHalfD) * 0.4)
+          for (let gx = -relaxedHalfW; gx <= relaxedHalfW + 1e-6; gx += step) {
+            for (let gz = -relaxedHalfD; gz <= relaxedHalfD + 1e-6; gz += step) {
+              fallbackCandidates.push([
+                zoneBounds.center[0] + gx,
+                zoneBounds.center[2] + gz,
+              ])
+            }
+          }
+        }
+
+        let bestFallbackScore = -Infinity
+        for (const [cx, cz] of fallbackCandidates) {
+          if (zoneBounds.polygon && zoneBounds.polygon.length >= 3) {
+            if (!pointInPolygonXZ(cx, cz, zoneBounds.polygon)) continue
+          }
+          const clearance = computeMinClearance(cx, cz, radius, placedOccupied, reservedAreas)
+          if (clearance > bestFallbackScore) {
+            bestFallbackScore = clearance
+            foundX = cx
+            foundZ = cz
+          }
+        }
+      }
+
+      if (foundX === null || foundZ === null) {
+        hiddenEnemyIds.push(enemy.id)
+        continue
+      }
     }
 
     const localDx = Number((foundX - zoneBounds.center[0]).toFixed(4))

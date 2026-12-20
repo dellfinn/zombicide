@@ -253,6 +253,7 @@ export interface PartyTurnRailProps {
   readonly sheets: readonly CharacterSheetViewModel[]
   readonly selectedCharacterId: string | null
   readonly completedTurnPlayerIds?: readonly string[]
+  readonly escapedCharacterIds?: readonly string[]
   readonly onSelectCharacter: (characterId: string) => void
   readonly className?: string
 }
@@ -285,7 +286,7 @@ export type HudInventoryAction =
       readonly type: 'equip'
       readonly characterId: string
       readonly instanceId: string
-      readonly targetSlot: 'hands' | 'armor'
+      readonly targetSlot: 'hands' | 'leftHand' | 'rightHand' | 'armor'
     }
   | {
       readonly type: 'unequip'

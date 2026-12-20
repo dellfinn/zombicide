@@ -5,12 +5,25 @@ import type { DoorBadgeView } from '../../../../../packages/engine/view/types'
 
 export type { DiceRollResult, DoorBadgeView, DoorState, MissionObjective }
 
+import {
+  DEFAULT_TILE_SIZE,
+  DEFAULT_TILE_THICKNESS,
+  REFERENCE_TILE_SIZE,
+  getArchitecturalScale,
+  getTileScaleRatio,
+} from '../boardScale.ts'
+
 /**
  * Constantes do Contrato Compartilhado 3D.
  * Plano horizontal XZ, altura +Y, topo das peças em Y = 0.
  */
-export const DEFAULT_TILE_SIZE = 5
-export const DEFAULT_TILE_THICKNESS = 0.16
+export {
+  DEFAULT_TILE_SIZE,
+  DEFAULT_TILE_THICKNESS,
+  REFERENCE_TILE_SIZE,
+  getArchitecturalScale,
+  getTileScaleRatio,
+}
 export const TABLETOP_SURFACE_Y = 0
 export const NAVIGATION_OVERLAY_MIN_Y = 0.02
 export const NAVIGATION_OVERLAY_MAX_Y = 0.06

@@ -1,20 +1,22 @@
-import type {
-  BoardBounds,
-  CameraConfig,
-  CameraLimits,
-  CameraPose,
-  EasingName,
-  FitBoardOptions,
-  FocusEntityOptions,
-  FocusZoneOptions,
-  QuarterTurn,
-  ViewportSize,
-  WorldVec3,
-  ZoneWorldBounds,
-} from './types'
+import {
+  DEFAULT_TILE_SIZE,
+  DEFAULT_TILE_THICKNESS,
+  type BoardBounds,
+  type CameraConfig,
+  type CameraLimits,
+  type CameraPose,
+  type EasingName,
+  type FitBoardOptions,
+  type FocusEntityOptions,
+  type FocusZoneOptions,
+  type QuarterTurn,
+  type ViewportSize,
+  type WorldVec3,
+  type ZoneWorldBounds,
+} from './types.ts'
 
-const TILE_SIZE_DEFAULT = 5
-const TILE_THICKNESS_DEFAULT = 0.16
+const TILE_SIZE_DEFAULT = DEFAULT_TILE_SIZE
+const TILE_THICKNESS_DEFAULT = DEFAULT_TILE_THICKNESS
 
 /** Absolute safety bounds preventing camera inversion or clipping below Y = 0. */
 export const SAFE_MIN_POLAR_ANGLE = 0.05

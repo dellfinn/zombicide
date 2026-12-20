@@ -10,6 +10,8 @@ import {
   DEFAULT_TILE_SIZE,
   buildBoardZonesWorldBounds,
   computeBoardGridMetrics,
+  getArchitecturalScale,
+  getTileScaleRatio,
   tileCoordToWorldCenter,
 } from '../../board/coordinates.ts'
 import type { BoardTileData, QuarterTurn } from '../../board/types.ts'
@@ -196,7 +198,7 @@ describe('tileArchitecture 3×3 — integridade geométrica, acessibilidade, spa
             maxX,
             minZ,
             maxZ,
-            0.2,
+            0.2 * getTileScaleRatio(DEFAULT_TILE_SIZE),
           )
           assert.equal(
             crosses,
@@ -313,7 +315,7 @@ describe('tileArchitecture 3×3 — integridade geométrica, acessibilidade, spa
       assert.ok(Math.abs(wall.scale[0] - baseWall.scale[0] * ratio) < 1e-6)
 
       const prop = resolvePropPlacementLocal(TILE_ARCHITECTURE['1V'].props[0], size)
-      assert.ok(Math.abs(prop.scale - baseProp.scale * ratio) < 1e-6)
+      assert.ok(Math.abs(prop.scale - baseProp.scale * getArchitecturalScale(size)) < 1e-6)
 
       const bounds = buildBoardZonesWorldBounds(TILE_DEFINITIONS, spec0.board.placements, {
         tileSize: size,

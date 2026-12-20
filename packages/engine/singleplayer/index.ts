@@ -24,10 +24,14 @@ export {
 
 export {
   executeSoloCommandSequence,
+  getInteractableEnemyIds,
   hasOnlyMeleeWeaponsEquipped,
   planMeleeChargeAndAttack,
+  planMoveAndPickupObjective,
   planMultiStepMove,
+  type InteractableEnemyOptions,
   type MeleeChargeAndAttackPlan,
+  type MoveAndPickupObjectivePlan,
   type MultiStepMovePlan,
   type SoloCommandSequenceExecution,
   type SoloCommandSequenceStep,

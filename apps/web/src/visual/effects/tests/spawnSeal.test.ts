@@ -10,7 +10,7 @@ import {
   generateSpawnSparkSeeds,
   getSpawnSealPalette,
 } from '../spawnSealConfig.ts'
-import { DEFAULT_TILE_SIZE } from '../types.ts'
+import { REFERENCE_TILE_SIZE } from '../types.ts'
 
 describe('spawnSealConfig — selo rúnico de spawn, fumaça e brasas', () => {
   it('mantém o ativo WebP do selo rúnico presente em apps/web/public/assets/effects/', () => {
@@ -42,13 +42,13 @@ describe('spawnSealConfig — selo rúnico de spawn, fumaça e brasas', () => {
   })
 
   it('escala selo, fumaça, partículas e luz proporcionalmente ao tileSize (resistente a resize)', () => {
-    const base = computeSpawnSealMetrics(DEFAULT_TILE_SIZE)
+    const base = computeSpawnSealMetrics(REFERENCE_TILE_SIZE)
     assert.equal(base.scaleFactor, 1)
     assert.equal(base.sealDiameter, SPAWN_SEAL_BASE_DIAMETER)
 
     for (const tileSize of [3.5, 5, 7.5, 10]) {
       const m = computeSpawnSealMetrics(tileSize)
-      const ratio = tileSize / DEFAULT_TILE_SIZE
+      const ratio = tileSize / REFERENCE_TILE_SIZE
       assert.ok(Math.abs(m.scaleFactor - ratio) < 1e-6)
       assert.ok(Math.abs(m.sealDiameter - base.sealDiameter * ratio) < 1e-6)
       assert.ok(Math.abs(m.smokeWidth - base.smokeWidth * ratio) < 1e-6)

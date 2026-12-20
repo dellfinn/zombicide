@@ -9,11 +9,13 @@ import type {
   SurvivorModelSpec,
 } from './types'
 
-/** Escala padrão do Contrato Compartilhado 3D (alinhada a Board.tsx). */
-export const DEFAULT_TILE_SIZE = 5
+import {
+  DEFAULT_TILE_SIZE,
+  DEFAULT_TILE_THICKNESS,
+} from '../boardScale.ts'
 
-/** Espessura padrão das peças do tabuleiro no Contrato Compartilhado 3D. */
-export const DEFAULT_TILE_THICKNESS = 0.16
+/** Escala padrão do Contrato Compartilhado 3D (alinhada a boardScale.ts). */
+export { DEFAULT_TILE_SIZE, DEFAULT_TILE_THICKNESS }
 
 /** Cota Y onde a base circular de toda miniatura deve apoiar. */
 export const MINIATURE_BASE_Y = 0

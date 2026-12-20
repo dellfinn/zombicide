@@ -3,6 +3,7 @@ import {readFileSync} from 'node:fs'
 import {fileURLToPath} from 'node:url'
 import {describe, it} from 'node:test'
 import {cuePriority, cuesForEvent, selectMusic} from '../audio/events.ts'
+import {GameAudio, isAutomatedBrowserEnvironment} from '../audio/useGameAudio.ts'
 import {cueFiles, tracks} from '../audio/catalog.ts'
 import {audioForSoloResult, createAudioRevisionGate} from '../audio/soloEvents.ts'
 import {createSoloMatch, dispatchSoloCommand} from '../../../../packages/engine/singleplayer/index.ts'
@@ -210,6 +211,23 @@ describe('áudio da partida', () => {
     assert.match(source, /unlockFromGesture/)
     assert.match(source, /window\.addEventListener\('pointerdown', unlock/)
     assert.match(source, /window\.addEventListener\('keydown', unlock/)
+  })
+
+  it('desabilita completamente o áudio em navegador headless ou controlado por Playwright', () => {
+    assert.equal(isAutomatedBrowserEnvironment({ webdriver: true, userAgent: 'Mozilla/5.0 Chrome/120' }), true)
+    assert.equal(isAutomatedBrowserEnvironment({ webdriver: false, userAgent: 'Mozilla/5.0 HeadlessChrome/120.0.0.0' }), true)
+    assert.equal(isAutomatedBrowserEnvironment({ webdriver: false, userAgent: 'Mozilla/5.0 Playwright/1.48' }), true)
+    assert.equal(isAutomatedBrowserEnvironment({ webdriver: false, userAgent: 'Mozilla/5.0 Chrome/120.0.0.0 Safari/537.36' }), false)
+    assert.equal(isAutomatedBrowserEnvironment(undefined), false)
+
+    const errors: string[] = []
+    const audio = new GameAudio(msg => errors.push(msg), true, true)
+    assert.equal(audio.isEnabled(), false)
+    audio.setEnabled(true)
+    assert.equal(audio.isEnabled(), false)
+    audio.setMusic('combat')
+    audio.emit({ type: 'turn' })
+    assert.deepEqual(errors, [])
   })
 
 })

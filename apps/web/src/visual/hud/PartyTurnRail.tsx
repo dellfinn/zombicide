@@ -93,6 +93,7 @@ export function PartyTurnRail({
   sheets,
   selectedCharacterId,
   completedTurnPlayerIds,
+  escapedCharacterIds,
   onSelectCharacter,
   className,
 }: PartyTurnRailProps) {
@@ -109,8 +110,11 @@ export function PartyTurnRail({
         const asset = getSurvivorCardAsset(sheet.characterId, idx)
         const isSelected = sheet.characterId === selectedCharacterId
         const isDefeated = sheet.health <= 0
+        const isEscaped =
+          !isDefeated && Boolean(escapedCharacterIds?.includes(sheet.characterId))
         const hasActed =
           !isDefeated &&
+          !isEscaped &&
           !sheet.isActiveTurn &&
           (sheet.actionsRemaining <= 0 ||
             Boolean(completedTurnPlayerIds?.includes(sheet.controllerId)))
@@ -121,17 +125,19 @@ export function PartyTurnRail({
 
         const stateLabel = isDefeated
           ? 'Derrotado'
-          : sheet.isActiveTurn
-            ? `VEZ ATIVA · ${sheet.actionsRemaining} PA`
-            : hasActed
-              ? 'Ativação concluída ✓'
-              : `Aguardando · ${sheet.actionsRemaining} PA`
+          : isEscaped
+            ? 'Escapou ✓'
+            : sheet.isActiveTurn
+              ? `VEZ ATIVA · ${sheet.actionsRemaining} PA`
+              : hasActed
+                ? 'Ativação concluída ✓'
+                : `Aguardando · ${sheet.actionsRemaining} PA`
 
         const rowClass = [
           styles.memberRow,
-          sheet.isActiveTurn ? styles.activeTurn : '',
+          sheet.isActiveTurn && !isEscaped ? styles.activeTurn : '',
           isSelected ? styles.selected : '',
-          hasActed ? styles.acted : '',
+          hasActed || isEscaped ? styles.acted : '',
           isDefeated ? styles.defeated : '',
         ]
           .filter(Boolean)
@@ -202,7 +208,13 @@ export function PartyTurnRail({
               <span className={styles.memberInfo}>
                 <span className={styles.memberName}>
                   {sheet.name}
-                  {sheet.isActiveTurn && !isDefeated ? ' ★' : hasActed ? ' ✓' : ''}
+                  {sheet.isActiveTurn && !isDefeated && !isEscaped
+                    ? ' ★'
+                    : isEscaped
+                      ? ' · Escapou ✓'
+                      : hasActed
+                        ? ' ✓'
+                        : ''}
                 </span>
 
                 <span className={styles.pipsRow}>

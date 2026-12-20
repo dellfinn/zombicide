@@ -65,8 +65,8 @@ describe('Board Renderer — Dimensões, Centralização e Contrato 3D', () => {
       assert.equal(metrics.rows, c.rows, `${c.name} rows`)
       assert.equal(metrics.tileSize, coords.DEFAULT_TILE_SIZE)
       assert.equal(metrics.tileThickness, coords.DEFAULT_TILE_THICKNESS)
-      assert.equal(metrics.width, c.cols * 5)
-      assert.equal(metrics.depth, c.rows * 5)
+      assert.equal(metrics.width, c.cols * coords.DEFAULT_TILE_SIZE)
+      assert.equal(metrics.depth, c.rows * coords.DEFAULT_TILE_SIZE)
       assert.deepEqual(metrics.center, [0, 0, 0])
       assert.equal(metrics.minX, -metrics.width / 2)
       assert.equal(metrics.maxX, metrics.width / 2)
@@ -141,8 +141,8 @@ describe('Board Renderer — Conversão Local ↔ Global nas 4 Rotações', () =
           })
 
           assert.equal(bounds.center[1], 0)
-          assert.ok(Math.abs(bounds.width - 5 / 3) < 1e-9)
-          assert.ok(Math.abs(bounds.depth - 5 / 3) < 1e-9)
+          assert.ok(Math.abs(bounds.width - coords.DEFAULT_TILE_SIZE / 3) < 1e-9)
+          assert.ok(Math.abs(bounds.depth - coords.DEFAULT_TILE_SIZE / 3) < 1e-9)
           assert.equal(bounds.polygon?.length, 4)
 
           const back = coords.worldToLocalZone({
@@ -240,9 +240,9 @@ describe('Board Renderer — Conversão Local ↔ Global nas 4 Rotações', () =
     assert.equal(Object.keys(boundsMap).length, 8)
     assert.equal(boundsMap['A:nw'].tileId, 'A')
     assert.equal(boundsMap['B:nw'].tileId, 'B')
-    // Na peça B (centro em X = +2.5, Z = 0) rotacionada 90°, nw (0,0) vai para Nordeste (+3.75, 0, -1.25)
-    assert.ok(Math.abs(boundsMap['B:nw'].center[0] - 3.75) < 1e-9)
-    assert.ok(Math.abs(boundsMap['B:nw'].center[2] - -1.25) < 1e-9)
+    // Na peça B (centro em X = +tileSize/2, Z = 0) rotacionada 90°, nw (0,0) vai para Nordeste (+0.75*tileSize, 0, -0.25*tileSize)
+    assert.ok(Math.abs(boundsMap['B:nw'].center[0] - coords.DEFAULT_TILE_SIZE * 0.75) < 1e-9)
+    assert.ok(Math.abs(boundsMap['B:nw'].center[2] - -coords.DEFAULT_TILE_SIZE * 0.25) < 1e-9)
   })
 
   it('preserva proporções originais de texturas parciais (349×282) sem esticar', () => {
@@ -412,8 +412,8 @@ describe('Board Renderer — Tratamento de Textura Ausente e Erro', () => {
     const bounds = coords.computeBoardBounds(mission4)
     assert.equal(bounds.cols, 2)
     assert.equal(bounds.rows, 3)
-    assert.equal(bounds.width, 10)
-    assert.equal(bounds.depth, 15)
+    assert.equal(bounds.width, 2 * coords.DEFAULT_TILE_SIZE)
+    assert.equal(bounds.depth, 3 * coords.DEFAULT_TILE_SIZE)
     assert.deepEqual(bounds.center, [0, 0, 0])
   })
 })

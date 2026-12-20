@@ -1,21 +1,22 @@
-import type {
-  AssembledZoneLayout,
-  BoardGridSpec,
-  DomainTileCoord,
-  DomainZoneCoord,
-  PlacedTile,
-  PointerNDC,
-  QuarterTurn,
-  ScreenPoint,
-  TextureUV,
-  TileDefinition,
-  ViewportRect,
-  WorldVec3,
-  ZoneId,
-  ZoneWorldBounds,
+import {
+  DEFAULT_TILE_SIZE,
+  type AssembledZoneLayout,
+  type BoardGridSpec,
+  type DomainTileCoord,
+  type DomainZoneCoord,
+  type PlacedTile,
+  type PointerNDC,
+  type QuarterTurn,
+  type ScreenPoint,
+  type TextureUV,
+  type TileDefinition,
+  type ViewportRect,
+  type WorldVec3,
+  type ZoneId,
+  type ZoneWorldBounds,
 } from './types.ts'
 
-const TILE_SIZE_DEFAULT = 5
+const TILE_SIZE_DEFAULT = DEFAULT_TILE_SIZE
 const DRAG_THRESHOLD_DEFAULT_PX = 5
 
 /**

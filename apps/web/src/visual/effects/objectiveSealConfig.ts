@@ -1,4 +1,4 @@
-import { DEFAULT_TILE_SIZE } from './types.ts'
+import { DEFAULT_TILE_SIZE, getTileScaleRatio } from './types.ts'
 
 export type ObjectiveSealKind =
   | 'red'
@@ -176,7 +176,7 @@ export function computeObjectiveSealMetrics(
 ): ObjectiveSealMetrics {
   const safeTileSize = Number.isFinite(tileSize) && tileSize > 0 ? tileSize : DEFAULT_TILE_SIZE
   const safeDiameterScale = Number.isFinite(diameterScale) && diameterScale > 0 ? diameterScale : 1
-  const scaleFactor = safeTileSize / DEFAULT_TILE_SIZE
+  const scaleFactor = getTileScaleRatio(safeTileSize)
 
   // Folga segura para o selo jamais entrar sob paredes ou arcos de porta mesmo em células 3×3 (1.667m)
   const wallClearance = 0.5 * scaleFactor

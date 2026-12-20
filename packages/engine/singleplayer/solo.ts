@@ -361,6 +361,25 @@ function getActiveParticipant(state: SoloMatchState) {
   return found ?? state.match.participants[0]
 }
 
+function isSurvivorEscaped(
+  mission: MissionState,
+  characterId: string,
+): boolean {
+  return mission.survivors[characterId]?.escaped === true
+}
+
+function resolveDiscardXpBonus(
+  card: { readonly definitionId: string },
+  definitions: Readonly<Record<string, ItemDefinition>>,
+): number {
+  const def = definitions[card.definitionId]
+  if (typeof def?.xpBonus === 'number' && def.xpBonus > 0) return def.xpBonus
+  if (typeof def?.metadata?.xpBonus === 'number' && def.metadata.xpBonus > 0) {
+    return def.metadata.xpBonus
+  }
+  return 0
+}
+
 function syncNavigationEntities(
   navigation: NavigationState,
   characters: Readonly<Record<string, CharacterState>>,
@@ -518,7 +537,7 @@ export function getTradeEligibleAllies(
 ): readonly string[] {
   const activeId = characterId ?? getActiveParticipant(state).characterId
   const actor = state.match.characters[activeId]
-  if (!actor || actor.health <= 0) return []
+  if (!actor || actor.health <= 0 || isSurvivorEscaped(state.match.mission, activeId)) return []
 
   const actorZone =
     state.match.navigation.entities[activeId]?.zoneId ?? actor.zoneId
@@ -528,7 +547,7 @@ export function getTradeEligibleAllies(
     .filter(p => {
       if (p.characterId === activeId) return false
       const ally = state.match.characters[p.characterId]
-      if (!ally || ally.health <= 0) return false
+      if (!ally || ally.health <= 0 || isSurvivorEscaped(state.match.mission, p.characterId)) return false
       const allyZone =
         state.match.navigation.entities[p.characterId]?.zoneId ?? ally.zoneId
       return allyZone === actorZone
@@ -544,6 +563,9 @@ export function canSurvivorSearch(
   const ch = state.match.characters[activeId]
   if (!ch || ch.health <= 0) {
     return { allowed: false, code: 'INVALID_ACTOR', reason: 'Sobrevivente derrotado.' }
+  }
+  if (isSurvivorEscaped(state.match.mission, activeId)) {
+    return { allowed: false, code: 'SURVIVOR_ESCAPED', reason: 'Sobrevivente já escapou do tabuleiro.' }
   }
   const zoneId = state.match.navigation.entities[activeId]?.zoneId ?? ch.zoneId
   const zone = state.match.navigation.graph.zones[zoneId]
@@ -893,7 +915,7 @@ export function hasUsableTypedFreeAction(
   options: UsableFreeActionOptions = {},
 ): boolean {
   const survivor = match.characters[characterId]
-  if (!survivor || survivor.health <= 0) return false
+  if (!survivor || survivor.health <= 0 || isSurvivorEscaped(match.mission, characterId)) return false
 
   // Regra oficial Black Plague (p. 19): após Buscar (ou com loot pendente), o sobrevivente pode reorganizar o inventário gratuitamente.
   if (options.freeReorganizeAllowed || options.hasPendingSearchLoot) {
@@ -1086,7 +1108,7 @@ export function getActivatableSkills(
   const activeParticipant = getActiveParticipant(state)
   const targetCharId = characterId ?? activeParticipant.characterId
   const survivor = state.match.characters[targetCharId]
-  if (!survivor || survivor.health <= 0) return []
+  if (!survivor || survivor.health <= 0 || isSurvivorEscaped(state.match.mission, targetCharId)) return []
 
   const isActiveTurn =
     state.match.mission.status === 'in_progress' &&
@@ -1186,7 +1208,13 @@ export function getActivatableSkills(
         const hasInjuredInZone = state.match.participants.some(p => {
           const ch = state.match.characters[p.characterId]
           const z = state.match.navigation.entities[p.characterId]?.zoneId ?? ch?.zoneId
-          return ch && ch.health > 0 && ch.health < ch.maxHealth && z === originZone
+          return (
+            ch &&
+            ch.health > 0 &&
+            !isSurvivorEscaped(state.match.mission, p.characterId) &&
+            ch.health < ch.maxHealth &&
+            z === originZone
+          )
         })
         validTargetZoneIds = hasInjuredInZone ? [originZone] : []
         noTargetReason = 'Nenhum sobrevivente ferido na mesma zona.'
@@ -1196,7 +1224,10 @@ export function getActivatableSkills(
         apCost = 0
         targeting = 'ally'
         const hasOtherAlive = state.match.participants.some(
-          p => p.characterId !== targetCharId && (state.match.characters[p.characterId]?.health ?? 0) > 0,
+          p =>
+            p.characterId !== targetCharId &&
+            (state.match.characters[p.characterId]?.health ?? 0) > 0 &&
+            !isSurvivorEscaped(state.match.mission, p.characterId),
         )
         validTargetZoneIds = hasOtherAlive ? [originZone] : []
         noTargetReason = 'Nenhum aliado vivo para receber a ação.'
@@ -1820,6 +1851,14 @@ export function dispatchSoloCommand(
         state,
         errorCode: 'SURVIVOR_DEAD',
         message: `${targetParticipant.displayName} já foi eliminado.`,
+      }
+    }
+    if (isSurvivorEscaped(state.match.mission, targetParticipant.characterId)) {
+      return {
+        ok: false,
+        state,
+        errorCode: 'SURVIVOR_ESCAPED',
+        message: `${targetParticipant.displayName} já escapou pela Exit Zone.`,
       }
     }
     if (state.activatedPlayerIdsThisRound.includes(targetParticipant.playerId)) {
@@ -2552,9 +2591,38 @@ export function dispatchSoloCommand(
       }
     }
     let nextDeck = state.match.equipmentDeck
+    let discardXp = 0
     if (lootRes.discardedCard) {
       nextDeck = discardEquipmentCard(nextDeck, lootRes.discardedCard)
+      discardXp = resolveDiscardXpBonus(lootRes.discardedCard, nextDeck.definitions)
     }
+
+    let nextCharacters = state.match.characters
+    if (discardXp > 0) {
+      const xpRes = awardSurvivorXp(activeChar, discardXp, activeDef?.skillTree)
+      nextCharacters = {
+        ...state.match.characters,
+        [activeCharId]: xpRes.survivor,
+      }
+    }
+
+    const nextMatchBase = {
+      ...state.match,
+      revision: state.match.revision + 1,
+      navigation: syncNavigationEntities(
+        state.match.navigation,
+        nextCharacters,
+        state.match.activePlayerId,
+      ),
+      equipmentDeck: nextDeck,
+      inventories: {
+        ...state.match.inventories,
+        [activeCharId]: lootRes.inventory,
+      },
+      characters: nextCharacters,
+    }
+    const syncedMission = syncMissionSurvivors(nextMatchBase.mission, nextMatchBase, state.spawnTokens)
+    const outcome = evaluateMissionOutcome(nextMatchBase.missionDefinition, syncedMission, false)
 
     return {
       ok: true,
@@ -2563,16 +2631,18 @@ export function dispatchSoloCommand(
         pendingSearchLoot: null,
         freeReorganizeAllowedForCharId: activeCharId,
         match: {
-          ...state.match,
-          revision: state.match.revision + 1,
-          equipmentDeck: nextDeck,
-          inventories: {
-            ...state.match.inventories,
-            [activeCharId]: lootRes.inventory,
-          },
+          ...nextMatchBase,
+          mission: outcome.state,
+        },
+        stats: {
+          ...state.stats,
+          totalXpEarned: state.stats.totalXpEarned + discardXp,
         },
       },
-      message: `${actorName} resolveu o equipamento encontrado na busca.`,
+      message:
+        discardXp > 0
+          ? `${actorName} resolveu o equipamento encontrado na busca e ganhou +${discardXp} XP pelo descarte.`
+          : `${actorName} resolveu o equipamento encontrado na busca.`,
     }
   }
 
@@ -2700,21 +2770,54 @@ export function dispatchSoloCommand(
       }
     }
     const nextDeck = discardEquipmentCard(state.match.equipmentDeck, res.discardedCard)
+    const discardXp = resolveDiscardXpBonus(res.discardedCard, nextDeck.definitions)
+    const discardedDef = nextDeck.definitions[res.discardedCard.definitionId]
+    const discardedName = discardedDef?.name ?? res.discardedCard.definitionId
+
+    let nextCharacters = state.match.characters
+    if (discardXp > 0) {
+      const xpRes = awardSurvivorXp(activeChar, discardXp, activeDef?.skillTree)
+      nextCharacters = {
+        ...state.match.characters,
+        [activeCharId]: xpRes.survivor,
+      }
+    }
+
+    const nextMatchBase = {
+      ...state.match,
+      revision: state.match.revision + 1,
+      navigation: syncNavigationEntities(
+        state.match.navigation,
+        nextCharacters,
+        state.match.activePlayerId,
+      ),
+      equipmentDeck: nextDeck,
+      inventories: {
+        ...state.match.inventories,
+        [activeCharId]: res.inventory,
+      },
+      characters: nextCharacters,
+    }
+    const syncedMission = syncMissionSurvivors(nextMatchBase.mission, nextMatchBase, state.spawnTokens)
+    const outcome = evaluateMissionOutcome(nextMatchBase.missionDefinition, syncedMission, false)
+
     return {
       ok: true,
       state: {
         ...state,
         match: {
-          ...state.match,
-          revision: state.match.revision + 1,
-          equipmentDeck: nextDeck,
-          inventories: {
-            ...state.match.inventories,
-            [activeCharId]: res.inventory,
-          },
+          ...nextMatchBase,
+          mission: outcome.state,
+        },
+        stats: {
+          ...state.stats,
+          totalXpEarned: state.stats.totalXpEarned + discardXp,
         },
       },
-      message: `${actorName} descartou um item (gratuito).`,
+      message:
+        discardXp > 0
+          ? `${actorName} descartou ${discardedName} e ganhou +${discardXp} XP (gratuito).`
+          : `${actorName} descartou um item (gratuito).`,
     }
   }
 
@@ -2749,19 +2852,45 @@ export function dispatchSoloCommand(
     }
 
     let nextDeck = state.match.equipmentDeck
+    let discardXp = 0
     for (const card of reorgRes.discardedCards) {
       nextDeck = discardEquipmentCard(nextDeck, card)
+      discardXp += resolveDiscardXpBonus(card, nextDeck.definitions)
     }
+
+    const charAfterReorg: CharacterState = {
+      ...activeChar,
+      actionsRemaining: isFree
+        ? activeChar.actionsRemaining
+        : Math.max(0, activeChar.actionsRemaining - 1),
+    }
+    const finalActorChar =
+      discardXp > 0
+        ? awardSurvivorXp(charAfterReorg, discardXp, activeDef?.skillTree).survivor
+        : charAfterReorg
 
     const nextCharacters: Record<string, CharacterState> = {
       ...state.match.characters,
-      [activeCharId]: {
-        ...activeChar,
-        actionsRemaining: isFree
-          ? activeChar.actionsRemaining
-          : Math.max(0, activeChar.actionsRemaining - 1),
-      },
+      [activeCharId]: finalActorChar,
     }
+
+    const nextMatchBase = {
+      ...state.match,
+      revision: state.match.revision + 1,
+      navigation: syncNavigationEntities(
+        state.match.navigation,
+        nextCharacters,
+        state.match.activePlayerId,
+      ),
+      equipmentDeck: nextDeck,
+      inventories: {
+        ...state.match.inventories,
+        [activeCharId]: reorgRes.inventory,
+      },
+      characters: nextCharacters,
+    }
+    const syncedMission = syncMissionSurvivors(nextMatchBase.mission, nextMatchBase, state.spawnTokens)
+    const outcome = evaluateMissionOutcome(nextMatchBase.missionDefinition, syncedMission, false)
 
     return {
       ok: true,
@@ -2769,22 +2898,18 @@ export function dispatchSoloCommand(
         ...state,
         freeReorganizeAllowedForCharId: isFree ? state.freeReorganizeAllowedForCharId : null,
         match: {
-          ...state.match,
-          revision: state.match.revision + 1,
-          navigation: syncNavigationEntities(
-            state.match.navigation,
-            nextCharacters,
-            state.match.activePlayerId,
-          ),
-          equipmentDeck: nextDeck,
-          inventories: {
-            ...state.match.inventories,
-            [activeCharId]: reorgRes.inventory,
-          },
-          characters: nextCharacters,
+          ...nextMatchBase,
+          mission: outcome.state,
+        },
+        stats: {
+          ...state.stats,
+          totalXpEarned: state.stats.totalXpEarned + discardXp,
         },
       },
-      message: `${actorName} reorganizou o inventário (${isFree ? 'gratuito' : '-1 ação'}).`,
+      message:
+        discardXp > 0
+          ? `${actorName} reorganizou o inventário (${isFree ? 'gratuito' : '-1 ação'}) e ganhou +${discardXp} XP pelo descarte.`
+          : `${actorName} reorganizou o inventário (${isFree ? 'gratuito' : '-1 ação'}).`,
     }
   }
 
@@ -2842,13 +2967,32 @@ export function dispatchSoloCommand(
     for (const card of tradeRes.discardedCards) {
       nextDeck = discardEquipmentCard(nextDeck, card)
     }
+    const discardXpA = tradeRes.discardedCardsA.reduce(
+      (sum, card) => sum + resolveDiscardXpBonus(card, nextDeck.definitions),
+      0,
+    )
+    const discardXpB = tradeRes.discardedCardsB.reduce(
+      (sum, card) => sum + resolveDiscardXpBonus(card, nextDeck.definitions),
+      0,
+    )
+    const actorAfterTrade: CharacterState = {
+      ...activeChar,
+      actionsRemaining: Math.max(0, activeChar.actionsRemaining - 1),
+    }
+    const finalActor =
+      discardXpA > 0
+        ? awardSurvivorXp(actorAfterTrade, discardXpA, activeDef?.skillTree).survivor
+        : actorAfterTrade
+    const targetDef = state.match.characterDefinitions[command.targetCharacterId]
+    const finalTarget =
+      discardXpB > 0
+        ? awardSurvivorXp(targetChar, discardXpB, targetDef?.skillTree).survivor
+        : targetChar
 
     const nextCharacters: Record<string, CharacterState> = {
       ...state.match.characters,
-      [activeCharId]: {
-        ...activeChar,
-        actionsRemaining: Math.max(0, activeChar.actionsRemaining - 1),
-      },
+      [activeCharId]: finalActor,
+      [command.targetCharacterId]: finalTarget,
     }
 
     const nextMatchBase = {
@@ -2878,6 +3022,10 @@ export function dispatchSoloCommand(
         match: {
           ...nextMatchBase,
           mission: outcome.state,
+        },
+        stats: {
+          ...state.stats,
+          totalXpEarned: state.stats.totalXpEarned + discardXpA + discardXpB,
         },
       },
       message: `${actorName} trocou e reorganizou equipamentos com ${state.match.characterDefinitions[command.targetCharacterId]?.name ?? command.targetCharacterId} (-1 ação).`,
@@ -3654,7 +3802,7 @@ export function dispatchSoloCommand(
       .filter(p => {
         const ch = state.match.characters[p.characterId]
         const z = state.match.navigation.entities[p.characterId]?.zoneId ?? ch.zoneId
-        return ch.health > 0 && z === command.targetZoneId
+        return ch.health > 0 && !isSurvivorEscaped(state.match.mission, p.characterId) && z === command.targetZoneId
       })
       .map(p => ({ id: p.characterId }))
 
@@ -4003,25 +4151,43 @@ export function dispatchSoloCommand(
       ...state.match.characters,
       [activeCharId]: {
         ...activeChar,
-        actionsRemaining: Math.max(0, activeChar.actionsRemaining - 1),
+        actionsRemaining: 0,
       },
+    }
+    const escapedState: SoloMatchState = {
+      ...state,
+      freeReorganizeAllowedForCharId: null,
+      match: {
+        ...state.match,
+        revision: state.match.revision + 1,
+        navigation: syncNavigationEntities(
+          state.match.navigation,
+          nextCharacters,
+          state.match.activePlayerId,
+        ),
+        mission: escRes.state,
+        characters: nextCharacters,
+      },
+    }
+    if (escRes.state.status !== 'in_progress') {
+      return {
+        ok: true,
+        state: escapedState,
+        message: `${actorName} escapou pela Exit Zone! Vitória: ${escRes.state.outcomeReason ?? 'Missão concluída!'}`,
+      }
+    }
+    const endTurnRes = dispatchSoloCommand(escapedState, { type: 'end_turn' })
+    if (endTurnRes.ok) {
+      return {
+        ok: true,
+        state: endTurnRes.state,
+        ...(endTurnRes.roundResolution ? { roundResolution: endTurnRes.roundResolution } : {}),
+        message: `${actorName} escapou pela Exit Zone! ${endTurnRes.message}`,
+      }
     }
     return {
       ok: true,
-      state: {
-        ...state,
-        match: {
-          ...state.match,
-          revision: state.match.revision + 1,
-          navigation: syncNavigationEntities(
-            state.match.navigation,
-            nextCharacters,
-            state.match.activePlayerId,
-          ),
-          mission: escRes.state,
-          characters: nextCharacters,
-        },
-      },
+      state: escapedState,
       message: `${actorName} escapou pela Exit Zone!`,
     }
   }
@@ -4235,7 +4401,7 @@ export function dispatchSoloCommand(
       .filter(p => {
         const ch = state.match.characters[p.characterId]
         const z = state.match.navigation.entities[p.characterId]?.zoneId ?? ch.zoneId
-        return ch.health > 0 && z === targetZoneId
+        return ch.health > 0 && !isSurvivorEscaped(state.match.mission, p.characterId) && z === targetZoneId
       })
       .sort((a, b) => compareIds(a.characterId, b.characterId))
       .map(p => {
@@ -4550,7 +4716,10 @@ export function dispatchSoloCommand(
   // --- END TURN (Grupos 1, 6, 7, 10: Ordem livre, Fase dos Zumbis global com Splitting/Cabals, Spawn 54 cartas, Free Reload, First Player rotativo) ---
   const livingTurnOrder = state.match.turnOrder.filter(playerId => {
     const p = state.match.participants.find(item => item.playerId === playerId)
-    return p ? state.match.characters[p.characterId].health > 0 : false
+    return p
+      ? state.match.characters[p.characterId].health > 0 &&
+          !isSurvivorEscaped(state.match.mission, p.characterId)
+      : false
   })
 
   if (livingTurnOrder.length === 0) {
@@ -4636,7 +4805,9 @@ export function dispatchSoloCommand(
 
   const buildSurvivorTargets = () =>
     Object.fromEntries(
-      state.match.participants.map(p => {
+      state.match.participants
+        .filter(p => !isSurvivorEscaped(state.match.mission, p.characterId))
+        .map(p => {
         const ch = workingCharacters[p.characterId]
         return [
           p.characterId,
@@ -4938,7 +5109,7 @@ export function dispatchSoloCommand(
   for (const p of state.match.participants) {
     const ch = workingCharacters[p.characterId]
     const def = state.match.characterDefinitions[p.characterId]
-    if (ch && ch.health > 0 && def) {
+    if (ch && ch.health > 0 && !isSurvivorEscaped(finalMission, p.characterId) && def) {
       workingCharacters[p.characterId] = startSurvivorTurn(ch, def.baseActionsPerTurn)
     }
   }
@@ -4946,7 +5117,10 @@ export function dispatchSoloCommand(
   // 3. Rotaciona First Player Token em sentido horário entre sobreviventes vivos (Grupo 1)
   const aliveTurnOrderNext = state.match.turnOrder.filter(pid => {
     const p = state.match.participants.find(item => item.playerId === pid)
-    return p ? workingCharacters[p.characterId].health > 0 : false
+    return p
+      ? workingCharacters[p.characterId].health > 0 &&
+          !isSurvivorEscaped(finalMission, p.characterId)
+      : false
   })
   const nextFirstPlayerIndex =
     aliveTurnOrderNext.length > 0 ? (state.firstPlayerIndex + 1) % aliveTurnOrderNext.length : 0

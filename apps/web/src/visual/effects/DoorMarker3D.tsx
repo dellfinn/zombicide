@@ -7,7 +7,13 @@ import { GltfPieceModel } from './GltfPieceModel'
 import { computeEdgeMidpoint } from './positioning'
 import { getOrCreateStandardMaterial, useEffectsResourcePool } from './resources'
 import { getDoorVisualState } from './stateMapping'
-import { DEFAULT_TILE_SIZE, TABLETOP_SURFACE_Y, type DoorMarker3DProps } from './types'
+import {
+  DEFAULT_TILE_SIZE,
+  TABLETOP_SURFACE_Y,
+  getArchitecturalScale,
+  getTileScaleRatio,
+  type DoorMarker3DProps,
+} from './types'
 
 /** Rotação local de abertura do nó `Folha` conforme previews/pecas/README.md */
 export const DOOR_LEAF_OPEN_RAD = -1.59
@@ -43,7 +49,8 @@ export function DoorMarker3D({
     () => placementOverride ?? computeEdgeMidpoint(fromZone, toZone, TABLETOP_SURFACE_Y),
     [placementOverride, fromZone, toZone],
   )
-  const effectiveScale = scale * (tileSize / DEFAULT_TILE_SIZE)
+  const widthScale = scale * getTileScaleRatio(tileSize)
+  const archScale = scale * getArchitecturalScale(tileSize)
   const visual = useMemo(() => getDoorVisualState(state), [state])
   const isClickable = interactive && visual.canRequestOpen && Boolean(onOpenDoorIntent)
 
@@ -173,7 +180,7 @@ export function DoorMarker3D({
       name={`door-marker-${doorId}`}
       position={placement.position}
       rotation={[0, placement.rotationY, 0]}
-      scale={[effectiveScale, effectiveScale, effectiveScale]}
+      scale={[widthScale, archScale, archScale]}
     >
       <GltfPieceModel
         previewPath={doorAsset.path}
@@ -184,15 +191,17 @@ export function DoorMarker3D({
         fallback={proceduralFallback}
       />
 
-      {/* Hitbox clicável para emitir intenção de abertura */}
-      <mesh
-        geometry={pool.geometries.doorHitbox}
-        material={pool.hitboxMaterial}
-        position={[0, 0.36, 0]}
-        onClick={handleClick}
-        onPointerOver={handlePointerOver}
-        onPointerOut={handlePointerOut}
-      />
+      {/* Hitbox clicável montado somente quando a porta pode ser aberta, evitando bloquear zonas atrás de portas já abertas */}
+      {isClickable ? (
+        <mesh
+          geometry={pool.geometries.doorHitbox}
+          material={pool.hitboxMaterial}
+          position={[0, 0.36, 0]}
+          onClick={handleClick}
+          onPointerOver={handlePointerOver}
+          onPointerOut={handlePointerOut}
+        />
+      ) : null}
 
       {(showSymbolBadge || hovered) && (
         <Html position={[0, 0.86, 0]} center zIndexRange={[20, 0]} style={{ pointerEvents: 'none' }}>
