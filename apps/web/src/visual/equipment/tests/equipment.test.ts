@@ -8,7 +8,14 @@ import {
   clearAttachedEquipment,
   prepareCharacterGltfHierarchy,
 } from '../attachEquipment.ts'
-import { resolveEquipmentAttachment } from '../attachmentConfig.ts'
+import {
+  CHARACTER_SCALE_OVERRIDES,
+  DEFAULT_EQUIPMENT_ATTACHMENTS,
+  LEFT_HAND_MIRROR,
+  resolveEquipmentAttachment,
+  resolveEquipmentLoadout,
+} from '../attachmentConfig.ts'
+import type { EquipmentAssetId } from '../../assets/assetManifest.ts'
 
 describe('visual/equipment skeleton attachment', () => {
   it('oculta objetos de apresentação soltos e Base duplicada, e anexa armas em RightHand e LeftHand', () => {
@@ -82,5 +89,117 @@ describe('visual/equipment skeleton attachment', () => {
     assert.equal(skull.parent, leftHand)
     assert.equal(staff.visible, true)
     assert.equal(skull.visible, true)
+  })
+
+  it('aloca mãos distintas para ["escudo", "espada"] e ["espada", "escudo"] sem sobreposição', () => {
+    const shieldFirst = resolveEquipmentLoadout('clovis', ['escudo', 'espada'], 'sword_shield')
+    assert.equal(shieldFirst.length, 2)
+    assert.equal(shieldFirst[0].equipmentId, 'escudo')
+    assert.equal(shieldFirst[0].slotIndex, 0)
+    assert.equal(shieldFirst[0].config.boneName, 'LeftHand')
+    assert.equal(shieldFirst[1].equipmentId, 'espada')
+    assert.equal(shieldFirst[1].slotIndex, 1)
+    assert.equal(shieldFirst[1].config.boneName, 'RightHand')
+
+    const swordFirst = resolveEquipmentLoadout('clovis', ['espada', 'escudo'], 'sword_shield')
+    assert.equal(swordFirst.length, 2)
+    assert.equal(swordFirst[0].equipmentId, 'espada')
+    assert.equal(swordFirst[0].config.boneName, 'RightHand')
+    assert.equal(swordFirst[1].equipmentId, 'escudo')
+    assert.equal(swordFirst[1].config.boneName, 'LeftHand')
+  })
+
+  it('aloca ["adaga", "adaga"] em RightHand e LeftHand com espelhamento consistente', () => {
+    const norm = (v: number) => (v === 0 ? 0 : v)
+    const dual = resolveEquipmentLoadout('ann', ['adaga', 'adaga'], 'sword_1h')
+    assert.equal(dual.length, 2)
+    const [right, left] = dual
+
+    assert.equal(right.config.boneName, 'RightHand')
+    assert.equal(left.config.boneName, 'LeftHand')
+    assert.equal(
+      left.config.positionOffset[0],
+      norm(right.config.positionOffset[0] * LEFT_HAND_MIRROR.positionSign[0]),
+    )
+    assert.equal(
+      left.config.rotationOffset[1],
+      norm(right.config.rotationOffset[1] * LEFT_HAND_MIRROR.rotationSign[1]),
+    )
+    assert.equal(
+      left.config.rotationOffset[2],
+      norm(right.config.rotationOffset[2] * LEFT_HAND_MIRROR.rotationSign[2]),
+    )
+    assert.notEqual(right.config.positionOffset[0], left.config.positionOffset[0])
+    assert.notEqual(right.config.rotationOffset[1], left.config.rotationOffset[1])
+  })
+
+  it('orienta arco-curto na LeftHand com orientação vertical (+Y cima, corda -X)', () => {
+    const loadout = resolveEquipmentLoadout('silas', ['arco-curto'], 'bow')
+    assert.equal(loadout.length, 1)
+    assert.equal(loadout[0].config.boneName, 'LeftHand')
+    assert.deepEqual(loadout[0].config.rotationOffset, [0, Math.PI * 0.5, 0])
+  })
+
+  it('permite que todos os 6 heróis equipem qualquer arma com escala proporcional uniforme', () => {
+    const heroes = ['ann', 'baldric', 'clovis', 'nelly', 'samson', 'silas'] as const
+    const weapons: readonly EquipmentAssetId[] = [
+      'arco-curto',
+      'espada',
+      'escudo',
+      'grimorio',
+      'martelo',
+      'adaga',
+    ]
+
+    for (const hero of heroes) {
+      const heroScale = CHARACTER_SCALE_OVERRIDES[hero]
+      assert.ok(heroScale > 0, `escala ausente para ${hero}`)
+      for (const weapon of weapons) {
+        const expectedScale = DEFAULT_EQUIPMENT_ATTACHMENTS[weapon].scale * heroScale
+        const cfg = resolveEquipmentAttachment(hero, weapon, 0)
+        assert.equal(cfg.visibleWhenEquipped, true, `${hero} deve exibir ${weapon}`)
+        assert.equal(cfg.scale, expectedScale, `${hero} deve escalar ${weapon} uniformemente`)
+      }
+    }
+
+    assert.ok(CHARACTER_SCALE_OVERRIDES.samson >= 0.88 && CHARACTER_SCALE_OVERRIDES.samson <= 0.92)
+    assert.equal(CHARACTER_SCALE_OVERRIDES.silas, 1.02)
+  })
+
+  it('trocas sequenciais de equipamento não deixam resíduos nem removem ossos', () => {
+    const root = new THREE.Group()
+    const rightHand = new THREE.Bone()
+    rightHand.name = 'RightHand'
+    const leftHand = new THREE.Bone()
+    leftHand.name = 'LeftHand'
+    const spine = new THREE.Bone()
+    spine.name = 'Spine'
+    root.add(rightHand, leftHand, spine)
+
+    const loadouts: ReadonlyArray<readonly EquipmentAssetId[]> = [
+      ['escudo', 'espada'],
+      ['adaga', 'adaga'],
+      ['arco-curto'],
+      ['martelo'],
+      ['grimorio', 'espada-curta'],
+    ]
+
+    for (const items of loadouts) {
+      clearAttachedEquipment(root)
+      assert.equal(rightHand.children.length, 0)
+      assert.equal(leftHand.children.length, 0)
+      assert.equal(spine.children.length, 0)
+
+      const resolved = resolveEquipmentLoadout('clovis', items)
+      for (const slot of resolved) {
+        attachEquipmentToSkeleton(root, new THREE.Mesh(), slot.equipmentId, slot.config)
+      }
+    }
+
+    clearAttachedEquipment(root)
+    assert.equal(rightHand.children.length, 0)
+    assert.equal(leftHand.children.length, 0)
+    assert.equal(spine.children.length, 0)
+    assert.equal(root.children.length, 3)
   })
 })

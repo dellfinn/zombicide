@@ -1,7 +1,9 @@
 import * as THREE from 'three'
+import { resolveClipNameForStance } from './stanceResolver.ts'
 import {
   LOOPING_CLIP_NAMES,
-  VISUAL_STATE_TO_CLIP,
+  LOOPING_CLIP_PREFIXES,
+  type EquipmentStance,
   type PlayAnimationOptions,
   type VisualAnimationState,
 } from './types.ts'
@@ -9,13 +11,22 @@ import {
 export interface AnimationControllerOptions {
   readonly defaultFadeSec?: number
   readonly idlePhaseOffsetSec?: number
+  readonly initialStance?: EquipmentStance
+}
+
+function isLoopingClipName(clipKey: string): boolean {
+  if (LOOPING_CLIP_NAMES.has(clipKey)) {
+    return true
+  }
+  return LOOPING_CLIP_PREFIXES.some((prefix) => clipKey.startsWith(`${prefix}_`))
 }
 
 /**
  * Controlador esquelético individual por miniatura sobre `THREE.AnimationMixer`.
  * Suporta play, stop, pause, resume, fadeIn, fadeOut, crossFade, cancelamento,
- * velocidade configurável, retorno automático ao repouso, fallback sem clipe e
- * compatibilidade com `frameloop="demand"`.
+ * velocidade configurável, retorno automático ao repouso, resolução orientada
+ * a postura (`EquipmentStance`), fallback seguro sem clipe e compatibilidade
+ * com `frameloop="demand"`.
  */
 export class CharacterAnimationController {
   private readonly root: THREE.Object3D
@@ -26,6 +37,7 @@ export class CharacterAnimationController {
   private readonly idlePhaseOffsetSec: number
 
   private currentState: VisualAnimationState = 'IDLE'
+  private currentStance: EquipmentStance
   private currentClipName: string | null = null
   private currentAction: THREE.AnimationAction | null = null
   private paused = false
@@ -47,6 +59,7 @@ export class CharacterAnimationController {
     }
     this.defaultFadeSec = options.defaultFadeSec ?? 0.16
     this.idlePhaseOffsetSec = options.idlePhaseOffsetSec ?? 0
+    this.currentStance = options.initialStance ?? 'unarmed'
 
     this.finishedListener = (event) => {
       if (this.disposed) return
@@ -67,6 +80,47 @@ export class CharacterAnimationController {
 
   getState(): VisualAnimationState {
     return this.currentState
+  }
+
+  getStance(): EquipmentStance {
+    return this.currentStance
+  }
+
+  setStance(
+    stance: EquipmentStance,
+    options: { readonly fadeInSec?: number } = {},
+  ): boolean {
+    if (this.disposed) return false
+    if (stance === this.currentStance) return false
+
+    this.currentStance = stance
+
+    if (this.currentState === 'DYING' || this.currentState === 'DEAD') {
+      return false
+    }
+
+    const isLoopingState =
+      this.currentState === 'IDLE' ||
+      this.currentState === 'WALKING' ||
+      this.currentState === 'RUNNING'
+    if (!isLoopingState) {
+      return false
+    }
+
+    const nextClipName = this.resolveClipForState(this.currentState, stance)
+    if (!nextClipName || nextClipName === this.currentClipName) {
+      return false
+    }
+
+    const startTimeSec =
+      this.idlePhaseOffsetSec > 0 ? this.idlePhaseOffsetSec : undefined
+
+    return this.play(nextClipName, {
+      loop: true,
+      returnToIdle: false,
+      fadeInSec: options.fadeInSec ?? this.defaultFadeSec,
+      startTimeSec,
+    })
   }
 
   getCurrentClipName(): string | null {
@@ -96,16 +150,11 @@ export class CharacterAnimationController {
     return action
   }
 
-  private resolveClipForState(state: VisualAnimationState): string | null {
-    const preferred = VISUAL_STATE_TO_CLIP[state]
-    if (this.hasClip(preferred)) return preferred
-    // Fallbacks seguros caso um clipe específico não exista no arquivo
-    if (state === 'RUNNING' && this.hasClip('andar')) return 'andar'
-    if (state === 'CASTING' && this.hasClip('atacar')) return 'atacar'
-    if (state === 'OPENING' && this.hasClip('atacar')) return 'atacar'
-    if (this.hasClip('repouso')) return 'repouso'
-    const first = this.clipsByName.keys().next()
-    return first.done ? null : first.value
+  private resolveClipForState(
+    state: VisualAnimationState,
+    stance: EquipmentStance = this.currentStance,
+  ): string | null {
+    return resolveClipNameForStance(state, stance, this.clipsByName.keys())
   }
 
   play(clipName: string, options: PlayAnimationOptions = {}): boolean {
@@ -114,7 +163,7 @@ export class CharacterAnimationController {
     if (!action) return false
 
     const key = clipName.toLowerCase()
-    const shouldLoop = options.loop ?? LOOPING_CLIP_NAMES.has(key)
+    const shouldLoop = options.loop ?? isLoopingClipName(key)
     const speed = options.speed ?? 1
     const fadeSec = options.fadeInSec ?? this.defaultFadeSec
 

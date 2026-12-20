@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ChevronLeft, Play, RefreshCw, RotateCcw, Sparkles } from '../icons'
 import { GameLoadingOverlay } from '../ui/GameLoadingOverlay'
+import {
+  EQUIPMENT_STANCE_LABELS,
+  resolveEquipmentStanceWithFallback,
+  type EquipmentStance,
+} from '../survivors/GltfSurvivorModel'
 import { GameplayLoopSimulator } from './GameplayLoopSimulator'
 import { PipelineQaPanel } from './PipelineQaPanel'
 import { StudioViewport3D } from './StudioViewport3D'
@@ -29,6 +34,30 @@ export interface DebugStudioProps {
   readonly initialModelId?: string | null
   readonly onBack: () => void
 }
+
+export interface StudioLoadoutPreset {
+  readonly id: string
+  readonly label: string
+  readonly rightHandItem: string
+  readonly leftHandItem: string
+  readonly expectedStance: EquipmentStance
+}
+
+export const STUDIO_LOADOUT_PRESETS: readonly StudioLoadoutPreset[] = [
+  { id: 'unarmed', label: 'Desarmado', rightHandItem: '', leftHandItem: '', expectedStance: 'unarmed' },
+  { id: 'sword', label: 'Espada', rightHandItem: 'espada', leftHandItem: '', expectedStance: 'sword_1h' },
+  {
+    id: 'sword-shield',
+    label: 'Espada + Escudo',
+    rightHandItem: 'espada',
+    leftHandItem: 'escudo',
+    expectedStance: 'sword_shield',
+  },
+  { id: 'bow', label: 'Arco', rightHandItem: 'arco-curto', leftHandItem: '', expectedStance: 'bow' },
+  { id: 'dagger', label: 'Adaga', rightHandItem: 'adaga', leftHandItem: '', expectedStance: 'sword_1h' },
+  { id: 'hammer', label: 'Martelo', rightHandItem: 'martelo', leftHandItem: '', expectedStance: 'heavy_2h' },
+  { id: 'magic', label: 'Magia', rightHandItem: 'grimorio', leftHandItem: '', expectedStance: 'magic' },
+]
 
 const FRAME_STEP_SEC = 1 / 30
 
@@ -210,6 +239,22 @@ export function DebugStudio({ initialModelId, onBack }: DebugStudioProps) {
     () => [rightHandItem, leftHandItem].filter(Boolean),
     [rightHandItem, leftHandItem],
   )
+
+  const activeStance = useMemo<EquipmentStance>(
+    () =>
+      selectedModel.kind === 'hero'
+        ? resolveEquipmentStanceWithFallback(equippedItemIds)
+        : 'unarmed',
+    [selectedModel.kind, equippedItemIds],
+  )
+
+  const activeStanceLabel = `${EQUIPMENT_STANCE_LABELS[activeStance]} (${activeStance})`
+
+  const handleApplyLoadoutPreset = useCallback((preset: StudioLoadoutPreset) => {
+    setRightHandItem(preset.rightHandItem)
+    setLeftHandItem(preset.leftHandItem)
+    setIsPlaying(true)
+  }, [])
 
   const availableClipNames = useMemo(
     () => telemetry.clips.map((c) => c.name),
@@ -423,6 +468,11 @@ export function DebugStudio({ initialModelId, onBack }: DebugStudioProps) {
                 <span className={styles.overlayModelSub}>
                   {selectedModel.subtitle} · Clipe ativo:{' '}
                   <strong>{selectedClipName ?? 'nenhum'}</strong>
+                  {selectedModel.kind === 'hero' ? (
+                    <>
+                      {' · '}Postura: <strong>{activeStanceLabel}</strong>
+                    </>
+                  ) : null}
                 </span>
               </div>
 
@@ -449,6 +499,7 @@ export function DebugStudio({ initialModelId, onBack }: DebugStudioProps) {
                 seekTimeSec={seekTimeSec}
                 seekVersion={seekVersion}
                 equippedItemIds={equippedItemIds}
+                activeStance={activeStance}
                 hidePresentationNodes={hidePresentationNodes}
                 showBase={showBase}
                 showGrid={showGrid}
@@ -671,7 +722,7 @@ export function DebugStudio({ initialModelId, onBack }: DebugStudioProps) {
             )}
           </div>
 
-          {/* Equipamentos nas Mãos (Heróis) */}
+          {/* Equipamentos nas Mãos e Postura Ativa (Heróis) */}
           {selectedModel.kind === 'hero' ? (
             <div className={styles.panelCard}>
               <div className={styles.panelHeader}>
@@ -687,6 +738,32 @@ export function DebugStudio({ initialModelId, onBack }: DebugStudioProps) {
                   Limpar
                 </button>
               </div>
+
+              <div className={styles.statBox} aria-live="polite" data-testid="studio-active-stance">
+                <span className={styles.statLabel}>Postura Derivada</span>
+                <span className={styles.statValue}>Postura: {activeStanceLabel}</span>
+              </div>
+
+              <div className={styles.toggleGrid} role="group" aria-label="Presets rápidos de equipamento">
+                {STUDIO_LOADOUT_PRESETS.map((preset) => {
+                  const isActivePreset =
+                    rightHandItem === preset.rightHandItem &&
+                    leftHandItem === preset.leftHandItem
+                  return (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      className={`${styles.ctrlBtn} ${isActivePreset ? styles.ctrlBtnActive : ''}`}
+                      aria-pressed={isActivePreset}
+                      data-testid={`preset-${preset.id}`}
+                      onClick={() => handleApplyLoadoutPreset(preset)}
+                    >
+                      {preset.label}
+                    </button>
+                  )
+                })}
+              </div>
+
               <div className={styles.equipGrid}>
                 <label className={styles.fieldLabel}>
                   Mão Direita (Slot 1)
