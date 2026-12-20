@@ -689,6 +689,52 @@ export function debugRemoveEnemy(
   )
 }
 
+export function debugClearEnemiesInZone(
+  state: SoloMatchState,
+  zoneId: ZoneId,
+): DebugStepSummary {
+  const targets = state.match.enemies.filter(e => e.health > 0 && e.zoneId === zoneId)
+  if (targets.length === 0) {
+    return emptyResult(state, `Nenhum zumbi vivo na zona ${zoneId}.`, true)
+  }
+
+  let nextSpawning = state.match.spawning
+  const removedIds = new Set<string>()
+  for (const enemy of targets) {
+    nextSpawning = returnSpawnedEnemyToReserve(nextSpawning, enemy.id)
+    removedIds.add(enemy.id)
+  }
+  const nextEnemies = state.match.enemies.filter(e => !removedIds.has(e.id))
+  const nextMatch = {
+    ...state.match,
+    revision: state.match.revision + 1,
+    spawning: nextSpawning,
+    enemies: nextEnemies,
+  }
+  const nextState: SoloMatchState = {
+    ...state,
+    match: {
+      ...nextMatch,
+      mission: syncMissionState(nextMatch.mission, nextMatch, state.spawnTokens),
+    },
+  }
+
+  return emptyResult(
+    nextState,
+    `${targets.length} zumbi(s) removido(s) da zona ${zoneId} e devolvido(s) à reserva.`,
+    true,
+    [
+      {
+        id: nextEventId('clear-zone'),
+        category: 'sandbox',
+        title: `Zona ${zoneId} limpa (${targets.length})`,
+        detail: `${targets.length} zumbi(s) devolvido(s) à reserva.`,
+        zoneId,
+      },
+    ],
+  )
+}
+
 export function debugMoveSurvivor(
   state: SoloMatchState,
   characterId: string,
@@ -1676,27 +1722,49 @@ export function debugRunFullRoundEnd(state: SoloMatchState): DebugStepSummary {
   const enemyMoves: DebugEnemyMoveRecord[] = []
   const newlyDeadSurvivorIds: string[] = []
 
-  // Detecta movimentos de zumbis
-  for (const enemy of current.match.enemies) {
-    const prev = prevEnemiesById.get(enemy.id)
-    if (prev && prev.zoneId !== enemy.zoneId) {
+  // Detecta movimentos de zumbis (preservando 1ª ação e 2ª ação de Corredor via roundResolution.enemyMoves)
+  if (roundResolution?.enemyMoves && roundResolution.enemyMoves.length > 0) {
+    for (const mv of roundResolution.enemyMoves) {
       enemyMoves.push({
-        enemyId: enemy.id,
-        typeId: enemy.typeId,
-        fromZoneId: prev.zoneId,
-        toZoneId: enemy.zoneId,
-        step: 'first_action',
+        enemyId: mv.enemyId,
+        typeId: mv.typeId,
+        fromZoneId: mv.fromZoneId,
+        toZoneId: mv.toZoneId,
+        step: mv.step,
       })
       events.push({
         id: nextEventId('full-move'),
         category: 'move',
-        title: `${getEnemyTypeLabelPt(enemy.typeId)} andou (${prev.zoneId} → ${enemy.zoneId})`,
-        detail: `${enemy.id} moveu-se na Fase dos Zumbis.`,
-        fromZoneId: prev.zoneId,
-        toZoneId: enemy.zoneId,
-        zoneId: enemy.zoneId,
-        enemyId: enemy.id,
+        title: `${getEnemyTypeLabelPt(mv.typeId)} andou (${mv.fromZoneId} → ${mv.toZoneId})`,
+        detail: `${mv.enemyId} · ${mv.step === 'runner_second_action' ? '2ª ação de Corredor' : 'Movimento normal'}`,
+        fromZoneId: mv.fromZoneId,
+        toZoneId: mv.toZoneId,
+        zoneId: mv.toZoneId,
+        enemyId: mv.enemyId,
       })
+    }
+  } else {
+    for (const enemy of current.match.enemies) {
+      const prev = prevEnemiesById.get(enemy.id)
+      if (prev && prev.zoneId !== enemy.zoneId) {
+        enemyMoves.push({
+          enemyId: enemy.id,
+          typeId: enemy.typeId,
+          fromZoneId: prev.zoneId,
+          toZoneId: enemy.zoneId,
+          step: 'first_action',
+        })
+        events.push({
+          id: nextEventId('full-move'),
+          category: 'move',
+          title: `${getEnemyTypeLabelPt(enemy.typeId)} andou (${prev.zoneId} → ${enemy.zoneId})`,
+          detail: `${enemy.id} moveu-se na Fase dos Zumbis.`,
+          fromZoneId: prev.zoneId,
+          toZoneId: enemy.zoneId,
+          zoneId: enemy.zoneId,
+          enemyId: enemy.id,
+        })
+      }
     }
   }
 

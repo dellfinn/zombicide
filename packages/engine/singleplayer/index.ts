@@ -36,6 +36,7 @@ export {
 export {
   DEBUG_SCENARIO_PRESETS,
   createDebugScenarioPreset,
+  debugClearEnemiesInZone,
   debugDrawSpawnCard,
   debugMoveEnemy,
   debugMoveSurvivor,
@@ -73,6 +74,7 @@ export type {
   SoloDifficultyMeta,
   SoloDoorAttemptSummary,
   SoloEnemyAttackRecord,
+  SoloEnemyMoveRecord,
   SoloMatchConfig,
   SoloMatchState,
   SoloDrawnSpawnCardRecord,

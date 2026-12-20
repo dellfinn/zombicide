@@ -10,9 +10,12 @@ import type { RoundPresentationItem } from './roundPresentationQueue'
 export {
   buildRoundPresentationQueue,
   computeHiddenSpawnEnemyIds,
+  computePresentationEnemyState,
   type BuildPresentationInput,
+  type PresentationEnemyState,
   type PresentationSpawnCardData,
   type RoundPresentationItem,
+  type ZombieMovementWave,
 } from './roundPresentationQueue'
 
 export interface RoundEventPresentationProps {
@@ -21,11 +24,14 @@ export interface RoundEventPresentationProps {
   readonly onDismissAll: () => void
   /** Deslocamento à direita (ex.: quando o drawer de Debug está aberto) */
   readonly rightOffsetPx?: number
-  /** Avanço automático entre spawns sequenciais (padrão: true) */
+  /** Avanço automático entre etapas sequenciais (padrão: true) */
   readonly autoAdvance?: boolean
 }
 
 const AUTO_ADVANCE_MS = {
+  zombieAttack: 2400,
+  movementFirstWave: 1750,
+  movementRunnerWave: 1500,
   doubleOrigin: 2400,
   singleSpawn: 2800,
   doubleSpawn: 3600,
@@ -46,18 +52,25 @@ export function RoundEventPresentation({
   onAdvanceRef.current = onAdvance
 
   const isSideReveal = current?.kind === 'spawn_card' || current?.kind === 'necromancer'
+  const isTopBanner = current?.kind === 'zombie_movement' || current?.kind === 'zombie_attack'
 
   const autoDelayMs = !current
     ? null
-    : current.kind === 'spawn_card'
-      ? current.doubleSpawnStage === 'origin'
-        ? AUTO_ADVANCE_MS.doubleOrigin
-        : current.multiplier > 1
-          ? AUTO_ADVANCE_MS.doubleSpawn
-          : AUTO_ADVANCE_MS.singleSpawn
-      : current.kind === 'necromancer'
-        ? AUTO_ADVANCE_MS.necromancer
-        : null
+    : current.kind === 'zombie_attack'
+      ? AUTO_ADVANCE_MS.zombieAttack
+      : current.kind === 'zombie_movement'
+        ? current.wave === 'runner_second_action'
+          ? AUTO_ADVANCE_MS.movementRunnerWave
+          : AUTO_ADVANCE_MS.movementFirstWave
+        : current.kind === 'spawn_card'
+          ? current.doubleSpawnStage === 'origin'
+            ? AUTO_ADVANCE_MS.doubleOrigin
+            : current.multiplier > 1
+              ? AUTO_ADVANCE_MS.doubleSpawn
+              : AUTO_ADVANCE_MS.singleSpawn
+          : current.kind === 'necromancer'
+            ? AUTO_ADVANCE_MS.necromancer
+            : null
 
   useEffect(() => {
     setPaused(false)
@@ -74,6 +87,151 @@ export function RoundEventPresentation({
   if (!current) return null
 
   const remaining = queue.length - 1
+
+  // Banner superior não-bloqueante para Ataques sem armadura e Movimentação da Horda
+  if (isTopBanner) {
+    const isAttack = current.kind === 'zombie_attack'
+    const title = isAttack
+      ? current.killed
+        ? `ATAQUE LETAL · ${current.survivorName} caiu!`
+        : `ATAQUE ZUMBI · ${current.survivorName}`
+      : current.wave === 'runner_second_action'
+        ? 'FASE DOS ZUMBIS · 2ª ação dos Corredores'
+        : 'FASE DOS ZUMBIS · Horda avançando'
+
+    const subtitle = isAttack
+      ? `Zona ${current.zoneId} · ${current.attackCount} ataque${current.attackCount === 1 ? '' : 's'} · -${current.totalDamage} HP${current.armorIgnored ? ' (ignora armadura)' : ' (sem armadura)'} · HP restante: ${current.remainingHealth}`
+      : `${current.moves.length} zumbi${current.moves.length === 1 ? '' : 's'} em movimento${current.waveTotal > 1 ? ` · Onda ${current.waveIndex}/${current.waveTotal}` : ''}`
+
+    const accentColor = isAttack ? '#ef4444' : current.wave === 'runner_second_action' ? '#f59e0b' : '#d4a853'
+
+    return (
+      <div
+        role="region"
+        aria-label={title}
+        style={{
+          position: 'fixed',
+          top: 94,
+          left: 0,
+          right: rightOffsetPx > 60 ? rightOffsetPx - 16 : 0,
+          zIndex: 19000000,
+          display: 'flex',
+          justifyContent: 'center',
+          padding: '0 16px',
+          pointerEvents: 'none',
+        }}
+      >
+        <div
+          onMouseEnter={() => setHovered(true)}
+          onMouseLeave={() => setHovered(false)}
+          style={{
+            pointerEvents: 'auto',
+            display: 'flex',
+            alignItems: 'center',
+            gap: 14,
+            flexWrap: 'wrap',
+            maxWidth: 'min(720px, calc(100vw - 32px))',
+            padding: '10px 16px',
+            borderRadius: 12,
+            background: 'linear-gradient(180deg, rgba(18, 13, 11, 0.9), rgba(10, 8, 7, 0.94))',
+            border: `1px solid ${isAttack ? 'rgba(239, 68, 68, 0.55)' : 'rgba(212, 168, 83, 0.45)'}`,
+            boxShadow: '0 14px 36px rgba(0, 0, 0, 0.72)',
+            backdropFilter: 'blur(6px)',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <span
+              aria-hidden="true"
+              style={{
+                width: 9,
+                height: 9,
+                borderRadius: '50%',
+                background: accentColor,
+                boxShadow: `0 0 10px ${accentColor}`,
+                flexShrink: 0,
+              }}
+            />
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <span
+                style={{
+                  fontSize: 12,
+                  fontWeight: 800,
+                  letterSpacing: '0.07em',
+                  textTransform: 'uppercase',
+                  color: isAttack ? '#fecaca' : '#f5d996',
+                }}
+              >
+                {title}
+              </span>
+              <span
+                style={{
+                  fontSize: 11,
+                  color: '#d8cbb8',
+                }}
+              >
+                {subtitle}
+              </span>
+            </div>
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginLeft: 'auto' }}>
+            {autoAdvance ? (
+              <button
+                type="button"
+                onClick={() => setPaused(prev => !prev)}
+                style={{
+                  border: '1px solid rgba(212, 168, 83, 0.35)',
+                  background: paused ? 'rgba(212, 168, 83, 0.22)' : 'rgba(20, 16, 13, 0.85)',
+                  color: paused ? '#fde68a' : '#cbbda6',
+                  borderRadius: 999,
+                  padding: '4px 10px',
+                  fontSize: 11,
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                }}
+              >
+                {paused ? 'Retomar' : hovered ? 'Pausado' : 'Pausar'}
+              </button>
+            ) : null}
+            <button
+              type="button"
+              onClick={onAdvance}
+              style={{
+                border: '1px solid rgba(212, 168, 83, 0.55)',
+                background: 'rgba(212, 168, 83, 0.18)',
+                color: '#fef3c7',
+                borderRadius: 999,
+                padding: '4px 11px',
+                fontSize: 11,
+                fontWeight: 700,
+                cursor: 'pointer',
+              }}
+            >
+              Próximo
+            </button>
+            {remaining > 0 ? (
+              <button
+                type="button"
+                onClick={onDismissAll}
+                style={{
+                  border: '1px solid rgba(212, 168, 83, 0.32)',
+                  background: 'rgba(18, 14, 11, 0.85)',
+                  color: '#cbbda6',
+                  borderRadius: 999,
+                  padding: '4px 10px',
+                  fontSize: 11,
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                }}
+              >
+                Pular (+{remaining})
+              </button>
+            ) : null}
+          </div>
+        </div>
+      </div>
+    )
+  }
 
   // Revelação lateral à direita com o ponto de spawn centralizado e livre no tabuleiro 3D
   if (isSideReveal) {

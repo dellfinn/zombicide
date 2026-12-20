@@ -140,6 +140,7 @@ import {
   RoundEventPresentation,
   buildRoundPresentationQueue,
   computeHiddenSpawnEnemyIds,
+  computePresentationEnemyState,
   type RoundPresentationItem,
 } from './visual/studio/RoundEventPresentation'
 import { useGameAudio } from './audio/useGameAudio'
@@ -259,16 +260,48 @@ function ActiveTurnCameraFocus({
   return null
 }
 
+function computeCombinedZoneBounds(
+  zoneIds: readonly ZoneId[],
+  zoneBoundsById: Readonly<Record<string, ZoneWorldBounds>>,
+): ZoneWorldBounds | null {
+  let minX = Number.POSITIVE_INFINITY
+  let maxX = Number.NEGATIVE_INFINITY
+  let minZ = Number.POSITIVE_INFINITY
+  let maxZ = Number.NEGATIVE_INFINITY
+  let first: ZoneWorldBounds | null = null
+
+  for (const zoneId of zoneIds) {
+    const b = zoneBoundsById[zoneId]
+    if (!b) continue
+    if (!first) first = b
+    const halfW = b.width / 2
+    const halfD = b.depth / 2
+    if (b.center[0] - halfW < minX) minX = b.center[0] - halfW
+    if (b.center[0] + halfW > maxX) maxX = b.center[0] + halfW
+    if (b.center[2] - halfD < minZ) minZ = b.center[2] - halfD
+    if (b.center[2] + halfD > maxZ) maxZ = b.center[2] + halfD
+  }
+
+  if (!first) return null
+  return {
+    zoneId: zoneIds.join('+'),
+    tileId: first.tileId,
+    center: [(minX + maxX) / 2, first.center[1], (minZ + maxZ) / 2],
+    width: Math.max(1, maxX - minX),
+    depth: Math.max(1, maxZ - minZ),
+  }
+}
+
 function PresentationCameraFocus({
   controllerRef,
-  focusKey,
-  position,
+  activeItem,
+  zoneBoundsById,
   returnPosition,
   reducedMotion,
 }: {
   readonly controllerRef: RefObject<BoardCameraHandle | null>
-  readonly focusKey: string | null
-  readonly position: readonly [number, number, number] | null
+  readonly activeItem: RoundPresentationItem | null
+  readonly zoneBoundsById: Readonly<Record<string, ZoneWorldBounds>>
   readonly returnPosition: readonly [number, number, number] | null
   readonly reducedMotion: boolean
 }) {
@@ -277,7 +310,7 @@ function PresentationCameraFocus({
 
   useEffect(() => {
     const handle = controllerRef.current
-    if (!focusKey || !position) {
+    if (!activeItem) {
       lastFocusKeyRef.current = null
       if (preSequenceZoomRef.current !== null && handle && returnPosition) {
         const restoreZoom = preSequenceZoomRef.current
@@ -293,7 +326,7 @@ function PresentationCameraFocus({
       }
       return
     }
-    if (lastFocusKeyRef.current === focusKey) return
+    if (lastFocusKeyRef.current === activeItem.id) return
 
     const applyFocus = () => {
       const currentHandle = controllerRef.current
@@ -301,8 +334,37 @@ function PresentationCameraFocus({
       if (preSequenceZoomRef.current === null) {
         preSequenceZoomRef.current = currentHandle.getPose().zoom
       }
-      lastFocusKeyRef.current = focusKey
-      currentHandle.focusEntity(position, {
+      lastFocusKeyRef.current = activeItem.id
+
+      if (activeItem.kind === 'zombie_movement') {
+        const combined = computeCombinedZoneBounds(activeItem.involvedZoneIds, zoneBoundsById)
+        if (combined) {
+          currentHandle.focusZone(combined, {
+            durationMs: reducedMotion ? 0 : 540,
+            easing: 'easeInOutCubic',
+            padding: 1.55,
+          })
+        }
+        return true
+      }
+
+      const targetPos = activeItem.zoneId ? zoneBoundsById[activeItem.zoneId]?.center : null
+      if (!targetPos) return true
+
+      if (activeItem.kind === 'armor_roll' || activeItem.kind === 'zombie_attack') {
+        currentHandle.focusEntity(targetPos, {
+          durationMs: reducedMotion ? 0 : 480,
+          easing: 'easeInOutCubic',
+          zoomFactor: 2.35,
+          preserveZoomIfCloser: true,
+        })
+        if (!reducedMotion) {
+          currentHandle.shake?.(0.14, 280)
+        }
+        return true
+      }
+
+      currentHandle.focusEntity(targetPos, {
         durationMs: reducedMotion ? 0 : 620,
         easing: 'easeInOutCubic',
         zoomFactor: 2.85,
@@ -316,7 +378,7 @@ function PresentationCameraFocus({
       applyFocus()
     })
     return () => window.cancelAnimationFrame(rafId)
-  }, [controllerRef, focusKey, position, returnPosition, reducedMotion])
+  }, [controllerRef, activeItem, zoneBoundsById, returnPosition, reducedMotion])
 
   return null
 }
@@ -707,35 +769,37 @@ export function GameTable3D({
     [presentationQueue],
   )
 
-  const activePresentationItem = presentationQueue[0] ?? null
-  const activePresentationZoneId = activePresentationItem?.zoneId ?? null
-  const activePresentationPosition = useMemo(
-    () =>
-      activePresentationZoneId && zoneBoundsById[activePresentationZoneId]
-        ? zoneBoundsById[activePresentationZoneId].center
-        : null,
-    [activePresentationZoneId, zoneBoundsById],
+  const presentationEnemyState = useMemo(
+    () => computePresentationEnemyState(presentationQueue),
+    [presentationQueue],
   )
 
+  const activePresentationItem = presentationQueue[0] ?? null
+
   const enemyInstances = useMemo<readonly EnemyVisualInstance[]>(() => {
+    const isPresenting = presentationQueue.length > 0
     return match.enemies
       .filter(enemy => enemy.health > 0 && !hiddenSpawnEnemyIds.has(enemy.id))
       .map(enemy => {
         const variantAsset = resolveEnemyVariantAsset(enemy.typeId, enemy.id, matchSeed)
         const urls = variantAsset ? resolveEntryUrls(variantAsset) : undefined
-        const from = zoneBoundsById[enemyMovements[enemy.id]]?.center
-        const to = zoneBoundsById[enemy.zoneId]?.center
+        const effectiveZoneId = presentationEnemyState.zoneOverrides[enemy.id] ?? enemy.zoneId
+        const moveFromZoneId = isPresenting
+          ? presentationEnemyState.activeMoveFromZones[enemy.id]
+          : enemyMovements[enemy.id]
+        const from = moveFromZoneId ? zoneBoundsById[moveFromZoneId]?.center : undefined
+        const to = zoneBoundsById[effectiveZoneId]?.center
         const dx = from && to ? to[0] - from[0] : 0
         const dz = from && to ? to[2] - from[2] : 0
         const moved = Math.hypot(dx, dz) > 0.001
         const isHighlightedTarget =
           targetedEnemyId === enemy.id ||
           (interactionMode === 'attack' && validAttackTargetSet.has(enemy.id)) ||
-          (interactionMode === 'skill' && activeSkillZoneSet.has(enemy.zoneId))
+          (interactionMode === 'skill' && activeSkillZoneSet.has(effectiveZoneId))
         return {
           id: enemy.id,
           typeId: enemy.typeId,
-          zoneId: enemy.zoneId,
+          zoneId: effectiveZoneId,
           health: enemy.health,
           maxHealth: match.enemyDefinitions[enemy.typeId]?.maxHealth ?? enemy.health,
           visualState: isHighlightedTarget ? 'targeted' : 'idle',
@@ -747,9 +811,11 @@ export function GameTable3D({
           transition: moved && from
             ? {
               state: 'moving',
-              eventKey: movementSeq,
+              eventKey: isPresenting
+                ? (presentationEnemyState.activeWaveKey ?? movementSeq)
+                : movementSeq,
               fromPosition: from,
-              durationSec: enemy.typeId === 'runner' ? 0.55 : 0.9,
+              durationSec: enemy.typeId === 'runner' ? 0.65 : 0.95,
             }
             : undefined,
         }
@@ -767,6 +833,8 @@ export function GameTable3D({
     zoneBoundsById,
     initialMatch,
     hiddenSpawnEnemyIds,
+    presentationEnemyState,
+    presentationQueue.length,
   ])
 
   const pathPreview = useMemo(() => {
@@ -912,11 +980,15 @@ export function GameTable3D({
       ).length
       const queue = buildRoundPresentationQueue({
         enemyAttacks: rr.enemyAttacks,
+        enemyMoves: rr.enemyMoves,
         survivorNamesById,
         drawnCards,
         extraActivations: rr.extraActivations,
         activeNecromancersCount,
       })
+      if (queue.some(item => item.kind === 'zombie_movement')) {
+        setEnemyMovements({})
+      }
       if (queue.length > 0) {
         setPresentationQueue(queue)
       }
@@ -926,9 +998,30 @@ export function GameTable3D({
 
   const handleDebugApplyStep = useCallback(
     (summary: DebugStepSummary, isPresetReload = false) => {
-      if (isPresetReload) {
+      const survivorNamesById: Record<string, string> = {}
+      for (const p of summary.state.match.participants) {
+        survivorNamesById[p.characterId] =
+          summary.state.match.characterDefinitions[p.characterId]?.name ?? p.displayName
+      }
+      const activeNecromancersCount = summary.state.match.enemies.filter(
+        e => e.health > 0 && e.typeId === 'necromancer',
+      ).length
+      const queue = !isPresetReload
+        ? buildRoundPresentationQueue({
+            enemyAttacks: summary.enemyAttacks,
+            enemyMoves: summary.enemyMoves,
+            survivorNamesById,
+            drawnCards: summary.drawnCards,
+            extraActivations: summary.extraActivations,
+            activeNecromancersCount,
+          })
+        : []
+
+      if (isPresetReload || queue.some(item => item.kind === 'zombie_movement')) {
         setEnemyMovements({})
-        setPresentationQueue([])
+        if (isPresetReload) {
+          setPresentationQueue([])
+        }
       } else {
         const moves = computeEnemyMovements(soloState.match.enemies, summary.state.match.enemies)
         if (Object.keys(moves).length > 0) {
@@ -946,25 +1039,8 @@ export function GameTable3D({
       setZombiePhaseNotice(summary.message)
       appendLog('system', summary.message, 'Debug Loop', undefined, summary.state.match.round)
 
-      if (!isPresetReload) {
-        const survivorNamesById: Record<string, string> = {}
-        for (const p of summary.state.match.participants) {
-          survivorNamesById[p.characterId] =
-            summary.state.match.characterDefinitions[p.characterId]?.name ?? p.displayName
-        }
-        const activeNecromancersCount = summary.state.match.enemies.filter(
-          e => e.health > 0 && e.typeId === 'necromancer',
-        ).length
-        const queue = buildRoundPresentationQueue({
-          enemyAttacks: summary.enemyAttacks,
-          survivorNamesById,
-          drawnCards: summary.drawnCards,
-          extraActivations: summary.extraActivations,
-          activeNecromancersCount,
-        })
-        if (queue.length > 0) {
-          setPresentationQueue(queue)
-        }
+      if (queue.length > 0) {
+        setPresentationQueue(queue)
       }
     },
     [soloState.match.enemies, selectedCharacterId, appendLog],
@@ -1935,8 +2011,8 @@ export function GameTable3D({
             />
             <PresentationCameraFocus
               controllerRef={cameraControllerRef}
-              focusKey={activePresentationItem && activePresentationZoneId ? activePresentationItem.id : null}
-              position={activePresentationPosition}
+              activeItem={activePresentationItem}
+              zoneBoundsById={zoneBoundsById}
               returnPosition={activeHeroPosition}
               reducedMotion={reducedMotion}
             />

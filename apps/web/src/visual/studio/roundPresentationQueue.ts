@@ -4,6 +4,7 @@ import {
   getEnemyTypeLabelPt,
   type DebugDrawnCardView,
   type SoloEnemyAttackRecord,
+  type SoloEnemyMoveRecord,
 } from '../../../../../packages/engine/singleplayer/index.ts'
 import type { ZombieSpawnCard } from '../../../../../packages/engine/spawning/index.ts'
 
@@ -26,6 +27,8 @@ export interface PresentationSpawnCardData {
   }
 }
 
+export type ZombieMovementWave = 'first_action' | 'runner_second_action'
+
 export type RoundPresentationItem =
   | {
       readonly id: string
@@ -34,6 +37,27 @@ export type RoundPresentationItem =
       readonly survivorName: string
       readonly armorTarget: number
       readonly rolls: readonly number[]
+    }
+  | {
+      readonly id: string
+      readonly kind: 'zombie_attack'
+      readonly zoneId: string
+      readonly survivorName: string
+      readonly attackCount: number
+      readonly totalDamage: number
+      readonly remainingHealth: number
+      readonly armorIgnored: boolean
+      readonly killed: boolean
+    }
+  | {
+      readonly id: string
+      readonly kind: 'zombie_movement'
+      readonly wave: ZombieMovementWave
+      readonly waveIndex: number
+      readonly waveTotal: number
+      readonly zoneId: string
+      readonly involvedZoneIds: readonly string[]
+      readonly moves: readonly SoloEnemyMoveRecord[]
     }
   | {
       readonly id: string
@@ -110,10 +134,69 @@ function toSpawnCardData(card: ZombieSpawnCard): PresentationSpawnCardData {
 
 export interface BuildPresentationInput {
   readonly enemyAttacks?: readonly SoloEnemyAttackRecord[]
+  readonly enemyMoves?: readonly SoloEnemyMoveRecord[]
   readonly survivorNamesById?: Readonly<Record<string, string>>
   readonly drawnCards?: readonly DebugDrawnCardView[]
   readonly extraActivations?: readonly string[]
   readonly activeNecromancersCount?: number
+}
+
+export interface PresentationEnemyState {
+  /** Zonas temporárias para manter zumbis em suas posições pré-onda até a onda tocar. */
+  readonly zoneOverrides: Readonly<Record<string, string>>
+  /** Mapa `enemyId -> fromZoneId` para animar suavemente a onda ativa de movimento. */
+  readonly activeMoveFromZones: Readonly<Record<string, string>>
+  /** Chave estável da onda ativa para disparar a transição em `EnemyHordeGroup`. */
+  readonly activeWaveKey: string | null
+}
+
+/**
+ * Calcula o posicionamento encenado dos zumbis no tabuleiro 3D durante a fila de apresentação:
+ * - No Ato 1 (Ataques/Armadura), mantém os zumbis nas zonas de origem antes da movimentação.
+ * - No Ato 2 (Onda 1 e Onda 2 de Corredores), libera e anima cada onda passo a passo.
+ * - No Ato 3 (Spawns), todos os zumbis já estão em suas posições finais.
+ */
+export function computePresentationEnemyState(
+  queue: readonly RoundPresentationItem[],
+): PresentationEnemyState {
+  if (queue.length === 0) {
+    return {
+      zoneOverrides: {},
+      activeMoveFromZones: {},
+      activeWaveKey: null,
+    }
+  }
+
+  const zoneOverrides: Record<string, string> = {}
+  for (let i = 1; i < queue.length; i++) {
+    const item = queue[i]
+    if (item.kind !== 'zombie_movement') continue
+    for (const mv of item.moves) {
+      if (!(mv.enemyId in zoneOverrides)) {
+        zoneOverrides[mv.enemyId] = mv.fromZoneId
+      }
+    }
+  }
+
+  const head = queue[0]
+  if (head.kind === 'zombie_movement') {
+    const activeMoveFromZones: Record<string, string> = {}
+    for (const mv of head.moves) {
+      activeMoveFromZones[mv.enemyId] = mv.fromZoneId
+      zoneOverrides[mv.enemyId] = mv.toZoneId
+    }
+    return {
+      zoneOverrides,
+      activeMoveFromZones,
+      activeWaveKey: head.id,
+    }
+  }
+
+  return {
+    zoneOverrides,
+    activeMoveFromZones: {},
+    activeWaveKey: null,
+  }
 }
 
 /**
@@ -147,10 +230,9 @@ export function computeHiddenSpawnEnemyIds(
 }
 
 /**
- * Converte ataques, cartas de spawn compradas (Normal, Double Spawn x2/x4,
- * Necromante e Ativação Extra) em uma fila ordenada de overlays visuais reais
- * para exibição sobre o tabuleiro 3D, preservando a zona exata e os zumbis
- * revelados em cada ponto de spawn.
+ * Converte ataques, movimentos em ondas (1ª ação + 2ª ação de Corredores) e cartas de
+ * spawn compradas (Normal, Double Spawn x2/x4, Necromante e Ativação Extra) em uma fila
+ * ordenada em 3 atos para exibição sobre o tabuleiro 3D.
  */
 export function buildRoundPresentationQueue(
   input: BuildPresentationInput,
@@ -162,8 +244,21 @@ export function buildRoundPresentationQueue(
     return `${prefix}-${seq}-${Date.now()}`
   }
 
-  // 1. Rolagens de armadura de ataques de zumbi
+  // ATO 1 — Ataques dos Zumbis (rolagens de armadura + ataques sem armadura / que ignoram armadura)
+  const unarmoredByKey = new Map<
+    string,
+    {
+      zoneId: string
+      survivorName: string
+      attackCount: number
+      totalDamage: number
+      remainingHealth: number
+      armorIgnored: boolean
+    }
+  >()
+
   for (const atk of input.enemyAttacks ?? []) {
+    const survivorName = input.survivorNamesById?.[atk.targetSurvivorId] ?? atk.targetSurvivorId
     if (
       !atk.armorIgnored &&
       atk.armorThreshold !== null &&
@@ -175,14 +270,76 @@ export function buildRoundPresentationQueue(
         id: nextId('armor'),
         kind: 'armor_roll',
         zoneId: atk.zoneId,
-        survivorName: input.survivorNamesById?.[atk.targetSurvivorId] ?? atk.targetSurvivorId,
+        survivorName,
         armorTarget: atk.armorThreshold,
         rolls: atk.armorRolls,
       })
+    } else {
+      const key = `${atk.zoneId}::${atk.targetSurvivorId}`
+      const prev = unarmoredByKey.get(key)
+      if (prev) {
+        prev.attackCount += 1
+        prev.totalDamage += atk.damageApplied
+        prev.remainingHealth = Math.min(prev.remainingHealth, atk.remainingHealth)
+        prev.armorIgnored = prev.armorIgnored || Boolean(atk.armorIgnored)
+      } else {
+        unarmoredByKey.set(key, {
+          zoneId: atk.zoneId,
+          survivorName,
+          attackCount: 1,
+          totalDamage: atk.damageApplied,
+          remainingHealth: atk.remainingHealth,
+          armorIgnored: Boolean(atk.armorIgnored),
+        })
+      }
     }
   }
 
-  // 2. Cartas de Spawn (agrupa Double Spawn com as cartas seguintes)
+  for (const group of unarmoredByKey.values()) {
+    items.push({
+      id: nextId('attack'),
+      kind: 'zombie_attack',
+      zoneId: group.zoneId,
+      survivorName: group.survivorName,
+      attackCount: group.attackCount,
+      totalDamage: group.totalDamage,
+      remainingHealth: group.remainingHealth,
+      armorIgnored: group.armorIgnored,
+      killed: group.remainingHealth <= 0,
+    })
+  }
+
+  // ATO 2 — Movimentação da Horda (Onda 1: movimento geral; Onda 2: 2ª ação de Corredores)
+  const allMoves = (input.enemyMoves ?? []).filter(mv => mv.fromZoneId !== mv.toZoneId)
+  const firstActionMoves = allMoves.filter(mv => mv.step !== 'runner_second_action')
+  const runnerSecondMoves = allMoves.filter(mv => mv.step === 'runner_second_action')
+  const waveEntries: { wave: ZombieMovementWave; moves: readonly SoloEnemyMoveRecord[] }[] = []
+  if (firstActionMoves.length > 0) {
+    waveEntries.push({ wave: 'first_action', moves: firstActionMoves })
+  }
+  if (runnerSecondMoves.length > 0) {
+    waveEntries.push({ wave: 'runner_second_action', moves: runnerSecondMoves })
+  }
+  waveEntries.forEach((entry, idx) => {
+    const involvedZones = new Set<string>()
+    for (const mv of entry.moves) {
+      involvedZones.add(mv.fromZoneId)
+      involvedZones.add(mv.toZoneId)
+    }
+    const involvedZoneIds = [...involvedZones]
+    items.push({
+      id: nextId(entry.wave === 'runner_second_action' ? 'move-runner' : 'move-horde'),
+      kind: 'zombie_movement',
+      wave: entry.wave,
+      waveIndex: idx + 1,
+      waveTotal: waveEntries.length,
+      zoneId: entry.moves[0].toZoneId,
+      involvedZoneIds,
+      moves: entry.moves,
+    })
+  })
+
+  // ATO 3 — Cartas de Spawn (agrupa Double Spawn com as cartas seguintes)
   const drawn = input.drawnCards ?? []
   let i = 0
   while (i < drawn.length) {
@@ -316,7 +473,7 @@ export function buildRoundPresentationQueue(
     i += 1
   }
 
-  // 3. Extra Activations disparadas por esgotamento de miniaturas ou não cobertas acima
+  // Extra Activations disparadas por esgotamento de miniaturas ou não cobertas acima
   const existingExtraCount = items.filter(it => it.kind === 'extra_activation').length
   if (existingExtraCount === 0 && (input.extraActivations?.length ?? 0) > 0) {
     for (const typeId of input.extraActivations ?? []) {

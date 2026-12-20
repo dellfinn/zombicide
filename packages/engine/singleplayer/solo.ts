@@ -116,6 +116,7 @@ import type {
   SoloDifficultyMeta,
   SoloDoorAttemptSummary,
   SoloEnemyAttackRecord,
+  SoloEnemyMoveRecord,
   SoloMatchConfig,
   SoloMatchState,
   SoloRoundResolution,
@@ -4432,6 +4433,7 @@ export function dispatchSoloCommand(
   let workingZombieDeck = state.zombieDeck
   let workingSpawnTokens: readonly BoardSpawnToken[] = state.spawnTokens
   const enemyAttacks: SoloEnemyAttackRecord[] = []
+  const enemyMoves: SoloEnemyMoveRecord[] = []
   const extinguishedLights: ZoneId[] = []
   const escapedNecromancerIds: string[] = []
   let totalSplits = 0
@@ -4541,6 +4543,19 @@ export function dispatchSoloCommand(
   totalActivatedCount += phaseRes.activatedEnemyIds.length
   totalSplits += phaseRes.splits.length
   applyPhaseAttacks(phaseRes.attacks)
+  for (const mv of phaseRes.moves) {
+    const typeId =
+      phaseRes.state.enemies[mv.enemyId]?.typeId ??
+      livingEnemyRecord[mv.enemyId]?.typeId ??
+      'walker'
+    enemyMoves.push({
+      enemyId: mv.enemyId,
+      typeId,
+      fromZoneId: mv.fromZoneId,
+      toZoneId: mv.toZoneId,
+      step: mv.step === 'runner_second_action' ? 'runner_second_action' : 'first_action',
+    })
+  }
 
   for (const ev of phaseRes.events) {
     if (ev.type === 'LIGHT_EXTINGUISHED' && !extinguishedLights.includes(ev.zoneId)) {
@@ -4669,6 +4684,19 @@ export function dispatchSoloCommand(
 
     totalActivatedCount += extraRes.activatedEnemyIds.length
     applyPhaseAttacks(extraRes.attacks)
+    for (const mv of extraRes.moves) {
+      const typeId =
+        extraRes.state.enemies[mv.enemyId]?.typeId ??
+        currentEnemies.find(e => e.id === mv.enemyId)?.typeId ??
+        extraType
+      enemyMoves.push({
+        enemyId: mv.enemyId,
+        typeId,
+        fromZoneId: mv.fromZoneId,
+        toZoneId: mv.toZoneId,
+        step: mv.step === 'runner_second_action' ? 'runner_second_action' : 'first_action',
+      })
+    }
     for (const esc of extraRes.escapedNecromancers) {
       escapedNecromancerIds.push(esc.enemyId)
     }
@@ -4774,6 +4802,7 @@ export function dispatchSoloCommand(
     nextRound: finalMission.round,
     activatedEnemyCount: totalActivatedCount,
     enemyAttacks,
+    enemyMoves,
     extinguishedLights,
     spawnedEnemies: spawnedSummaries,
     drawnSpawnCardIds: spawnStepRes.drawnCards.map(c => c.cardId),

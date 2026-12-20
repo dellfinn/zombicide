@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {
   DEBUG_SCENARIO_PRESETS,
   createDebugScenarioPreset,
+  debugClearEnemiesInZone,
   debugDrawSpawnCard,
   debugMoveEnemy,
   debugMoveSurvivor,
@@ -245,5 +246,28 @@ describe('Debug Gameplay Loop Simulator (packages/engine/singleplayer/debugSimul
     assert.match(formatZombieCardEffect(z37, 'yellow'), /Ativação extra/i)
     assert.match(formatZombieCardEffect(z41, 'blue'), /Necromante/i)
     assert.match(formatZombieCardEffect(z47, 'blue'), /Entrada em dobro/i)
+  })
+
+  it('limpa zumbis de uma zona preservando conservação de pool e registra enemyMoves no fim de rodada completo', () => {
+    const base = createDebugScenarioPreset('zombie_movement_and_split', { scenarioId: 4, seed: 707 }).state
+    const heroZone = base.match.characters[base.match.participants[0].characterId].zoneId
+
+    const spawned = debugSpawnEnemy(base, { typeId: 'walker', zoneId: heroZone, count: 2 })
+    assert.equal(spawned.ok, true)
+    assert.equal(spawned.state.match.enemies.filter(e => e.health > 0 && e.zoneId === heroZone).length, 2)
+
+    const cleared = debugClearEnemiesInZone(spawned.state, heroZone)
+    assert.equal(cleared.ok, true)
+    assert.equal(cleared.state.match.enemies.filter(e => e.health > 0 && e.zoneId === heroZone).length, 0)
+    assert.equal(getDebugInvariants(cleared.state).poolValid, true)
+
+    const full = debugRunFullRoundEnd(cleared.state)
+    assert.equal(full.ok, true)
+    assert.ok(full.enemyMoves.length >= 1, 'Fim de rodada completo deve registrar movimentos de zumbis')
+    assert.ok(
+      Array.isArray(full.state.lastRoundResolution?.enemyMoves) &&
+        full.state.lastRoundResolution!.enemyMoves!.length >= 1,
+      'lastRoundResolution deve expor enemyMoves para a coreografia 3D',
+    )
   })
 })

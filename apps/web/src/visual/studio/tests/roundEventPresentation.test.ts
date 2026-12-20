@@ -8,6 +8,7 @@ import {
 import {
   buildRoundPresentationQueue,
   computeHiddenSpawnEnemyIds,
+  computePresentationEnemyState,
 } from '../roundPresentationQueue.ts'
 
 function makeBaseState() {
@@ -238,7 +239,7 @@ test('buildRoundPresentationQueue diferencia Extra Activation no Amarelo (banner
   }
 })
 
-test('buildRoundPresentationQueue inclui rolagem de armadura apenas quando armadura nao e ignorada', () => {
+test('buildRoundPresentationQueue inclui armor_roll para defesa e zombie_attack para dano direto/ignorado', () => {
   const queue = buildRoundPresentationQueue({
     survivorNamesById: { clovis: 'Clovis' },
     enemyAttacks: [
@@ -267,13 +268,106 @@ test('buildRoundPresentationQueue inclui rolagem de armadura apenas quando armad
     ],
   })
 
-  assert.equal(queue.length, 1)
+  assert.equal(queue.length, 2)
   assert.equal(queue[0].kind, 'armor_roll')
   if (queue[0].kind === 'armor_roll') {
     assert.equal(queue[0].survivorName, 'Clovis')
     assert.equal(queue[0].armorTarget, 4)
     assert.deepEqual(queue[0].rolls, [5])
   }
+  assert.equal(queue[1].kind, 'zombie_attack')
+  if (queue[1].kind === 'zombie_attack') {
+    assert.equal(queue[1].survivorName, 'Clovis')
+    assert.equal(queue[1].totalDamage, 1)
+    assert.equal(queue[1].remainingHealth, 2)
+    assert.equal(queue[1].armorIgnored, true)
+  }
+})
+
+test('buildRoundPresentationQueue e computePresentationEnemyState coreografam 3 atos (ataque -> ondas de movimento -> spawn)', () => {
+  const state = makeBaseState()
+  const z08 = state.zombieDeck.cardsById['Z08']
+  assert.ok(z08)
+
+  const queue = buildRoundPresentationQueue({
+    survivorNamesById: { clovis: 'Clovis' },
+    enemyAttacks: [
+      {
+        enemyId: 'walker-atk',
+        targetSurvivorId: 'clovis',
+        zoneId: 't0:s',
+        damageApplied: 1,
+        remainingHealth: 2,
+        armorRolls: [],
+        armorThreshold: null,
+        blockedByArmor: false,
+        armorIgnored: false,
+      },
+    ],
+    enemyMoves: [
+      {
+        enemyId: 'walker-1',
+        typeId: 'walker',
+        fromZoneId: 't5:e',
+        toZoneId: 't4:s',
+        step: 'first_action',
+      },
+      {
+        enemyId: 'runner-1',
+        typeId: 'runner',
+        fromZoneId: 't5:e',
+        toZoneId: 't4:s',
+        step: 'first_action',
+      },
+      {
+        enemyId: 'runner-1',
+        typeId: 'runner',
+        fromZoneId: 't4:s',
+        toZoneId: 't3:s',
+        step: 'runner_second_action',
+      },
+    ],
+    drawnCards: [
+      {
+        card: z08,
+        zoneId: 't5:e',
+        dangerLevel: 'blue',
+        wrapAroundPass: false,
+        reshuffledBeforeDraw: false,
+        effectSummary: formatZombieCardEffect(z08, 'blue'),
+        spawnedCount: 1,
+        spawnedEnemyIds: ['walker-new'],
+      },
+    ],
+  })
+
+  assert.deepEqual(
+    queue.map(i => i.kind),
+    ['zombie_attack', 'zombie_movement', 'zombie_movement', 'spawn_card'],
+  )
+
+  const act1State = computePresentationEnemyState(queue)
+  assert.equal(act1State.zoneOverrides['walker-1'], 't5:e')
+  assert.equal(act1State.zoneOverrides['runner-1'], 't5:e')
+  assert.deepEqual(act1State.activeMoveFromZones, {})
+  assert.equal(act1State.activeWaveKey, null)
+
+  const wave1State = computePresentationEnemyState(queue.slice(1))
+  assert.equal(wave1State.zoneOverrides['walker-1'], 't4:s')
+  assert.equal(wave1State.zoneOverrides['runner-1'], 't4:s')
+  assert.equal(wave1State.activeMoveFromZones['walker-1'], 't5:e')
+  assert.equal(wave1State.activeMoveFromZones['runner-1'], 't5:e')
+  assert.ok(wave1State.activeWaveKey)
+
+  const wave2State = computePresentationEnemyState(queue.slice(2))
+  assert.equal(wave2State.zoneOverrides['runner-1'], 't3:s')
+  assert.equal(wave2State.activeMoveFromZones['runner-1'], 't4:s')
+  assert.equal(wave2State.activeMoveFromZones['walker-1'], undefined)
+
+  const act3State = computePresentationEnemyState(queue.slice(3))
+  assert.deepEqual(act3State.zoneOverrides, {})
+  assert.deepEqual(act3State.activeMoveFromZones, {})
+  assert.equal(act3State.activeWaveKey, null)
 })
 
 test('computeHiddenSpawnEnemyIds revela zumbis progressivamente a cada ponto de spawn', () => {
