@@ -43,6 +43,7 @@ export type RoundPresentationItem =
       readonly zoneLabel: string
       readonly cards: readonly PresentationSpawnCardData[]
       readonly multiplier: 1 | 2 | 4
+      readonly doubleSpawnStage?: 'origin' | 'target' | 'combined'
       readonly revealedEnemyIds: readonly string[]
       readonly spawnStepIndex?: number
       readonly spawnStepTotal?: number
@@ -189,25 +190,42 @@ export function buildRoundPresentationQueue(
     const card = entry.card
 
     if (card.category === 'double_spawn') {
-      let doubleCount = 0
-      const collectedEnemyIds: string[] = []
+      const doubleEntries: DebugDrawnCardView[] = []
       while (i < drawn.length && drawn[i].card.category === 'double_spawn') {
-        doubleCount += 1
-        for (const eid of drawn[i].spawnedEnemyIds ?? []) {
-          collectedEnemyIds.push(eid)
-        }
+        doubleEntries.push(drawn[i])
         i += 1
       }
-      const multiplier: 2 | 4 = doubleCount >= 2 ? 4 : 2
+      const totalMultiplier: 2 | 4 = doubleEntries.length >= 2 ? 4 : 2
+
+      // Cada ponto de spawn onde saiu Entrada em Dobro ganha seu próprio passo
+      // centralizando a câmera ali (0 zumbis na zona de origem)
+      doubleEntries.forEach((dblEntry, idx) => {
+        const stepMultiplier: 2 | 4 = idx >= 1 ? 4 : 2
+        items.push({
+          id: nextId('double-origin'),
+          kind: 'spawn_card',
+          zoneId: dblEntry.zoneId,
+          activeLevel: dblEntry.dangerLevel,
+          zoneLabel: `Zona ${dblEntry.zoneId}`,
+          cards: [toSpawnCardData(dblEntry.card)],
+          multiplier: stepMultiplier,
+          doubleSpawnStage: 'origin',
+          revealedEnemyIds: [],
+        })
+      })
+
+      // Em seguida, o próximo ponto de spawn recebe as cartas multiplicadas (×2 ou ×4)
       const followCards: PresentationSpawnCardData[] = []
-      let targetZone = entry.zoneId
+      const collectedEnemyIds: string[] = []
+      let targetZone: string | null = null
       let activeLevel = entry.dangerLevel
       while (
         i < drawn.length &&
-        followCards.length < multiplier &&
+        followCards.length < totalMultiplier &&
         drawn[i].card.category !== 'double_spawn'
       ) {
         const nextEntry = drawn[i]
+        if (targetZone !== null && nextEntry.zoneId !== targetZone) break
         targetZone = nextEntry.zoneId
         activeLevel = nextEntry.dangerLevel
         followCards.push(toSpawnCardData(nextEntry.card))
@@ -216,17 +234,19 @@ export function buildRoundPresentationQueue(
         }
         i += 1
       }
-      const resolvedZone = targetZone || entry.zoneId
-      items.push({
-        id: nextId('double'),
-        kind: 'spawn_card',
-        zoneId: resolvedZone,
-        activeLevel,
-        zoneLabel: `Zona ${resolvedZone}`,
-        cards: followCards.length > 0 ? followCards : [toSpawnCardData(card)],
-        multiplier,
-        revealedEnemyIds: [...new Set(collectedEnemyIds)],
-      })
+      if (followCards.length > 0 && targetZone) {
+        items.push({
+          id: nextId('double-target'),
+          kind: 'spawn_card',
+          zoneId: targetZone,
+          activeLevel,
+          zoneLabel: `Zona ${targetZone}`,
+          cards: followCards,
+          multiplier: totalMultiplier,
+          doubleSpawnStage: 'target',
+          revealedEnemyIds: [...new Set(collectedEnemyIds)],
+        })
+      }
       continue
     }
 

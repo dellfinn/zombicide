@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   ArmorRollOverlay,
   ExtraActivationBanner,
@@ -26,8 +26,9 @@ export interface RoundEventPresentationProps {
 }
 
 const AUTO_ADVANCE_MS = {
+  doubleOrigin: 2400,
   singleSpawn: 2800,
-  doubleSpawn: 3800,
+  doubleSpawn: 3600,
   necromancer: 3800,
 } as const
 
@@ -41,15 +42,19 @@ export function RoundEventPresentation({
   const current = queue[0]
   const [paused, setPaused] = useState(false)
   const [hovered, setHovered] = useState(false)
+  const onAdvanceRef = useRef(onAdvance)
+  onAdvanceRef.current = onAdvance
 
   const isSideReveal = current?.kind === 'spawn_card' || current?.kind === 'necromancer'
 
   const autoDelayMs = !current
     ? null
     : current.kind === 'spawn_card'
-      ? current.multiplier > 1
-        ? AUTO_ADVANCE_MS.doubleSpawn
-        : AUTO_ADVANCE_MS.singleSpawn
+      ? current.doubleSpawnStage === 'origin'
+        ? AUTO_ADVANCE_MS.doubleOrigin
+        : current.multiplier > 1
+          ? AUTO_ADVANCE_MS.doubleSpawn
+          : AUTO_ADVANCE_MS.singleSpawn
       : current.kind === 'necromancer'
         ? AUTO_ADVANCE_MS.necromancer
         : null
@@ -61,10 +66,10 @@ export function RoundEventPresentation({
   useEffect(() => {
     if (!autoAdvance || !autoDelayMs || paused || hovered) return
     const timer = window.setTimeout(() => {
-      onAdvance()
+      onAdvanceRef.current()
     }, autoDelayMs)
     return () => window.clearTimeout(timer)
-  }, [autoAdvance, autoDelayMs, paused, hovered, current?.id, onAdvance])
+  }, [autoAdvance, autoDelayMs, paused, hovered, current?.id])
 
   if (!current) return null
 
@@ -169,6 +174,7 @@ export function RoundEventPresentation({
               zoneLabel={current.zoneLabel}
               cards={current.cards}
               multiplier={current.multiplier}
+              doubleSpawnStage={current.doubleSpawnStage}
               onContinue={onAdvance}
             />
           ) : (

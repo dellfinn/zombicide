@@ -52,7 +52,7 @@ test('buildRoundPresentationQueue monta overlay de carta normal de spawn', () =>
   }
 })
 
-test('buildRoundPresentationQueue agrupa Double Spawn simples (x2) e encadeado (x4)', () => {
+test('buildRoundPresentationQueue separa Double Spawn (origin) e zona alvo (target x2/x4) por ponto de spawn', () => {
   const state = makeBaseState()
   const z47 = state.zombieDeck.cardsById['Z47']
   const z48 = state.zombieDeck.cardsById['Z48']
@@ -64,43 +64,94 @@ test('buildRoundPresentationQueue agrupa Double Spawn simples (x2) e encadeado (
   const chainedQueue = buildRoundPresentationQueue({
     drawnCards: [z47, z48, z08, z11, z09, z07].map((card, idx) => ({
       card,
-      zoneId: idx < 2 ? 'T1_Z0' : 'T2_Z0',
+      zoneId: idx === 0 ? 'T1_Z0' : idx === 1 ? 'T2_Z0' : 'T3_Z0',
       dangerLevel: 'blue' as const,
       wrapAroundPass: false,
       reshuffledBeforeDraw: false,
       effectSummary: formatZombieCardEffect(card, 'blue'),
-      spawnedCount: 1,
+      spawnedCount: idx < 2 ? 0 : 1,
+      spawnedEnemyIds: idx < 2 ? [] : [`walker-${idx}`],
     })),
   })
 
-  assert.equal(chainedQueue.length, 1)
+  // 3 zonas de spawn -> 3 passos sequenciais (origin x2 -> origin x4 -> target x4)
+  assert.equal(chainedQueue.length, 3)
   assert.equal(chainedQueue[0].kind, 'spawn_card')
-  if (chainedQueue[0].kind === 'spawn_card') {
-    assert.equal(chainedQueue[0].multiplier, 4)
-    assert.equal(chainedQueue[0].cards.length, 4)
+  assert.equal(chainedQueue[1].kind, 'spawn_card')
+  assert.equal(chainedQueue[2].kind, 'spawn_card')
+  if (
+    chainedQueue[0].kind === 'spawn_card' &&
+    chainedQueue[1].kind === 'spawn_card' &&
+    chainedQueue[2].kind === 'spawn_card'
+  ) {
+    assert.equal(chainedQueue[0].zoneId, 'T1_Z0')
+    assert.equal(chainedQueue[0].doubleSpawnStage, 'origin')
+    assert.equal(chainedQueue[0].multiplier, 2)
+    assert.equal(chainedQueue[0].revealedEnemyIds.length, 0)
+
+    assert.equal(chainedQueue[1].zoneId, 'T2_Z0')
+    assert.equal(chainedQueue[1].doubleSpawnStage, 'origin')
+    assert.equal(chainedQueue[1].multiplier, 4)
+
+    assert.equal(chainedQueue[2].zoneId, 'T3_Z0')
+    assert.equal(chainedQueue[2].doubleSpawnStage, 'target')
+    assert.equal(chainedQueue[2].multiplier, 4)
+    assert.equal(chainedQueue[2].cards.length, 4)
     assert.deepEqual(
-      chainedQueue[0].cards.map(c => c.cardCode),
+      chainedQueue[2].cards.map(c => c.cardCode),
       ['Z08', 'Z11', 'Z09', 'Z07'],
     )
   }
 
+  // Double Spawn simples na Zona 1 -> 2 cartas na Zona 2
   const singleDoubleQueue = buildRoundPresentationQueue({
-    drawnCards: [z47, z08, z11].map(card => ({
-      card,
-      zoneId: 'T2_Z0',
-      dangerLevel: 'yellow' as const,
-      wrapAroundPass: false,
-      reshuffledBeforeDraw: false,
-      effectSummary: formatZombieCardEffect(card, 'yellow'),
-      spawnedCount: 1,
-    })),
+    drawnCards: [
+      {
+        card: z47,
+        zoneId: 'T1_Z0',
+        dangerLevel: 'yellow' as const,
+        wrapAroundPass: false,
+        reshuffledBeforeDraw: false,
+        effectSummary: formatZombieCardEffect(z47, 'yellow'),
+        spawnedCount: 0,
+        spawnedEnemyIds: [],
+      },
+      {
+        card: z08,
+        zoneId: 'T2_Z0',
+        dangerLevel: 'yellow' as const,
+        wrapAroundPass: false,
+        reshuffledBeforeDraw: false,
+        effectSummary: formatZombieCardEffect(z08, 'yellow'),
+        spawnedCount: 1,
+        spawnedEnemyIds: ['walker-1'],
+      },
+      {
+        card: z11,
+        zoneId: 'T2_Z0',
+        dangerLevel: 'yellow' as const,
+        wrapAroundPass: false,
+        reshuffledBeforeDraw: false,
+        effectSummary: formatZombieCardEffect(z11, 'yellow'),
+        spawnedCount: 1,
+        spawnedEnemyIds: ['fatty-1'],
+      },
+    ],
   })
 
-  assert.equal(singleDoubleQueue.length, 1)
-  assert.equal(singleDoubleQueue[0].kind, 'spawn_card')
-  if (singleDoubleQueue[0].kind === 'spawn_card') {
+  assert.equal(singleDoubleQueue.length, 2)
+  if (singleDoubleQueue[0].kind === 'spawn_card' && singleDoubleQueue[1].kind === 'spawn_card') {
+    assert.equal(singleDoubleQueue[0].zoneId, 'T1_Z0')
+    assert.equal(singleDoubleQueue[0].doubleSpawnStage, 'origin')
     assert.equal(singleDoubleQueue[0].multiplier, 2)
-    assert.equal(singleDoubleQueue[0].cards.length, 2)
+    assert.equal(singleDoubleQueue[1].zoneId, 'T2_Z0')
+    assert.equal(singleDoubleQueue[1].doubleSpawnStage, 'target')
+    assert.equal(singleDoubleQueue[1].multiplier, 2)
+    assert.equal(singleDoubleQueue[1].cards.length, 2)
+    // Na etapa 1 (origin em T1_Z0), os zumbis da etapa 2 (T2_Z0) ficam ocultos
+    const hiddenAtOrigin = computeHiddenSpawnEnemyIds(singleDoubleQueue)
+    assert.equal(hiddenAtOrigin.has('walker-1'), true)
+    assert.equal(hiddenAtOrigin.has('fatty-1'), true)
   }
 })
 

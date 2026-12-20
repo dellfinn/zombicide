@@ -280,6 +280,12 @@ export interface SpawnCardOverlayProps {
   readonly zoneLabel: string
   readonly cards: readonly SpawnCardData[]
   readonly multiplier?: 1 | 2 | 4
+  /**
+   * 'combined' (padrão): exibe carta Entrada em Dobro + cartas alvo juntas.
+   * 'origin': exibe somente a carta Entrada em Dobro na zona de origem (0 zumbis ali).
+   * 'target': exibe somente as cartas recebidas em dobro na zona destino com selo ×2/×4.
+   */
+  readonly doubleSpawnStage?: 'origin' | 'target' | 'combined'
   readonly onContinue?: () => void
 }
 
@@ -402,9 +408,70 @@ export function SpawnCardOverlay({
   zoneLabel,
   cards,
   multiplier = 1,
+  doubleSpawnStage = 'combined',
   onContinue,
 }: SpawnCardOverlayProps) {
   const isDouble = multiplier > 1
+
+  if (isDouble && doubleSpawnStage === 'origin') {
+    return (
+      <div className={styles.overlayStage} role="status" aria-live="polite">
+        <div className={`${styles.zombicideCard} ${styles.cardFlipIn} ${styles.doubleSpawnOriginCard}`}>
+          <span className={styles.zombicideCardScratches} aria-hidden="true" />
+          <span className={styles.zombicideCardStamp} aria-hidden="true">
+            ×{multiplier}
+          </span>
+          <div className={styles.doubleSpawnHeader}>
+            <div className={styles.doubleSpawnTitle}>ENTRADA EM DOBRO!</div>
+            <div className={styles.zombicideCardZone}>{zoneLabel}</div>
+          </div>
+          <div className={styles.doubleSpawnSealWrap}>
+            <span className={styles.multiplierSeal}>×{multiplier}</span>
+          </div>
+          <div className={styles.doubleSpawnFoot}>
+            NENHUM ZUMBI AQUI · PRÓXIMO SPAWN ×{multiplier}
+          </div>
+        </div>
+
+        {onContinue ? (
+          <OrnateButton variant="primary" size="sm" onClick={onContinue}>
+            Próximo Spawn
+          </OrnateButton>
+        ) : null}
+      </div>
+    )
+  }
+
+  if (isDouble && doubleSpawnStage === 'target') {
+    return (
+      <div className={styles.overlayStage} role="status" aria-live="polite">
+        <div className={styles.doubleSpawnTargets}>
+          <div className={`${styles.fanCards} ${cards.length > 2 ? styles.fanCardsWide : ''}`}>
+            {cards.map((card, idx) => (
+              <SpawnCardFace
+                key={`${card.cardCode}-${idx}`}
+                card={card}
+                activeLevel={activeLevel}
+                zoneLabel={zoneLabel}
+                compact
+                className={idx % 2 === 0 ? styles.fanLeft : styles.fanRight}
+                animationDelayMs={idx * 110}
+              />
+            ))}
+          </div>
+          <span className={styles.doubleSpawnOverlaySeal} aria-hidden="true">
+            ×{multiplier}
+          </span>
+        </div>
+
+        {onContinue ? (
+          <OrnateButton variant="primary" size="sm" onClick={onContinue}>
+            Resolver Spawn
+          </OrnateButton>
+        ) : null}
+      </div>
+    )
+  }
 
   if (isDouble) {
     return (

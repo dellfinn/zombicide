@@ -10,7 +10,7 @@ import { SceneEnvironmentAndPost } from './visual/effects/SceneEnvironmentAndPos
 import { Canvas } from '@react-three/fiber'
 import * as THREE from 'three'
 import { Menu, Volume2 } from './visual/icons'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import {
   BoardRenderer,
   DEFAULT_FLOOR_MANIFEST,
@@ -29,7 +29,7 @@ import {
   type FloorTextureManifest,
   type ZoneWorldBounds,
 } from './visual/board'
-import { CameraController, CameraProvider, useBoardCamera } from './visual/camera'
+import { CameraController, CameraProvider, type BoardCameraHandle } from './visual/camera'
 import {
   resolveEnemyVariantAsset,
   resolveEntryUrls,
@@ -212,61 +212,106 @@ function computeEnemyMovements(
 }
 
 function ActiveTurnCameraFocus({
+  controllerRef,
   turnKey,
   position,
   reducedMotion,
   enabled,
 }: {
+  readonly controllerRef: RefObject<BoardCameraHandle | null>
   readonly turnKey: string
   readonly position: readonly [number, number, number] | null
   readonly reducedMotion: boolean
   readonly enabled: boolean
 }) {
-  const camera = useBoardCamera()
   const lastFocusedTurnKeyRef = useRef<string | null>(null)
 
   useEffect(() => {
-    if (!enabled || !camera.isReady || !position) return
+    if (!enabled || !position) return
     if (lastFocusedTurnKeyRef.current === turnKey) return
-    lastFocusedTurnKeyRef.current = turnKey
-    const currentZoom = camera.getPose().zoom
-    camera.focusEntity(position, {
-      durationMs: reducedMotion ? 0 : 520,
-      easing: 'easeInOutCubic',
-      zoom: currentZoom,
-      preserveZoomIfCloser: true,
+
+    const applyFocus = () => {
+      const handle = controllerRef.current
+      if (!handle) return false
+      lastFocusedTurnKeyRef.current = turnKey
+      const currentZoom = handle.getPose().zoom
+      handle.focusEntity(position, {
+        durationMs: reducedMotion ? 0 : 520,
+        easing: 'easeInOutCubic',
+        zoom: currentZoom,
+        preserveZoomIfCloser: true,
+      })
+      return true
+    }
+
+    if (applyFocus()) return
+    const rafId = window.requestAnimationFrame(() => {
+      applyFocus()
     })
-  }, [enabled, camera.isReady, camera.focusEntity, camera.getPose, turnKey, position, reducedMotion])
+    return () => window.cancelAnimationFrame(rafId)
+  }, [controllerRef, enabled, turnKey, position, reducedMotion])
 
   return null
 }
 
 function PresentationCameraFocus({
+  controllerRef,
   focusKey,
   position,
+  returnPosition,
   reducedMotion,
 }: {
+  readonly controllerRef: RefObject<BoardCameraHandle | null>
   readonly focusKey: string | null
   readonly position: readonly [number, number, number] | null
+  readonly returnPosition: readonly [number, number, number] | null
   readonly reducedMotion: boolean
 }) {
-  const camera = useBoardCamera()
   const lastFocusKeyRef = useRef<string | null>(null)
+  const preSequenceZoomRef = useRef<number | null>(null)
 
   useEffect(() => {
-    if (!camera.isReady || !focusKey || !position) {
-      if (!focusKey) lastFocusKeyRef.current = null
+    const handle = controllerRef.current
+    if (!focusKey || !position) {
+      lastFocusKeyRef.current = null
+      if (preSequenceZoomRef.current !== null && handle && returnPosition) {
+        const restoreZoom = preSequenceZoomRef.current
+        preSequenceZoomRef.current = null
+        handle.focusEntity(returnPosition, {
+          durationMs: reducedMotion ? 0 : 520,
+          easing: 'easeInOutCubic',
+          zoom: restoreZoom,
+          preserveZoomIfCloser: false,
+        })
+      } else {
+        preSequenceZoomRef.current = null
+      }
       return
     }
     if (lastFocusKeyRef.current === focusKey) return
-    lastFocusKeyRef.current = focusKey
-    camera.focusEntity(position, {
-      durationMs: reducedMotion ? 0 : 540,
-      easing: 'easeInOutCubic',
-      zoomFactor: 1.85,
-      preserveZoomIfCloser: true,
+
+    const applyFocus = () => {
+      const currentHandle = controllerRef.current
+      if (!currentHandle) return false
+      if (preSequenceZoomRef.current === null) {
+        preSequenceZoomRef.current = currentHandle.getPose().zoom
+      }
+      lastFocusKeyRef.current = focusKey
+      currentHandle.focusEntity(position, {
+        durationMs: reducedMotion ? 0 : 540,
+        easing: 'easeInOutCubic',
+        zoomFactor: 1.85,
+        preserveZoomIfCloser: true,
+      })
+      return true
+    }
+
+    if (applyFocus()) return
+    const rafId = window.requestAnimationFrame(() => {
+      applyFocus()
     })
-  }, [camera.isReady, camera.focusEntity, focusKey, position, reducedMotion])
+    return () => window.cancelAnimationFrame(rafId)
+  }, [controllerRef, focusKey, position, returnPosition, reducedMotion])
 
   return null
 }
@@ -320,6 +365,7 @@ export function GameTable3D({
     audio.changeVolume(Math.max(0, Math.min(1, settings.masterVolume / 100)))
   }, [settings.masterVolume, audio.changeVolume])
   const audioRevisionGate = useRef(createAudioRevisionGate())
+  const cameraControllerRef = useRef<BoardCameraHandle | null>(null)
   const effectiveScenarioNumber = match.scenarioNumber
 
   useEffect(() => {
@@ -334,6 +380,12 @@ export function GameTable3D({
   const [enemyMovements, setEnemyMovements] = useState<Readonly<Record<string, ZoneId>>>({})
   const [movementSeq, setMovementSeq] = useState(0)
   const [presentationQueue, setPresentationQueue] = useState<readonly RoundPresentationItem[]>([])
+  const handleAdvancePresentation = useCallback(() => {
+    setPresentationQueue(prev => prev.slice(1))
+  }, [])
+  const handleDismissAllPresentation = useCallback(() => {
+    setPresentationQueue([])
+  }, [])
   const [selectedZoneId, setSelectedZoneId] = useState<ZoneId | null>(null)
   const [hoveredZoneId, setHoveredZoneId] = useState<ZoneId | null>(null)
   const [hoveredEnemyId, setHoveredEnemyId] = useState<string | null>(null)
@@ -1864,16 +1916,23 @@ export function GameTable3D({
           >
             <color attach="background" args={['#0c0a09']} />
             <SceneEnvironmentAndPost />
-            <CameraController boardBounds={boardBounds} config={{ defaultPolarAngle: .83, defaultAzimuthAngle: -.49, fitPadding: 1.29 }} />
+            <CameraController
+              boardBounds={boardBounds}
+              controllerRef={cameraControllerRef}
+              config={{ defaultPolarAngle: .83, defaultAzimuthAngle: -.49, fitPadding: 1.29 }}
+            />
             <ActiveTurnCameraFocus
+              controllerRef={cameraControllerRef}
               turnKey={`${match.matchId}:${match.round}:${match.activePlayerId}`}
               position={activeHeroPosition}
               reducedMotion={reducedMotion}
               enabled={match.mission.status === 'in_progress' && presentationQueue.length === 0}
             />
             <PresentationCameraFocus
+              controllerRef={cameraControllerRef}
               focusKey={activePresentationItem && activePresentationZoneId ? activePresentationItem.id : null}
               position={activePresentationPosition}
+              returnPosition={activeHeroPosition}
               reducedMotion={reducedMotion}
             />
             <Atmosphere bounds={boardBounds} />
@@ -2296,8 +2355,8 @@ export function GameTable3D({
       {presentationQueue.length > 0 ? (
         <RoundEventPresentation
           queue={presentationQueue}
-          onAdvance={() => setPresentationQueue(prev => prev.slice(1))}
-          onDismissAll={() => setPresentationQueue([])}
+          onAdvance={handleAdvancePresentation}
+          onDismissAll={handleDismissAllPresentation}
           rightOffsetPx={debugDirectorEnabled ? 348 : 28}
         />
       ) : null}
