@@ -65,112 +65,117 @@ export const DEFAULT_PRESENTATION_NODES: Readonly<Record<string, readonly string
 }
 
 /**
- * Encaixes padrão em ossos do esqueleto (GLBs têm origem na empunhadura e eixo longo em +Y;
- * arco tem corda voltada para -X; escudo tem frente em +Z).
+ * Encaixes padrão calibrados contra os eixos locais reais de `RightHand` e `LeftHand`
+ * dos 6 heróis (`previews/herois/*.glb`, personagem olhando para +Z, +Y para cima).
+ *
+ * Convenção dos GLBs de equipamento:
+ * - Armas corpo a corpo, bestas, pergaminhos, tocha e bilis: empunhadura em (0,0,0), eixo longo/disparo em +Y (topo em +Z nas bestas).
+ * - Arcos: empunhadura em (0,0,0), lâminas em ±Y, corda em -X.
+ * - Escudo: alça traseira em (0,0,0), face frontal em +Z, topo em +Y.
  */
 export const DEFAULT_EQUIPMENT_ATTACHMENTS: Readonly<
   Record<EquipmentAssetId, EquipmentAttachmentConfig>
 > = {
   espada: {
     boneName: 'RightHand',
-    positionOffset: [0, 0.02, 0.02],
-    rotationOffset: [Math.PI * 0.45, 0, 0],
+    positionOffset: [0.005, 0.025, 0.005],
+    rotationOffset: [0.82, -0.1, 1.9],
     scale: 1,
     handedness: 'either',
     visibleWhenEquipped: true,
   },
   'espada-curta': {
     boneName: 'RightHand',
-    positionOffset: [0, 0.02, 0.02],
-    rotationOffset: [Math.PI * 0.45, 0, 0],
+    positionOffset: [0.005, 0.025, 0.005],
+    rotationOffset: [0.82, -0.1, 1.9],
     scale: 1,
     handedness: 'either',
     visibleWhenEquipped: true,
   },
   'espada-longa': {
     boneName: 'RightHand',
-    positionOffset: [0, 0.02, 0.02],
-    rotationOffset: [Math.PI * 0.42, 0, 0],
+    positionOffset: [0, 0.028, 0.006],
+    rotationOffset: [0.76, 0.04, 1.92],
     scale: 1,
     handedness: 'right',
     visibleWhenEquipped: true,
   },
   adaga: {
     boneName: 'RightHand',
-    positionOffset: [0, 0.01, 0.02],
-    rotationOffset: [Math.PI * 0.45, 0, 0],
+    positionOffset: [0.005, 0.022, 0.005],
+    rotationOffset: [0.82, -0.1, 1.9],
     scale: 1,
     handedness: 'either',
     visibleWhenEquipped: true,
   },
   machado: {
     boneName: 'RightHand',
-    positionOffset: [0, 0.02, 0.02],
-    rotationOffset: [Math.PI * 0.45, 0, 0],
+    positionOffset: [0.005, 0.025, 0.005],
+    rotationOffset: [0.82, -0.1, 1.9],
     scale: 1,
     handedness: 'either',
     visibleWhenEquipped: true,
   },
   'machado-duplo': {
     boneName: 'RightHand',
-    positionOffset: [0, 0.02, 0.02],
-    rotationOffset: [Math.PI * 0.45, 0, 0],
-    scale: 1.05,
+    positionOffset: [0, 0.028, 0.006],
+    rotationOffset: [0.76, 0.04, 1.92],
+    scale: 1.02,
     handedness: 'right',
     visibleWhenEquipped: true,
   },
   martelo: {
     boneName: 'RightHand',
-    positionOffset: [0, 0.02, 0.02],
-    rotationOffset: [Math.PI * 0.45, 0, 0],
+    positionOffset: [0, 0.028, 0.006],
+    rotationOffset: [0.76, 0.04, 1.92],
     scale: 1,
     handedness: 'right',
     visibleWhenEquipped: true,
   },
   'arco-curto': {
     boneName: 'LeftHand',
-    positionOffset: [0, 0.02, 0.03],
-    rotationOffset: [0, Math.PI * 0.5, 0],
+    positionOffset: [0, 0.03, 0.008],
+    rotationOffset: [2.42, -0.3, -0.84],
     scale: 1,
     handedness: 'left',
     visibleWhenEquipped: true,
   },
   'arco-longo': {
     boneName: 'LeftHand',
-    positionOffset: [0, 0.02, 0.03],
-    rotationOffset: [0, Math.PI * 0.5, 0],
+    positionOffset: [0, 0.03, 0.008],
+    rotationOffset: [2.42, -0.3, -0.84],
     scale: 1,
     handedness: 'left',
     visibleWhenEquipped: true,
   },
   besta: {
     boneName: 'RightHand',
-    positionOffset: [0, 0.02, 0.04],
-    rotationOffset: [Math.PI * 0.5, 0, 0],
+    positionOffset: [0, 0.025, 0.008],
+    rotationOffset: [1.05, -0.62, 2.05],
     scale: 1,
     handedness: 'right',
     visibleWhenEquipped: true,
   },
   'besta-de-mao': {
     boneName: 'RightHand',
-    positionOffset: [0, 0.02, 0.03],
-    rotationOffset: [Math.PI * 0.5, 0, 0],
+    positionOffset: [0.004, 0.024, 0.008],
+    rotationOffset: [1.05, -0.62, 2.05],
     scale: 1,
     handedness: 'either',
     visibleWhenEquipped: true,
   },
   'besta-de-repeticao': {
     boneName: 'RightHand',
-    positionOffset: [0, 0.02, 0.04],
-    rotationOffset: [Math.PI * 0.5, 0, 0],
+    positionOffset: [0, 0.025, 0.008],
+    rotationOffset: [1.05, -0.62, 2.05],
     scale: 1,
     handedness: 'right',
     visibleWhenEquipped: true,
   },
   'besta-orc': {
     boneName: 'RightHand',
-    positionOffset: [0, 0.02, 0.04],
-    rotationOffset: [Math.PI * 0.5, 0, 0],
+    positionOffset: [0, 0.025, 0.008],
+    rotationOffset: [1.05, -0.62, 2.05],
     scale: 1,
     handedness: 'right',
     visibleWhenEquipped: true,
@@ -193,8 +198,8 @@ export const DEFAULT_EQUIPMENT_ATTACHMENTS: Readonly<
   },
   escudo: {
     boneName: 'LeftHand',
-    positionOffset: [-0.04, 0.02, 0.06],
-    rotationOffset: [0, -Math.PI * 0.35, 0],
+    positionOffset: [-0.012, 0.028, 0.02],
+    rotationOffset: [-2.46, 0.85, -1.26],
     scale: 1,
     handedness: 'left',
     visibleWhenEquipped: true,
@@ -225,56 +230,56 @@ export const DEFAULT_EQUIPMENT_ATTACHMENTS: Readonly<
   },
   grimorio: {
     boneName: 'LeftHand',
-    positionOffset: [0, 0.02, 0.05],
-    rotationOffset: [0.25, 0, 0],
+    positionOffset: [0, 0.035, 0.015],
+    rotationOffset: [0.7, -0.16, -1.96],
     scale: 0.92,
     handedness: 'either',
     visibleWhenEquipped: true,
   },
   'grimorio-azul': {
     boneName: 'LeftHand',
-    positionOffset: [0, 0.02, 0.05],
-    rotationOffset: [0.25, 0, 0],
+    positionOffset: [0, 0.035, 0.015],
+    rotationOffset: [0.7, -0.16, -1.96],
     scale: 0.92,
     handedness: 'either',
     visibleWhenEquipped: true,
   },
   pergaminho: {
     boneName: 'LeftHand',
-    positionOffset: [0, 0.02, 0.04],
-    rotationOffset: [0.2, 0, 0],
+    positionOffset: [0, 0.03, 0.012],
+    rotationOffset: [0.7, -0.16, -1.96],
     scale: 0.9,
     handedness: 'either',
     visibleWhenEquipped: true,
   },
   'pergaminho-feitico': {
     boneName: 'LeftHand',
-    positionOffset: [0, 0.02, 0.05],
-    rotationOffset: [0.24, 0, 0],
+    positionOffset: [0, 0.03, 0.012],
+    rotationOffset: [0.7, -0.16, -1.96],
     scale: 0.92,
     handedness: 'either',
     visibleWhenEquipped: true,
   },
   'pergaminho-encantamento': {
     boneName: 'LeftHand',
-    positionOffset: [0, 0.02, 0.05],
-    rotationOffset: [0.24, 0, 0],
+    positionOffset: [0, 0.03, 0.012],
+    rotationOffset: [0.7, -0.16, -1.96],
     scale: 0.92,
     handedness: 'either',
     visibleWhenEquipped: true,
   },
   tocha: {
     boneName: 'LeftHand',
-    positionOffset: [0, 0.02, 0.03],
-    rotationOffset: [Math.PI * 0.35, 0, 0],
+    positionOffset: [0, 0.028, 0.006],
+    rotationOffset: [0.7, -0.16, -1.96],
     scale: 1,
     handedness: 'either',
     visibleWhenEquipped: true,
   },
   'bilis-de-dragao': {
     boneName: 'LeftHand',
-    positionOffset: [0, 0.01, 0.04],
-    rotationOffset: [0, 0, 0],
+    positionOffset: [0, 0.028, 0.012],
+    rotationOffset: [0.7, -0.16, -1.96],
     scale: 0.85,
     handedness: 'either',
     visibleWhenEquipped: true,
@@ -322,7 +327,7 @@ export const DEFAULT_EQUIPMENT_ATTACHMENTS: Readonly<
 }
 
 /**
- * Ajustes finos de posição e rotação por postura ativa (`EquipmentAttachmentStance`).
+ * Ajustes calibrados por postura animada (`repouso_*` em `previews/animacoes/*.glb`).
  */
 export const STANCE_ATTACHMENT_OVERRIDES: Readonly<
   Partial<
@@ -333,55 +338,56 @@ export const STANCE_ATTACHMENT_OVERRIDES: Readonly<
   >
 > = {
   sword_1h: {
-    espada: { positionOffset: [0.01, 0.02, 0.02], rotationOffset: [Math.PI * 0.44, 0.06, 0] },
-    'espada-curta': { positionOffset: [0.01, 0.02, 0.02], rotationOffset: [Math.PI * 0.44, 0.06, 0] },
-    adaga: { positionOffset: [0.01, 0.01, 0.02], rotationOffset: [Math.PI * 0.44, 0.08, 0] },
-    machado: { positionOffset: [0.01, 0.02, 0.02], rotationOffset: [Math.PI * 0.44, 0.05, 0] },
+    espada: { positionOffset: [0.005, 0.025, 0.005], rotationOffset: [1.18, -0.58, 1.66] },
+    'espada-curta': { positionOffset: [0.005, 0.025, 0.005], rotationOffset: [1.18, -0.58, 1.66] },
+    adaga: { positionOffset: [0.005, 0.022, 0.005], rotationOffset: [1.18, -0.58, 1.66] },
+    machado: { positionOffset: [0.005, 0.025, 0.005], rotationOffset: [1.18, -0.58, 1.66] },
   },
   sword_shield: {
-    espada: { positionOffset: [0.01, 0.02, 0.02], rotationOffset: [Math.PI * 0.42, 0.08, 0] },
-    'espada-curta': { positionOffset: [0.01, 0.02, 0.02], rotationOffset: [Math.PI * 0.42, 0.08, 0] },
-    adaga: { positionOffset: [0.01, 0.01, 0.02], rotationOffset: [Math.PI * 0.42, 0.1, 0] },
-    machado: { positionOffset: [0.01, 0.02, 0.02], rotationOffset: [Math.PI * 0.42, 0.06, 0] },
-    escudo: { positionOffset: [-0.04, 0.02, 0.06], rotationOffset: [0, -Math.PI * 0.32, 0] },
+    espada: { positionOffset: [0.005, 0.025, 0.005], rotationOffset: [0.84, -0.39, 1.84] },
+    'espada-curta': { positionOffset: [0.005, 0.025, 0.005], rotationOffset: [0.84, -0.39, 1.84] },
+    adaga: { positionOffset: [0.005, 0.022, 0.005], rotationOffset: [0.84, -0.39, 1.84] },
+    machado: { positionOffset: [0.005, 0.025, 0.005], rotationOffset: [0.84, -0.39, 1.84] },
+    escudo: { positionOffset: [-0.012, 0.028, 0.02], rotationOffset: [-1.22, -1.08, -1.84] },
   },
   heavy_2h: {
-    'espada-longa': { positionOffset: [0, 0.02, 0.03], rotationOffset: [Math.PI * 0.4, 0, 0] },
-    martelo: { positionOffset: [0, 0.03, 0.03], rotationOffset: [Math.PI * 0.38, 0, 0] },
-    'machado-duplo': { positionOffset: [0, 0.03, 0.03], rotationOffset: [Math.PI * 0.38, 0, 0] },
+    'espada-longa': { positionOffset: [0, 0.028, 0.006], rotationOffset: [1.45, -0.68, 1.12] },
+    martelo: { positionOffset: [0, 0.028, 0.006], rotationOffset: [1.45, -0.68, 1.12] },
+    'machado-duplo': { positionOffset: [0, 0.028, 0.006], rotationOffset: [1.45, -0.68, 1.12] },
   },
   bow: {
-    'arco-curto': { boneName: 'LeftHand', positionOffset: [0, 0.02, 0.03], rotationOffset: [0, Math.PI * 0.5, 0] },
-    'arco-longo': { boneName: 'LeftHand', positionOffset: [0, 0.02, 0.03], rotationOffset: [0, Math.PI * 0.5, 0] },
+    'arco-curto': { boneName: 'LeftHand', positionOffset: [0, 0.03, 0.008], rotationOffset: [2.58, -0.18, -0.96] },
+    'arco-longo': { boneName: 'LeftHand', positionOffset: [0, 0.03, 0.008], rotationOffset: [2.58, -0.18, -0.96] },
   },
   crossbow: {
-    besta: { positionOffset: [0, 0.02, 0.04], rotationOffset: [Math.PI * 0.5, 0, 0] },
-    'besta-de-mao': { positionOffset: [0, 0.02, 0.03], rotationOffset: [Math.PI * 0.5, 0, 0] },
-    'besta-de-repeticao': { positionOffset: [0, 0.02, 0.04], rotationOffset: [Math.PI * 0.5, 0, 0] },
-    'besta-orc': { positionOffset: [0, 0.02, 0.04], rotationOffset: [Math.PI * 0.5, 0, 0] },
+    besta: { positionOffset: [0, 0.025, 0.008], rotationOffset: [1.38, -1.16, 1.86] },
+    'besta-de-mao': { positionOffset: [0.004, 0.024, 0.008], rotationOffset: [1.38, -1.16, 1.86] },
+    'besta-de-repeticao': { positionOffset: [0, 0.025, 0.008], rotationOffset: [1.38, -1.16, 1.86] },
+    'besta-orc': { positionOffset: [0, 0.025, 0.008], rotationOffset: [1.38, -1.16, 1.86] },
   },
   magic: {
-    grimorio: { positionOffset: [0, 0.04, 0.06], rotationOffset: [0.3, 0.12, 0] },
-    'grimorio-azul': { positionOffset: [0, 0.04, 0.06], rotationOffset: [0.3, 0.12, 0] },
-    pergaminho: { positionOffset: [0, 0.03, 0.05], rotationOffset: [0.24, 0.1, 0] },
-    'pergaminho-feitico': { positionOffset: [0, 0.03, 0.05], rotationOffset: [0.24, 0.1, 0] },
-    'pergaminho-encantamento': { positionOffset: [0, 0.03, 0.05], rotationOffset: [0.24, 0.1, 0] },
-    tocha: { positionOffset: [0, 0.04, 0.04], rotationOffset: [Math.PI * 0.3, 0, 0] },
-    'bilis-de-dragao': { positionOffset: [0, 0.02, 0.05], rotationOffset: [0.1, 0, 0] },
+    grimorio: { positionOffset: [0, 0.035, 0.015], rotationOffset: [1.78, 0.54, -1.28] },
+    'grimorio-azul': { positionOffset: [0, 0.035, 0.015], rotationOffset: [1.78, 0.54, -1.28] },
+    pergaminho: { positionOffset: [0, 0.03, 0.012], rotationOffset: [1.78, 0.54, -1.28] },
+    'pergaminho-feitico': { positionOffset: [0, 0.03, 0.012], rotationOffset: [1.78, 0.54, -1.28] },
+    'pergaminho-encantamento': { positionOffset: [0, 0.03, 0.012], rotationOffset: [1.78, 0.54, -1.28] },
+    tocha: { positionOffset: [0, 0.028, 0.006], rotationOffset: [1.78, 0.54, -1.28] },
+    'bilis-de-dragao': { positionOffset: [0, 0.028, 0.012], rotationOffset: [1.78, 0.54, -1.28] },
   },
 }
 
 /**
- * Escala proporcional por personagem aplicada uniformemente a qualquer equipamento,
- * garantindo que todos os heróis possam usar qualquer arma sem hardcode por item.
+ * Escala proporcional por personagem calibrada pelas alturas reais dos GLBs
+ * (Samson 1.37m, Nelly/Ann 1.76m, Baldric 1.82m, Clovis 1.88m, Silas 1.92m),
+ * garantindo que armas longas não arrastem no chão nem atravessem a cabeça.
  */
 export const CHARACTER_SCALE_OVERRIDES: Readonly<Record<string, number>> = {
-  samson: 0.9,
-  silas: 1.02,
-  ann: 0.96,
-  nelly: 0.97,
+  samson: 0.78,
+  ann: 0.95,
+  nelly: 0.95,
   baldric: 1,
   clovis: 1,
+  silas: 1.02,
 }
 
 /**
