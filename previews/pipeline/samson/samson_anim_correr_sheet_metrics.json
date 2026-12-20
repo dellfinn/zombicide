@@ -2,8 +2,8 @@
   "clip": "correr",
   "isLoop": true,
   "status": "WARN",
-  "maxMotionDelta": 0.02693,
-  "meanMotionDelta": 0.02621,
+  "maxMotionDelta": 0.03005,
+  "meanMotionDelta": 0.02874,
   "loopSeamDelta": 0.00157,
   "groundingMinZ": 0.4041,
   "groundingMaxZ": 0.4536,
@@ -15,9 +15,9 @@
   "contactSheetPng": "/Volumes/SSD/Projects/zombicide/previews/pipeline/samson/samson_anim_correr_sheet.png",
   "frameCount": 5,
   "frameDeltas": [
-    0.02693,
-    0.02571,
-    0.02566,
-    0.02654
+    0.03005,
+    0.02764,
+    0.0276,
+    0.02969
   ]
 }

@@ -2,8 +2,8 @@
   "clip": "atacar",
   "isLoop": false,
   "status": "WARN",
-  "maxMotionDelta": 0.01821,
-  "meanMotionDelta": 0.00969,
+  "maxMotionDelta": 0.01919,
+  "meanMotionDelta": 0.01021,
   "loopSeamDelta": 0.0,
   "groundingMinZ": 0.4358,
   "groundingMaxZ": 0.4652,
@@ -16,8 +16,8 @@
   "frameCount": 5,
   "frameDeltas": [
     0.0,
-    0.01821,
-    0.0037,
-    0.01684
+    0.01919,
+    0.00393,
+    0.0177
   ]
 }

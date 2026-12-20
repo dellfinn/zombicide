@@ -2,22 +2,22 @@
   "clip": "andar",
   "isLoop": true,
   "status": "WARN",
-  "maxMotionDelta": 0.02081,
-  "meanMotionDelta": 0.02053,
+  "maxMotionDelta": 0.0212,
+  "meanMotionDelta": 0.02106,
   "loopSeamDelta": 5e-05,
-  "groundingMinZ": 1.1265,
-  "groundingMaxZ": 1.1745,
+  "groundingMinZ": 1.1259,
+  "groundingMaxZ": 1.1683,
   "bboxExplosionRatio": 1.036,
   "issues": [],
   "warnings": [
-    "Personagem flutua acima do piso (max_min_z=1.175m > 0.14m)"
+    "Personagem flutua acima do piso (max_min_z=1.168m > 0.14m)"
   ],
   "contactSheetPng": "/Volumes/SSD/Projects/zombicide/previews/pipeline/abominacao/abominacao_anim_andar_sheet.png",
   "frameCount": 5,
   "frameDeltas": [
-    0.02047,
-    0.02052,
-    0.02081,
-    0.02034
+    0.02107,
+    0.02105,
+    0.0212,
+    0.02092
   ]
 }

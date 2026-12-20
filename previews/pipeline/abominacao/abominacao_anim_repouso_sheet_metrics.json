@@ -2,10 +2,10 @@
   "clip": "repouso",
   "isLoop": true,
   "status": "WARN",
-  "maxMotionDelta": 0.00538,
-  "meanMotionDelta": 0.00534,
+  "maxMotionDelta": 0.00542,
+  "meanMotionDelta": 0.00532,
   "loopSeamDelta": 0.0,
-  "groundingMinZ": 1.221,
+  "groundingMinZ": 1.219,
   "groundingMaxZ": 1.2434,
   "bboxExplosionRatio": 1.012,
   "issues": [],
@@ -15,9 +15,9 @@
   "contactSheetPng": "/Volumes/SSD/Projects/zombicide/previews/pipeline/abominacao/abominacao_anim_repouso_sheet.png",
   "frameCount": 5,
   "frameDeltas": [
-    0.00531,
-    0.00538,
-    0.00531,
-    0.00538
+    0.00535,
+    0.00542,
+    0.00522,
+    0.00529
   ]
 }

@@ -2,9 +2,9 @@
   "clip": "dano",
   "isLoop": false,
   "status": "WARN",
-  "maxMotionDelta": 0.01705,
-  "meanMotionDelta": 0.00921,
-  "loopSeamDelta": 0.0002,
+  "maxMotionDelta": 0.01789,
+  "meanMotionDelta": 0.00958,
+  "loopSeamDelta": 0.00018,
   "groundingMinZ": 0.4473,
   "groundingMaxZ": 0.4652,
   "bboxExplosionRatio": 1.0,
@@ -15,9 +15,9 @@
   "contactSheetPng": "/Volumes/SSD/Projects/zombicide/previews/pipeline/samson/samson_anim_dano_sheet.png",
   "frameCount": 5,
   "frameDeltas": [
-    0.01705,
-    0.00491,
-    0.01043,
-    0.00444
+    0.01789,
+    0.00505,
+    0.01085,
+    0.00454
   ]
 }

@@ -2,9 +2,9 @@
   "clip": "abrir",
   "isLoop": false,
   "status": "WARN",
-  "maxMotionDelta": 0.01155,
-  "meanMotionDelta": 0.00936,
-  "loopSeamDelta": 0.00024,
+  "maxMotionDelta": 0.01207,
+  "meanMotionDelta": 0.00975,
+  "loopSeamDelta": 0.00022,
   "groundingMinZ": 0.4435,
   "groundingMaxZ": 0.4652,
   "bboxExplosionRatio": 1.0,
@@ -15,9 +15,9 @@
   "contactSheetPng": "/Volumes/SSD/Projects/zombicide/previews/pipeline/samson/samson_anim_abrir_sheet.png",
   "frameCount": 5,
   "frameDeltas": [
-    0.0072,
-    0.01155,
-    0.00851,
-    0.01016
+    0.0075,
+    0.01207,
+    0.00874,
+    0.01069
   ]
 }

@@ -2,22 +2,22 @@
   "clip": "correr",
   "isLoop": true,
   "status": "WARN",
-  "maxMotionDelta": 0.02801,
-  "meanMotionDelta": 0.02741,
-  "loopSeamDelta": 0.00155,
-  "groundingMinZ": 1.0818,
-  "groundingMaxZ": 1.2315,
+  "maxMotionDelta": 0.03016,
+  "meanMotionDelta": 0.02969,
+  "loopSeamDelta": 0.00146,
+  "groundingMinZ": 1.0813,
+  "groundingMaxZ": 1.2253,
   "bboxExplosionRatio": 1.036,
   "issues": [],
   "warnings": [
-    "Personagem flutua acima do piso (max_min_z=1.232m > 0.14m)"
+    "Personagem flutua acima do piso (max_min_z=1.225m > 0.14m)"
   ],
   "contactSheetPng": "/Volumes/SSD/Projects/zombicide/previews/pipeline/abominacao/abominacao_anim_correr_sheet.png",
   "frameCount": 5,
   "frameDeltas": [
-    0.02801,
-    0.02696,
-    0.02687,
-    0.02779
+    0.03016,
+    0.02948,
+    0.02937,
+    0.02974
   ]
 }

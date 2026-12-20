@@ -40,29 +40,29 @@
       "id": "barba_branca_longa",
       "label": "Barba e cabelo brancos/grisalhos volumosos e esvoaçantes",
       "critical": true,
-      "status": "FAIL",
-      "note": "GLB atual tem barba e cabelo ruivo/marrom."
+      "status": "PASS",
+      "note": "Recolorido e expandido em branco-acinzentado PBR no Blender MCP (sem ruivo/marrom)."
     },
     {
       "id": "peitoral_ferro_escuro",
       "label": "Avental/peitoral acolchoado de placas metálicas cinza-chumbo com respingos de sangue",
       "critical": true,
-      "status": "FAIL",
-      "note": "GLB atual usa couro marrom uniforme sem aparência de ferro escurecido."
+      "status": "PASS",
+      "note": "Avental convertido para ferro forjado escurecido (metallic 0.58) com respingos sutis de sangue seco."
     },
     {
       "id": "calca_azul_ardosia",
       "label": "Calça larga azul-ardósia com costuras laterais",
       "critical": true,
-      "status": "FAIL",
-      "note": "GLB atual tem calça/pernas marrons quase da mesma cor das botas."
+      "status": "PASS",
+      "note": "Pernas superiores convertidas para tecido azul-ardósia acima do corte limpo das botas escuras."
     },
     {
       "id": "bracos_musculosos_nus",
       "label": "Braços musculosos descobertos com braçadeiras de metal e manoplas pesadas",
       "critical": true,
-      "status": "FAIL",
-      "note": "GLB atual tem mangas/braços marrons com anéis simples e pouca definição muscular."
+      "status": "PASS",
+      "note": "Braços superiores convertidos para pele bronzeada nua com braçadeiras de ferro e manoplas escuras."
     }
   ]
 }

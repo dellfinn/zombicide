@@ -2,8 +2,8 @@
   "clip": "dano",
   "isLoop": false,
   "status": "WARN",
-  "maxMotionDelta": 0.01844,
-  "meanMotionDelta": 0.01033,
+  "maxMotionDelta": 0.01869,
+  "meanMotionDelta": 0.01029,
   "loopSeamDelta": 0.00017,
   "groundingMinZ": 1.1957,
   "groundingMaxZ": 1.2434,
@@ -15,9 +15,9 @@
   "contactSheetPng": "/Volumes/SSD/Projects/zombicide/previews/pipeline/abominacao/abominacao_anim_dano_sheet.png",
   "frameCount": 5,
   "frameDeltas": [
-    0.01844,
-    0.0058,
-    0.0119,
-    0.00517
+    0.01869,
+    0.00582,
+    0.01173,
+    0.00491
   ]
 }

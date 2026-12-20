@@ -2,8 +2,8 @@
   "clip": "andar",
   "isLoop": true,
   "status": "WARN",
-  "maxMotionDelta": 0.02048,
-  "meanMotionDelta": 0.01963,
+  "maxMotionDelta": 0.02216,
+  "meanMotionDelta": 0.02074,
   "loopSeamDelta": 6e-05,
   "groundingMinZ": 0.4207,
   "groundingMaxZ": 0.4323,
@@ -15,9 +15,9 @@
   "contactSheetPng": "/Volumes/SSD/Projects/zombicide/previews/pipeline/samson/samson_anim_andar_sheet.png",
   "frameCount": 5,
   "frameDeltas": [
-    0.02048,
-    0.01892,
-    0.01877,
-    0.02037
+    0.02216,
+    0.01955,
+    0.01935,
+    0.02189
   ]
 }

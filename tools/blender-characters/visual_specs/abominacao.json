@@ -37,43 +37,43 @@
       "id": "capuz_de_carrasco",
       "label": "Capuz de carrasco rasgado sobre a cabeça",
       "critical": true,
-      "status": "FAIL",
-      "note": "GLB atual tem cabeça careca de orc genérico sem capuz."
+      "status": "PASS",
+      "note": "Modelado no Blender MCP em tecido carvão fosco sobre crânio/testa com abertura frontal para olhos e mandíbula."
     },
     {
       "id": "corda_da_forca",
       "label": "Corda da forca enrolada no pescoço descendo pelo peito",
       "critical": true,
-      "status": "FAIL",
-      "note": "Ausente no GLB atual (substituída por correias/cinto com corrente)."
+      "status": "PASS",
+      "note": "Tubo contínuo trançado em torno do pescoço descendo até a cintura com skinning em Neck/Chest/Spine/Hips."
     },
     {
       "id": "cintura_fina_deformada",
       "label": "Cintura estreita/esquelética com costelas e carne rasgada",
       "critical": true,
-      "status": "FAIL",
-      "note": "GLB atual tem tronco quadrado de ogro e abdômen simétrico."
+      "status": "PASS",
+      "note": "Cintura afunilada no Blender MCP com braços hipertrofiados para aproximar a proporção de mAbomination-BP.webp."
     },
     {
       "id": "ossos_quebrados_antebracos",
       "label": "Ossos quebrados assimétricos saindo dos antebraços e punhos",
       "critical": true,
-      "status": "FAIL",
-      "note": "GLB atual usa espinhos simétricos de porco-espinho nos ombros e braceletes limpos."
+      "status": "PASS",
+      "note": "Espinhos genéricos de ombro removidos; lascas ósseas assimétricas adicionadas nos antebraços (Left/RightLowerArm)."
     },
     {
       "id": "tanga_rasgada_sem_bermuda",
       "label": "Tanga rasgada amarrada com corda e trapos nos tornozelos",
       "critical": true,
-      "status": "FAIL",
-      "note": "GLB atual veste bermuda organizada com cinto, corrente e bolsas laterais."
+      "status": "PASS",
+      "note": "Bermuda/cinto/corrente removidos; tanga verde-oliva rasgada com corda na cintura e trapos nos tornozelos."
     },
     {
       "id": "sangue_punhos_boca_peito",
       "label": "Sangue pesado nos punhos, mandíbula aberta e tronco",
       "critical": true,
-      "status": "FAIL",
-      "note": "GLB atual tem pele verde-cinza limpa sem manchas de sangue."
+      "status": "PASS",
+      "note": "Pele pálida necrótica bege (sem verde-orc) com sangue carmesim brilhante nos punhos, mandíbula e peito."
     }
   ]
 }

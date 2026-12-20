@@ -2,20 +2,20 @@
   "clip": "morrer",
   "isLoop": false,
   "status": "PASS",
-  "maxMotionDelta": 0.04817,
-  "meanMotionDelta": 0.03495,
-  "loopSeamDelta": 0.04008,
-  "groundingMinZ": -0.1727,
+  "maxMotionDelta": 0.05051,
+  "meanMotionDelta": 0.03674,
+  "loopSeamDelta": 0.04336,
+  "groundingMinZ": -0.1386,
   "groundingMaxZ": 1.2434,
-  "bboxExplosionRatio": 1.187,
+  "bboxExplosionRatio": 1.177,
   "issues": [],
   "warnings": [],
   "contactSheetPng": "/Volumes/SSD/Projects/zombicide/previews/pipeline/abominacao/abominacao_anim_morrer_sheet.png",
   "frameCount": 5,
   "frameDeltas": [
-    0.02443,
-    0.04212,
-    0.04817,
-    0.02509
+    0.02433,
+    0.04448,
+    0.05051,
+    0.02764
   ]
 }
