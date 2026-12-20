@@ -224,6 +224,9 @@ export function GameTable3D({
     Object.values(match.characters).some(character => character.health > 0 && character.health <= 1),
     match.enemies.filter(enemy => enemy.health > 0).map(enemy => enemy.typeId),
   )
+  useEffect(() => {
+    audio.changeVolume(Math.max(0, Math.min(1, settings.masterVolume / 100)))
+  }, [settings.masterVolume, audio.changeVolume])
   const audioRevisionGate = useRef(createAudioRevisionGate())
   const effectiveScenarioNumber = match.scenarioNumber
 
@@ -801,19 +804,18 @@ export function GameTable3D({
     (intent: EnemySelectIntent) => {
       setTargetedEnemyId(intent.enemyId)
       setSelectedZoneId(intent.zoneId)
-      if (interactionMode === 'attack') {
-        if (validAttackTargetSet.has(intent.enemyId)) {
-          executeCommand({ type: 'attack', targetEnemyId: intent.enemyId })
-        } else {
-          appendLog(
-            'rejection',
-            'Este zumbi está fora do alcance ou sem linha de visão da arma equipada.',
-            activeCharacterName,
-          )
-        }
+      if (match.mission.status !== 'in_progress') return
+      if (validAttackTargetSet.has(intent.enemyId)) {
+        executeCommand({ type: 'attack', targetEnemyId: intent.enemyId })
+      } else {
+        appendLog(
+          'rejection',
+          'Este zumbi está fora do alcance ou sem linha de visão da arma equipada.',
+          activeCharacterName,
+        )
       }
     },
-    [interactionMode, validAttackTargetSet, executeCommand, appendLog, activeCharacterName],
+    [match.mission.status, validAttackTargetSet, executeCommand, appendLog, activeCharacterName],
   )
 
   const handleRequestOpenDoor = useCallback(
@@ -994,9 +996,9 @@ export function GameTable3D({
           <Canvas
             frameloop="demand"
             orthographic
-            shadows
-            dpr={[1, 2]}
-            gl={{ antialias: true, toneMapping: THREE.AgXToneMapping, toneMappingExposure: 1.02 }}
+            shadows={settings.shadowsEnabled}
+            dpr={settings.graphicsQuality === 'low' ? [1, 1] : settings.graphicsQuality === 'medium' ? [1, 1.5] : [1, 2]}
+            gl={{ antialias: settings.graphicsQuality !== 'low', toneMapping: THREE.AgXToneMapping, toneMappingExposure: 1.02 }}
             camera={{ position: [8, 22, 16], near: 0.1, far: 150 }}
           >
             <color attach="background" args={['#0c0a09']} />
@@ -1336,7 +1338,7 @@ export function GameTable3D({
         bottomSlot={
           <ActionBar
             sheet={selectedSheet}
-            pendingAction={
+            activeMode={
               interactionMode === 'attack'
                 ? 'attack'
                 : interactionMode === 'door'
@@ -1368,8 +1370,7 @@ export function GameTable3D({
         </div>
       ) : null}
 
-      {isSinglePlayer &&
-        (match.mission.status === 'victory' || match.mission.status === 'defeat') &&
+      {(match.mission.status === 'victory' || match.mission.status === 'defeat') &&
         onRestartSolo &&
         onBackToSoloSetup ? (
         <SoloOutcomeModal
@@ -1378,6 +1379,18 @@ export function GameTable3D({
           reason={match.mission.outcomeReason}
           round={match.round}
           stats={soloState.stats}
+          survivorSummaries={match.participants.map(p => {
+            const c = match.characters[p.characterId]
+            const def = match.characterDefinitions[p.characterId]
+            return {
+              characterId: p.characterId,
+              name: def?.name ?? p.displayName,
+              xp: c?.xp ?? 0,
+              health: c?.health ?? 0,
+              maxHealth: c?.maxHealth ?? 3,
+            }
+          })}
+          backLabel={roomCode ? 'Voltar ao Lobby' : 'Alterar Setup Solo'}
           onRestart={onRestartSolo}
           onBackToSetup={onBackToSoloSetup}
         />

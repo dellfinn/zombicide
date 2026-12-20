@@ -194,6 +194,7 @@ export function ActionBar({
   onSelectItem,
   extraAvailability,
   pendingAction = null,
+  activeMode = null,
   className,
 }: ActionBarProps) {
   const [isBackpackOpen, setIsBackpackOpen] = useState(false)
@@ -623,13 +624,15 @@ export function ActionBar({
             <div className={styles.actionsRow}>
               {actionSlots.map(slot => {
                 const disabled = !slot.btn?.enabled || pendingAction !== null
+                const isModeActive = slot.btn?.kind !== undefined && activeMode === slot.btn.kind
                 return (
                   <button
                     key={slot.id}
                     type="button"
-                    className={`${styles.actionBtn} ${slot.highlight && !disabled ? styles.actionBtnPrimary : ''}`}
+                    className={`${styles.actionBtn} ${slot.highlight && !disabled ? styles.actionBtnPrimary : ''} ${isModeActive ? styles.actionBtnActive : ''}`}
                     disabled={disabled}
                     aria-disabled={disabled}
+                    aria-pressed={isModeActive ? true : undefined}
                     aria-keyshortcuts={slot.shortcut}
                     title={`${slot.label} [${slot.shortcut}] — ${slot.btn?.disabledReason ?? 'Executar ação (1 PA)'}`}
                     onClick={() => trigger(slot.btn?.kind, slot.btn?.enabled)}

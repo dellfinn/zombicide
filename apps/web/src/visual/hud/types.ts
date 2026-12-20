@@ -265,6 +265,7 @@ export interface ActionBarProps {
   readonly onSelectItem?: (characterId: string, item: EquippedItemView) => void
   readonly extraAvailability?: ActionBarExtraAvailability
   readonly pendingAction?: HudActionKind | null
+  readonly activeMode?: HudActionKind | null
   readonly className?: string
 }
 

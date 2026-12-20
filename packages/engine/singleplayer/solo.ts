@@ -559,27 +559,119 @@ export function canSurvivorSearch(
   return { allowed: true }
 }
 
+interface EquippedWeaponEntry {
+  readonly instance: ItemInstance
+  readonly profile: ExtendedWeaponProfile
+}
+
+function getEquippedWeaponEntries(
+  state: SoloMatchState,
+  characterId: string,
+): readonly EquippedWeaponEntry[] {
+  const inv = state.match.inventories[characterId]
+  if (!inv) return []
+  const def = state.match.characterDefinitions[characterId]
+  const activeItems: ItemInstance[] = [...inv.hands]
+  if (inv.armor && def?.bodySlotEquipmentId && inv.armor.definitionId === def.bodySlotEquipmentId) {
+    activeItems.push(inv.armor)
+  }
+
+  const entries: EquippedWeaponEntry[] = []
+  for (const item of activeItems) {
+    const itemDef = resolveItemDef(state, item.definitionId)
+    if (!itemDef) continue
+    const profile = toWeaponProfile(itemDef, item.instanceId)
+    if (profile) {
+      entries.push({ instance: item, profile })
+    }
+  }
+  return entries
+}
+
+function findReachableAttackMode(
+  state: SoloMatchState,
+  survivor: CharacterState | undefined,
+  entry: EquippedWeaponEntry,
+  attackerZone: ZoneId,
+  targetZoneId: ZoneId,
+  distance: number,
+  requestedMode?: AttackKind,
+): AttackKind | null {
+  const { profile, instance } = entry
+  const unloadedSet = new Set(state.unloadedWeaponIds)
+  const isUnloaded = unloadedSet.has(instance.instanceId)
+
+  const candidateModes: AttackKind[] = requestedMode
+    ? [requestedMode]
+    : profile.profiles
+      ? [
+          profile.kind,
+          ...(Object.keys(profile.profiles) as AttackKind[]).filter(m => m !== profile.kind),
+        ]
+      : [profile.kind]
+
+  for (const mode of candidateModes) {
+    const modeProfile = profile.profiles?.[mode]
+    if (profile.profiles && !modeProfile && mode !== profile.kind) {
+      continue
+    }
+    const modeReloadRequired =
+      mode === 'melee' && profile.profiles?.melee ? false : Boolean(profile.reloadRequired)
+    if (isUnloaded && modeReloadRequired) {
+      continue
+    }
+
+    const baseMinRange = modeProfile?.minRange ?? profile.minRange
+    const baseMaxRange = modeProfile?.maxRange ?? profile.maxRange
+    const requiresLoS = modeProfile?.requiresLineOfSight ?? profile.requiresLineOfSight
+
+    const combatMods = survivor
+      ? getSurvivorCombatModifiers(survivor, {
+          actionType: mode,
+          range: distance,
+          baseMinRange,
+          baseMaxRange,
+        })
+      : null
+
+    const effectiveMinRange = combatMods?.allowRangeZeroOverride ? 0 : baseMinRange
+    const effectiveMaxRange = baseMaxRange + (combatMods?.maxRangeBonus ?? 0)
+
+    if (distance < effectiveMinRange || distance > effectiveMaxRange) {
+      continue
+    }
+    if (requiresLoS && distance > 0) {
+      const hasLoS = hasLineOfSight(state.match.navigation.graph, attackerZone, targetZoneId, {
+        maxRange: effectiveMaxRange,
+      })
+      if (!hasLoS) continue
+    }
+    return mode
+  }
+
+  return null
+}
+
 export function getValidAttackTargetIds(
   state: SoloMatchState,
   characterId?: string,
   weaponId?: string,
 ): readonly string[] {
   const activeId = characterId ?? getActiveParticipant(state).characterId
-  const inv = state.match.inventories[activeId]
-  const def = state.match.characterDefinitions[activeId]
-  const weapons = getEquippedWeaponProfiles(
-    inv,
-    state.match.equipmentDeck.definitions,
-    def?.bodySlotEquipmentId,
-  )
-  if (weapons.length === 0) return []
+  const survivor = state.match.characters[activeId]
+  const weaponEntries = getEquippedWeaponEntries(state, activeId)
+  if (weaponEntries.length === 0) return []
 
-  const selectedWeapons = weaponId ? weapons.filter(w => w.id === weaponId) : weapons
-  if (selectedWeapons.length === 0) return []
+  const selectedEntries = weaponId
+    ? weaponEntries.filter(
+        entry => entry.profile.id === weaponId || entry.instance.instanceId === weaponId,
+      )
+    : weaponEntries
+  if (selectedEntries.length === 0) return []
 
   const attackerZone =
     state.match.navigation.entities[activeId]?.zoneId ??
-    state.match.characters[activeId]?.zoneId
+    survivor?.zoneId
   if (!attackerZone) return []
 
   const validIds: string[] = []
@@ -588,15 +680,10 @@ export function getValidAttackTargetIds(
     const dist = getDistance(state.match.navigation.graph, attackerZone, enemy.zoneId)
     if (dist === null || !Number.isFinite(dist)) continue
 
-    const reachableByAny = selectedWeapons.some(weapon => {
-      if (dist < weapon.minRange || dist > weapon.maxRange) return false
-      if (weapon.requiresLineOfSight && dist > 0) {
-        return hasLineOfSight(state.match.navigation.graph, attackerZone, enemy.zoneId, {
-          maxRange: weapon.maxRange,
-        })
-      }
-      return true
-    })
+    const reachableByAny = selectedEntries.some(
+      entry =>
+        findReachableAttackMode(state, survivor, entry, attackerZone, enemy.zoneId, dist) !== null,
+    )
 
     if (reachableByAny) {
       validIds.push(enemy.id)
@@ -3202,20 +3289,7 @@ export function dispatchSoloCommand(
     }
 
     const inv = state.match.inventories[activeCharId]
-    const activeItems: ItemInstance[] = [...inv.hands]
-    if (inv.armor && activeDef?.bodySlotEquipmentId && inv.armor.definitionId === activeDef.bodySlotEquipmentId) {
-      activeItems.push(inv.armor)
-    }
-
-    const equippedWeaponPairs: Array<{ readonly instance: ItemInstance; readonly profile: ExtendedWeaponProfile }> = []
-    for (const item of activeItems) {
-      const def = resolveItemDef(state, item.definitionId)
-      if (!def) continue
-      const profile = toWeaponProfile(def, item.instanceId)
-      if (profile) {
-        equippedWeaponPairs.push({ instance: item, profile })
-      }
-    }
+    const equippedWeaponPairs = getEquippedWeaponEntries(state, activeCharId)
 
     if (equippedWeaponPairs.length === 0) {
       return {
@@ -3226,26 +3300,89 @@ export function dispatchSoloCommand(
       }
     }
 
-    const primaryEntry =
-      (command.weaponId
-        ? equippedWeaponPairs.find(
-            w => w.profile.id === command.weaponId || w.instance.instanceId === command.weaponId,
-          )
-        : undefined) ?? equippedWeaponPairs[0]
+    const attackerZone = state.match.navigation.entities[activeCharId]?.zoneId ?? activeChar.zoneId
 
-    if (!primaryEntry) {
-      return {
-        ok: false,
-        state,
-        errorCode: 'NO_WEAPON_EQUIPPED',
-        message: `Arma "${command.weaponId}" não está equipada nas mãos.`,
+    // Determina zona alvo (por targetZoneId explícito ou a partir do targetEnemyId)
+    let targetEnemy = command.targetEnemyId
+      ? livingEnemies.find(e => e.id === command.targetEnemyId)
+      : undefined
+    let targetZoneId: ZoneId | undefined = command.targetZoneId ?? targetEnemy?.zoneId
+
+    let primaryEntry: EquippedWeaponEntry | undefined
+    let resolvedMode: AttackKind | undefined = command.attackMode
+
+    if (command.weaponId) {
+      primaryEntry = equippedWeaponPairs.find(
+        w => w.profile.id === command.weaponId || w.instance.instanceId === command.weaponId,
+      )
+      if (!primaryEntry) {
+        return {
+          ok: false,
+          state,
+          errorCode: 'NO_WEAPON_EQUIPPED',
+          message: `Arma "${command.weaponId}" não está equipada nas mãos.`,
+        }
       }
+      if (targetZoneId && !resolvedMode) {
+        const d = getDistance(state.match.navigation.graph, attackerZone, targetZoneId)
+        if (d !== null && Number.isFinite(d)) {
+          resolvedMode =
+            findReachableAttackMode(state, activeChar, primaryEntry, attackerZone, targetZoneId, d) ??
+            undefined
+        }
+      }
+    } else if (targetZoneId) {
+      // Sem weaponId explícito: escolhe a primeira arma equipada capaz de alcançar a zona alvo
+      const d = getDistance(state.match.navigation.graph, attackerZone, targetZoneId)
+      if (d !== null && Number.isFinite(d)) {
+        for (const entry of equippedWeaponPairs) {
+          const mode = findReachableAttackMode(
+            state,
+            activeChar,
+            entry,
+            attackerZone,
+            targetZoneId,
+            d,
+            command.attackMode,
+          )
+          if (mode) {
+            primaryEntry = entry
+            resolvedMode = mode
+            break
+          }
+        }
+      }
+      primaryEntry = primaryEntry ?? equippedWeaponPairs[0]
+    } else {
+      // Sem arma nem alvo explícito: escolhe a primeira combinação (arma, inimigo) alcançável
+      for (const entry of equippedWeaponPairs) {
+        for (const enemy of livingEnemies) {
+          const d = getDistance(state.match.navigation.graph, attackerZone, enemy.zoneId)
+          if (d === null || !Number.isFinite(d)) continue
+          const mode = findReachableAttackMode(
+            state,
+            activeChar,
+            entry,
+            attackerZone,
+            enemy.zoneId,
+            d,
+            command.attackMode,
+          )
+          if (mode) {
+            primaryEntry = entry
+            resolvedMode = mode
+            targetEnemy = enemy
+            targetZoneId = enemy.zoneId
+            break
+          }
+        }
+        if (primaryEntry) break
+      }
+      primaryEntry = primaryEntry ?? equippedWeaponPairs[0]
     }
 
     const chosenWeapon = primaryEntry.profile
-    const effectiveMode: AttackKind =
-      command.attackMode ??
-      (chosenWeapon.profiles && command.attackMode ? command.attackMode : chosenWeapon.kind)
+    const effectiveMode: AttackKind = resolvedMode ?? chosenWeapon.kind
     const activeModeProfile = chosenWeapon.profiles?.[effectiveMode]
 
     const actionCheck = consumeActionOrTypedFree(activeChar, effectiveMode, 1)
@@ -3257,14 +3394,6 @@ export function dispatchSoloCommand(
         message: `${actorName} não tem ações restantes para atacar.`,
       }
     }
-
-    const attackerZone = state.match.navigation.entities[activeCharId]?.zoneId ?? activeChar.zoneId
-
-    // Determina zona alvo (por targetZoneId explícito ou a partir do targetEnemyId)
-    let targetEnemy = command.targetEnemyId
-      ? livingEnemies.find(e => e.id === command.targetEnemyId)
-      : undefined
-    let targetZoneId: ZoneId | undefined = command.targetZoneId ?? targetEnemy?.zoneId
 
     if (!targetZoneId) {
       const minR = activeModeProfile?.minRange ?? chosenWeapon.minRange

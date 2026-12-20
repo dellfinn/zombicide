@@ -612,4 +612,180 @@ describe('Zombicide: Black Plague — Regras Oficiais e Regressões', () => {
     assert.equal(end2.state.match.round, 2)
     assert.equal(checkPoolConservation(end2.state.match.spawning).valid, true)
   })
+
+  it('Regressão: Silas (Arco Curto) e Baldric (Explosão de Mana) atacam zumbis a 1 zona de distância sem se mover', () => {
+    // 1) Silas com Arco Curto (range 1–1) ataca zumbi a 1 zona de distância
+    let silasState = createSoloMatch({
+      scenarioId: 0,
+      characterIds: ['silas'],
+      difficulty: 'normal',
+      seed: 8101,
+      skipDifficultyInitialWave: true,
+    })
+    const silasZone = silasState.match.characters.silas.zoneId
+    const adjZone = getAccessibleZones(silasState.match.navigation.graph, silasZone)[0]
+    assert.ok(adjZone, 'Silas precisa de ao menos uma zona adjacente aberta')
+
+    silasState = {
+      ...silasState,
+      match: {
+        ...silasState.match,
+        enemies: [{ id: 'w-silas-1', typeId: 'walker', zoneId: adjZone, health: 1 }],
+      },
+    }
+
+    assert.deepEqual(getValidAttackTargetIds(silasState, 'silas'), ['w-silas-1'])
+    const silasAtk = dispatchSoloCommand(silasState, {
+      type: 'attack',
+      targetEnemyId: 'w-silas-1',
+    })
+    assert.equal(silasAtk.ok, true, silasAtk.message)
+    assert.equal(silasAtk.combat?.weaponId, 'short-bow')
+    assert.equal(silasAtk.combat?.attackKind, 'ranged')
+    assert.equal(silasAtk.state.match.characters.silas.zoneId, silasZone)
+
+    // 2) Baldric com Explosão de Mana (range 0–1) ataca zumbi a 1 zona de distância
+    let baldricState = createSoloMatch({
+      scenarioId: 0,
+      characterIds: ['baldric'],
+      difficulty: 'normal',
+      seed: 8102,
+      skipDifficultyInitialWave: true,
+    })
+    const baldricZone = baldricState.match.characters.baldric.zoneId
+    const baldricAdj = getAccessibleZones(baldricState.match.navigation.graph, baldricZone)[0]
+    baldricState = {
+      ...baldricState,
+      match: {
+        ...baldricState.match,
+        enemies: [{ id: 'w-baldric-1', typeId: 'walker', zoneId: baldricAdj, health: 1 }],
+      },
+    }
+
+    assert.deepEqual(getValidAttackTargetIds(baldricState, 'baldric'), ['w-baldric-1'])
+    const baldricAtk = dispatchSoloCommand(baldricState, {
+      type: 'attack',
+      targetEnemyId: 'w-baldric-1',
+    })
+    assert.equal(baldricAtk.ok, true, baldricAtk.message)
+    assert.equal(baldricAtk.combat?.weaponId, 'mana-blast')
+    assert.equal(baldricAtk.combat?.attackKind, 'magic')
+    assert.equal(baldricAtk.state.match.characters.baldric.zoneId, baldricZone)
+  })
+
+  it('Regressão: seleção automática de arma escolhe a arma à distância/mágica na 2ª mão quando a 1ª mão é corpo a corpo', () => {
+    let state = createSoloMatch({
+      scenarioId: 0,
+      characterIds: ['silas'],
+      difficulty: 'normal',
+      seed: 8201,
+      skipDifficultyInitialWave: true,
+    })
+    const silasZone = state.match.characters.silas.zoneId
+    const adjZone = getAccessibleZones(state.match.navigation.graph, silasZone)[0]
+
+    // Espada Curta (0–0) na mão esquerda (slot 0) e Arco Curto (1–1) na mão direita (slot 1)
+    state = {
+      ...state,
+      match: {
+        ...state.match,
+        inventories: {
+          ...state.match.inventories,
+          silas: {
+            ...state.match.inventories.silas,
+            hands: [
+              { instanceId: 'sword-slot-0', definitionId: 'short-sword' },
+              { instanceId: 'bow-slot-1', definitionId: 'short-bow' },
+            ],
+          },
+        },
+        enemies: [
+          { id: 'w-far', typeId: 'walker', zoneId: adjZone, health: 1 },
+          { id: 'w-near', typeId: 'walker', zoneId: silasZone, health: 1 },
+        ],
+      },
+    }
+
+    const targets = getValidAttackTargetIds(state, 'silas')
+    assert.ok(targets.includes('w-far'), 'Alvo a 1 zona deve ser válido pelo Arco Curto na 2ª mão')
+    assert.ok(targets.includes('w-near'), 'Alvo na mesma zona deve ser válido pela Espada Curta na 1ª mão')
+
+    // Sem weaponId explícito (como a UI envia), atacar w-far deve escolher automaticamente o Arco Curto
+    const rangedAtk = dispatchSoloCommand(state, {
+      type: 'attack',
+      targetEnemyId: 'w-far',
+    })
+    assert.equal(rangedAtk.ok, true, rangedAtk.message)
+    assert.equal(rangedAtk.combat?.weaponId, 'short-bow')
+    assert.equal(rangedAtk.combat?.attackKind, 'ranged')
+
+    // Sem weaponId explícito, atacar w-near (distância 0) deve escolher a Espada Curta
+    const meleeAtk = dispatchSoloCommand(state, {
+      type: 'attack',
+      targetEnemyId: 'w-near',
+    })
+    assert.equal(meleeAtk.ok, true, meleeAtk.message)
+    assert.equal(meleeAtk.combat?.weaponId, 'short-sword')
+    assert.equal(meleeAtk.combat?.attackKind, 'melee')
+  })
+
+  it('Regressão: arma descarregada é ignorada em getValidAttackTargetIds e na seleção automática, e porta fechada bloqueia LoS até ser aberta', () => {
+    let state = createSoloMatch({
+      scenarioId: 0,
+      characterIds: ['baldric'],
+      difficulty: 'normal',
+      seed: 8301,
+      skipDifficultyInitialWave: true,
+    })
+    const zone = state.match.characters.baldric.zoneId
+    const adjZone = getAccessibleZones(state.match.navigation.graph, zone)[0]
+
+    // Besta de Mão descarregada no slot 0 + Explosão de Mana no slot 1
+    state = {
+      ...state,
+      unloadedWeaponIds: ['hc-unloaded'],
+      match: {
+        ...state.match,
+        inventories: {
+          ...state.match.inventories,
+          baldric: {
+            ...state.match.inventories.baldric,
+            hands: [
+              { instanceId: 'hc-unloaded', definitionId: 'hand-crossbow' },
+              { instanceId: 'mb-ready', definitionId: 'mana-blast' },
+            ],
+          },
+        },
+        enemies: [{ id: 'w-adj', typeId: 'walker', zoneId: adjZone, health: 1 }],
+      },
+    }
+
+    // Besta descarregada sozinha não alcança ninguém
+    assert.deepEqual(getValidAttackTargetIds(state, 'baldric', 'hand-crossbow'), [])
+    // Com Explosão de Mana no slot 1, o alvo continua válido e o ataque pula a besta descarregada
+    assert.deepEqual(getValidAttackTargetIds(state, 'baldric'), ['w-adj'])
+    const atk = dispatchSoloCommand(state, { type: 'attack', targetEnemyId: 'w-adj' })
+    assert.equal(atk.ok, true, atk.message)
+    assert.equal(atk.combat?.weaponId, 'mana-blast')
+
+    // Porta fechada bloqueia LoS para zumbi atrás dela
+    const closedDoor = Object.values(state.match.navigation.graph.doors).find(
+      d => d.state === 'closed',
+    )!
+    const [zA, zB] = closedDoor.zones
+    let doorState = placeCharacter(state, 'baldric', zA)
+    doorState = {
+      ...doorState,
+      match: {
+        ...doorState.match,
+        enemies: [{ id: 'w-behind-door', typeId: 'walker', zoneId: zB, health: 1 }],
+      },
+    }
+    assert.deepEqual(getValidAttackTargetIds(doorState, 'baldric'), [])
+    const blockedAtk = dispatchSoloCommand(doorState, {
+      type: 'attack',
+      targetEnemyId: 'w-behind-door',
+    })
+    assert.equal(blockedAtk.ok, false)
+  })
 })
