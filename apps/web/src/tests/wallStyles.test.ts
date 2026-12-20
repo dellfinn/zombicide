@@ -4,6 +4,7 @@ import { TILE_ARCHITECTURE } from '../visual/effects/tileArchitecture.ts'
 import { roomStyles, styledWalls, WALL_STYLES } from '../visual/effects/wallStyles.ts'
 
 it('distribui igualmente os quatro estilos entre salas e preserva todas as faces', () => {
+  assert.deepEqual(WALL_STYLES, ['ardosia', 'calcario', 'musgo', 'basalto'])
   const tiles = Object.keys(TILE_ARCHITECTURE).map(face => ({ id: face, face }))
   const styles = roomStyles(tiles)
   assert.deepEqual(styles, roomStyles([...tiles].reverse()))

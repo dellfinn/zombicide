@@ -1,7 +1,7 @@
 import type { Connection } from '../../../../../packages/engine/navigation/types.ts'
 import type { TileArchitectureSpec, TileLocalZoneId, WallSegmentUV } from './tileArchitecture'
 
-export const WALL_STYLES = ['ardosia', 'calcario', 'musgo', 'tijolo'] as const
+export const WALL_STYLES = ['ardosia', 'calcario', 'musgo', 'basalto'] as const
 type Style = typeof WALL_STYLES[number]
 
 // Contornos da arte em tileArchitecture, antes da rotação. Um salão pode ocupar várias zonas.

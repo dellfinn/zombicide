@@ -126,6 +126,6 @@ npm run build -w @vigilia/web
 
 ### Paredes por cômodo
 
-`wallStyles.ts` associa zonas aos contornos das 18 faces. Distribui ardósia, calcário, pedra com musgo e tijolos em ciclo por conjunto de cômodos ligados por passagens permanentes, inclusive entre peças. Cômodos vizinhos conectados usam o mesmo material com pequenas variações fixas de tom. Abrir uma porta durante o jogo não altera a paleta. Uma divisória pode ter dois acabamentos, um em cada lado. Os segmentos seguem o traçado de `tileArchitecture` sem alterar a navegação ou os vãos.
+`wallStyles.ts` associa zonas aos contornos das 18 faces. Distribui ardósia, calcário, pedra com musgo e basalto talhado em ciclo por conjunto de cômodos ligados por passagens permanentes, inclusive entre peças. Cômodos vizinhos conectados usam o mesmo material com pequenas variações fixas de tom. Abrir uma porta durante o jogo não altera a paleta. Uma divisória pode ter dois acabamentos, um em cada lado. Os segmentos seguem o traçado de `tileArchitecture` sem alterar a navegação ou os vãos.
 
 Para regenerar os quatro GLBs com texturas incorporadas na raiz do projeto, execute `blender -b -t 2 --factory-startup -P tools/blender-walls/walls.py` com Blender 4.3. O arquivo editável fica em `.cache/walls.blend`.
