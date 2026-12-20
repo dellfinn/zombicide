@@ -118,21 +118,33 @@ export function attachEquipmentToSkeleton(
   if (!config.visibleWhenEquipped) {
     return false
   }
-  const bone = findSkeletonBone(characterRoot, config.boneName)
+  const preferredSocket: SkeletonBoneName | null =
+    config.boneName === 'RightHand'
+      ? 'RightHandSocket'
+      : config.boneName === 'LeftHand'
+        ? 'LeftHandSocket'
+        : null
+  const bone =
+    (preferredSocket ? findSkeletonBone(characterRoot, preferredSocket) : null) ??
+    findSkeletonBone(characterRoot, config.boneName)
   if (!bone) {
     return false
   }
 
   const parentRelScale = computeBoneScaleRelativeToRoot(characterRoot, bone)
+  const usingPalmSocket =
+    preferredSocket !== null && bone.name.toLowerCase().endsWith(preferredSocket.toLowerCase())
 
   // O grupo `holder` neutraliza a escala não unitária do osso pai ANTES da rotação do equipamento,
   // evitando cisalhamento (shear) quando o osso possui escala não uniforme (ex.: Armature 0.01 ou escala anisotrópica).
+  // Quando ancorado no socket da palma (`RightHandSocket`/`LeftHandSocket`), reduz o offset para manter a empunhadura centralizada na palma.
   const holder = new THREE.Group()
   holder.name = `${ATTACHED_MARKER_PREFIX}${equipmentId}:${config.boneName}`
+  const offsetScale = usingPalmSocket ? 0.25 : 1
   holder.position.set(
-    config.positionOffset[0] / parentRelScale.x,
-    config.positionOffset[1] / parentRelScale.y,
-    config.positionOffset[2] / parentRelScale.z,
+    (config.positionOffset[0] * offsetScale) / parentRelScale.x,
+    (config.positionOffset[1] * offsetScale) / parentRelScale.y,
+    (config.positionOffset[2] * offsetScale) / parentRelScale.z,
   )
   holder.scale.set(
     1 / parentRelScale.x,

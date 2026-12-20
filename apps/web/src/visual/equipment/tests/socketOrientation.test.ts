@@ -179,7 +179,15 @@ function getAttachedWorldVectors(
   assert.equal(attached, true, `Falha ao anexar ${equipmentId} em ${hero}`)
 
   root.updateMatrixWorld(true)
-  const bone = root.getObjectByName(cfg.boneName)
+  const socketName =
+    cfg.boneName === 'RightHand'
+      ? 'RightHandSocket'
+      : cfg.boneName === 'LeftHand'
+        ? 'LeftHandSocket'
+        : null
+  const bone =
+    (socketName ? root.getObjectByName(socketName) : undefined) ??
+    root.getObjectByName(cfg.boneName)
   assert.ok(bone, `Osso ${cfg.boneName} não encontrado em ${hero}`)
 
   const bonePos = new THREE.Vector3()

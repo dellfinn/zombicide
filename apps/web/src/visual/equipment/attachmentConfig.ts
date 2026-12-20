@@ -3,6 +3,8 @@ import type { EquipmentAssetId } from '../assets/assetManifest.ts'
 export type SkeletonBoneName =
   | 'RightHand'
   | 'LeftHand'
+  | 'RightHandSocket'
+  | 'LeftHandSocket'
   | 'Chest'
   | 'Spine'
   | 'Hips'
@@ -348,7 +350,7 @@ export const STANCE_ATTACHMENT_OVERRIDES: Readonly<
     'espada-curta': { positionOffset: [0.005, 0.025, 0.005], rotationOffset: [0.84, -0.39, 1.84] },
     adaga: { positionOffset: [0.005, 0.022, 0.005], rotationOffset: [0.84, -0.39, 1.84] },
     machado: { positionOffset: [0.005, 0.025, 0.005], rotationOffset: [0.84, -0.39, 1.84] },
-    escudo: { positionOffset: [-0.012, 0.028, 0.02], rotationOffset: [-1.22, -1.08, -1.84] },
+    escudo: { positionOffset: [-0.012, 0.028, 0.02], rotationOffset: [-0.639, -0.567, -1.577] },
   },
   heavy_2h: {
     'espada-longa': { positionOffset: [0, 0.028, 0.006], rotationOffset: [1.45, -0.68, 1.12] },
@@ -360,19 +362,19 @@ export const STANCE_ATTACHMENT_OVERRIDES: Readonly<
     'arco-longo': { boneName: 'LeftHand', positionOffset: [0, 0.03, 0.008], rotationOffset: [2.58, -0.18, -0.96] },
   },
   crossbow: {
-    besta: { positionOffset: [0, 0.025, 0.008], rotationOffset: [1.38, -1.16, 1.86] },
-    'besta-de-mao': { positionOffset: [0.004, 0.024, 0.008], rotationOffset: [1.38, -1.16, 1.86] },
-    'besta-de-repeticao': { positionOffset: [0, 0.025, 0.008], rotationOffset: [1.38, -1.16, 1.86] },
-    'besta-orc': { positionOffset: [0, 0.025, 0.008], rotationOffset: [1.38, -1.16, 1.86] },
+    besta: { positionOffset: [0, 0.025, 0.008], rotationOffset: [-0.334, -1.019, -0.842] },
+    'besta-de-mao': { positionOffset: [0.004, 0.024, 0.008], rotationOffset: [-0.334, -1.019, -0.842] },
+    'besta-de-repeticao': { positionOffset: [0, 0.025, 0.008], rotationOffset: [-0.334, -1.019, -0.842] },
+    'besta-orc': { positionOffset: [0, 0.025, 0.008], rotationOffset: [-0.334, -1.019, -0.842] },
   },
   magic: {
-    grimorio: { positionOffset: [0, 0.035, 0.015], rotationOffset: [1.78, 0.54, -1.28] },
-    'grimorio-azul': { positionOffset: [0, 0.035, 0.015], rotationOffset: [1.78, 0.54, -1.28] },
-    pergaminho: { positionOffset: [0, 0.03, 0.012], rotationOffset: [1.78, 0.54, -1.28] },
-    'pergaminho-feitico': { positionOffset: [0, 0.03, 0.012], rotationOffset: [1.78, 0.54, -1.28] },
-    'pergaminho-encantamento': { positionOffset: [0, 0.03, 0.012], rotationOffset: [1.78, 0.54, -1.28] },
-    tocha: { positionOffset: [0, 0.028, 0.006], rotationOffset: [1.78, 0.54, -1.28] },
-    'bilis-de-dragao': { positionOffset: [0, 0.028, 0.012], rotationOffset: [1.78, 0.54, -1.28] },
+    grimorio: { positionOffset: [0, 0.035, 0.015], rotationOffset: [-1.613, -0.364, -1.438] },
+    'grimorio-azul': { positionOffset: [0, 0.035, 0.015], rotationOffset: [-1.613, -0.364, -1.438] },
+    pergaminho: { positionOffset: [0, 0.03, 0.012], rotationOffset: [-1.613, -0.364, -1.438] },
+    'pergaminho-feitico': { positionOffset: [0, 0.03, 0.012], rotationOffset: [-1.613, -0.364, -1.438] },
+    'pergaminho-encantamento': { positionOffset: [0, 0.03, 0.012], rotationOffset: [-1.613, -0.364, -1.438] },
+    tocha: { positionOffset: [0, 0.028, 0.006], rotationOffset: [-1.613, -0.364, -1.438] },
+    'bilis-de-dragao': { positionOffset: [0, 0.028, 0.012], rotationOffset: [-1.613, -0.364, -1.438] },
   },
 }
 
