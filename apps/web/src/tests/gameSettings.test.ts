@@ -48,15 +48,18 @@ describe('GameSettings e encerramento automático de turno', () => {
     assert.equal(DEFAULT_GAME_SETTINGS.autoEndTurnWhenOutOfActions, true)
 
     const storage = createMemoryStorage()
-    assert.deepEqual(loadGameSettings(storage), { autoEndTurnWhenOutOfActions: true })
+    assert.deepEqual(loadGameSettings(storage), DEFAULT_GAME_SETTINGS)
 
     saveGameSettings({ autoEndTurnWhenOutOfActions: false }, storage)
-    assert.deepEqual(loadGameSettings(storage), { autoEndTurnWhenOutOfActions: false })
+    assert.deepEqual(loadGameSettings(storage), {
+      ...DEFAULT_GAME_SETTINGS,
+      autoEndTurnWhenOutOfActions: false,
+    })
 
     const corruptStorage = createMemoryStorage({
       [GAME_SETTINGS_STORAGE_KEY]: '{invalid-json',
     })
-    assert.deepEqual(loadGameSettings(corruptStorage), { autoEndTurnWhenOutOfActions: true })
+    assert.deepEqual(loadGameSettings(corruptStorage), DEFAULT_GAME_SETTINGS)
   })
 
   it('encerra o turno automaticamente quando as ações do personagem ativo chegam a 0 e a opção está ativa', () => {

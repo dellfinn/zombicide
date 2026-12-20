@@ -1,0 +1,324 @@
+/* Tela 5 — Menu da Mesa & Configurações Unificado */
+
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(6, 7, 10, 0.74);
+  backdrop-filter: blur(5px);
+}
+
+.dialog {
+  width: min(820px, 100%);
+  max-height: 90vh;
+  overflow-y: auto;
+  border-radius: 12px;
+  background: linear-gradient(180deg, rgba(24, 21, 18, 0.97), rgba(12, 11, 10, 0.99));
+  border: 2px solid rgba(214, 170, 94, 0.54);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 232, 176, 0.16),
+    0 24px 64px rgba(0, 0, 0, 0.82);
+  color: #f3e6cb;
+  display: flex;
+  flex-direction: column;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 20px;
+  border-bottom: 1px solid rgba(208, 166, 94, 0.28);
+  background: linear-gradient(180deg, rgba(42, 33, 21, 0.55), rgba(18, 16, 14, 0.85));
+}
+
+.headerCenter {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.title {
+  margin: 0;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #f6dca3;
+}
+
+.closeBtn {
+  width: 32px;
+  height: 32px;
+  border-radius: 7px;
+  border: 1px solid rgba(208, 166, 94, 0.36);
+  background: rgba(20, 18, 16, 0.9);
+  color: #e7d4ae;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.closeBtn:hover {
+  border-color: #f1c66c;
+  color: #fff3d6;
+}
+
+.bodyGrid {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: 16px;
+  padding: 18px 20px;
+}
+
+.bodySingle {
+  padding: 18px 20px;
+}
+
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-right: 14px;
+  border-right: 1px solid rgba(208, 166, 94, 0.22);
+}
+
+.sideTab {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 11px 13px;
+  border-radius: 8px;
+  border: 1px solid rgba(208, 166, 94, 0.28);
+  background: rgba(18, 16, 14, 0.9);
+  color: #cabba0;
+  font-family: Georgia, serif;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+  text-align: left;
+}
+
+.sideTabActive {
+  border-color: #f1c66c;
+  background: linear-gradient(180deg, rgba(114, 78, 28, 0.85), rgba(58, 39, 15, 0.94));
+  color: #fff3d2;
+  box-shadow: 0 0 16px rgba(241, 198, 108, 0.25);
+}
+
+.contentPane {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.sectionBox {
+  padding: 13px 15px;
+  border-radius: 9px;
+  border: 1px solid rgba(208, 166, 94, 0.28);
+  background: rgba(15, 14, 13, 0.88);
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.sectionTitle {
+  margin: 0;
+  font-family: Georgia, serif;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #e6c27a;
+}
+
+.settingRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.settingLabel {
+  font-size: 13px;
+  color: #efe2c7;
+  font-weight: 500;
+}
+
+.settingDesc {
+  margin: 3px 0 0;
+  font-size: 11px;
+  color: #a99b84;
+}
+
+/* Switch */
+.switchBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px 4px 5px;
+  border-radius: 999px;
+  border: 1px solid rgba(208, 166, 94, 0.38);
+  background: rgba(24, 21, 18, 0.95);
+  color: #cbbba0;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.switchBtnChecked {
+  border-color: #f1c66c;
+  background: rgba(114, 78, 28, 0.65);
+  color: #fff3d2;
+}
+
+.switchTrack {
+  width: 34px;
+  height: 18px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.55);
+  position: relative;
+  display: inline-block;
+}
+
+.switchThumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  background: #a49378;
+  transition: transform 140ms ease, background 140ms ease;
+}
+
+.switchBtnChecked .switchThumb {
+  transform: translateX(16px);
+  background: #f6d586;
+  box-shadow: 0 0 8px rgba(246, 213, 134, 0.75);
+}
+
+/* Sliders */
+.sliderRow {
+  display: grid;
+  grid-template-columns: 130px 1fr 44px;
+  align-items: center;
+  gap: 12px;
+}
+
+.sliderInput {
+  width: 100%;
+  accent-color: #e8bc68;
+  cursor: pointer;
+}
+
+.sliderValue {
+  text-align: right;
+  font-size: 12px;
+  font-weight: 700;
+  color: #f3d697;
+}
+
+/* Graphics Selectors */
+.graphicsGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.selectField {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.selectControl {
+  padding: 8px 10px;
+  border-radius: 7px;
+  border: 1px solid rgba(208, 166, 94, 0.36);
+  background: rgba(16, 15, 14, 0.96);
+  color: #f3e4c6;
+  font-size: 13px;
+}
+
+.hotkeysHint {
+  padding: 7px 10px;
+  border-radius: 7px;
+  border: 1px solid rgba(208, 166, 94, 0.22);
+  background: rgba(10, 10, 9, 0.8);
+  font-size: 11px;
+  color: #b5a68d;
+  text-align: center;
+}
+
+.menuButtonsList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.menuRowBtn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 11px 14px;
+  border-radius: 8px;
+  border: 1px solid rgba(208, 166, 94, 0.34);
+  background: linear-gradient(180deg, rgba(31, 27, 23, 0.94), rgba(16, 14, 13, 0.98));
+  color: #f1e1c0;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: left;
+}
+
+.menuRowBtn:hover {
+  border-color: #f1c66c;
+  background: rgba(54, 41, 24, 0.92);
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 14px 20px;
+  border-top: 1px solid rgba(208, 166, 94, 0.26);
+  background: rgba(11, 10, 9, 0.92);
+}
+
+.footerLeft {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 720px) {
+  .bodyGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .sidebar {
+    flex-direction: row;
+    padding-right: 0;
+    border-right: none;
+    border-bottom: 1px solid rgba(208, 166, 94, 0.22);
+    padding-bottom: 10px;
+  }
+
+  .graphicsGrid {
+    grid-template-columns: 1fr;
+  }
+}

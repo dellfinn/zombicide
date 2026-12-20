@@ -3,6 +3,7 @@ import {
   Castle,
   Check,
   CheckCircle2,
+  ChevronLeft,
   Clock,
   Copy,
   Crown,
@@ -12,10 +13,26 @@ import {
   Play,
   RefreshCw,
   Shield,
+  Skull,
+  User,
   Users,
   Wifi,
   WifiOff,
 } from '../icons'
+import {
+  DEFAULT_CHARACTER_CATALOG,
+  DEFAULT_ITEM_DEFINITIONS,
+} from '../../../../../packages/engine/scenarios'
+import type { SoloDifficulty } from '../../../../../packages/engine/singleplayer'
+import { getSurvivorCardAsset } from '../hud/survivorCardAssets'
+import {
+  DifficultySelector,
+  MissionSelector,
+  OrnateTabs,
+  ScreenBackdrop,
+  SurvivorSelectCard,
+  screenKitStyles,
+} from '../ui/screenKit'
 import {
   DEFAULT_CHARACTERS,
   DEFAULT_SCENARIOS,
@@ -35,6 +52,12 @@ import styles from './LobbyView.module.css'
 import type { LobbyViewProps } from './types'
 
 type EntryMode = 'create' | 'join'
+
+interface LocalChatMessage {
+  readonly id: string
+  readonly author: string
+  readonly text: string
+}
 
 function detectInitialRoomCode(explicitCode?: string | null): string | null {
   if (explicitCode) {
@@ -93,6 +116,15 @@ export function LobbyView({
   const [joinCode, setJoinCode] = useState(detectedCode ?? '')
   const [formError, setFormError] = useState<string | null>(null)
   const [copiedLink, setCopiedLink] = useState(false)
+  const [lobbyDifficulty, setLobbyDifficulty] = useState<SoloDifficulty>('normal')
+  const [chatInput, setChatInput] = useState('')
+  const [chatMessages, setChatMessages] = useState<readonly LocalChatMessage[]>([
+    {
+      id: 'sys-welcome',
+      author: 'Vigília',
+      text: 'Escolha seu sobrevivente e marque Pronto para iniciar a expedição.',
+    },
+  ])
 
   useEffect(() => {
     if (!copiedLink) {
@@ -123,6 +155,23 @@ export function LobbyView({
   const characterOptions = useMemo(
     () => resolveCharacterOptions(lobby?.availableCharacters ?? [], characters),
     [lobby?.availableCharacters, characters],
+  )
+
+  const catalogById = useMemo(() => {
+    const map = new Map(DEFAULT_CHARACTER_CATALOG.map(c => [c.id, c]))
+    return map
+  }, [])
+
+  const missionOptions = useMemo(
+    () =>
+      scenarios.map(s => ({
+        id: s.id,
+        number: s.index,
+        name: s.name,
+        tileCount: s.tileCount,
+        description: s.summary,
+      })),
+    [scenarios],
   )
 
   const startEligibility = useMemo(
@@ -179,13 +228,22 @@ export function LobbyView({
     }
   }
 
-  const rootClassName = [styles.container, className ?? '']
-    .filter(Boolean)
-    .join(' ')
+  function handleSendChat(event: FormEvent<HTMLFormElement>): void {
+    event.preventDefault()
+    const text = chatInput.trim()
+    if (!text) return
+    const author = currentSeat?.playerName || snapshot.playerName || 'Você'
+    setChatMessages(prev => [
+      ...prev.slice(-19),
+      { id: `msg-${Date.now()}`, author, text },
+    ])
+    setChatInput('')
+  }
 
+  // Tela 3 — Entrada Multiplayer (Criar ou Entrar em Sala)
   if (!lobby) {
     return (
-      <div className={rootClassName}>
+      <ScreenBackdrop hideHeader className={className}>
         <ReconnectBanner
           status={snapshot.status}
           roomCode={snapshot.roomCode}
@@ -196,165 +254,256 @@ export function LobbyView({
           onDismissRejection={onDismissRejection}
         />
 
-        <section className={styles.heroCard} aria-label="Entrada da sala multiplayer">
-          <div className={styles.heroHeader}>
-            <div className={styles.brandGroup}>
-              <Castle size={32} className={styles.brandIcon} aria-hidden="true" />
-              <div>
-                <span className={styles.eyebrow}>Sala Multiplayer</span>
-                <h2 className={styles.title}>Vigília de Cinzas</h2>
-                <p className={styles.subtitle}>
-                  Crie uma sala privada para reunir a companhia ou entre com o código compartilhado.
-                </p>
+        <div className={styles.entryCenter}>
+          <h1 className={styles.entryCrestTitle}>Vigília de Cinzas</h1>
+
+          <section className={styles.entryCard} aria-label="Entrada da sala multiplayer">
+            <div className={styles.entryHeader}>
+              <div />
+              <div className={styles.entryTitleBlock}>
+                <Castle size={24} color="#f1cc83" aria-hidden="true" />
+                <span className={styles.entryEyebrow}>Multiplayer Cooperativo</span>
+                <h2 className={styles.entryTitle}>Sala Privada</h2>
+              </div>
+
+              <div className={styles.entryHeaderRight}>
+                {onPlayOffline ? (
+                  <button
+                    type="button"
+                    className={screenKitStyles.btnSecondary}
+                    onClick={onPlayOffline}
+                  >
+                    <ChevronLeft size={14} aria-hidden="true" />
+                    Voltar à Home
+                  </button>
+                ) : null}
               </div>
             </div>
 
-            {onPlayOffline && (
-              <button
-                type="button"
-                className={styles.secondaryButton}
-                onClick={onPlayOffline}
-              >
-                <Shield size={16} aria-hidden="true" />
-                Jogar offline / local
-              </button>
-            )}
-          </div>
-
-          <form className={styles.entryForm} onSubmit={handleEntrySubmit} noValidate>
-            <div className={styles.modeTabs} role="tablist" aria-label="Modo de entrada">
-              <button
-                type="button"
-                role="tab"
-                aria-selected={entryMode === 'create'}
-                className={`${styles.modeTab} ${entryMode === 'create' ? styles.modeTabActive : ''}`}
-                onClick={() => {
-                  setEntryMode('create')
+            <form className={styles.entryForm} onSubmit={handleEntrySubmit} noValidate>
+              <OrnateTabs
+                fullWidth
+                ariaLabel="Modo de entrada"
+                activeId={entryMode}
+                onChange={next => {
+                  setEntryMode(next)
                   setFormError(null)
                 }}
-              >
-                <Crown size={16} aria-hidden="true" />
-                Criar sala privada
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={entryMode === 'join'}
-                className={`${styles.modeTab} ${entryMode === 'join' ? styles.modeTabActive : ''}`}
-                onClick={() => {
-                  setEntryMode('join')
-                  setFormError(null)
-                }}
-              >
-                <Users size={16} aria-hidden="true" />
-                Entrar por código
-              </button>
-            </div>
+                tabs={[
+                  {
+                    id: 'create',
+                    label: 'Criar sala privada',
+                    icon: <Crown size={15} aria-hidden="true" />,
+                  },
+                  {
+                    id: 'join',
+                    label: 'Entrar por código',
+                    icon: <Users size={15} aria-hidden="true" />,
+                  },
+                ]}
+              />
 
-            <div className={styles.fieldGrid}>
-              <div className={styles.field}>
-                <label className={styles.label} htmlFor="lobby-player-name">
-                  Seu nome na mesa
-                </label>
-                <input
-                  id="lobby-player-name"
-                  className={styles.input}
-                  type="text"
-                  value={playerName}
-                  maxLength={32}
-                  placeholder="Ex.: Kaique"
-                  onChange={event => {
-                    setPlayerName(event.target.value)
-                    if (formError) setFormError(null)
-                  }}
-                />
-                <p className={styles.fieldHint}>
-                  Visível para os demais jogadores na lista de assentos.
-                </p>
-              </div>
-
-              <div className={styles.field}>
-                <label className={styles.label} htmlFor="lobby-room-code">
-                  {entryMode === 'create' ? 'Código da nova sala' : 'Código da sala'}
-                </label>
-                <div className={styles.inputRow}>
+              <div className={styles.fieldGrid}>
+                <div className={styles.field}>
+                  <label className={styles.label} htmlFor="lobby-player-name">
+                    Seu nome na mesa
+                  </label>
                   <input
-                    id="lobby-room-code"
-                    className={`${styles.input} ${styles.codeInput}`}
+                    id="lobby-player-name"
+                    className={styles.input}
                     type="text"
-                    value={activeCodeInput}
-                    maxLength={16}
-                    placeholder="EX: CINZAS"
+                    value={playerName}
+                    maxLength={32}
+                    placeholder="Ex.: Kaique"
                     onChange={event => {
-                      const nextValue = event.target.value
-                      if (entryMode === 'create') {
-                        setCreateCode(nextValue)
-                      } else {
-                        setJoinCode(nextValue)
-                      }
+                      setPlayerName(event.target.value)
                       if (formError) setFormError(null)
                     }}
                   />
-                  {entryMode === 'create' && (
-                    <button
-                      type="button"
-                      className={styles.secondaryButton}
-                      onClick={() => setCreateCode(generateRoomCode(6))}
-                      title="Gerar outro código"
-                      aria-label="Gerar novo código de sala"
-                    >
-                      <Dices size={16} aria-hidden="true" />
-                      Gerar
-                    </button>
+                  <p className={styles.fieldHint}>
+                    Visível para os demais jogadores na lista de assentos.
+                  </p>
+                </div>
+
+                <div className={styles.field}>
+                  <label className={styles.label} htmlFor="lobby-room-code">
+                    {entryMode === 'create' ? 'Código da nova sala' : 'Código da sala'}
+                  </label>
+                  <div className={styles.inputRow}>
+                    <input
+                      id="lobby-room-code"
+                      className={`${styles.input} ${styles.codeInput}`}
+                      type="text"
+                      value={activeCodeInput}
+                      maxLength={16}
+                      placeholder="EX: CINZAS"
+                      onChange={event => {
+                        const nextValue = event.target.value
+                        if (entryMode === 'create') {
+                          setCreateCode(nextValue)
+                        } else {
+                          setJoinCode(nextValue)
+                        }
+                        if (formError) setFormError(null)
+                      }}
+                    />
+                    {entryMode === 'create' ? (
+                      <button
+                        type="button"
+                        className={screenKitStyles.btnSecondary}
+                        onClick={() => setCreateCode(generateRoomCode(6))}
+                        title="Gerar outro código"
+                        aria-label="Gerar novo código de sala"
+                      >
+                        <Dices size={15} aria-hidden="true" />
+                        Gerar
+                      </button>
+                    ) : null}
+                  </div>
+
+                  {activeCodeInput.trim().length > 0 && !codeValidation.valid ? (
+                    <p className={styles.fieldError}>{codeValidation.error}</p>
+                  ) : (
+                    <p className={styles.fieldHint}>
+                      3 a 16 caracteres alfanuméricos.
+                    </p>
                   )}
                 </div>
-                {activeCodeInput.trim().length > 0 && !codeValidation.valid ? (
-                  <p className={styles.fieldError}>{codeValidation.error}</p>
-                ) : (
-                  <p className={styles.fieldHint}>
-                    3 a 16 caracteres alfanuméricos. Link direto usa <code>?sala=...</code>.
-                  </p>
-                )}
               </div>
-            </div>
 
-            {formError && (
-              <p className={styles.fieldError} role="alert">
-                {formError}
-              </p>
-            )}
+              {snapshot.roomCode && snapshot.sessionToken ? (
+                <div className={styles.recentSessionCard}>
+                  <span>
+                    Sessão recente disponível · Sala <strong>{snapshot.roomCode}</strong>
+                  </span>
+                  <button
+                    type="button"
+                    className={screenKitStyles.btnSecondary}
+                    onClick={() =>
+                      onJoin({
+                        roomCode: snapshot.roomCode!,
+                        playerName: playerName.trim() || snapshot.playerName || 'Jogador',
+                        sessionToken: snapshot.sessionToken ?? undefined,
+                      })
+                    }
+                  >
+                    <RefreshCw size={13} aria-hidden="true" />
+                    Reconectar
+                  </button>
+                </div>
+              ) : null}
 
-            <div className={styles.entryActions}>
-              <span className={styles.fieldHint}>
-                {detectedCode
-                  ? `Código ${detectedCode} detectado no link da sala.`
-                  : 'Sessões usam token persistido para reconexão automática.'}
-              </span>
+              {formError ? (
+                <p className={styles.fieldError} role="alert">
+                  {formError}
+                </p>
+              ) : null}
 
-              <button
-                type="submit"
-                className={styles.primaryButton}
-                disabled={snapshot.status === 'connecting'}
-              >
-                <Play size={16} aria-hidden="true" />
-                {snapshot.status === 'connecting'
-                  ? 'Conectando...'
-                  : entryMode === 'create'
-                    ? 'Criar e entrar na sala'
-                    : 'Entrar na sala'}
-              </button>
-            </div>
-          </form>
-        </section>
-      </div>
+              <div className={styles.entryFooter}>
+                <p className={styles.fieldHint}>
+                  {detectedCode
+                    ? `Código ${detectedCode} detectado no link da sala.`
+                    : `Convite direto via link ?sala=${codeValidation.valid ? codeValidation.normalized : 'CINZAS'}`}
+                </p>
+
+                <button
+                  type="submit"
+                  className={screenKitStyles.btnGold}
+                  disabled={snapshot.status === 'connecting'}
+                >
+                  <Play size={15} aria-hidden="true" />
+                  {snapshot.status === 'connecting'
+                    ? 'Conectando...'
+                    : entryMode === 'create'
+                      ? 'Criar e entrar na sala'
+                      : 'Entrar na sala'}
+                </button>
+              </div>
+            </form>
+          </section>
+        </div>
+      </ScreenBackdrop>
     )
   }
 
+  // Tela 4 — Sala de Espera Multiplayer (Preparação da Companhia)
   const connectedCount = lobby.seats.filter(seat => seat.connected).length
   const readyCount = lobby.seats.filter(seat => seat.connected && seat.ready).length
 
   return (
-    <div className={rootClassName}>
+    <ScreenBackdrop
+      title="Preparação da Companhia"
+      eyebrow="Vigília de Cinzas"
+      className={className}
+      headerRight={
+        <>
+          <div className={styles.roomTopBadges}>
+            <span
+              className={styles.roomCodeBadge}
+              aria-label={`Código da sala ${lobby.roomCode}`}
+            >
+              Sala: {lobby.roomCode}
+            </span>
+            <span
+              className={`${styles.statusPill} ${
+                snapshot.status === 'connected'
+                  ? styles.statusOnline
+                  : styles.statusWarn
+              }`}
+            >
+              {snapshot.status === 'connected' ? (
+                <Wifi size={12} aria-hidden="true" />
+              ) : (
+                <WifiOff size={12} aria-hidden="true" />
+              )}
+              {snapshot.status === 'connected'
+                ? 'Conectado'
+                : snapshot.status === 'reconnecting'
+                  ? 'Reconectando'
+                  : 'Desconectado'}
+            </span>
+          </div>
+
+          {shareableUrl ? (
+            <button
+              type="button"
+              className={screenKitStyles.btnSecondary}
+              onClick={handleCopyShareLink}
+            >
+              {copiedLink ? (
+                <Check size={14} aria-hidden="true" />
+              ) : (
+                <Copy size={14} aria-hidden="true" />
+              )}
+              {copiedLink ? 'Link copiado' : 'Copiar link'}
+            </button>
+          ) : null}
+
+          {onRequestSync ? (
+            <button
+              type="button"
+              className={screenKitStyles.btnSecondary}
+              onClick={onRequestSync}
+              disabled={snapshot.isSyncing}
+            >
+              <RefreshCw size={14} aria-hidden="true" />
+              Sincronizar
+            </button>
+          ) : null}
+
+          {onLeave ? (
+            <button
+              type="button"
+              className={screenKitStyles.btnDanger}
+              onClick={onLeave}
+            >
+              <LogOut size={14} aria-hidden="true" />
+              Sair
+            </button>
+          ) : null}
+        </>
+      }
+    >
       <ReconnectBanner
         status={snapshot.status}
         roomCode={lobby.roomCode}
@@ -365,295 +514,261 @@ export function LobbyView({
         onDismissRejection={onDismissRejection}
       />
 
-      <section className={styles.panel} aria-label="Cabeçalho da sala">
-        <div className={styles.roomHeader}>
-          <div>
-            <span className={styles.eyebrow}>Sala Privada</span>
-            <div className={styles.brandGroup}>
-              <h2 className={styles.title}>Preparação da Companhia</h2>
-              <span className={styles.roomCodeBadge} aria-label={`Código da sala ${lobby.roomCode}`}>
-                {lobby.roomCode}
-              </span>
-            </div>
-          </div>
-
-          <div className={styles.headerActions}>
-            <span
-              className={`${styles.statusPill} ${
-                snapshot.status === 'connected'
-                  ? styles.statusOnline
-                  : styles.statusWarn
-              }`}
-            >
-              {snapshot.status === 'connected' ? (
-                <Wifi size={13} aria-hidden="true" />
-              ) : (
-                <WifiOff size={13} aria-hidden="true" />
-              )}
-              {snapshot.status === 'connected'
-                ? 'Conectado'
-                : snapshot.status === 'reconnecting'
-                  ? 'Reconectando'
-                  : 'Desconectado'}
-            </span>
-
-            {shareableUrl && (
-              <button
-                type="button"
-                className={styles.secondaryButton}
-                onClick={handleCopyShareLink}
-              >
-                {copiedLink ? (
-                  <Check size={15} aria-hidden="true" />
-                ) : (
-                  <Copy size={15} aria-hidden="true" />
-                )}
-                {copiedLink ? 'Link copiado' : 'Copiar link'}
-              </button>
-            )}
-
-            {onRequestSync && (
-              <button
-                type="button"
-                className={styles.secondaryButton}
-                onClick={onRequestSync}
-                disabled={snapshot.isSyncing}
-              >
-                <RefreshCw size={15} aria-hidden="true" />
-                Sincronizar
-              </button>
-            )}
-
-            {onLeave && (
-              <button
-                type="button"
-                className={styles.secondaryButton}
-                onClick={onLeave}
-              >
-                <LogOut size={15} aria-hidden="true" />
-                Sair
-              </button>
-            )}
-          </div>
-        </div>
-      </section>
-
       <div className={styles.lobbyGrid}>
-        <section className={styles.panel} aria-label="Jogadores conectados">
-          <div className={styles.panelHeader}>
-            <h3 className={styles.panelTitle}>Assentos da Sala</h3>
-            <span className={styles.panelMeta}>
-              {readyCount}/{connectedCount} prontos
-            </span>
-          </div>
+        <div className={styles.leftColumn}>
+          <section className={screenKitStyles.panel} aria-label="Jogadores conectados">
+            <div className={screenKitStyles.panelHeader}>
+              <h2 className={screenKitStyles.panelTitle}>
+                <Users size={15} color="#f1cc83" aria-hidden="true" />
+                Assentos da Sala ({readyCount}/{connectedCount} prontos)
+              </h2>
+            </div>
 
-          <ul className={styles.seatList}>
-            {lobby.seats.map(seat => {
-              const isSeatHost = seat.playerId === lobby.hostPlayerId
-              const isSeatSelf = seat.playerId === snapshot.playerId
-              const chosenCharacter = seat.characterId
-                ? characterOptions.find(item => item.id === seat.characterId)
-                : null
+            <ul className={styles.seatList}>
+              {lobby.seats.map((seat, idx) => {
+                const isSeatHost = seat.playerId === lobby.hostPlayerId
+                const isSeatSelf = seat.playerId === snapshot.playerId
+                const chosenCharacter = seat.characterId
+                  ? characterOptions.find(item => item.id === seat.characterId)
+                  : null
+                const seatAsset = seat.characterId
+                  ? getSurvivorCardAsset(seat.characterId, idx)
+                  : null
 
-              const seatClass = [
-                styles.seatItem,
-                isSeatSelf ? styles.seatItemSelf : '',
-                !seat.connected ? styles.seatItemDisconnected : '',
-              ]
-                .filter(Boolean)
-                .join(' ')
+                return (
+                  <li
+                    key={seat.playerId}
+                    className={[
+                      styles.seatItem,
+                      isSeatSelf ? styles.seatItemSelf : '',
+                      !seat.connected ? styles.seatItemDisconnected : '',
+                    ]
+                      .filter(Boolean)
+                      .join(' ')}
+                  >
+                    {seatAsset ? (
+                      <img
+                        src={seatAsset.portraitUrl}
+                        alt={chosenCharacter?.name ?? seat.playerName}
+                        className={styles.seatAvatar}
+                      />
+                    ) : (
+                      <span className={styles.seatAvatarPlaceholder} aria-hidden="true">
+                        <User size={18} />
+                      </span>
+                    )}
 
-              return (
-                <li key={seat.playerId} className={seatClass}>
-                  <div className={styles.seatTop}>
-                    <div className={styles.seatIdentity}>
-                      <span className={styles.seatName}>{seat.playerName}</span>
+                    <div className={styles.seatBody}>
+                      <div className={styles.seatNameRow}>
+                        <span className={styles.seatName}>{seat.playerName}</span>
+                        {isSeatHost ? (
+                          <span className={styles.miniBadge}>
+                            <Crown size={10} aria-hidden="true" />
+                            Host
+                          </span>
+                        ) : null}
+                        {isSeatSelf ? (
+                          <span className={styles.miniBadge}>Você</span>
+                        ) : null}
+                      </div>
+                      <span className={styles.seatCharName}>
+                        {chosenCharacter?.name ?? seat.characterId ?? 'A escolher sobrevivente'}
+                      </span>
                     </div>
-                    <div className={styles.seatBadges}>
-                      {isSeatHost && (
-                        <span className={styles.hostTag}>
-                          <Crown size={11} aria-hidden="true" />
-                          Host
-                        </span>
-                      )}
-                      {isSeatSelf && <span className={styles.selfTag}>Você</span>}
-                    </div>
-                  </div>
 
-                  <div className={styles.seatDetails}>
-                    <span>
-                      Personagem:{' '}
-                      <strong>
-                        {chosenCharacter?.name ?? seat.characterId ?? 'A escolher'}
-                      </strong>
-                    </span>
+                    {!seat.connected ? (
+                      <span className={`${styles.readyPill} ${styles.readyPillOff}`}>
+                        <WifiOff size={11} aria-hidden="true" />
+                        Offline
+                      </span>
+                    ) : seat.ready ? (
+                      <span className={`${styles.readyPill} ${styles.readyPillYes}`}>
+                        <CheckCircle2 size={11} aria-hidden="true" />
+                        Pronto
+                      </span>
+                    ) : (
+                      <span className={`${styles.readyPill} ${styles.readyPillWait}`}>
+                        <Clock size={11} aria-hidden="true" />
+                        Aguardando
+                      </span>
+                    )}
+                  </li>
+                )
+              })}
+            </ul>
+          </section>
 
-                    <div className={styles.seatBadges}>
-                      {!seat.connected ? (
-                        <span className={styles.offlineTag}>
-                          <WifiOff size={11} aria-hidden="true" />
-                          Desconectado
-                        </span>
-                      ) : seat.ready ? (
-                        <span className={styles.readyTag}>
-                          <CheckCircle2 size={11} aria-hidden="true" />
-                          Pronto
-                        </span>
-                      ) : (
-                        <span className={styles.pendingTag}>
-                          <Clock size={11} aria-hidden="true" />
-                          Aguardando
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                </li>
-              )
-            })}
-          </ul>
-        </section>
+          <section className={screenKitStyles.panel} aria-label="Chat da Companhia">
+            <div className={screenKitStyles.panelHeader}>
+              <h2 className={screenKitStyles.panelTitle}>Chat da Companhia</h2>
+              <span className={screenKitStyles.panelMeta}>Sala local</span>
+            </div>
+
+            <div className={styles.chatMessages} aria-live="polite">
+              {chatMessages.map(msg => (
+                <div key={msg.id}>
+                  <span className={styles.chatAuthor}>{msg.author}:</span>
+                  <span>{msg.text}</span>
+                </div>
+              ))}
+            </div>
+
+            <form className={styles.chatForm} onSubmit={handleSendChat}>
+              <input
+                type="text"
+                className={styles.input}
+                placeholder="Digite uma mensagem..."
+                value={chatInput}
+                maxLength={140}
+                onChange={e => setChatInput(e.target.value)}
+              />
+              <button type="submit" className={screenKitStyles.btnSecondary}>
+                Enviar
+              </button>
+            </form>
+          </section>
+        </div>
 
         <div className={styles.rightColumn}>
-          <section className={styles.panel} aria-label="Seleção de personagem">
-            <div className={styles.panelHeader}>
-              <h3 className={styles.panelTitle}>Escolher Sobrevivente</h3>
-              <span className={styles.panelMeta}>Sem duplicação na sala</span>
+          <section className={screenKitStyles.panel} aria-label="Seleção de personagem">
+            <div className={screenKitStyles.panelHeader}>
+              <h2 className={screenKitStyles.panelTitle}>
+                <Shield size={15} color="#f1cc83" aria-hidden="true" />
+                Escolher Sobrevivente
+              </h2>
+              <span className={screenKitStyles.panelMeta}>Sem duplicação na sala</span>
             </div>
 
             <div className={styles.characterGrid}>
-              {characterOptions.map(character => {
+              {characterOptions.map((character, idx) => {
                 const ownerSeat = getCharacterOwnerSeat(lobby.seats, character.id)
-                const isSelectedByMe =
-                  currentSeat?.characterId === character.id
+                const isSelectedByMe = currentSeat?.characterId === character.id
                 const isTakenByOther = isCharacterTakenByOther(
                   lobby.seats,
                   character.id,
                   snapshot.playerId,
                 )
-
-                const cardClass = [
-                  styles.characterCard,
-                  isSelectedByMe ? styles.characterCardSelected : '',
-                  isTakenByOther ? styles.characterCardTaken : '',
-                ]
-                  .filter(Boolean)
-                  .join(' ')
+                const catalogEntry = catalogById.get(character.id)
+                const startingWeapons = catalogEntry
+                  ? catalogEntry.startingItemIds
+                      .map(id => DEFAULT_ITEM_DEFINITIONS[id]?.name ?? id)
+                      .join(', ')
+                  : undefined
+                const blueSkill = catalogEntry?.skills.find(
+                  s => s.unlockAt === 'blue',
+                )?.name
 
                 return (
-                  <button
+                  <SurvivorSelectCard
                     key={character.id}
-                    type="button"
-                    className={cardClass}
-                    aria-pressed={isSelectedByMe}
-                    disabled={isTakenByOther || lobby.started}
-                    onClick={() => onSelectCharacter(character.id)}
-                  >
-                    <span className={styles.characterRole}>{character.role}</span>
-                    <span className={styles.characterName}>{character.name}</span>
-                    <span className={styles.characterSummary}>
-                      {character.summary}
-                    </span>
-                    {ownerSeat && (
-                      <span className={styles.characterOwner}>
-                        {isSelectedByMe
+                    characterId={character.id}
+                    index={idx}
+                    name={character.name}
+                    role={character.role}
+                    startingWeapon={startingWeapons}
+                    blueSkill={blueSkill}
+                    layout="horizontal"
+                    selected={isSelectedByMe}
+                    taken={isTakenByOther}
+                    disabled={lobby.started}
+                    ownerIsSelf={isSelectedByMe}
+                    ownerLabel={
+                      ownerSeat
+                        ? isSelectedByMe
                           ? 'Selecionado por você'
-                          : `Escolhido por ${ownerSeat.playerName}`}
-                      </span>
-                    )}
-                  </button>
+                          : `Escolhido por ${ownerSeat.playerName}`
+                        : 'Disponível'
+                    }
+                    onClick={() => onSelectCharacter(character.id)}
+                  />
                 )
               })}
             </div>
           </section>
 
-          <section className={styles.panel} aria-label="Seleção de cenário">
-            <div className={styles.panelHeader}>
-              <h3 className={styles.panelTitle}>
-                <MapIcon
-                  size={17}
-                  style={{ verticalAlign: 'text-bottom', marginRight: 6 }}
-                  aria-hidden="true"
-                />
-                Cenário da Missão (0 a 4)
-              </h3>
-              <span className={styles.panelMeta}>
-                {isHost ? 'Controle do host' : 'Definido pelo host'}
-              </span>
-            </div>
+          <div className={styles.bottomConfigGrid}>
+            <section className={screenKitStyles.panel} aria-label="Seleção de cenário">
+              <div className={screenKitStyles.panelHeader}>
+                <h2 className={screenKitStyles.panelTitle}>
+                  <MapIcon size={15} color="#f1cc83" aria-hidden="true" />
+                  Cenário da Missão (0 a 10)
+                </h2>
+                <span className={screenKitStyles.panelMeta}>
+                  {isHost ? 'Controle do host' : 'Definido pelo host'}
+                </span>
+              </div>
 
-            <div className={styles.scenarioList}>
-              {scenarios.map(scenario => {
-                const isSelected = lobby.scenarioId === scenario.id
-                const cardClass = [
-                  styles.scenarioCard,
-                  isSelected ? styles.scenarioCardSelected : '',
-                ]
-                  .filter(Boolean)
-                  .join(' ')
+              <MissionSelector
+                options={missionOptions}
+                selectedId={lobby.scenarioId}
+                disabled={!isHost || lobby.started}
+                onSelect={opt => onSelectScenario(opt.id)}
+              />
+            </section>
 
-                return (
-                  <button
-                    key={scenario.id}
-                    type="button"
-                    className={cardClass}
-                    aria-pressed={isSelected}
-                    disabled={!isHost || lobby.started}
-                    onClick={() => onSelectScenario(scenario.id)}
-                  >
-                    <span className={styles.scenarioIndex}>
-                      Missão {scenario.index} · {scenario.tileCount} peças
-                    </span>
-                    <span className={styles.scenarioName}>{scenario.name}</span>
-                    <span className={styles.scenarioSummary}>
-                      {scenario.summary}
-                    </span>
-                  </button>
-                )
-              })}
-            </div>
-          </section>
+            <section className={screenKitStyles.panel} aria-label="Dificuldade da partida">
+              <div className={screenKitStyles.panelHeader}>
+                <h2 className={screenKitStyles.panelTitle}>
+                  <Skull size={15} color="#f1cc83" aria-hidden="true" />
+                  Dificuldade
+                </h2>
+                <span className={screenKitStyles.panelMeta}>
+                  {isHost ? 'Ajuste do host' : 'Visualização'}
+                </span>
+              </div>
+
+              <DifficultySelector
+                value={lobbyDifficulty}
+                layout="horizontal"
+                disabled={!isHost || lobby.started}
+                onChange={setLobbyDifficulty}
+              />
+            </section>
+          </div>
         </div>
       </div>
 
-      <footer className={styles.footerBar}>
-        <p className={styles.footerHint}>
+      <footer className={screenKitStyles.footerBar}>
+        <p className={screenKitStyles.footerSummary}>
           {startEligibility.canStart
             ? 'Companhia pronta. Você pode iniciar a partida.'
             : startEligibility.primaryMessage}
         </p>
 
-        <div className={styles.footerActions}>
-          {onPlayOffline && (
+        <div className={screenKitStyles.footerActions}>
+          {onPlayOffline ? (
             <button
               type="button"
-              className={styles.secondaryButton}
+              className={screenKitStyles.btnSecondary}
               onClick={onPlayOffline}
             >
               Modo offline
             </button>
-          )}
+          ) : null}
 
-          {currentSeat && !lobby.started && (
+          {currentSeat && !lobby.started ? (
             <button
               type="button"
-              className={`${styles.secondaryButton} ${
-                currentSeat.ready ? styles.readyActiveButton : ''
-              }`}
+              className={
+                currentSeat.ready
+                  ? screenKitStyles.btnReady
+                  : screenKitStyles.btnSecondary
+              }
               disabled={!currentSeat.characterId}
               onClick={() => onSetReady(!currentSeat.ready)}
             >
-              <CheckCircle2 size={16} aria-hidden="true" />
+              <CheckCircle2 size={15} aria-hidden="true" />
               {currentSeat.ready ? 'Pronto (cancelar)' : 'Marcar como pronto'}
             </button>
-          )}
+          ) : null}
 
           <button
             type="button"
-            className={styles.primaryButton}
+            className={screenKitStyles.btnGold}
             disabled={!startEligibility.canStart}
             onClick={onStartMatch}
           >
-            <Play size={16} aria-hidden="true" />
+            <Play size={15} aria-hidden="true" />
             {snapshot.startRequested
               ? 'Iniciando...'
               : lobby.started
@@ -662,6 +777,6 @@ export function LobbyView({
           </button>
         </div>
       </footer>
-    </div>
+    </ScreenBackdrop>
   )
 }

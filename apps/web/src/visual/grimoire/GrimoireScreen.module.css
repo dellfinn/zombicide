@@ -1,0 +1,372 @@
+/* Tela 7 — Grimório e Acervo (Compêndio) */
+
+.controlsBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.searchWrap {
+  position: relative;
+  flex: 1 1 280px;
+  max-width: 420px;
+}
+
+.searchIcon {
+  position: absolute;
+  left: 11px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #b79b6a;
+  pointer-events: none;
+}
+
+.searchInput {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 9px 12px 9px 34px;
+  border-radius: 7px;
+  border: 1px solid rgba(208, 166, 94, 0.34);
+  background: rgba(13, 12, 11, 0.92);
+  color: #f4e6c9;
+  font-size: 13px;
+}
+
+.searchInput:focus {
+  outline: none;
+  border-color: #f0c56c;
+  box-shadow: 0 0 0 2px rgba(240, 197, 108, 0.18);
+}
+
+.filterPills {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.filterPill {
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(208, 166, 94, 0.28);
+  background: rgba(20, 18, 16, 0.88);
+  color: #c5b69b;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.filterPillActive {
+  border-color: #f0c56c;
+  background: rgba(124, 86, 30, 0.65);
+  color: #fff3d2;
+}
+
+.splitLayout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.75fr) minmax(300px, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.cardGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 11px;
+}
+
+.equipCard {
+  display: flex;
+  flex-direction: column;
+  padding: 8px;
+  border-radius: 9px;
+  border: 1px solid rgba(208, 166, 94, 0.3);
+  background: linear-gradient(180deg, rgba(28, 24, 20, 0.95), rgba(15, 14, 13, 0.98));
+  color: #f3e6cb;
+  text-align: center;
+  cursor: pointer;
+  gap: 6px;
+  transition: transform 130ms ease, border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.equipCard:hover {
+  transform: translateY(-2px);
+  border-color: rgba(242, 200, 114, 0.65);
+}
+
+.equipCardSelected {
+  border-color: #f3ca72;
+  background: linear-gradient(180deg, rgba(72, 51, 23, 0.92), rgba(22, 18, 14, 0.98));
+  box-shadow: 0 0 18px rgba(243, 202, 114, 0.28);
+}
+
+.equipArtFrame {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: 6px;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 45%, rgba(64, 48, 28, 0.45), rgba(14, 13, 12, 0.96));
+  border: 1px solid rgba(208, 166, 94, 0.24);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.equipArtImg {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  padding: 6px;
+  box-sizing: border-box;
+  display: block;
+}
+
+.equipTitle {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 12px;
+  font-weight: 700;
+  color: #f7e1b2;
+  line-height: 1.25;
+}
+
+.equipMiniStats {
+  font-size: 11px;
+  color: #d6c5a7;
+}
+
+.equipCategoryTag {
+  align-self: center;
+  font-size: 10px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(12, 11, 10, 0.85);
+  border: 1px solid rgba(208, 166, 94, 0.28);
+  color: #c9b592;
+}
+
+/* Pagination */
+.pagination {
+  margin-top: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  font-size: 12px;
+  color: #c5b598;
+}
+
+/* Detail Inspector */
+.detailPanel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  position: sticky;
+  top: 16px;
+}
+
+.detailHeader {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+}
+
+.detailTitle {
+  margin: 0;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 18px;
+  color: #f8dfa4;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.detailSlotBadge {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(124, 34, 28, 0.85);
+  border: 1px solid rgba(242, 194, 116, 0.55);
+  color: #ffe8be;
+}
+
+.detailArtWrap {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid rgba(232, 188, 104, 0.5);
+  background: #0d0c0b;
+}
+
+.detailStatsRow {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.statCell {
+  padding: 7px 4px;
+  border-radius: 7px;
+  border: 1px solid rgba(208, 166, 94, 0.26);
+  background: rgba(14, 13, 12, 0.9);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.statCellLabel {
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #a99b84;
+}
+
+.statCellValue {
+  font-family: Georgia, serif;
+  font-size: 15px;
+  font-weight: 700;
+  color: #f9e4b4;
+}
+
+.parchmentBox {
+  padding: 11px 13px;
+  border-radius: 8px;
+  background: linear-gradient(180deg, rgba(226, 206, 168, 0.14), rgba(188, 162, 118, 0.08));
+  border: 1px solid rgba(214, 178, 114, 0.34);
+  font-size: 12px;
+  line-height: 1.5;
+  color: #e9d9ba;
+}
+
+/* Zombies Grid */
+.zombieGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
+}
+
+.zombieCard {
+  padding: 11px 13px;
+  border-radius: 8px;
+  border: 1px solid rgba(208, 166, 94, 0.28);
+  background: rgba(18, 16, 14, 0.92);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.zombieHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.zombieCode {
+  font-family: Georgia, serif;
+  font-weight: 700;
+  font-size: 12px;
+  color: #f1c870;
+}
+
+.zombieKind {
+  font-size: 10px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(114, 30, 24, 0.55);
+  border: 1px solid rgba(232, 108, 94, 0.4);
+  color: #ffd7d1;
+}
+
+.zombieName {
+  font-family: Georgia, serif;
+  font-size: 14px;
+  color: #f8e7c2;
+  font-weight: 700;
+}
+
+.zombieSub {
+  font-size: 11px;
+  color: #9e917c;
+}
+
+.zombieSummary {
+  font-size: 11px;
+  color: #cbbda3;
+  line-height: 1.4;
+}
+
+/* Survivors Tab */
+.survivorDetailGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+  gap: 14px;
+}
+
+.survivorCodexCard {
+  display: grid;
+  grid-template-columns: 96px 1fr;
+  gap: 12px;
+  padding: 13px;
+  border-radius: 9px;
+  border: 1px solid rgba(208, 166, 94, 0.32);
+  background: rgba(18, 16, 14, 0.94);
+}
+
+.survivorCodexPortrait {
+  width: 96px;
+  height: 112px;
+  border-radius: 8px;
+  object-fit: cover;
+  object-position: top center;
+  border: 1px solid rgba(232, 188, 104, 0.55);
+}
+
+.skillList {
+  margin: 6px 0 0;
+  padding-left: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 11px;
+  color: #d6c8ae;
+}
+
+/* Rules Tab */
+.rulesGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.ruleList {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  font-size: 13px;
+  line-height: 1.48;
+  color: #dfd1b6;
+}
+
+@media (max-width: 1080px) {
+  .splitLayout {
+    grid-template-columns: 1fr;
+  }
+
+  .cardGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .rulesGrid {
+    grid-template-columns: 1fr;
+  }
+}
