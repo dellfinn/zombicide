@@ -11,6 +11,7 @@ export {
   getEquippedWeaponProfiles,
   getMovementCostForZone,
   getSoloDifficultyMeta,
+  getTradeEligibleAllies,
   getValidAttackTargetIds,
   hasUsableTypedFreeAction,
   serializeSoloMatch,

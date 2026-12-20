@@ -506,6 +506,34 @@ export function getAdjacentClosedDoors(
     .sort(compareIds)
 }
 
+/**
+ * Retorna os `characterId`s de aliados vivos na mesma zona do sobrevivente informado
+ * (elegíveis para a ação Trocar / Reorganizar, mesmo que já tenham concluído seu turno na rodada).
+ */
+export function getTradeEligibleAllies(
+  state: SoloMatchState,
+  characterId?: string,
+): readonly string[] {
+  const activeId = characterId ?? getActiveParticipant(state).characterId
+  const actor = state.match.characters[activeId]
+  if (!actor || actor.health <= 0) return []
+
+  const actorZone =
+    state.match.navigation.entities[activeId]?.zoneId ?? actor.zoneId
+  if (!actorZone) return []
+
+  return state.match.participants
+    .filter(p => {
+      if (p.characterId === activeId) return false
+      const ally = state.match.characters[p.characterId]
+      if (!ally || ally.health <= 0) return false
+      const allyZone =
+        state.match.navigation.entities[p.characterId]?.zoneId ?? ally.zoneId
+      return allyZone === actorZone
+    })
+    .map(p => p.characterId)
+}
+
 export function canSurvivorSearch(
   state: SoloMatchState,
   characterId?: string,
@@ -2818,7 +2846,7 @@ export function dispatchSoloCommand(
           mission: outcome.state,
         },
       },
-      message: `${actorName} trocou e reorganizou equipamentos com ${command.targetCharacterId} (-1 ação).`,
+      message: `${actorName} trocou e reorganizou equipamentos com ${state.match.characterDefinitions[command.targetCharacterId]?.name ?? command.targetCharacterId} (-1 ação).`,
     }
   }
 

@@ -17,6 +17,10 @@ export { CombatResultBanner } from './CombatResultBanner'
 export { MissionStatusHud, ObjectiveTrackerHud } from './MissionStatusHud'
 export type { ObjectiveTrackerHudProps } from './MissionStatusHud'
 export { EventLogPanel } from './EventLogPanel'
+export { TradeModal } from './TradeModal'
+export type { TradeConfirmPayload, TradeModalProps } from './TradeModal'
+export { computeTradePreview } from './tradeHelpers'
+export type { TradePreview } from './tradeHelpers'
 
 export {
   ACTION_SHORTCUT_KEYS,

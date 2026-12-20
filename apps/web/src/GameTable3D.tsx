@@ -59,7 +59,9 @@ import {
   MissionStatusHud,
   ObjectiveTrackerHud,
   PartyTurnRail,
+  TradeModal,
   type CombatResultView,
+  type TradeConfirmPayload,
   type EquippedItemView,
   type HudActionIntent,
   type HudLogEntry,
@@ -95,6 +97,7 @@ import {
   getAdjacentClosedDoors,
   getBestDoorOpener,
   getMovementCostForZone,
+  getTradeEligibleAllies,
   getValidAttackTargetIds,
   planMeleeChargeAndAttack,
   planMultiStepMove,
@@ -295,6 +298,7 @@ export function GameTable3D({
   const [combatBanner, setCombatBanner] = useState<CombatResultView | null>(null)
   const [diceRoll, setDiceRoll] = useState<ActiveDiceRoll | null>(null)
   const [isSheetOpen, setIsSheetOpen] = useState(false)
+  const [isTradeModalOpen, setIsTradeModalOpen] = useState(false)
   const [isLogCollapsed, setIsLogCollapsed] = useState(true)
   const [logs, setLogs] = useState<readonly HudLogEntry[]>(() => [
     {
@@ -345,6 +349,7 @@ export function GameTable3D({
     setActiveSkillId(null)
     setTargetedEnemyId(null)
     setHoveredEnemyId(null)
+    setIsTradeModalOpen(false)
   }, [match.activePlayerId, match.round])
 
   useEffect(() => {
@@ -455,6 +460,11 @@ export function GameTable3D({
     [soloState, activeCharacterId],
   )
 
+  const tradeEligibleAllyIds = useMemo(
+    () => getTradeEligibleAllies(soloState, activeCharacterId),
+    [soloState, activeCharacterId],
+  )
+
   const activeDoorOpener = useMemo(
     () => getBestDoorOpener(match.inventories[activeCharacterId], match.equipmentDeck.definitions),
     [match.inventories, match.equipmentDeck.definitions, activeCharacterId],
@@ -521,6 +531,7 @@ export function GameTable3D({
         : null
       const charTargets = isTurn ? getValidAttackTargetIds(soloState, charId) : []
       const charSearch = isTurn ? canSurvivorSearch(soloState, charId) : { allowed: false }
+      const charTradeAllies = isTurn ? getTradeEligibleAllies(soloState, charId) : []
       return projectCharacterSheet({
         definition: charDef,
         state: charState,
@@ -531,6 +542,7 @@ export function GameTable3D({
         hasAdjacentClosedDoor: isTurn && charDoors.length > 0 && charOpener !== null,
         hasValidAttackTarget: isTurn && charTargets.length > 0,
         canSearchDeck: isTurn && charSearch.allowed,
+        hasAllyInSameZone: isTurn && charTradeAllies.length > 0,
       })
     })
   }, [match, soloState, boardView.accessibleDestinationIds.length])
@@ -538,6 +550,19 @@ export function GameTable3D({
   const selectedSheet = useMemo(
     () => sheets.find(s => s.characterId === selectedCharacterId) ?? sheets[0] ?? null,
     [sheets, selectedCharacterId],
+  )
+
+  const activeSheet = useMemo(
+    () => sheets.find(s => s.characterId === activeCharacterId) ?? null,
+    [sheets, activeCharacterId],
+  )
+
+  const tradeAllySheets = useMemo(
+    () =>
+      tradeEligibleAllyIds
+        .map(id => sheets.find(s => s.characterId === id))
+        .filter((s): s is CharacterSheetViewModel => s !== undefined),
+    [sheets, tradeEligibleAllyIds],
   )
 
   const survivorEntries = useMemo<readonly SurvivorVisualEntry[]>(() => {
@@ -1455,6 +1480,21 @@ export function GameTable3D({
         return
       }
 
+      if (intent.type === 'trade') {
+        if (tradeEligibleAllyIds.length === 0) {
+          appendLog(
+            'rejection',
+            'Nenhum aliado vivo na mesma zona para trocar equipamentos.',
+            actorName,
+            'NOT_SAME_ZONE',
+          )
+          return
+        }
+        setInteractionMode('move')
+        setIsTradeModalOpen(true)
+        return
+      }
+
       if (intent.type === 'attack') {
         if (validAttackTargetIds.length === 0) {
           appendLog(
@@ -1497,12 +1537,26 @@ export function GameTable3D({
       boardView.accessibleDestinationIds.length,
       adjacentClosedDoorIds,
       activeDoorOpener,
+      tradeEligibleAllyIds.length,
       validAttackTargetIds,
       validAttackTargetSet,
       targetedEnemyId,
       executeCommand,
       appendLog,
     ],
+  )
+
+  const handleConfirmTrade = useCallback(
+    (payload: TradeConfirmPayload) => {
+      setIsTradeModalOpen(false)
+      executeCommand({
+        type: 'trade',
+        targetCharacterId: payload.targetCharacterId,
+        giveToTarget: payload.giveToTarget,
+        giveToActor: payload.giveToActor,
+      })
+    },
+    [executeCommand],
   )
 
   const missionStatusView = useMemo<MissionStatusView>(
@@ -1970,6 +2024,14 @@ export function GameTable3D({
           />
         </div>
       ) : null}
+
+      <TradeModal
+        isOpen={isTradeModalOpen && tradeAllySheets.length > 0 && match.mission.status === 'in_progress'}
+        actorSheet={activeSheet}
+        allySheets={tradeAllySheets}
+        onConfirm={handleConfirmTrade}
+        onClose={() => setIsTradeModalOpen(false)}
+      />
 
       {(match.mission.status === 'victory' || match.mission.status === 'defeat') &&
         onRestartSolo &&
