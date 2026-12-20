@@ -82,9 +82,19 @@ def _setup_studio_rig(asset: bpy.types.Object, size: int) -> tuple[Vector, float
     created: list[bpy.types.Object] = []
 
     # Bright matte studio floor for clean contact shadows
-    bpy.ops.mesh.primitive_plane_add(size=max(10.0, radius * 6.5), location=(0.0, 0.0, -0.004))
-    ground = bpy.context.active_object
-    ground.name = "_StudioGround"
+    import bmesh
+    gmesh = bpy.data.meshes.new("_StudioGroundMesh")
+    gbm = bmesh.new()
+    hs = max(10.0, radius * 6.5) * 0.5
+    v0 = gbm.verts.new((-hs, -hs, -0.004))
+    v1 = gbm.verts.new((hs, -hs, -0.004))
+    v2 = gbm.verts.new((hs, hs, -0.004))
+    v3 = gbm.verts.new((-hs, hs, -0.004))
+    gbm.faces.new((v0, v1, v2, v3))
+    gbm.to_mesh(gmesh)
+    gbm.free()
+    ground = bpy.data.objects.new("_StudioGround", gmesh)
+    scene.collection.objects.link(ground)
     gmat = bpy.data.materials.new(name="_StudioGroundMat")
     gmat.use_nodes = True
     bsdf = gmat.node_tree.nodes.get("Principled BSDF")

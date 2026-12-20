@@ -444,6 +444,18 @@ def main() -> None:
         sk.reset_scene()
         mats = sk.build_shared_materials()
         asset = builder(mats)
+        sk.polish_mesh_normals(asset, merge_dist=0.0005, auto_smooth_angle_deg=30.0)
+        sk.generate_consistent_uvs(asset, texel_scale=1.0, ao_uv_name="UVMap_AO", ao_margin=0.018)
+        sk.bake_and_attach_ao(
+            asset,
+            ao_output_png=os.path.join(PREVIEW_DIR, "ao", f"{asset_id}_ao.png"),
+            resolution=1024,
+            samples=24,
+            distance=1.15,
+            gamma=1.45,
+            ao_uv_name="UVMap_AO",
+            ao_strength=0.85,
+        )
         tris = sk.triangle_count(asset)
         assert tris <= max_tris, f"{asset_id} exceeded triangle budget: {tris} > {max_tris}"
         bbox = [asset.matrix_world @ Vector(c) for c in asset.bound_box]

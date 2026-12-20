@@ -401,6 +401,9 @@ def bake_and_attach_ao(
         bsdf = nt.nodes.get("Principled BSDF")
         if bsdf is None:
             continue
+        em_sock = bsdf.inputs.get("Emission Strength")
+        if em_sock is not None and em_sock.default_value > 0.0:
+            continue
 
         uv_node = nt.nodes.new("ShaderNodeUVMap")
         uv_node.uv_map = ao_uv_name
