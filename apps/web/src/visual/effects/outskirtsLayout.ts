@@ -32,11 +32,20 @@ const HOUSE_MODELS = [
   'outskirts_house_ruin_c.glb',
 ] as const
 
+export const OUTSKIRTS_POE_WALL_MODELS = [
+  'outskirts_wall_barricade.glb',
+  'outskirts_wall_portcullis.glb',
+  'outskirts_wall_ossuary.glb',
+  'outskirts_wall_watchtower.glb',
+  'outskirts_wall_cottage_ruin.glb',
+] as const
+
 const WALL_MODELS = [
   'outskirts_wall_broken.glb',
   'outskirts_arch_ruin.glb',
   'outskirts_pillar.glb',
   'outskirts_rubble.glb',
+  ...OUTSKIRTS_POE_WALL_MODELS,
 ] as const
 
 const PROP_MODELS = [
@@ -207,15 +216,16 @@ export function computeOutskirtsPlacements(
     readonly baseRot: number
     readonly modelIdx: number
   }> = [
-    { key: 'arch_e',    x: bounds.maxX + 3.1, z: cz - 1.1,          baseRot: -Math.PI / 2 + 0.18, modelIdx: 1 },
-    { key: 'wall_ne',   x: bounds.maxX + 2.6, z: bounds.minZ - 2.4, baseRot: 0.25,               modelIdx: 0 },
-    { key: 'wall_se',   x: bounds.maxX + 3.4, z: bounds.maxZ + 1.8, baseRot: -0.42,              modelIdx: 0 },
-    { key: 'wall_n',    x: cx - 1.2,          z: bounds.minZ - 3.0, baseRot: 0.08,               modelIdx: 0 },
-    { key: 'pillar_n',  x: cx + halfW * 0.45, z: bounds.minZ - 2.2, baseRot: 0.4,                modelIdx: 2 },
-    { key: 'pillar_s',  x: cx - halfW * 0.35, z: bounds.maxZ + 2.5, baseRot: -0.6,               modelIdx: 2 },
-    { key: 'rubble_se', x: bounds.maxX + 2.1, z: cz + halfD * 0.45, baseRot: 1.1,                modelIdx: 3 },
-    { key: 'rubble_sw', x: bounds.minX - 2.2, z: bounds.maxZ + 2.1, baseRot: 2.2,                modelIdx: 3 },
-    { key: 'rubble_nw', x: bounds.minX - 2.4, z: bounds.minZ - 1.9, baseRot: -1.4,               modelIdx: 3 },
+    { key: 'arch_e',         x: bounds.maxX + 3.1, z: cz - 1.1,          baseRot: -Math.PI / 2 + 0.18, modelIdx: 5 },
+    { key: 'wall_ne',        x: bounds.maxX + 2.6, z: bounds.minZ - 2.4, baseRot: 0.25,               modelIdx: 4 },
+    { key: 'wall_se',        x: bounds.maxX + 3.4, z: bounds.maxZ + 1.8, baseRot: -0.42,              modelIdx: 6 },
+    { key: 'wall_n',         x: cx - 1.2,          z: bounds.minZ - 3.0, baseRot: 0.08,               modelIdx: 7 },
+    { key: 'wall_cottage_s', x: cx + 1.6,          z: bounds.maxZ + 3.2, baseRot: Math.PI - 0.15,     modelIdx: 8 },
+    { key: 'pillar_n',       x: cx + halfW * 0.45, z: bounds.minZ - 2.2, baseRot: 0.4,                modelIdx: 2 },
+    { key: 'pillar_s',       x: cx - halfW * 0.35, z: bounds.maxZ + 2.5, baseRot: -0.6,               modelIdx: 2 },
+    { key: 'rubble_se',      x: bounds.maxX + 2.1, z: cz + halfD * 0.45, baseRot: 1.1,                modelIdx: 3 },
+    { key: 'rubble_sw',      x: bounds.minX - 2.2, z: bounds.maxZ + 2.1, baseRot: 2.2,                modelIdx: 3 },
+    { key: 'rubble_nw',      x: bounds.minX - 2.4, z: bounds.minZ - 1.9, baseRot: -1.4,               modelIdx: 3 },
   ]
 
   for (const w of wallAnchors) {

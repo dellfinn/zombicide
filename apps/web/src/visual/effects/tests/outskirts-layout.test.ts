@@ -1,9 +1,13 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import type { BoardBounds } from '../../board/types.ts'
 import {
   OUTSKIRTS_MAX_LIGHTS,
   OUTSKIRTS_MODEL_BASE_URL,
+  OUTSKIRTS_POE_WALL_MODELS,
   OUTSKIRTS_SAFETY_MARGIN,
   OUTSKIRTS_TORCH_COLOR,
   computeBoardClearance,
@@ -188,5 +192,23 @@ describe('outskirtsLayout', () => {
     matWithAo.dispose()
     matWithoutAo.dispose()
     mesh.geometry.dispose()
+  })
+
+  it('places all 5 Path of Exile themed Outskirts walls around the board with valid GLB assets on disk', () => {
+    const placements = computeOutskirtsPlacements(makeBounds(2, 2), 1337)
+    const placedFiles = new Set(placements.map((p) => p.modelFile))
+    const modelsDir = path.resolve(
+      path.dirname(fileURLToPath(import.meta.url)),
+      '../../../../public/models/outskirts',
+    )
+
+    assert.equal(OUTSKIRTS_POE_WALL_MODELS.length, 5)
+    for (const modelFile of OUTSKIRTS_POE_WALL_MODELS) {
+      assert.ok(placedFiles.has(modelFile), `expected ${modelFile} in outskirts placements`)
+      const fullPath = path.join(modelsDir, modelFile)
+      assert.ok(fs.existsSync(fullPath), `expected exported GLB at ${fullPath}`)
+      const stat = fs.statSync(fullPath)
+      assert.ok(stat.size > 1024, `expected non-empty GLB for ${modelFile}, got ${stat.size} bytes`)
+    }
   })
 })
