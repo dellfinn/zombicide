@@ -932,6 +932,7 @@ export function GameTable3D({
     const list: Array<{
       doorId: DoorId
       state: 'open' | 'closed' | 'locked'
+      color: 'neutral' | 'blue' | 'green'
       fromZoneId: ZoneId
       toZoneId: ZoneId
       fromZone: ZoneWorldBounds
@@ -946,12 +947,16 @@ export function GameTable3D({
       if (!fromBounds || !toBounds) continue
       const state: 'open' | 'closed' | 'locked' =
         door.state === 'open' ? 'open' : door.state === 'locked' ? 'locked' : 'closed'
+      const rawColor = door.metadata?.color
+      const color: 'neutral' | 'blue' | 'green' =
+        rawColor === 'blue' ? 'blue' : rawColor === 'green' ? 'green' : 'neutral'
       const placement =
         resolveBoardDoorPlacement(door.id, boardTiles, DEFAULT_TILE_SIZE) ??
         computeEdgeMidpoint(fromBounds, toBounds, 0)
       list.push({
         doorId: door.id,
         state,
+        color,
         fromZoneId: conn.from,
         toZoneId: conn.to,
         fromZone: fromBounds,
@@ -1193,7 +1198,12 @@ export function GameTable3D({
         }
         appendLog('system', result.message, actorName, undefined, finalState.match.round)
         return
-      } else if (command.type === 'interact') {
+      } else if (
+        command.type === 'interact' ||
+        command.type === 'pickup_objective' ||
+        command.type === 'pickup_vault_artifact' ||
+        command.type === 'escape_exit'
+      ) {
         appendLog('mission', result.message, actorName, undefined, result.state.match.round)
       } else {
         appendLog('action', result.message, actorName, undefined, result.state.match.round)
@@ -1773,6 +1783,115 @@ export function GameTable3D({
     [activeCharacterId, soloState.freeReorganizeAllowedForCharId, executeCommand],
   )
 
+  const contextualInteraction = useMemo<{
+    readonly enabled: boolean
+    readonly label: string
+    readonly shortLabel: string
+    readonly disabledReason: string | null
+    readonly command: SoloCommand | null
+  }>(() => {
+    const isActiveMatch = match.mission.status === 'in_progress'
+    const isViewingActive = selectedCharacterId === activeCharacterId
+    const hasActions = activeCharacterActions > 0
+    const hasObjectiveTokens = Object.keys(match.mission.objectiveTokens ?? {}).length > 0
+
+    const untakenObjectiveHere = activeZoneId
+      ? Object.values(match.mission.objectiveTokens ?? {}).find(
+          t => !t.taken && t.zoneId === activeZoneId,
+        )
+      : undefined
+
+    if (untakenObjectiveHere) {
+      const enabled = isActiveMatch && isViewingActive && hasActions
+      return {
+        enabled,
+        label: 'Coletar Objetivo (+5 XP)',
+        shortLabel: 'Objetivo',
+        disabledReason: enabled
+          ? null
+          : !isViewingActive
+            ? 'Aguarde o turno deste sobrevivente.'
+            : 'Sem ações restantes neste turno.',
+        command: { type: 'pickup_objective', objectiveId: untakenObjectiveHere.id },
+      }
+    }
+
+    const vaultHere = activeZoneId
+      ? Object.values(match.mission.vaults ?? {}).find(
+          v => v.zoneId === activeZoneId && v.remainingArtifacts.length > 0,
+        )
+      : undefined
+
+    if (vaultHere) {
+      const enabled = isActiveMatch && isViewingActive && hasActions
+      return {
+        enabled,
+        label: 'Coletar Artefato do Cofre',
+        shortLabel: 'Artefato',
+        disabledReason: enabled
+          ? null
+          : !isViewingActive
+            ? 'Aguarde o turno deste sobrevivente.'
+            : 'Sem ações restantes neste turno.',
+        command: { type: 'pickup_vault_artifact', vaultId: vaultHere.id },
+      }
+    }
+
+    if (match.exitZoneId !== null && activeZoneId === match.exitZoneId) {
+      const zombiesAtExit = match.enemies.some(e => e.health > 0 && e.zoneId === match.exitZoneId)
+      const enabled = isActiveMatch && isViewingActive && hasActions && !zombiesAtExit
+      return {
+        enabled,
+        label: 'Escapar pela Saída',
+        shortLabel: 'Escapar',
+        disabledReason: enabled
+          ? null
+          : zombiesAtExit
+            ? 'Elimine os zumbis na zona de saída antes de escapar.'
+            : !isViewingActive
+              ? 'Aguarde o turno deste sobrevivente.'
+              : 'Sem ações restantes neste turno.',
+        command: { type: 'escape_exit' },
+      }
+    }
+
+    if (activeZoneId && match.beaconZones.includes(activeZoneId)) {
+      const enabled = isActiveMatch && isViewingActive && hasActions
+      return {
+        enabled,
+        label: 'Acender Farol',
+        shortLabel: 'Farol',
+        disabledReason: enabled
+          ? null
+          : !isViewingActive
+            ? 'Aguarde o turno deste sobrevivente.'
+            : 'Sem ações restantes neste turno.',
+        command: { type: 'interact' },
+      }
+    }
+
+    return {
+      enabled: false,
+      label: hasObjectiveTokens ? 'Coletar Objetivo' : 'Acender Farol',
+      shortLabel: hasObjectiveTokens ? 'Objetivo' : 'Farol',
+      disabledReason: hasObjectiveTokens
+        ? 'Mova-se até uma zona com token de objetivo para coletá-lo.'
+        : 'Nenhum farol ou ponto de interação nesta zona.',
+      command: null,
+    }
+  }, [
+    match.mission.status,
+    match.mission.objectiveTokens,
+    match.mission.vaults,
+    match.exitZoneId,
+    match.beaconZones,
+    match.enemies,
+    selectedCharacterId,
+    activeCharacterId,
+    activeCharacterActions,
+    activeZoneId,
+  ])
+
   const handleHudAction = useCallback(
     (intent: HudActionIntent) => {
       const actorName = match.characterDefinitions[activeCharacterId]?.name ?? activeCharacterId
@@ -1872,7 +1991,7 @@ export function GameTable3D({
 
       if (intent.type === 'interact') {
         setInteractionMode('move')
-        executeCommand({ type: 'interact' })
+        executeCommand(contextualInteraction.command ?? { type: 'interact' })
         return
       }
 
@@ -1893,6 +2012,7 @@ export function GameTable3D({
       validAttackTargetIds,
       validAttackTargetSet,
       targetedEnemyId,
+      contextualInteraction.command,
       executeCommand,
       appendLog,
     ],
@@ -1911,6 +2031,17 @@ export function GameTable3D({
     [executeCommand],
   )
 
+  const effectiveExitZoneId = useMemo<ZoneId | null>(() => {
+    if (match.exitZoneId !== null) return match.exitZoneId
+    if (
+      !match.missionDefinition.officialQuest &&
+      match.missionDefinition.objective.kind === 'beacon_and_exit'
+    ) {
+      return match.missionDefinition.objective.exitZoneId
+    }
+    return null
+  }, [match.exitZoneId, match.missionDefinition])
+
   const missionStatusView = useMemo<MissionStatusView>(
     () => ({
       missionId: match.missionDefinition.id,
@@ -1923,6 +2054,13 @@ export function GameTable3D({
       activePlayerName: activeCharacterName,
       status: match.mission.status,
       objective: match.missionDefinition.objective,
+      officialQuest: match.missionDefinition.officialQuest,
+      objectiveTokens: match.mission.objectiveTokens,
+      killedEnemiesByType: match.mission.killedEnemiesByType,
+      vaultArtifactsTakenCount: Object.values(match.mission.vaults ?? {}).reduce(
+        (sum, vault) => sum + vault.takenArtifacts.length,
+        0,
+      ),
       activeBeaconZones: match.mission.activeBeaconZones,
       litZones: match.mission.litZones,
       pressureLevel: match.pressure.level,
@@ -2076,6 +2214,7 @@ export function GameTable3D({
                     key={door.doorId}
                     doorId={door.doorId}
                     state={door.state}
+                    color={door.color}
                     fromZone={door.fromZone}
                     toZone={door.toZone}
                     placementOverride={door.placement}
@@ -2100,6 +2239,50 @@ export function GameTable3D({
                   />
                 )
               })}
+
+              {Object.values(match.mission.objectiveTokens ?? {})
+                .filter(token => !token.taken)
+                .map(token => {
+                  const bounds = zoneBoundsById[token.zoneId]
+                  if (!bounds) return null
+                  const displayColor = token.revealed ? token.color : 'red'
+                  const isHeroHere = activeZoneId === token.zoneId
+                  const colorSuffix = token.revealed
+                    ? token.color === 'blue'
+                      ? ' Azul'
+                      : token.color === 'green'
+                        ? ' Verde'
+                        : ' Vermelho'
+                    : ''
+                  const tokenLabel = isHeroHere
+                    ? `Objetivo${colorSuffix} (+5 XP) · Clique para coletar`
+                    : `Objetivo${colorSuffix} (+5 XP)`
+                  return (
+                    <ObjectiveBeacon3D
+                      key={`objective-token-${token.id}`}
+                      id={token.id}
+                      zone={bounds}
+                      status={isHeroHere ? 'lit' : 'unlit'}
+                      variant="beacon"
+                      objectiveColor={displayColor}
+                      label={tokenLabel}
+                      onSelect={() => {
+                        if (match.mission.status !== 'in_progress') return
+                        if (activeZoneId === token.zoneId) {
+                          executeCommand({ type: 'pickup_objective', objectiveId: token.id })
+                        } else if (interactionMode === 'move') {
+                          handleSelectZone(token.zoneId)
+                        } else {
+                          appendLog(
+                            'rejection',
+                            `Mova ${activeCharacterName} até a zona ${token.zoneId} para coletar este objetivo.`,
+                            activeCharacterName,
+                          )
+                        }
+                      }}
+                    />
+                  )
+                })}
 
               {match.necromancerSpawnZones?.map(zoneId => {
                 const bounds = zoneBoundsById[zoneId]
@@ -2142,16 +2325,36 @@ export function GameTable3D({
                 />
               ))}
 
-              {match.missionDefinition.objective.kind === 'beacon_and_exit' &&
-                zoneBoundsById[match.missionDefinition.objective.exitZoneId] && (
-                  <ObjectiveBeacon3D
-                    id={`exit-${match.missionDefinition.objective.exitZoneId}`}
-                    zone={zoneBoundsById[match.missionDefinition.objective.exitZoneId]}
-                    status={match.mission.activeBeaconZones.length > 0 ? 'lit' : 'unlit'}
-                    variant="exit"
-                    slot="southeast"
-                  />
-                )}
+              {effectiveExitZoneId && zoneBoundsById[effectiveExitZoneId] && (
+                <ObjectiveBeacon3D
+                  id={`exit-${effectiveExitZoneId}`}
+                  zone={zoneBoundsById[effectiveExitZoneId]}
+                  status={
+                    match.missionDefinition.officialQuest
+                      ? activeZoneId === effectiveExitZoneId
+                        ? 'lit'
+                        : 'unlit'
+                      : match.mission.activeBeaconZones.length > 0
+                        ? 'lit'
+                        : 'unlit'
+                  }
+                  variant="exit"
+                  slot="southeast"
+                  label={
+                    activeZoneId === effectiveExitZoneId
+                      ? 'Saída · Clique para escapar'
+                      : 'Zona de Saída'
+                  }
+                  onSelect={() => {
+                    if (match.mission.status !== 'in_progress') return
+                    if (activeZoneId === effectiveExitZoneId && match.exitZoneId !== null) {
+                      executeCommand({ type: 'escape_exit' })
+                    } else if (interactionMode === 'move') {
+                      handleSelectZone(effectiveExitZoneId)
+                    }
+                  }}
+                />
+              )}
 
               {match.participants[0] &&
                 zoneBoundsById[
@@ -2365,10 +2568,10 @@ export function GameTable3D({
             freeReorganizeAllowed={soloState.freeReorganizeAllowedForCharId === selectedCharacterId}
             castEnchantmentCopyIdsThisTurn={soloState.castEnchantmentCopyIdsThisTurn}
             extraAvailability={{
-              canInteract: match.beaconZones.includes(
-                match.navigation.entities[activeCharacterId]?.zoneId ?? '',
-              ),
-              interactLabel: 'Acender Farol',
+              canInteract: contextualInteraction.enabled,
+              interactLabel: contextualInteraction.label,
+              interactShortLabel: contextualInteraction.shortLabel,
+              interactDisabledReason: contextualInteraction.disabledReason,
             }}
           />
         }

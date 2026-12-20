@@ -270,7 +270,7 @@ export function ObjectiveTrackerHud({
       <div className={styles.objectiveFooter}>
         <span className={styles.beaconPill}>
           <Flame size={11} color="#e8b255" aria-hidden="true" />
-          Faróis {view.beaconsCountText}
+          {view.counterLabel ?? 'Faróis'} {view.beaconsCountText}
         </span>
         {onToggleSheet ? (
           <button

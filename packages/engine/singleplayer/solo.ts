@@ -3087,7 +3087,7 @@ export function dispatchSoloCommand(
     }
   }
 
-  // --- COLETAR OBJETIVO (Grupo 4: 1 AP, +5 XP, revela cor, destrava portas coloridas e ativa spawns coloridos) ---
+  // --- COLETAR OBJETIVO (Grupo 4: 1 AP, +5 XP, revela cor, destrava portas coloridas, ativa spawns e gatilhos da Quest) ---
   if (command.type === 'pickup_objective') {
     if (activeChar.actionsRemaining <= 0) {
       return {
@@ -3113,6 +3113,7 @@ export function dispatchSoloCommand(
       }
     }
 
+    const prevToken = state.match.mission.objectiveTokens?.[objectiveId]
     const syncedMission = syncMissionSurvivors(state.match.mission, state.match, state.spawnTokens)
     const missionRes = applyMissionCommand(state.match.missionDefinition, syncedMission, {
       type: 'TAKE_OBJECTIVE',
@@ -3130,6 +3131,8 @@ export function dispatchSoloCommand(
 
     const takenEvent = missionRes.events.find(e => e.type === 'OBJECTIVE_TAKEN')
     const xpAwarded = takenEvent && takenEvent.type === 'OBJECTIVE_TAKEN' ? takenEvent.xpAwarded : 5
+    const revealedColor =
+      takenEvent && takenEvent.type === 'OBJECTIVE_TAKEN' ? takenEvent.color : prevToken?.color ?? 'red'
 
     const charAfterSpend: CharacterState = {
       ...activeChar,
@@ -3144,9 +3147,11 @@ export function dispatchSoloCommand(
 
     // Destrava portas coloridas no grafo se DOOR_UNLOCKED foi emitido
     const nextDoors = { ...state.match.navigation.graph.doors }
+    const unlockedDoors: string[] = []
     for (const ev of missionRes.events) {
       if (ev.type === 'DOOR_UNLOCKED' && nextDoors[ev.doorId]?.state === 'locked') {
         nextDoors[ev.doorId] = { ...nextDoors[ev.doorId], state: 'closed' }
+        unlockedDoors.push(ev.doorId)
       }
     }
 
@@ -3157,6 +3162,118 @@ export function dispatchSoloCommand(
         ? { ...token, active: true }
         : token,
     )
+    const nextActiveSpawnZones = nextSpawnTokens.filter(t => t.active).map(t => t.zoneId)
+
+    // Processa gatilhos especiais de Quest (QUEST_RULE_TRIGGERED) preservando conservação de miniaturas e cartas
+    const rng = createTrackedSeededRandom(state.match.seed, state.rngCallsConsumed)
+    let nextSpawning = state.match.spawning
+    let nextZombieDeck = state.zombieDeck
+    let nextEnemies = [...state.match.enemies]
+    let nextInventories: Readonly<Record<string, InventoryState>> = state.match.inventories
+    let nextEquipmentDeck = state.match.equipmentDeck
+    const triggerNotes: string[] = []
+    const topDanger = highestDangerLevel(Object.values(nextCharacters))
+
+    for (const ev of missionRes.events) {
+      if (ev.type !== 'QUEST_RULE_TRIGGERED') continue
+      const targetZone = ev.zoneId ?? actorZone
+
+      if (ev.triggerKind === 'spawn_necromancer_or_abomination') {
+        let spawned = resolveSpawn(nextSpawning, {
+          typeId: 'necromancer',
+          zoneId: targetZone,
+          count: 1,
+          exhaustionPolicy: 'cap_to_available',
+        })
+        if (!spawned.ok || spawned.spawnedEnemies.length === 0) {
+          spawned = resolveSpawn(nextSpawning, {
+            typeId: 'abomination',
+            zoneId: targetZone,
+            count: 1,
+            exhaustionPolicy: 'cap_to_available',
+          })
+        }
+        if (spawned.ok && spawned.spawnedEnemies.length > 0) {
+          nextSpawning = spawned.state
+          for (const rec of spawned.spawnedEnemies) {
+            const def = state.match.enemyDefinitions[rec.typeId]
+            nextEnemies.push({
+              id: rec.id,
+              typeId: rec.typeId,
+              zoneId: rec.zoneId,
+              health: def?.maxHealth ?? 1,
+              ...(rec.typeId === 'necromancer' ? { entrySpawnZoneId: rec.zoneId } : {}),
+            })
+            triggerNotes.push(`${def?.name ?? rec.typeId} surgiu em ${rec.zoneId}!`)
+          }
+        }
+      } else if (ev.triggerKind === 'immediate_zombie_spawn') {
+        const bRes = resolveBuildingSpawn(
+          {
+            spawnState: nextSpawning,
+            deck: nextZombieDeck,
+            spawnTokens: nextSpawnTokens,
+          },
+          [targetZone],
+          {
+            dangerLevel: topDanger,
+            random: rng.next,
+            graph: { ...state.match.navigation.graph, doors: nextDoors },
+          },
+        )
+        nextSpawning = bRes.spawnState
+        nextZombieDeck = bRes.deck
+        for (const rec of bRes.spawnedEnemies) {
+          const def = state.match.enemyDefinitions[rec.typeId]
+          nextEnemies.push({
+            id: rec.id,
+            typeId: rec.typeId,
+            zoneId: rec.zoneId,
+            health: def?.maxHealth ?? 1,
+            ...(rec.typeId === 'necromancer' ? { entrySpawnZoneId: rec.zoneId } : {}),
+          })
+        }
+        if (bRes.spawnedEnemies.length > 0) {
+          triggerNotes.push(`${bRes.spawnedEnemies.length} zumbi(s) surgiram em ${targetZone}!`)
+        }
+      } else if (ev.triggerKind === 'grant_free_dragon_bile') {
+        const inv = nextInventories[activeCharId]
+        if (inv && getFreeCapacity(inv) > 0) {
+          const inDrawIdx = nextEquipmentDeck.drawPile.findIndex(c => c.definitionId === 'dragon-bile')
+          const inDiscardIdx =
+            inDrawIdx === -1
+              ? nextEquipmentDeck.discardPile.findIndex(c => c.definitionId === 'dragon-bile')
+              : -1
+          if (inDrawIdx !== -1 || inDiscardIdx !== -1) {
+            const card =
+              inDrawIdx !== -1
+                ? nextEquipmentDeck.drawPile[inDrawIdx]
+                : nextEquipmentDeck.discardPile[inDiscardIdx]
+            const nextDrawPile =
+              inDrawIdx !== -1
+                ? nextEquipmentDeck.drawPile.filter((_, i) => i !== inDrawIdx)
+                : nextEquipmentDeck.drawPile
+            const nextDiscardPile =
+              inDiscardIdx !== -1
+                ? nextEquipmentDeck.discardPile.filter((_, i) => i !== inDiscardIdx)
+                : nextEquipmentDeck.discardPile
+            const lootRes = resolveSearchLoot(inv, card, undefined, {
+              ...getBodyContextForCharacter(state, activeCharId),
+              preferSlot: 'backpack',
+            })
+            if (lootRes.ok) {
+              nextEquipmentDeck = {
+                ...nextEquipmentDeck,
+                drawPile: nextDrawPile,
+                discardPile: nextDiscardPile,
+              }
+              nextInventories = { ...nextInventories, [activeCharId]: lootRes.inventory }
+              triggerNotes.push('Bile de Dragão obtida!')
+            }
+          }
+        }
+      }
+    }
 
     const nextNav = syncNavigationEntities(
       {
@@ -3167,25 +3284,57 @@ export function dispatchSoloCommand(
       state.match.activePlayerId,
     )
 
+    const nextMatchBase = {
+      ...state.match,
+      revision: state.match.revision + 1,
+      navigation: nextNav,
+      mission: missionRes.state,
+      characters: nextCharacters,
+      inventories: nextInventories,
+      equipmentDeck: nextEquipmentDeck,
+      spawning: nextSpawning,
+      enemies: nextEnemies,
+      spawnZones: nextActiveSpawnZones,
+    }
+    const reSyncedMission = syncMissionSurvivors(nextMatchBase.mission, nextMatchBase, nextSpawnTokens)
+    const finalOutcome =
+      reSyncedMission.status === 'in_progress'
+        ? evaluateMissionOutcome(nextMatchBase.missionDefinition, reSyncedMission, false).state
+        : reSyncedMission
+
+    const colorLabel =
+      revealedColor === 'blue' ? 'Azul' : revealedColor === 'green' ? 'Verde' : 'Vermelho'
+    const details: string[] = [`+${xpAwarded} XP`, '-1 ação']
+    if (unlockedDoors.length > 0) {
+      details.push(`porta ${colorLabel.toLowerCase()} destrancada`)
+    }
+    if (missionRes.events.some(e => e.type === 'SPAWN_ZONE_ACTIVATED')) {
+      details.push(`spawn ${colorLabel.toLowerCase()} ativado`)
+    }
+    const triggerSuffix = triggerNotes.length > 0 ? ` ${triggerNotes.join(' ')}` : ''
+    const victorySuffix =
+      finalOutcome.status === 'victory'
+        ? ` Vitória: ${finalOutcome.outcomeReason ?? 'Missão concluída!'}`
+        : ''
+
     return {
       ok: true,
       state: {
         ...state,
+        rngCallsConsumed: rng.checkpoint().callsConsumed,
+        zombieDeck: nextZombieDeck,
         spawnTokens: nextSpawnTokens,
         freeReorganizeAllowedForCharId: null,
         match: {
-          ...state.match,
-          revision: state.match.revision + 1,
-          navigation: nextNav,
-          mission: missionRes.state,
-          characters: nextCharacters,
+          ...nextMatchBase,
+          mission: finalOutcome,
         },
         stats: {
           ...state.stats,
           totalXpEarned: state.stats.totalXpEarned + xpAwarded,
         },
       },
-      message: `${actorName} coletou o objetivo ${objectiveId} (+${xpAwarded} XP, -1 ação).`,
+      message: `${actorName} coletou o objetivo (${colorLabel}) (${details.join(', ')}).${triggerSuffix}${victorySuffix}`,
     }
   }
 
@@ -4294,8 +4443,21 @@ export function dispatchSoloCommand(
     }
   }
 
-  // --- INTERAGIR (Farol / Objetivo legado) ---
+  // --- INTERAGIR (Objetivo na zona atual ou Farol legado) ---
   if (command.type === 'interact') {
+    const currentZone = state.match.navigation.entities[activeCharId]?.zoneId ?? activeChar.zoneId
+    if (!state.match.beaconZones.includes(currentZone)) {
+      const untakenObjective = Object.values(state.match.mission.objectiveTokens ?? {}).find(
+        t => !t.taken && t.zoneId === currentZone,
+      )
+      if (untakenObjective) {
+        return dispatchSoloCommand(state, {
+          type: 'pickup_objective',
+          objectiveId: untakenObjective.id,
+        })
+      }
+    }
+
     if (activeChar.actionsRemaining <= 0) {
       return {
         ok: false,
@@ -4305,7 +4467,6 @@ export function dispatchSoloCommand(
       }
     }
 
-    const currentZone = state.match.navigation.entities[activeCharId]?.zoneId ?? activeChar.zoneId
     const syncedMission = syncMissionSurvivors(state.match.mission, state.match, state.spawnTokens)
     const missionRes = applyMissionCommand(state.match.missionDefinition, syncedMission, {
       type: 'LIGHT_BEACON',

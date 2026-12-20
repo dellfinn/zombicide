@@ -432,7 +432,7 @@ export function ActionBar({
     },
     {
       id: 'interact',
-      label: isBusy('interact') ? '...' : 'FAROL',
+      label: isBusy('interact') ? '...' : (interactBtn?.shortLabel ?? 'Farol').toUpperCase(),
       shortcut: 'F',
       btn: interactBtn,
       icon: <WarHornIcon />,

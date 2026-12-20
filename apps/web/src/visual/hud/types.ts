@@ -3,6 +3,8 @@ import type { DangerLevel } from '../../../../../packages/engine/characters/type
 import type {
   MissionObjective,
   MissionStatus,
+  ObjectiveTokenState,
+  OfficialQuestObjective,
 } from '../../../../../packages/engine/missions/types'
 import type {
   ActionAvailability,
@@ -19,6 +21,8 @@ export type {
   EquippedItemView,
   MissionObjective,
   MissionStatus,
+  ObjectiveTokenState,
+  OfficialQuestObjective,
 }
 
 export type HudActionKind =
@@ -66,6 +70,7 @@ export interface ActionBarExtraAvailability {
   readonly canInteract?: boolean
   readonly interactDisabledReason?: string | null
   readonly interactLabel?: string
+  readonly interactShortLabel?: string
 }
 
 export interface FormattedDangerLevel {
@@ -163,6 +168,10 @@ export interface MissionStatusView {
   readonly activePlayerName: string
   readonly status: MissionStatus
   readonly objective: MissionObjective
+  readonly officialQuest?: OfficialQuestObjective
+  readonly objectiveTokens?: Readonly<Record<string, ObjectiveTokenState>>
+  readonly killedEnemiesByType?: Readonly<Record<string, number>>
+  readonly vaultArtifactsTakenCount?: number
   readonly activeBeaconZones: readonly string[]
   readonly litZones: readonly string[]
   readonly beaconHoldRounds?: number
@@ -182,6 +191,7 @@ export interface FormattedMissionStatus {
   readonly statusLabel: string
   readonly objectiveTitle: string
   readonly objectiveProgressText: string
+  readonly counterLabel?: string
   readonly beaconsCountText: string
   readonly litZonesCount: number
   readonly pressureLevel: number

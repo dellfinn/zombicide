@@ -1,6 +1,6 @@
 import { Html } from '../HtmlOverlay'
 import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type * as THREE from 'three'
 import { getEnvironmentAsset, getObjectivePieceAsset, getPieceAsset } from '../assets'
 import { GltfPieceModel } from './GltfPieceModel'
@@ -11,6 +11,12 @@ import { TABLETOP_SURFACE_Y, type ObjectiveBeacon3DProps } from './types'
 
 export interface ObjectiveBeacon3DExtendedProps extends ObjectiveBeacon3DProps {
   readonly objectiveColor?: 'red' | 'blue' | 'green'
+}
+
+const OBJECTIVE_RING_COLOR: Readonly<Record<'red' | 'blue' | 'green', string>> = {
+  red: '#f06256',
+  blue: '#4ea3ff',
+  green: '#4ade80',
 }
 
 export function ObjectiveBeacon3D({
@@ -29,6 +35,7 @@ export function ObjectiveBeacon3D({
 }: ObjectiveBeacon3DExtendedProps) {
   const pool = useEffectsResourcePool()
   const invalidate = useThree((store) => store.invalidate)
+  const [hovered, setHovered] = useState(false)
   const flameRef = useRef<THREE.Group>(null)
   const lightRef = useRef<THREE.PointLight>(null)
   const phaseRef = useRef<number>(0)
@@ -44,6 +51,7 @@ export function ObjectiveBeacon3D({
 
   const visual = useMemo(() => getBeaconVisualState(status, variant), [status, variant])
   const displayLabel = label ?? visual.label
+  const ringColor = variant === 'exit' ? '#f4c862' : OBJECTIVE_RING_COLOR[objectiveColor]
 
   const glbAsset = useMemo(() => {
     if (variant === 'exit') return getPieceAsset('saida')
@@ -87,7 +95,7 @@ export function ObjectiveBeacon3D({
 
   useEffect(() => {
     invalidate()
-  }, [status, variant, enablePointLight, invalidate])
+  }, [status, variant, objectiveColor, enablePointLight, hovered, invalidate])
 
   useFrame((_, delta) => {
     if (!animate || !visual.hasFlame || visual.pulseSpeed <= 0) {
@@ -112,6 +120,20 @@ export function ObjectiveBeacon3D({
     }
   }
 
+  const handlePointerOver = (event: ThreeEvent<PointerEvent>) => {
+    event.stopPropagation()
+    if (onSelect) {
+      setHovered(true)
+    }
+  }
+
+  const handlePointerOut = (event: ThreeEvent<PointerEvent>) => {
+    event.stopPropagation()
+    if (hovered) {
+      setHovered(false)
+    }
+  }
+
   const proceduralFallback = (
     <group>
       <mesh
@@ -130,6 +152,9 @@ export function ObjectiveBeacon3D({
     </group>
   )
 
+  const ambientTokenLight =
+    variant === 'beacon' && visual.lightIntensity <= 0 ? (hovered ? 2.2 : 1.15) : 0
+
   return (
     <group
       name={`objective-${variant}-${id}`}
@@ -147,6 +172,32 @@ export function ObjectiveBeacon3D({
         proceduralFallback
       )}
 
+      {/* Halo sutil no piso para manter objetivos sempre legíveis mesmo em cômodos escuros */}
+      {variant !== 'cart' && (
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.03, 0]} renderOrder={3}>
+          <ringGeometry args={[0.36, 0.5, 28]} />
+          <meshBasicMaterial
+            color={ringColor}
+            transparent
+            opacity={hovered ? 0.92 : status === 'lit' ? 0.78 : 0.52}
+            depthWrite={false}
+          />
+        </mesh>
+      )}
+
+      {/* Hitbox clicável generosa para coletar/selecionar objetivos com facilidade */}
+      {onSelect && (
+        <mesh
+          position={[0, 0.28, 0]}
+          material={pool.hitboxMaterial}
+          onClick={handleClick}
+          onPointerOver={handlePointerOver}
+          onPointerOut={handlePointerOut}
+        >
+          <cylinderGeometry args={[0.54, 0.54, 0.64, 16]} />
+        </mesh>
+      )}
+
       {visual.hasFlame && (
         <group ref={flameRef} position={[0, variant === 'exit' ? 0.85 : 0.45, 0]}>
           <mesh geometry={pool.geometries.beaconFlame} material={flameMaterial} />
@@ -158,29 +209,30 @@ export function ObjectiveBeacon3D({
         </group>
       )}
 
-      {enablePointLight && visual.lightIntensity > 0 && (
+      {enablePointLight && (visual.lightIntensity > 0 || ambientTokenLight > 0) && (
         <pointLight
           ref={lightRef}
-          position={[0, 1.05, 0]}
-          color={visual.lightColor}
-          intensity={visual.lightIntensity}
-          distance={visual.lightDistance}
+          position={[0, 0.95, 0]}
+          color={visual.lightIntensity > 0 ? visual.lightColor : ringColor}
+          intensity={visual.lightIntensity > 0 ? visual.lightIntensity : ambientTokenLight}
+          distance={visual.lightIntensity > 0 ? visual.lightDistance : 2.6}
           decay={2}
         />
       )}
 
-      {showLabel && (
-        <Html position={[0, 1.32, 0]} center zIndexRange={[20, 0]} style={{ pointerEvents: 'none' }}>
+      {(showLabel || hovered) && (
+        <Html position={[0, 1.22, 0]} center zIndexRange={[20, 0]} style={{ pointerEvents: 'none' }}>
           <div
             style={{
-              padding: '2px 7px',
+              padding: '3px 8px',
               borderRadius: '4px',
-              background: 'rgba(20, 15, 11, 0.88)',
-              border: `1px solid ${visual.flameColor}`,
+              background: 'rgba(20, 15, 11, 0.92)',
+              border: `1px solid ${ringColor}`,
               color: '#f7ebd5',
               fontSize: '11px',
               fontWeight: 700,
               whiteSpace: 'nowrap',
+              boxShadow: '0 2px 8px rgba(0,0,0,0.6)',
             }}
           >
             {displayLabel}
