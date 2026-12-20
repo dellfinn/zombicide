@@ -9,8 +9,9 @@ import {
   Volume2,
 } from '../icons'
 import { SOLO_DIFFICULTY_META } from '../../../../../packages/engine/singleplayer'
-import { getSurvivorCardAsset, SURVIVOR_CARD_ASSETS } from '../hud/survivorCardAssets'
+import { getSurvivorCardAsset } from '../hud/survivorCardAssets'
 import type { SavedSoloMatchSummary } from '../singleplayer'
+import homeHeroArt from './home-hero-art.jpg'
 import styles from './HomeScreen.module.css'
 
 export interface HomeScreenProps {
@@ -23,8 +24,6 @@ export interface HomeScreenProps {
   readonly onOpenGrimoire: () => void
   readonly onOpenSettings: () => void
 }
-
-const SHOWCASE_IDS = ['clovis', 'nelly', 'baldric', 'ann', 'samson', 'silas'] as const
 
 export function HomeScreen({
   savedSolo,
@@ -42,6 +41,9 @@ export function HomeScreen({
 
   return (
     <main className={styles.homeShell} aria-label="Menu Principal — Vigília de Cinzas">
+      <div className={styles.heroBackdrop} aria-hidden="true">
+        <img src={homeHeroArt} alt="" className={styles.heroArtwork} />
+      </div>
       <div className={styles.atmosphereGlow} aria-hidden="true" />
 
       <section className={styles.menuColumn}>
@@ -176,19 +178,6 @@ export function HomeScreen({
       </section>
 
       <div className={styles.villageDeco} aria-hidden="true">
-        <div className={styles.partyShowcase}>
-          {SHOWCASE_IDS.map(id => {
-            const asset = SURVIVOR_CARD_ASSETS[id]
-            return asset ? (
-              <img
-                key={id}
-                src={asset.portraitUrl}
-                alt={asset.displayName}
-                className={styles.showcasePortrait}
-              />
-            ) : null
-          })}
-        </div>
         <p className={styles.showcaseCaption}>
           “Quando os sinos da vigília calam, só a chama dos faróis mantém a horda fora dos muros.”
         </p>
