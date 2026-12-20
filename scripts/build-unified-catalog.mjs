@@ -4,7 +4,7 @@
  * cruzando:
  *   - catalogo-unificado-zombicide.csv
  *   - zombicide-manuais/referencia-regras-packs-sem-folheto.md
- *   - zombicide-manuais/manuais/ (+ metadados PDFKit opcionais)
+ *   - references/manuals/ (+ metadados PDFKit opcionais)
  *   - references/cards/clean/{survivors,enemies,equipment}.json
  *
  * Saídas:
@@ -118,7 +118,7 @@ const PDF_HIGHLIGHTS = {
     'Inclui também as regras oficiais dos Fatty Bursters (explodem ao morrer, ferindo tudo na zona).',
   ],
   'Fatty Bursters': [
-    'Regras oficiais contidas no livreto da Horde Box (manuais/03-stretch-goals-kickstarter/Horde-Box_rules.pdf): Brutos explosivos que causam dano em área na zona ao serem eliminados.',
+    'Regras oficiais contidas no livreto da Horde Box (references/manuals/03-stretch-goals-kickstarter/Horde-Box_rules.pdf): Brutos explosivos que causam dano em área na zona ao serem eliminados.',
   ],
   'Rat King & Swamp Troll': [
     'Folheto oficial (4 páginas, PDF digital selecionável): Rat King (Necromante que comanda Swarm of Ratz) e Swamp Troll (Abominação regeneradora).',
@@ -363,7 +363,7 @@ function main() {
  * Catálogo unificado e validado de caixas, expansões, manuais PDF e guias PT-BR do Zombicide Fantasy.
  * Gerado por scripts/build-unified-catalog.mjs a partir de:
  *   - catalogo-unificado-zombicide.csv (72 linhas normalizadas em 71 caixas canônicas)
- *   - zombicide-manuais/manuais/ (11 PDFs verificados via PDFKit)
+ *   - references/manuals/ (11 PDFs verificados via PDFKit)
  *   - zombicide-manuais/referencia-regras-packs-sem-folheto.md (guias em PT-BR)
  */
 

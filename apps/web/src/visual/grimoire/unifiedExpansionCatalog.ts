@@ -2,7 +2,7 @@
  * Catálogo unificado e validado de caixas, expansões, manuais PDF e guias PT-BR do Zombicide Fantasy.
  * Gerado por scripts/build-unified-catalog.mjs a partir de:
  *   - catalogo-unificado-zombicide.csv (72 linhas normalizadas em 71 caixas canônicas)
- *   - zombicide-manuais/manuais/ (11 PDFs verificados via PDFKit)
+ *   - references/manuals/ (11 PDFs verificados via PDFKit)
  *   - zombicide-manuais/referencia-regras-packs-sem-folheto.md (guias em PT-BR)
  */
 
@@ -156,7 +156,7 @@ export const UNIFIED_EXPANSION_CATALOG: readonly UnifiedExpansionEntry[] = [
     "category": "base_box",
     "manualStatus": "baixado",
     "manualKind": "pdf_digital",
-    "notes": "manuais/01-caixas-basicas/Green-Horde_rulebook.pdf",
+    "notes": "references/manuals/01-caixas-basicas/Green-Horde_rulebook.pdf",
     "alerts": [],
     "counts": {
       "survivors": 6,
@@ -165,7 +165,7 @@ export const UNIFIED_EXPANSION_CATALOG: readonly UnifiedExpansionEntry[] = [
       "totalImages": 30
     },
     "pdf": {
-      "relPath": "zombicide-manuais/manuais/01-caixas-basicas/Green-Horde_rulebook.pdf",
+      "relPath": "references/manuals/01-caixas-basicas/Green-Horde_rulebook.pdf",
       "exists": true,
       "pages": 60,
       "sizeMb": 12.24,
@@ -185,7 +185,7 @@ export const UNIFIED_EXPANSION_CATALOG: readonly UnifiedExpansionEntry[] = [
     "category": "base_box",
     "manualStatus": "baixado",
     "manualKind": "pdf_digital",
-    "notes": "manuais/01-caixas-basicas/White-Death_rulebook.pdf",
+    "notes": "references/manuals/01-caixas-basicas/White-Death_rulebook.pdf",
     "alerts": [],
     "counts": {
       "survivors": 6,
@@ -194,7 +194,7 @@ export const UNIFIED_EXPANSION_CATALOG: readonly UnifiedExpansionEntry[] = [
       "totalImages": 15
     },
     "pdf": {
-      "relPath": "zombicide-manuais/manuais/01-caixas-basicas/White-Death_rulebook.pdf",
+      "relPath": "references/manuals/01-caixas-basicas/White-Death_rulebook.pdf",
       "exists": true,
       "pages": 56,
       "sizeMb": 21.2,
@@ -214,7 +214,7 @@ export const UNIFIED_EXPANSION_CATALOG: readonly UnifiedExpansionEntry[] = [
     "category": "main_expansion",
     "manualStatus": "baixado",
     "manualKind": "pdf_digital",
-    "notes": "manuais/02-expansoes-principais/Eternal-Empire_rulebook.pdf",
+    "notes": "references/manuals/02-expansoes-principais/Eternal-Empire_rulebook.pdf",
     "alerts": [],
     "counts": {
       "survivors": 6,
@@ -223,7 +223,7 @@ export const UNIFIED_EXPANSION_CATALOG: readonly UnifiedExpansionEntry[] = [
       "totalImages": 8
     },
     "pdf": {
-      "relPath": "zombicide-manuais/manuais/02-expansoes-principais/Eternal-Empire_rulebook.pdf",
+      "relPath": "references/manuals/02-expansoes-principais/Eternal-Empire_rulebook.pdf",
       "exists": true,
       "pages": 28,
       "sizeMb": 16.63,
@@ -243,7 +243,7 @@ export const UNIFIED_EXPANSION_CATALOG: readonly UnifiedExpansionEntry[] = [
     "category": "main_expansion",
     "manualStatus": "baixado",
     "manualKind": "pdf_digital",
-    "notes": "manuais/02-expansoes-principais/Friends-and-Foes_rulebook.pdf",
+    "notes": "references/manuals/02-expansoes-principais/Friends-and-Foes_rulebook.pdf",
     "alerts": [],
     "counts": {
       "survivors": 4,
@@ -252,7 +252,7 @@ export const UNIFIED_EXPANSION_CATALOG: readonly UnifiedExpansionEntry[] = [
       "totalImages": 18
     },
     "pdf": {
-      "relPath": "zombicide-manuais/manuais/02-expansoes-principais/Friends-and-Foes_rulebook.pdf",
+      "relPath": "references/manuals/02-expansoes-principais/Friends-and-Foes_rulebook.pdf",
       "exists": true,
       "pages": 24,
       "sizeMb": 5.34,
@@ -272,7 +272,7 @@ export const UNIFIED_EXPANSION_CATALOG: readonly UnifiedExpansionEntry[] = [
     "category": "main_expansion",
     "manualStatus": "baixado",
     "manualKind": "pdf_digital",
-    "notes": "manuais/02-expansoes-principais/No-Rest-for-the-Wicked_rulebook.pdf",
+    "notes": "references/manuals/02-expansoes-principais/No-Rest-for-the-Wicked_rulebook.pdf",
     "alerts": [],
     "counts": {
       "survivors": 0,
@@ -281,7 +281,7 @@ export const UNIFIED_EXPANSION_CATALOG: readonly UnifiedExpansionEntry[] = [
       "totalImages": 3
     },
     "pdf": {
-      "relPath": "zombicide-manuais/manuais/02-expansoes-principais/No-Rest-for-the-Wicked_rulebook.pdf",
+      "relPath": "references/manuals/02-expansoes-principais/No-Rest-for-the-Wicked_rulebook.pdf",
       "exists": true,
       "pages": 8,
       "sizeMb": 2.35,
@@ -346,7 +346,7 @@ export const UNIFIED_EXPANSION_CATALOG: readonly UnifiedExpansionEntry[] = [
     "category": "main_expansion",
     "manualStatus": "baixado",
     "manualKind": "pdf_digital",
-    "notes": "manuais/02-expansoes-principais/Wulfsburg_rulebook.pdf",
+    "notes": "references/manuals/02-expansoes-principais/Wulfsburg_rulebook.pdf",
     "alerts": [],
     "counts": {
       "survivors": 4,
@@ -355,7 +355,7 @@ export const UNIFIED_EXPANSION_CATALOG: readonly UnifiedExpansionEntry[] = [
       "totalImages": 21
     },
     "pdf": {
-      "relPath": "zombicide-manuais/manuais/02-expansoes-principais/Wulfsburg_rulebook.pdf",
+      "relPath": "references/manuals/02-expansoes-principais/Wulfsburg_rulebook.pdf",
       "exists": true,
       "pages": 24,
       "sizeMb": 6.6,
@@ -446,7 +446,7 @@ export const UNIFIED_EXPANSION_CATALOG: readonly UnifiedExpansionEntry[] = [
     "category": "stretch_goals",
     "manualStatus": "baixado (PDF oficial no CDN da Asmodee, sem link no site)",
     "manualKind": "pdf_digital",
-    "notes": "manuais/03-stretch-goals-kickstarter/Horde-Box_rules.pdf - 12 paginas; inclui regras dos Fatty Bursters",
+    "notes": "references/manuals/03-stretch-goals-kickstarter/Horde-Box_rules.pdf - 12 paginas; inclui regras dos Fatty Bursters",
     "alerts": [],
     "counts": {
       "survivors": 31,
@@ -455,7 +455,7 @@ export const UNIFIED_EXPANSION_CATALOG: readonly UnifiedExpansionEntry[] = [
       "totalImages": 53
     },
     "pdf": {
-      "relPath": "zombicide-manuais/manuais/03-stretch-goals-kickstarter/Horde-Box_rules.pdf",
+      "relPath": "references/manuals/03-stretch-goals-kickstarter/Horde-Box_rules.pdf",
       "exists": true,
       "pages": 12,
       "sizeMb": 4.02,
@@ -608,7 +608,7 @@ export const UNIFIED_EXPANSION_CATALOG: readonly UnifiedExpansionEntry[] = [
     "category": "enemies_pack",
     "manualStatus": "baixado",
     "manualKind": "pdf_digital",
-    "notes": "manuais/04-inimigos-chefes-npcs/Climbers-and-Terrorcotta-Walkers_rules.pdf",
+    "notes": "references/manuals/04-inimigos-chefes-npcs/Climbers-and-Terrorcotta-Walkers_rules.pdf",
     "alerts": [],
     "counts": {
       "survivors": 0,
@@ -617,7 +617,7 @@ export const UNIFIED_EXPANSION_CATALOG: readonly UnifiedExpansionEntry[] = [
       "totalImages": 2
     },
     "pdf": {
-      "relPath": "zombicide-manuais/manuais/04-inimigos-chefes-npcs/Climbers-and-Terrorcotta-Walkers_rules.pdf",
+      "relPath": "references/manuals/04-inimigos-chefes-npcs/Climbers-and-Terrorcotta-Walkers_rules.pdf",
       "exists": true,
       "pages": 2,
       "sizeMb": 2.35,
@@ -731,7 +731,7 @@ export const UNIFIED_EXPANSION_CATALOG: readonly UnifiedExpansionEntry[] = [
     "category": "enemies_pack",
     "manualStatus": "baixado",
     "manualKind": "pdf_digital",
-    "notes": "manuais/04-inimigos-chefes-npcs/Divine-Beasts_rules.pdf",
+    "notes": "references/manuals/04-inimigos-chefes-npcs/Divine-Beasts_rules.pdf",
     "alerts": [],
     "counts": {
       "survivors": 0,
@@ -740,7 +740,7 @@ export const UNIFIED_EXPANSION_CATALOG: readonly UnifiedExpansionEntry[] = [
       "totalImages": 4
     },
     "pdf": {
-      "relPath": "zombicide-manuais/manuais/04-inimigos-chefes-npcs/Divine-Beasts_rules.pdf",
+      "relPath": "references/manuals/04-inimigos-chefes-npcs/Divine-Beasts_rules.pdf",
       "exists": true,
       "pages": 2,
       "sizeMb": 0.82,
@@ -761,7 +761,7 @@ export const UNIFIED_EXPANSION_CATALOG: readonly UnifiedExpansionEntry[] = [
     "category": "enemies_pack",
     "manualStatus": "regras dentro do booklet da Horde Box",
     "manualKind": "pdf_digital",
-    "notes": "ver manuais/03-stretch-goals-kickstarter/Horde-Box_rules.pdf",
+    "notes": "ver references/manuals/03-stretch-goals-kickstarter/Horde-Box_rules.pdf",
     "alerts": [
       "nome da caixa nas imagens: Fatty Bursters Box"
     ],
@@ -772,14 +772,14 @@ export const UNIFIED_EXPANSION_CATALOG: readonly UnifiedExpansionEntry[] = [
       "totalImages": 1
     },
     "pdf": {
-      "relPath": "zombicide-manuais/manuais/03-stretch-goals-kickstarter/Horde-Box_rules.pdf",
+      "relPath": "references/manuals/03-stretch-goals-kickstarter/Horde-Box_rules.pdf",
       "exists": true,
       "pages": 12,
       "sizeMb": 4.02,
       "textSelectable": true
     },
     "highlights": [
-      "Regras oficiais contidas no livreto da Horde Box (manuais/03-stretch-goals-kickstarter/Horde-Box_rules.pdf): Brutos explosivos que causam dano em área na zona ao serem eliminados."
+      "Regras oficiais contidas no livreto da Horde Box (references/manuals/03-stretch-goals-kickstarter/Horde-Box_rules.pdf): Brutos explosivos que causam dano em área na zona ao serem eliminados."
     ],
     "guide": null
   },
@@ -908,7 +908,7 @@ export const UNIFIED_EXPANSION_CATALOG: readonly UnifiedExpansionEntry[] = [
     "category": "enemies_pack",
     "manualStatus": "baixado",
     "manualKind": "pdf_digital",
-    "notes": "manuais/04-inimigos-chefes-npcs/Rat-King-and-Swamp-Troll_rules.pdf",
+    "notes": "references/manuals/04-inimigos-chefes-npcs/Rat-King-and-Swamp-Troll_rules.pdf",
     "alerts": [],
     "counts": {
       "survivors": 0,
@@ -917,7 +917,7 @@ export const UNIFIED_EXPANSION_CATALOG: readonly UnifiedExpansionEntry[] = [
       "totalImages": 2
     },
     "pdf": {
-      "relPath": "zombicide-manuais/manuais/04-inimigos-chefes-npcs/Rat-King-and-Swamp-Troll_rules.pdf",
+      "relPath": "references/manuals/04-inimigos-chefes-npcs/Rat-King-and-Swamp-Troll_rules.pdf",
       "exists": true,
       "pages": 4,
       "sizeMb": 0.44,
@@ -936,7 +936,7 @@ export const UNIFIED_EXPANSION_CATALOG: readonly UnifiedExpansionEntry[] = [
     "category": "enemies_pack",
     "manualStatus": "scan obtido (Scribd)",
     "manualKind": "pdf_scan",
-    "notes": "manuais/04-inimigos-chefes-npcs/Zombie-Bosses-Abomination-Pack_rules-scan.pdf - 4 paginas",
+    "notes": "references/manuals/04-inimigos-chefes-npcs/Zombie-Bosses-Abomination-Pack_rules-scan.pdf - 4 paginas",
     "alerts": [],
     "counts": {
       "survivors": 0,
@@ -945,7 +945,7 @@ export const UNIFIED_EXPANSION_CATALOG: readonly UnifiedExpansionEntry[] = [
       "totalImages": 3
     },
     "pdf": {
-      "relPath": "zombicide-manuais/manuais/04-inimigos-chefes-npcs/Zombie-Bosses-Abomination-Pack_rules-scan.pdf",
+      "relPath": "references/manuals/04-inimigos-chefes-npcs/Zombie-Bosses-Abomination-Pack_rules-scan.pdf",
       "exists": true,
       "pages": 4,
       "sizeMb": 0.55,
