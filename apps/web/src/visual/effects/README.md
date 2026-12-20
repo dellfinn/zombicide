@@ -124,9 +124,3 @@ npm run build -w @vigilia/web
 - `Scenery` consome `TILE_ARCHITECTURE` (coordenadas normalizadas `[0..1]` para todas as 18 faces `1R`–`9V`) e aceita `tileSize` opcional (`DEFAULT_TILE_SIZE` por padrão), escalando comprimento, altura e espessura das paredes bem como posição e escala dos adereços proporcionalmente a `tileSize / DEFAULT_TILE_SIZE` antes da rotação da peça. Paredes baixas, móveis e escombros são visuais e não alteram o grafo ou as texturas.
 - `DoorMarker3D` aceita `placementOverride` (calculado via `resolveBoardDoorPlacement`) e `tileSize`, mantendo escala e alinhamento aos vãos de parede invariantes a resize e rotação em todas as 11 missões (`0..10`).
 - `RoomShadows` aceita `tileSize` opcional e dimensiona as máscaras de interiores fechados (`darkInteriorZones`) dinamicamente conforme `tile.size ?? tile.dimension ?? grid.tileSize`. Cada máscara usa a zona interior da grade 3×3. A luz se propaga por passagens abertas sem atravessar portas fechadas. A abertura aceita pelo motor retira a penumbra mesmo quando não há inimigos. O motor solo informa as zonas reveladas e as cartas de invasão compradas ao abrir uma construção.
-
-### Paredes por cômodo
-
-`wallStyles.ts` associa zonas aos contornos das 18 faces. Distribui ardósia, calcário, pedra com musgo e basalto talhado em ciclo por conjunto de cômodos ligados por passagens permanentes, inclusive entre peças. Cômodos vizinhos conectados usam o mesmo material com pequenas variações fixas de tom. Abrir uma porta durante o jogo não altera a paleta. Uma divisória pode ter dois acabamentos, um em cada lado. Os segmentos seguem o traçado de `tileArchitecture` sem alterar a navegação ou os vãos.
-
-Para regenerar os quatro GLBs com texturas incorporadas na raiz do projeto, execute `blender -b -t 2 --factory-startup -P tools/blender-walls/walls.py` com Blender 4.3. O arquivo editável fica em `.cache/walls.blend`.

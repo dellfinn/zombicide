@@ -590,7 +590,6 @@ export type TilePlacementInput = Pick<BoardTileData, 'id' | 'face' | 'coord' | '
 }
 
 export interface ResolvedWallWorld {
-  readonly roomIds?: readonly string[]
   readonly tileId: string
   readonly face: string
   readonly start: WorldVec3
@@ -761,7 +760,6 @@ function subtractIntervals1D(
 export function collectBoardWallsWorld(
   tiles: readonly TilePlacementInput[],
   tileSize: number = DEFAULT_TILE_SIZE,
-  finishes?: (spec: TileArchitectureSpec) => readonly (WallSegmentUV & { rooms: readonly number[] })[],
 ): readonly ResolvedWallWorld[] {
   const grid = computeBoardGridMetrics(tiles, tileSize)
   const raw: ResolvedWallWorld[] = []
@@ -771,15 +769,6 @@ export function collectBoardWallsWorld(
     tileCoordSet.add(`${tile.coord.col},${tile.coord.row}`)
     const spec = TILE_ARCHITECTURE[tile.face]
     if (!spec) continue
-    if (finishes) {
-      for (const wall of finishes(spec)) {
-        raw.push({
-          ...resolveWallSegmentWorld(tile, wall, grid, tileSize),
-          roomIds: wall.rooms.map(room => `${tile.id}:${room}`),
-        })
-      }
-      continue
-    }
     for (const wall of spec.walls) {
       raw.push(resolveWallSegmentWorld(tile, wall, grid, tileSize))
     }
@@ -923,31 +912,10 @@ export function collectBoardWallsWorld(
       a: number,
       b: number,
     ) => {
-      const segment = (lo: number, hi: number) => seam.axis === 'x'
-        ? makeResolvedWallWorld(tileId, face, fixedCoord, lo, fixedCoord, hi, tileSize)
-        : makeResolvedWallWorld(tileId, face, lo, fixedCoord, hi, fixedCoord, tileSize)
-      if (!finishes) {
-        out.push(segment(a, b))
-        return
-      }
-      // A rotação do segmento vertical inverte o lado local da face.
-      const sides = seam.axis === 'x' ? [pos, neg] : [neg, pos]
-      const sources = sides.flat().filter(w => tileId.split('+').includes(w.tileId))
-      const cuts = [...new Set([a, b, ...sources.flatMap(toInterval).filter(v => v > a && v < b)])]
-        .sort((x, y) => x - y)
-      for (let i = 1; i < cuts.length; i++) {
-        const lo = cuts[i - 1], hi = cuts[i]
-        const mid = (lo + hi) / 2
-        const byDistance = sources.map(w => {
-          const [start, end] = toInterval(w)
-          return { w, distance: Math.max(0, start - mid, mid - end) }
-        }).sort((x, y) => x.distance - y.distance)
-        const owners = new Map<string, string>()
-        for (const { w } of byDistance) {
-          if (!owners.has(w.tileId)) owners.set(w.tileId, w.roomIds![0])
-        }
-        const roomIds = sources.map(w => owners.get(w.tileId)!)
-        out.push({ ...segment(lo, hi), roomIds: [...new Set(roomIds)] })
+      if (seam.axis === 'x') {
+        out.push(makeResolvedWallWorld(tileId, face, fixedCoord, a, fixedCoord, b, tileSize))
+      } else {
+        out.push(makeResolvedWallWorld(tileId, face, a, fixedCoord, b, fixedCoord, tileSize))
       }
     }
 

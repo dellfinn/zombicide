@@ -1,4 +1,3 @@
-import { roomStyles, styledWalls } from '../wallStyles.ts'
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import {
@@ -403,15 +402,6 @@ describe('tileArchitecture 3×3 — integridade geométrica, acessibilidade, spa
       const num = spec.number as ScenarioNumber
       const tiles = buildBoardTilesForScenario(num)
       const walls = collectBoardWallsWorld(tiles, DEFAULT_TILE_SIZE)
-      const styled = collectBoardWallsWorld(tiles, DEFAULT_TILE_SIZE, styledWalls)
-      const styles = roomStyles(tiles)
-      const len = (items: typeof walls) => items.reduce((sum, w) => sum + w.length, 0)
-      assert.ok(Math.abs(len(walls) - len(styled)) < 1e-5, 'preserva o comprimento após dividir por acabamento')
-      for (const wall of styled) {
-        assert.ok(wall.roomIds?.length && wall.roomIds.length <= 2)
-        for (const room of wall.roomIds) assert.ok(styles[room], room)
-        if (wall.tileId.includes('+')) assert.equal(wall.roomIds.length, 2)
-      }
       let doubleWalls = 0
 
       for (let i = 0; i < walls.length; i++) {

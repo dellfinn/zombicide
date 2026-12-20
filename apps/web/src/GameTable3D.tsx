@@ -2172,7 +2172,7 @@ export function GameTable3D({
               lighting={{ preset: 'twilight' }}
               showTableFrame={false}
             >
-              <Scenery tiles={boardTiles} connections={match.navigation.graph.connections} tileSize={DEFAULT_TILE_SIZE} />
+              <Scenery tiles={boardTiles} tileSize={DEFAULT_TILE_SIZE} />
               <BoardDecalsLayer
                 bounds={boardBounds}
                 zoneBoundsById={zoneBoundsById}
