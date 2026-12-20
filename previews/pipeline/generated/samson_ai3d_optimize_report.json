@@ -1,0 +1,20 @@
+{
+  "input": "/Volumes/SSD/Projects/zombicide/previews/pipeline/generated/samson_shape_test.glb",
+  "output": "/Volumes/SSD/Projects/zombicide/previews/pipeline/generated/samson_ai3d_web.glb",
+  "archetype": "humanoid_hero",
+  "target_height_m": 1.675,
+  "max_tris": 25000,
+  "before_tris": 307158,
+  "after_tris": 25000,
+  "decimated": true,
+  "before_bytes": 5529752,
+  "after_bytes": 74360,
+  "reduction_pct": 98.66,
+  "height_m": 1.6749,
+  "min_y_m": -0.0001,
+  "resized_textures": 0,
+  "draco": true,
+  "draco_level": 6,
+  "image_format": "WEBP",
+  "image_quality": 85
+}

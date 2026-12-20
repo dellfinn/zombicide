@@ -29,6 +29,44 @@ import urllib.request
 from pathlib import Path
 from typing import Any
 
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+DEFAULT_REPO_ROOT = os.path.abspath(os.path.join(SCRIPT_DIR, "..", ".."))
+
+
+def load_hf_token(
+    explicit_token: str | None = None,
+    repo_root: str = DEFAULT_REPO_ROOT,
+) -> str | None:
+    """Resolve HF_TOKEN from CLI flag, environment, or `<repo_root>/.env` (never prints value)."""
+    if explicit_token and explicit_token.strip():
+        return explicit_token.strip()
+    env_val = os.environ.get("HF_TOKEN")
+    if env_val and env_val.strip():
+        return env_val.strip()
+
+    dotenv_path = os.path.join(repo_root, ".env")
+    if os.path.isfile(dotenv_path):
+        with open(dotenv_path, "r", encoding="utf-8") as f:
+            for raw_line in f:
+                line = raw_line.strip()
+                if not line or line.startswith("#"):
+                    continue
+                if line.startswith("export "):
+                    line = line[7:].strip()
+                if not line.startswith("HF_TOKEN="):
+                    continue
+                value = line.split("=", 1)[1].strip()
+                if (
+                    len(value) >= 2
+                    and value[0] == value[-1]
+                    and value[0] in ('"', "'")
+                ):
+                    value = value[1:-1].strip()
+                if value:
+                    return value
+    return None
+
+
 PROVIDERS: dict[str, dict[str, Any]] = {
     "hunyuan3d-2.1": {
         "space": "tencent/Hunyuan3D-2.1",
@@ -247,7 +285,7 @@ def _invoke_provider(provider_name: str, args: argparse.Namespace) -> tuple[str,
     space_id = cfg["space"]
     client_kwargs: dict[str, Any] = {}
     if args.hf_token:
-        client_kwargs["hf_token"] = args.hf_token
+        client_kwargs["token"] = args.hf_token
 
     client = Client(space_id, **client_kwargs)
     steps = args.steps if args.steps is not None else cfg["default_steps"]
@@ -259,7 +297,11 @@ def _invoke_provider(provider_name: str, args: argparse.Namespace) -> tuple[str,
         front_img = args.front or args.image
         kwargs: dict[str, Any] = {
             "image": handle_file(primary_img) if primary_img else None,
-            "mv_image_front": handle_file(front_img) if (args.front and front_img) else None,
+            "mv_image_front": (
+            handle_file(front_img)
+            if (front_img and (args.front or provider_name == "hunyuan3d-2mv"))
+            else None
+        ),
             "mv_image_back": handle_file(args.back) if args.back else None,
             "mv_image_left": handle_file(args.left) if args.left else None,
             "mv_image_right": handle_file(args.right) if args.right else None,
@@ -309,8 +351,8 @@ def _invoke_provider(provider_name: str, args: argparse.Namespace) -> tuple[str,
             tex_slat_guidance_rescale=0.0,
             tex_slat_sampling_steps=steps,
             tex_slat_rescale_t=3.0,
-            decimation_target=int(args.decimation_target),
-            texture_size=int(args.texture_size),
+            decimation_target=max(100000, int(args.decimation_target)),
+            texture_size=max(1024, int(args.texture_size)),
             api_name=endpoint,
         )
         return endpoint, result
@@ -355,8 +397,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--decimation-target",
         type=int,
-        default=50000,
-        help="Alvo de triângulos no TRELLIS.2 (padrão: 50000).",
+        default=150000,
+        help="Alvo de triângulos no TRELLIS.2 (mínimo exigido pelo Space: 100000; padrão: 150000).",
     )
     parser.add_argument(
         "--texture-size",
@@ -371,8 +413,8 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--hf-token",
-        default=os.environ.get("HF_TOKEN"),
-        help="Token opcional da Hugging Face (ou defina HF_TOKEN no ambiente para mais cota ZeroGPU).",
+        default=None,
+        help="Token opcional da Hugging Face (padrão: HF_TOKEN do ambiente ou .env na raiz do projeto).",
     )
     parser.add_argument(
         "--check-spaces",
@@ -390,6 +432,7 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
+    args.hf_token = load_hf_token(args.hf_token)
 
     if args.check_spaces:
         statuses = check_spaces_status()

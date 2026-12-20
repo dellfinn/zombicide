@@ -23,26 +23,38 @@ npm run 3d:generate -- --provider hunyuan3d-2mv \
   --front <front.png> --back <back.png> --left <left.png> --right <right.png> \
   --out previews/pipeline/generated/<id>_raw.glb
 
-# Optimize any raw .glb/.obj/.fbx for Three.js with Blender 5.3 (Draco + WebP)
+# Optimize any raw .glb/.obj/.fbx for Three.js with Blender 5.3 (head/eye detail protected + Draco + WebP)
 npm run 3d:optimize -- \
   --input previews/pipeline/generated/<id>_raw.glb \
-  --output previews/pipeline/generated/<id>_web.glb \
-  --archetype humanoid_brute
+  --output previews/pipeline/generated/<id>_hq.glb \
+  --archetype humanoid_brute \
+  --max-tris 28000 \
+  --max-texture-size 2048
+
+# Auto-rig locally reusing the project's canonical armature (no Mixamo account required)
+npm run 3d:rig -- \
+  --input previews/pipeline/generated/<id>_hq.glb \
+  --template-rig previews/<herois|inimigos>/<template>.glb \
+  --output previews/pipeline/generated/<id>_rigged.glb \
+  --archetype humanoid_brute \
+  --max-texture-size 2048
 
 # Full end-to-end pipeline (writes to previews/pipeline/generated/ by default)
 npm run 3d:pipeline -- --id <id> --archetype <archetype> --fallback \
   --image <path/to/clean-concept.webp>
 ```
 
+See [PROMPTS_IMAGE_TO_3D.md](../../../tools/blender-characters/PROMPTS_IMAGE_TO_3D.md) for copy-paste-ready Nano Banana prompts, anti-artifact checklist (eye/face preservation, smooth shading, lighting), and the complete 5-step execution playbook.
+
 ## Best Practices
 
-1. **Clean input images dramatically boost quality:** full-body pose, plain white/neutral background, no logos or watermarks, clear silhouette (A-pose if you plan to auto-rig in Mixamo).
+1. **Clean input images dramatically boost quality:** full-body pose, plain white/neutral background, no logos or watermarks, clear silhouette (A-pose with arms separated from torso).
 2. **Choose the right provider:**
-   - `hunyuan3d-2.1` (default): balanced shape + PBR textures, single or multi-view.
+   - `hunyuan3d-2.1` (default): balanced shape + PBR textures (`HF_TOKEN` auto-loaded from `.env`).
    - `hunyuan3d-2mv`: fast Turbo multi-view (`steps=5`).
-   - `trellis2`: Microsoft TRELLIS.2 (`resolution=1024`), great fine geometry and PBR channels.
+   - `trellis2`: Microsoft TRELLIS.2 (`resolution=1024`, min `decimation_target=100000`).
    - `hunyuan3d-2`: fallback classic Hunyuan3D Space.
-3. **ZeroGPU quota:** export a free Hugging Face read token (`export HF_TOKEN=hf_...`) when hitting anonymous ZeroGPU limits.
-4. **Never overwrite active `previews/` GLBs blindly:** `apps/web/src/visual/assets/tests/assets.test.ts` guards the 106 active manifest entries. Generate into `previews/pipeline/generated/` first, inspect visually, and promote deliberately.
-5. **Auto-rigging (optional):** for characters that need skeletal animations (`Walk`, `Run`, `Attack`), upload the normalized `.glb` (or OBJ export) in A-pose to **Adobe Mixamo** (free), download the rigged animations, and run `npm run 3d:optimize` afterward if needed.
+3. **ZeroGPU quota:** free HF accounts get **300 s/day** rolling quota (`HF_TOKEN` is loaded automatically from `.env`, mode `600`, gitignored). Never print or commit `HF_TOKEN`.
+4. **Never overwrite active `previews/` GLBs blindly:** `apps/web/src/visual/assets/tests/assets.test.ts` guards the 106 active manifest entries. Generate into `previews/pipeline/generated/` first, run `3d:rig` + `audit_character.py`, inspect visually (including face close-up and animation sheets), and promote deliberately.
+5. **Auto-rigging:** prefer `npm run 3d:rig` (local Blender 5.3 canonical skeleton transfer with Bone Heat + capsule-distance fallback, capped at 4 influences/vertex) over Mixamo whenever updating existing Zombicide characters. Only use Mixamo (free Adobe ID, no official API) when importing brand-new animations not yet in `previews/animacoes/`.
 6. **Three.js playback:** `apps/web/src/visual/assets/assetLoader.ts` already attaches a local `DRACOLoader` pointing at `/draco/`, served and bundled by `vigilia-draco-decoders` in `apps/web/vite.config.ts`.

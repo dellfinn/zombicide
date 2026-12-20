@@ -1,0 +1,13 @@
+{
+  "provider": "hunyuan3d-2.1",
+  "space": "tencent/Hunyuan3D-2.1",
+  "endpoint": "/generation_all",
+  "sourceImages": {
+    "image": "previews/pipeline/generated/inputs/abominacao_3d_ref.png"
+  },
+  "seed": 1234,
+  "shapeOnly": false,
+  "bytes": 7849992,
+  "output": "/Volumes/SSD/Projects/zombicide/previews/pipeline/generated/abominacao_ai3d_raw.glb",
+  "generatedAt": "2026-12-20T10:35:37.479593+00:00"
+}

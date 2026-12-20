@@ -21,9 +21,11 @@ from generate_image_to_3d import (
     build_parser as build_gen_parser,
     build_plan,
     extract_glb_path,
+    load_hf_token,
     resolve_provider_chain,
 )
 from optimize_for_web import BLENDER_BIN, resolve_archetype_targets
+from autorig_character import compute_inverse_distance_weights
 
 
 def read_glb_json_chunk(glb_path: str) -> dict:
@@ -82,6 +84,29 @@ class GenerateImageTo3DTests(unittest.TestCase):
         self.assertEqual(plan["endpoint"], "/generation_all")
         self.assertEqual(plan["out"], "out.glb")
         self.assertEqual(plan["images"], {"image": "concept.webp"})
+
+    def test_load_hf_token_reads_dotenv_quoted_and_unquoted(self) -> None:
+        prev = os.environ.pop("HF_TOKEN", None)
+        try:
+            with tempfile.TemporaryDirectory() as tmpdir:
+                env_path = os.path.join(tmpdir, ".env")
+                with open(env_path, "w", encoding="utf-8") as f:
+                    f.write("# comment\nOTHER=1\nHF_TOKEN=hf_unquoted_abc\n")
+                self.assertEqual(load_hf_token(None, repo_root=tmpdir), "hf_unquoted_abc")
+
+                with open(env_path, "w", encoding="utf-8") as f:
+                    f.write('export HF_TOKEN="hf_quoted_xyz"\n')
+                self.assertEqual(load_hf_token(None, repo_root=tmpdir), "hf_quoted_xyz")
+
+                self.assertEqual(load_hf_token("hf_explicit", repo_root=tmpdir), "hf_explicit")
+
+                os.environ["HF_TOKEN"] = "hf_from_env"
+                self.assertEqual(load_hf_token(None, repo_root=tmpdir), "hf_from_env")
+        finally:
+            if prev is not None:
+                os.environ["HF_TOKEN"] = prev
+            else:
+                os.environ.pop("HF_TOKEN", None)
 
 
 class OptimizeForWebTests(unittest.TestCase):
@@ -143,6 +168,7 @@ class OptimizeForWebTests(unittest.TestCase):
                     "3000",
                     "--target-height",
                     "1.75",
+                    "--no-preserve-head-detail",
                     "--report",
                     report_json,
                 ],
@@ -170,6 +196,78 @@ class OptimizeForWebTests(unittest.TestCase):
             self.assertAlmostEqual(report["min_y_m"], 0.0, delta=0.02)
             self.assertTrue(report["draco"])
             self.assertLess(report["after_bytes"], report["before_bytes"])
+
+
+class AutoRigCharacterTests(unittest.TestCase):
+    def test_inverse_distance_weights_normalized_and_capped(self) -> None:
+        weights = compute_inverse_distance_weights(
+            [("BoneA", 0.1), ("BoneB", 0.2), ("BoneC", 0.5), ("BoneD", 0.8), ("BoneE", 1.2)],
+            max_influences=4,
+        )
+        self.assertEqual(len(weights), 4)
+        self.assertAlmostEqual(sum(w for _, w in weights), 1.0, places=6)
+        self.assertEqual(weights[0][0], "BoneA")
+        self.assertGreater(weights[0][1], weights[1][1])
+
+    def test_blender_headless_autorig_binds_to_canonical_abomination_armature(self) -> None:
+        template_rig = os.path.join(REPO_ROOT, "previews", "inimigos", "abominacao.glb")
+        if not os.path.isfile(BLENDER_BIN) or not os.path.isfile(template_rig):
+            self.skipTest("Blender or canonical template rig not available")
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            static_glb = os.path.join(tmpdir, "static_dummy.glb")
+            rigged_glb = os.path.join(tmpdir, "rigged_dummy.glb")
+            report_json = os.path.join(tmpdir, "rig_report.json")
+
+            create_expr = (
+                "import bpy; "
+                "bpy.ops.wm.read_factory_settings(use_empty=True); "
+                "bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=12, radius=0.8, location=(0,0,1)); "
+                "bpy.context.active_object.scale = (0.7, 0.45, 1.5); "
+                "bpy.ops.object.transform_apply(scale=True); "
+                f"bpy.ops.export_scene.gltf(filepath={static_glb!r}, export_format='GLB', export_draco_mesh_compression_enable=False)"
+            )
+            subprocess.check_call(
+                [BLENDER_BIN, "--background", "--python-expr", create_expr],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
+
+            rig_script = os.path.join(TOOLS_DIR, "autorig_character.py")
+            completed = subprocess.run(
+                [
+                    sys.executable,
+                    rig_script,
+                    "--input",
+                    static_glb,
+                    "--template-rig",
+                    template_rig,
+                    "--output",
+                    rigged_glb,
+                    "--archetype",
+                    "humanoid_brute",
+                    "--report",
+                    report_json,
+                ],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(
+                completed.returncode,
+                0,
+                msg=f"autorig_character.py failed:\nSTDOUT:\n{completed.stdout}\nSTDERR:\n{completed.stderr}",
+            )
+            glb_json = read_glb_json_chunk(rigged_glb)
+            self.assertIn("KHR_draco_mesh_compression", glb_json.get("extensionsUsed", []))
+            self.assertTrue(glb_json.get("skins"), "Exported GLB must contain skins")
+
+            with open(report_json, "r", encoding="utf-8") as f:
+                report = json.load(f)
+            self.assertEqual(report["bone_count"], 19)
+            self.assertEqual(report["missing_canonical_bones"], [])
+            self.assertEqual(report["unweighted_after"], 0)
+            self.assertLessEqual(report["max_influences_observed"], 4)
 
 
 if __name__ == "__main__":

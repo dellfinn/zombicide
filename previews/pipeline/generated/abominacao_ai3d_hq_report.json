@@ -1,0 +1,22 @@
+{
+  "input": "/Volumes/SSD/Projects/zombicide/previews/pipeline/generated/abominacao_ai3d_raw.glb",
+  "output": "/Volumes/SSD/Projects/zombicide/previews/pipeline/generated/abominacao_ai3d_hq.glb",
+  "archetype": "humanoid_brute",
+  "target_height_m": 2.275,
+  "max_tris": 28000,
+  "before_tris": 40000,
+  "after_tris": 33544,
+  "decimated": true,
+  "before_bytes": 7849992,
+  "after_bytes": 1007072,
+  "reduction_pct": 87.17,
+  "height_m": 2.275,
+  "min_y_m": 0.0,
+  "resized_textures": 0,
+  "draco": true,
+  "draco_level": 6,
+  "image_format": "WEBP",
+  "image_quality": 85,
+  "preserve_head_detail": true,
+  "clean_mesh": true
+}

@@ -1,0 +1,21 @@
+{
+  "clip": "morrer",
+  "isLoop": false,
+  "status": "PASS",
+  "maxMotionDelta": 0.03848,
+  "meanMotionDelta": 0.03018,
+  "loopSeamDelta": 0.03479,
+  "groundingMinZ": -0.3067,
+  "groundingMaxZ": 1.2434,
+  "bboxExplosionRatio": 1.182,
+  "issues": [],
+  "warnings": [],
+  "contactSheetPng": "/Volumes/SSD/Projects/zombicide/previews/pipeline/abominacao_ai3d_qa/abominacao_ai3d_anim_morrer_sheet.png",
+  "frameCount": 5,
+  "frameDeltas": [
+    0.02463,
+    0.03734,
+    0.03848,
+    0.02027
+  ]
+}

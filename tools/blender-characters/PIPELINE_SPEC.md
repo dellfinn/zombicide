@@ -73,17 +73,27 @@ npm run 3d:generate -- --provider hunyuan3d-2.1 --fallback \
   --image references/cards/zombies/mAbomination-BP.webp \
   --out previews/pipeline/generated/abom_raw.glb
 
-# 3. Otimizar um .glb existente para Three.js (escala do arquétipo, pés em Y=0, decimação, Draco + WebP)
+# 3. Otimizar um .glb existente para Three.js (cabeça/olhos protegidos, bmesh cleanup, smooth shading, Draco + WebP)
 npm run 3d:optimize -- \
   --input previews/pipeline/generated/abom_raw.glb \
-  --output previews/pipeline/generated/abom_web.glb \
+  --output previews/pipeline/generated/abom_hq.glb \
+  --archetype humanoid_brute \
+  --max-tris 28000 \
+  --max-texture-size 2048
+
+# 4. Auto-Rig local no Blender 5.3 reaproveitando o esqueleto canônico (sem precisar do Mixamo)
+npm run 3d:rig -- \
+  --input previews/pipeline/generated/abom_hq.glb \
+  --template-rig previews/inimigos/abominacao.glb \
+  --output previews/pipeline/generated/abom_rigged.glb \
   --archetype humanoid_brute
 
-# 4. Executar o pipeline completo em um único comando (sem sobrescrever os 106 GLBs ativos)
+# 5. Executar o pipeline completo de geração + otimização (sem sobrescrever os 106 GLBs ativos)
 npm run 3d:pipeline -- --id abominacao_v2 --archetype humanoid_brute --fallback \
   --image references/cards/zombies/mAbomination-BP.webp
 ```
 
-- **Cota ZeroGPU:** sem login a cota anônima é limitada; para mais gerações diárias gratuitas, crie uma conta na Hugging Face e exporte `HF_TOKEN=hf_...` antes de rodar `3d:generate` / `3d:pipeline`.
+- **Prompts prontos e guia anti-artefato:** veja [PROMPTS_IMAGE_TO_3D.md](PROMPTS_IMAGE_TO_3D.md) (templates Nano Banana, preservação de olhos/rosto, cota ZeroGPU e fluxo completo para qualquer IA).
+- **Cota ZeroGPU:** `generate_image_to_3d.py` carrega `HF_TOKEN` automaticamente do arquivo `.env` na raiz do projeto (permissão `600`, ignorado pelo Git). Contas gratuitas têm **300 s/dia** (janela rolante de 24 h).
 - **Carregamento Draco no Three.js:** `apps/web/src/visual/assets/assetLoader.ts` configura `DRACOLoader` apontando para `/draco/`, e o plugin `vigilia-draco-decoders` em `apps/web/vite.config.ts` serve/copia `draco_decoder.js`, `draco_decoder.wasm` e `draco_wasm_wrapper.js` localmente (sem CDN externo).
 - **Segurança dos assets ativos:** a saída padrão vai para `previews/pipeline/generated/`, preservando os 106 GLBs ativos em `previews/`.

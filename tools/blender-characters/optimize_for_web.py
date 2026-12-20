@@ -136,6 +136,21 @@ def build_parser() -> argparse.ArgumentParser:
         help="Desativa compressão de malha Draco na exportação.",
     )
     parser.add_argument(
+        "--flat-shading",
+        action="store_true",
+        help="Mantém sombreamento plano (por padrão aplica smooth shading para malhas orgânicas).",
+    )
+    parser.add_argument(
+        "--no-preserve-head-detail",
+        action="store_true",
+        help="Desativa a proteção de densidade de vértices na região da cabeça/olhos durante a decimação.",
+    )
+    parser.add_argument(
+        "--no-clean-mesh",
+        action="store_true",
+        help="Desativa limpeza bmesh (merge-by-distance e recálculo de normais) antes da decimação.",
+    )
+    parser.add_argument(
         "--report",
         default=None,
         help="Caminho opcional para salvar o relatório JSON de otimização.",
@@ -257,12 +272,70 @@ def _run_in_blender(args: argparse.Namespace) -> int:
         root.location = root.location + offset
     bpy.context.view_layer.update()
 
-    # Decimate if above triangle budget (preserving UVs and materials).
+    # Optional mesh cleanup before decimation (fixes non-manifold seams and inverted face normals around eyes/mouth).
+    clean_mesh = not args.no_clean_mesh
+    if clean_mesh:
+        import bmesh  # type: ignore[import-not-found]
+
+        for obj in mesh_objs:
+            bm = bmesh.new()
+            try:
+                bm.from_mesh(obj.data)
+                bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.0002)
+                bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+                bm.to_mesh(obj.data)
+                obj.data.update()
+            finally:
+                bm.free()
+
+    # Decimate if above triangle budget (preserving UVs, materials, and optionally head/eye detail).
+    preserve_head_detail = not args.no_preserve_head_detail
     decimated = False
     if before_tris > max_tris:
         decimated = True
-        ratio = max(0.02, min(1.0, float(max_tris) / float(before_tris)))
+        pre_min, pre_max = compute_world_bounds(mesh_objs)
+        total_h = max(1e-4, float(pre_max.z - pre_min.z))
+        total_w = max(1e-4, float(pre_max.x - pre_min.x))
+        head_z_threshold = float(pre_min.z) + 0.78 * total_h
+        head_half_x = 0.25 * total_w
+
+        # Count protected vertices so we can adjust body ratio slightly to still hit overall budget.
+        total_verts = 0
+        protected_verts = 0
+        if preserve_head_detail:
+            for obj in mesh_objs:
+                mat = obj.matrix_world
+                for v in obj.data.vertices:
+                    total_verts += 1
+                    wco = mat @ v.co
+                    if wco.z >= head_z_threshold and abs(wco.x) <= head_half_x:
+                        protected_verts += 1
+
+        if preserve_head_detail and protected_verts > 0 and total_verts > protected_verts:
+            body_verts = total_verts - protected_verts
+            target_body = max(1.0, float(max_tris) * (1.0 - (protected_verts / total_verts) * 0.5) - protected_verts)
+            # Keep ratio bounded so body doesn't collapse on tiny meshes while protecting face detail.
+            if protected_verts >= max_tris * 0.75:
+                ratio = max(0.05, min(1.0, float(max_tris) / float(before_tris)))
+            else:
+                ratio = max(0.05, min(1.0, (float(max_tris) / float(before_tris)) * (total_verts / max(1.0, body_verts))))
+                _ = target_body
+        else:
+            ratio = max(0.02, min(1.0, float(max_tris) / float(before_tris)))
+
         for obj in mesh_objs:
+            protect_vg = None
+            if preserve_head_detail and protected_verts > 0 and protected_verts < max_tris * 0.75:
+                mat = obj.matrix_world
+                head_indices = [
+                    v.index
+                    for v in obj.data.vertices
+                    if (mat @ v.co).z >= head_z_threshold and abs((mat @ v.co).x) <= head_half_x
+                ]
+                if 0 < len(head_indices) < len(obj.data.vertices):
+                    protect_vg = obj.vertex_groups.new(name="_HeadProtect")
+                    protect_vg.add(head_indices, 1.0, "REPLACE")
+
             bpy.ops.object.select_all(action="DESELECT")
             obj.select_set(True)
             bpy.context.view_layer.objects.active = obj
@@ -270,8 +343,24 @@ def _run_in_blender(args: argparse.Namespace) -> int:
             mod.decimate_type = "COLLAPSE"
             mod.ratio = ratio
             mod.use_collapse_triangulate = True
+            if protect_vg is not None:
+                mod.vertex_group = protect_vg.name
+                mod.invert_vertex_group = True
             bpy.ops.object.modifier_apply(modifier=mod.name)
+
+            if protect_vg is not None:
+                vg_ref = obj.vertex_groups.get("_HeadProtect")
+                if vg_ref is not None:
+                    obj.vertex_groups.remove(vg_ref)
         bpy.context.view_layer.update()
+
+    # Apply smooth shading by default for organic sculpts (reduces faceted look after decimation).
+    if not args.flat_shading:
+        for obj in mesh_objs:
+            mesh = obj.data
+            if mesh and len(mesh.polygons) > 0:
+                mesh.polygons.foreach_set("use_smooth", [True] * len(mesh.polygons))
+                mesh.update()
 
     # Cap embedded texture resolution while keeping aspect ratio.
     resized_textures = 0
@@ -336,6 +425,8 @@ def _run_in_blender(args: argparse.Namespace) -> int:
         "draco_level": int(args.draco_level),
         "image_format": args.image_format,
         "image_quality": int(args.image_quality),
+        "preserve_head_detail": preserve_head_detail,
+        "clean_mesh": clean_mesh,
     }
 
     if args.report:
