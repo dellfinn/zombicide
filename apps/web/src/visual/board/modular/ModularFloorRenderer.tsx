@@ -16,6 +16,7 @@ import type {
 } from './contractTypes.ts'
 import { EdgeTransitionLayer } from './EdgeTransitionLayer'
 import { FloorDecalLayer } from './FloorDecalLayer'
+import { InteriorWallLayer } from './InteriorWallLayer'
 import { ModularZoneMesh } from './ModularZoneMesh'
 import { createThreePbrMaterialPool } from './pbrMaterialPool.ts'
 
@@ -177,6 +178,15 @@ export function ModularFloorRenderer({
         boardMetrics={boardMetrics}
         gridSize={resolvedGridSize}
         sharedUnitBox={sharedResources.unitBox}
+        receiveShadow={receiveShadow}
+        castShadow={castShadow}
+      />
+
+      {/* Camada 4: Paredes internas 3D modulares */}
+      <InteriorWallLayer
+        transitions={plan.transitions}
+        boardMetrics={boardMetrics}
+        gridSize={resolvedGridSize}
         receiveShadow={receiveShadow}
         castShadow={castShadow}
       />
