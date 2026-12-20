@@ -1,4 +1,5 @@
 export { DebugStudio, type DebugStudioProps } from './DebugStudio'
+export { GameplayLoopSimulator } from './GameplayLoopSimulator'
 export { StudioViewport3D, type StudioViewport3DProps } from './StudioViewport3D'
 export {
   STUDIO_CAMERA_PRESETS,

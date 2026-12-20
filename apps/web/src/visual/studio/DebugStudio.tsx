@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ChevronLeft, Play, RefreshCw, RotateCcw, Sparkles } from '../icons'
 import { GameLoadingOverlay } from '../ui/GameLoadingOverlay'
+import { GameplayLoopSimulator } from './GameplayLoopSimulator'
 import { PipelineQaPanel } from './PipelineQaPanel'
 import { StudioViewport3D } from './StudioViewport3D'
 import {
@@ -111,7 +112,13 @@ export function DebugStudio({ initialModelId, onBack }: DebugStudioProps) {
         targetUrl,
       )
     }
-    document.title = `Debug Studio 3D · ${selectedModel.label}${activeTab === 'pipeline' ? ' (Pipeline QA)' : ''} — Vigília de Cinzas`
+    const tabSuffix =
+      activeTab === 'pipeline'
+        ? ' (Pipeline QA)'
+        : activeTab === 'simulator'
+          ? ' (Simulador Loop)'
+          : ''
+    document.title = `Debug Studio 3D · ${selectedModel.label}${tabSuffix} — Vigília de Cinzas`
   }, [selectedModel.id, selectedModel.label, activeTab])
 
   // Reseta equipamentos padrão e animação ao trocar de personagem
@@ -234,40 +241,42 @@ export function DebugStudio({ initialModelId, onBack }: DebugStudioProps) {
           </div>
         </div>
 
-        <div className={styles.topCenter}>
-          <div className={styles.pillGroup} role="group" aria-label="Presets de câmera">
-            {STUDIO_CAMERA_PRESETS.map((preset) => (
-              <button
-                key={preset.id}
-                type="button"
-                className={`${styles.pillBtn} ${
-                  cameraPreset === preset.id ? styles.pillBtnActive : ''
-                }`}
-                onClick={() => {
-                  setCameraPreset(preset.id)
-                  setCameraResetVersion((v) => v + 1)
-                }}
-              >
-                {preset.label}
-              </button>
-            ))}
-          </div>
+        {activeTab !== 'simulator' ? (
+          <div className={styles.topCenter}>
+            <div className={styles.pillGroup} role="group" aria-label="Presets de câmera">
+              {STUDIO_CAMERA_PRESETS.map((preset) => (
+                <button
+                  key={preset.id}
+                  type="button"
+                  className={`${styles.pillBtn} ${
+                    cameraPreset === preset.id ? styles.pillBtnActive : ''
+                  }`}
+                  onClick={() => {
+                    setCameraPreset(preset.id)
+                    setCameraResetVersion((v) => v + 1)
+                  }}
+                >
+                  {preset.label}
+                </button>
+              ))}
+            </div>
 
-          <div className={styles.pillGroup} role="group" aria-label="Iluminação">
-            {STUDIO_LIGHTING_PRESETS.map((preset) => (
-              <button
-                key={preset.id}
-                type="button"
-                className={`${styles.pillBtn} ${
-                  lightingPreset === preset.id ? styles.pillBtnActive : ''
-                }`}
-                onClick={() => setLightingPreset(preset.id)}
-              >
-                {preset.label}
-              </button>
-            ))}
+            <div className={styles.pillGroup} role="group" aria-label="Iluminação">
+              {STUDIO_LIGHTING_PRESETS.map((preset) => (
+                <button
+                  key={preset.id}
+                  type="button"
+                  className={`${styles.pillBtn} ${
+                    lightingPreset === preset.id ? styles.pillBtnActive : ''
+                  }`}
+                  onClick={() => setLightingPreset(preset.id)}
+                >
+                  {preset.label}
+                </button>
+              ))}
+            </div>
           </div>
-        </div>
+        ) : null}
 
         <div className={styles.topRight}>
           <div className={styles.pillGroup} role="tablist" aria-label="Modo do Debug Studio">
@@ -289,27 +298,43 @@ export function DebugStudio({ initialModelId, onBack }: DebugStudioProps) {
             >
               Pipeline 3D · QA
             </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'simulator'}
+              className={`${styles.pillBtn} ${activeTab === 'simulator' ? styles.pillBtnActive : ''}`}
+              onClick={() => setActiveTab('simulator')}
+            >
+              Simulador Loop
+            </button>
           </div>
-          <button
-            type="button"
-            className={`${styles.ctrlBtn} ${autoRotate ? styles.ctrlBtnActive : ''}`}
-            onClick={() => setAutoRotate((v) => !v)}
-          >
-            <RefreshCw size={12} aria-hidden="true" />
-            Girar 360°
-          </button>
-          <button
-            type="button"
-            className={styles.ctrlBtn}
-            onClick={() => setCameraResetVersion((v) => v + 1)}
-            title="Resetar posição da câmera"
-          >
-            <RotateCcw size={12} aria-hidden="true" />
-            Reset Câmera
-          </button>
+          {activeTab !== 'simulator' ? (
+            <>
+              <button
+                type="button"
+                className={`${styles.ctrlBtn} ${autoRotate ? styles.ctrlBtnActive : ''}`}
+                onClick={() => setAutoRotate((v) => !v)}
+              >
+                <RefreshCw size={12} aria-hidden="true" />
+                Girar 360°
+              </button>
+              <button
+                type="button"
+                className={styles.ctrlBtn}
+                onClick={() => setCameraResetVersion((v) => v + 1)}
+                title="Resetar posição da câmera"
+              >
+                <RotateCcw size={12} aria-hidden="true" />
+                Reset Câmera
+              </button>
+            </>
+          ) : null}
         </div>
       </div>
 
+      {activeTab === 'simulator' ? (
+        <GameplayLoopSimulator />
+      ) : (
       <div className={`${styles.workspace} ${activeTab === 'pipeline' ? styles.workspacePipeline : ''}`}>
         {/* COLUNA ESQUERDA: CATÁLOGO DE MODELOS */}
         <div role="complementary" className={styles.sidebarLeft} aria-label="Catálogo de modelos">
@@ -817,6 +842,7 @@ export function DebugStudio({ initialModelId, onBack }: DebugStudioProps) {
           )}
         </div>
       </div>
+      )}
     </div>
   )
 }

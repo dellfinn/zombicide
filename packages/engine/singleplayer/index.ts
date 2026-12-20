@@ -33,6 +33,36 @@ export {
   type SoloCommandSequenceStep,
 } from './tacticalClickPlan.ts'
 
+export {
+  DEBUG_SCENARIO_PRESETS,
+  createDebugScenarioPreset,
+  debugDrawSpawnCard,
+  debugMoveEnemy,
+  debugMoveSurvivor,
+  debugRemoveEnemy,
+  debugRunEndPhase,
+  debugRunFullRoundEnd,
+  debugRunSpawnStep,
+  debugRunZombieActivationStep,
+  debugSetSurvivorHealth,
+  debugSetSurvivorXp,
+  debugSetZoneNoise,
+  debugSpawnEnemy,
+  formatZombieCardEffect,
+  getDebugInvariants,
+  getEnemyTypeLabelPt,
+  stackZombieDeckTop,
+  type CreateDebugPresetOptions,
+  type DebugDrawnCardView,
+  type DebugEnemyMoveRecord,
+  type DebugEventCategory,
+  type DebugInvariantsReport,
+  type DebugScenarioPresetId,
+  type DebugScenarioPresetMeta,
+  type DebugSimulationEvent,
+  type DebugStepSummary,
+} from './debugSimulation.ts'
+
 export type {
   PendingSearchLoot,
   SerializedSoloMatch,
