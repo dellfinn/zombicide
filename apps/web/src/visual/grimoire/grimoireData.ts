@@ -11,6 +11,29 @@ import {
 import { SURVIVOR_CARD_ASSETS } from '../hud/survivorCardAssets'
 import { DEFAULT_CHARACTERS } from '../lobby/lobbyRules'
 
+import {
+  ENEMY_CARD_CATALOG,
+  ENEMY_CATEGORY_LABELS,
+  resolveEnemyCardImageUrl,
+  withBaseUrl,
+  type EnemyCardCategory,
+  type EnemyCardStats,
+} from './enemyCardCatalog'
+import {
+  SURVIVOR_CARD_CATALOG,
+  formatSurvivorSkillId,
+  resolveSurvivorCardImageUrl,
+  type SurvivorCatalogSkills,
+} from './survivorCardCatalog'
+import {
+  UNIFIED_BOX_CATEGORY_LABELS,
+  UNIFIED_CATALOG_SUMMARY,
+  UNIFIED_EXPANSION_CATALOG,
+  UNIFIED_MANUAL_KIND_LABELS,
+  type UnifiedBoxCategory,
+  type UnifiedExpansionEntry,
+} from './unifiedExpansionCatalog'
+
 export type GrimoireEquipmentCategory =
   | 'all'
   | 'melee'
@@ -18,6 +41,26 @@ export type GrimoireEquipmentCategory =
   | 'spell'
   | 'armor'
   | 'utility'
+
+export type GrimoireEnemyFilter =
+  | 'all'
+  | 'black_plague'
+  | EnemyCardCategory
+  | 'spawn_deck'
+
+export type GrimoireSurvivorFilter =
+  | 'all'
+  | 'playable'
+  | 'black_plague'
+  | 'with_art'
+  | 'core_boxes'
+  | 'special_guests'
+
+export type GrimoireExpansionFilter =
+  | 'all'
+  | 'has_pdf'
+  | 'has_guide'
+  | UnifiedBoxCategory
 
 export interface GrimoireEquipmentEntry {
   readonly code: string
@@ -35,12 +78,29 @@ export interface GrimoireEquipmentEntry {
   readonly rulesText: string
 }
 
+export interface GrimoireEnemyEntry {
+  readonly id: string
+  readonly slug: string
+  readonly namePt: string
+  readonly nameEn: string
+  readonly category: EnemyCardCategory
+  readonly categoryLabel: string
+  readonly sets: readonly string[]
+  readonly isBlackPlague: boolean
+  readonly stats: EnemyCardStats
+  readonly rulesPt: string
+  readonly rulesEn: string
+  readonly imageUrl: string | null
+  readonly hasArt: boolean
+}
+
 export interface GrimoireZombieCardEntry {
   readonly code: string
   readonly namePt: string
   readonly nameEn: string
   readonly kindLabel: string
   readonly summary: string
+  readonly imageUrl: string
 }
 
 export interface GrimoireSurvivorEntry {
@@ -53,6 +113,25 @@ export interface GrimoireSurvivorEntry {
   readonly bodySpecialization: string
   readonly startingWeapons: string
   readonly skills: readonly { readonly unlockAt: string; readonly name: string; readonly description: string }[]
+}
+
+export interface GrimoireFullSurvivorEntry {
+  readonly id: string
+  readonly slug: string
+  readonly name: string
+  readonly set: string
+  readonly role: string
+  readonly summary: string
+  readonly bodySpecialization: string
+  readonly startingWeapons: string | null
+  readonly isPlayable: boolean
+  readonly isBlackPlague: boolean
+  readonly isBlackPlagueCore: boolean
+  readonly isBlackPlagueUltimate: boolean
+  readonly imageUrl: string | null
+  readonly hasArt: boolean
+  readonly skills: SurvivorCatalogSkills
+  readonly playableSkills: readonly { readonly unlockAt: string; readonly name: string; readonly description: string }[]
 }
 
 export interface GrimoireRuleSection {
@@ -207,7 +286,28 @@ export function buildGrimoireEquipmentEntries(baseUrl = '/'): readonly GrimoireE
   )
 }
 
-export function buildGrimoireZombieEntries(): readonly GrimoireZombieCardEntry[] {
+export function buildGrimoireEnemyEntries(baseUrl = '/'): readonly GrimoireEnemyEntry[] {
+  return ENEMY_CARD_CATALOG.map(entry => {
+    const imageUrl = resolveEnemyCardImageUrl(entry, baseUrl)
+    return {
+      id: entry.id,
+      slug: entry.slug,
+      namePt: entry.namePt,
+      nameEn: entry.nameEn,
+      category: entry.category,
+      categoryLabel: ENEMY_CATEGORY_LABELS[entry.category],
+      sets: entry.sets,
+      isBlackPlague: entry.isBlackPlague,
+      stats: entry.stats,
+      rulesPt: entry.rulesPt,
+      rulesEn: entry.rulesEn,
+      imageUrl,
+      hasArt: imageUrl !== null,
+    }
+  })
+}
+
+export function buildGrimoireZombieEntries(baseUrl = '/'): readonly GrimoireZombieCardEntry[] {
   return Object.entries(cardNames as unknown as Record<string, readonly string[]>)
     .filter(([code]) => code.startsWith('Z'))
     .sort(([a], [b]) => a.localeCompare(b, undefined, { numeric: true }))
@@ -217,18 +317,31 @@ export function buildGrimoireZombieEntries(): readonly GrimoireZombieCardEntry[]
       const lower = `${namePt} ${nameEn}`.toLowerCase()
       let kindLabel = 'Horda Padrão'
       let summary = 'Gera reforços conforme o maior nível de perigo (Azul, Amarelo, Laranja ou Vermelho) entre os sobreviventes.'
+      let imagePath = '/cards/enemies/walkers/walker.webp'
       if (lower.includes('necromante') || lower.includes('necromancer')) {
         kindLabel = 'Necromante'
         summary = 'Adiciona uma nova zona de entrada de zumbis e tenta escapar do tabuleiro se não for abatido.'
+        imagePath = '/cards/enemies/necromancers/standard-necromancer.webp'
       } else if (lower.includes('abomina') || lower.includes('abomination')) {
         kindLabel = 'Abominação'
         summary = 'Criatura de 3 de resistência: só pode ser abatida com dano 3 ou Fogo de Dragão.'
+        imagePath = '/cards/enemies/abominations/standard-abomination.webp'
+      } else if (lower.includes('corredor') || lower.includes('runner')) {
+        kindLabel = 'Ativação Extra'
+        summary = 'Todos os zumbis do tipo indicado no tabuleiro recebem uma ativação imediata.'
+        imagePath = '/cards/enemies/runners/runner.webp'
+      } else if (lower.includes('bruto') || lower.includes('gordo') || lower.includes('fatty') || lower.includes('brute')) {
+        kindLabel = 'Ativação Extra'
+        summary = 'Todos os zumbis do tipo indicado no tabuleiro recebem uma ativação imediata.'
+        imagePath = '/cards/enemies/brutes/brute.webp'
       } else if (lower.includes('dupl') || lower.includes('double')) {
         kindLabel = 'Entrada Dupla'
         summary = 'A próxima zona de entrada recebe duas cartas de zumbis consecutivas.'
+        imagePath = '/cards/enemies/walkers/walker.webp'
       } else if (lower.includes('ativa') || lower.includes('extra')) {
         kindLabel = 'Ativação Extra'
         summary = 'Todos os zumbis do tipo indicado no tabuleiro recebem uma ativação imediata.'
+        imagePath = '/cards/enemies/walkers/walker.webp'
       }
       return {
         code,
@@ -236,6 +349,7 @@ export function buildGrimoireZombieEntries(): readonly GrimoireZombieCardEntry[]
         nameEn,
         kindLabel,
         summary,
+        imageUrl: withBaseUrl(imagePath, baseUrl),
       }
     })
 }
@@ -265,6 +379,53 @@ export function buildGrimoireSurvivorEntries(): readonly GrimoireSurvivorEntry[]
     }
   })
 }
+
+export function buildGrimoireFullSurvivorEntries(baseUrl = '/'): readonly GrimoireFullSurvivorEntry[] {
+  const playableList = buildGrimoireSurvivorEntries()
+  const playableById = new Map(playableList.map(s => [s.id, s]))
+
+  return SURVIVOR_CARD_CATALOG.map(entry => {
+    const playable = entry.isBlackPlagueCore ? playableById.get(entry.id) : undefined
+    const catalogUrl = resolveSurvivorCardImageUrl(entry, baseUrl)
+    const imageUrl = catalogUrl ?? (playable?.portraitUrl || null)
+    const rawRole = playable?.role ?? (entry.role ? entry.role.replace(/;/g, ' · ') : 'Sobrevivente')
+    const bodySpec = playable?.bodySpecialization ?? (entry.body ? formatSurvivorSkillId(entry.body) : 'Armadura')
+
+    return {
+      id: entry.id,
+      slug: entry.slug,
+      name: entry.name,
+      set: entry.set,
+      role: rawRole,
+      summary: playable?.summary ?? `Sobrevivente da caixa ${entry.set}.`,
+      bodySpecialization: bodySpec,
+      startingWeapons: playable?.startingWeapons ?? null,
+      isPlayable: Boolean(playable),
+      isBlackPlague: entry.isBlackPlague,
+      isBlackPlagueCore: entry.isBlackPlagueCore,
+      isBlackPlagueUltimate: entry.isBlackPlagueUltimate,
+      imageUrl,
+      hasArt: imageUrl !== null,
+      skills: {
+        blue: entry.skills.blue.map(formatSurvivorSkillId),
+        yellow: entry.skills.yellow.map(formatSurvivorSkillId),
+        orange: entry.skills.orange.map(formatSurvivorSkillId),
+        red: entry.skills.red.map(formatSurvivorSkillId),
+      },
+      playableSkills: playable?.skills ?? [],
+    }
+  })
+}
+
+export function buildGrimoireExpansionEntries(): readonly UnifiedExpansionEntry[] {
+  return UNIFIED_EXPANSION_CATALOG
+}
+
+export const GRIMOIRE_EXPANSION_META = {
+  categoryLabels: UNIFIED_BOX_CATEGORY_LABELS,
+  manualKindLabels: UNIFIED_MANUAL_KIND_LABELS,
+  summary: UNIFIED_CATALOG_SUMMARY,
+} as const
 
 export const GRIMOIRE_RULE_SECTIONS: readonly GrimoireRuleSection[] = [
   {
@@ -302,9 +463,10 @@ export const GRIMOIRE_RULE_SECTIONS: readonly GrimoireRuleSection[] = [
     id: 'catalog-meta',
     title: 'Acervo Integrado',
     bullets: [
-      `${Object.keys(EQUIPMENT_CARD_CATALOG).length} artes de equipamento disponíveis em alta definição no cliente.`,
-      '71 códigos oficiais de equipamento (E01–E71) e 54 cartas de zumbi (Z01–Z54) indexados.',
-      '6 sobreviventes jogáveis com fichas de identidade e retratos dedicados.',
+      `${Object.keys(EQUIPMENT_CARD_CATALOG).length} artes de equipamento em alta definição + 71 códigos oficiais (E01–E71).`,
+      `${ENEMY_CARD_CATALOG.length} inimigos e zumbis catalogados (${ENEMY_CARD_CATALOG.filter(e => e.imagePath !== null).length} artes) + 54 cartas de invasão (Z01–Z54).`,
+      `${SURVIVOR_CARD_CATALOG.length} sobreviventes catalogados (${SURVIVOR_CARD_CATALOG.filter(s => s.imagePath !== null).length} artes em alta definição; 6 jogáveis no tabuleiro 3D atual).`,
+      `${UNIFIED_CATALOG_SUMMARY.totalBoxes} caixas e expansões unificadas (${UNIFIED_CATALOG_SUMMARY.uniquePdfFiles} manuais PDF validados + ${UNIFIED_CATALOG_SUMMARY.boxesWithPtBrGuide} guias de regras em PT-BR).`,
     ],
   },
 ]

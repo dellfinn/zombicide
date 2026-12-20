@@ -130,4 +130,45 @@ describe('objectiveSealConfig — selos rúnicos SVG, paletas, métricas e faís
     assert.equal(getSpecialObjectivePieceAsset('black_book').id, 'objetivo-livro-negro')
     assert.equal(getSpecialObjectivePieceAsset('beacon').id, 'farol-vigilia')
   })
+
+  it('regressão: todos os objetivos, saída e criptas ficam centralizados no quadrado sem invadir paredes', () => {
+    const cellSize = DEFAULT_TILE_SIZE / 3
+    const compactMetrics = computeObjectiveSealMetrics(DEFAULT_TILE_SIZE, {
+      width: cellSize,
+      depth: cellSize,
+    })
+    assert.ok(
+      compactMetrics.sealDiameter <= cellSize - 0.5 + 1e-6,
+      `Selo (${compactMetrics.sealDiameter}) deve deixar >= 0.25m de folga até cada parede/porta`,
+    )
+
+    const gameTableSource = readFileSync(
+      fileURLToPath(new URL('../../../GameTable3D.tsx', import.meta.url)),
+      'utf8',
+    )
+    const objectiveBlocks = gameTableSource.match(/<ObjectiveBeacon3D[\s\S]*?\/>/g) ?? []
+    assert.ok(objectiveBlocks.length >= 3, 'Esperados blocos ObjectiveBeacon3D para farol, tokens e saída')
+    for (const block of objectiveBlocks) {
+      const slotMatch = block.match(/\bslot="([^"]+)"/)
+      if (slotMatch) {
+        assert.equal(
+          slotMatch[1],
+          'center',
+          `ObjectiveBeacon3D não pode usar slot deslocado ("${slotMatch[1]}")`,
+        )
+      }
+    }
+
+    const vaultBlockMatch = gameTableSource.match(
+      /<BoardToken3D[\s\S]*?key=\{`vault-\$\{vault\.id\}-\$\{entryZoneId\}`\}[\s\S]*?\/>/,
+    )
+    assert.ok(vaultBlockMatch, 'Esperado bloco BoardToken3D para criptas/vaults')
+    assert.match(vaultBlockMatch[0], /\bslot="center"/)
+
+    const cryptSource = readFileSync(
+      fileURLToPath(new URL('../CryptMarker3D.tsx', import.meta.url)),
+      'utf8',
+    )
+    assert.match(cryptSource, /\bslot = 'center'/)
+  })
 })

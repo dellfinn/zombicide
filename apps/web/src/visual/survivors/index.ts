@@ -8,7 +8,9 @@ export { GltfSurvivorModel } from './GltfSurvivorModel'
 // Utilitários puros (layout de zona, estado visual, animações e recursos WebGL)
 export {
   assignEntitiesToZoneSlots,
+  buildSurvivorOccupiedSlotsByZone,
   computeZoneSlotOffsets,
+  type SurvivorOccupiedSlot,
 } from './zoneLayout'
 export {
   adaptCharacterSheetToVisualState,

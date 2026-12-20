@@ -37,7 +37,7 @@ export function CryptMarker3D({
   color,
   isOpen,
   tileSize = DEFAULT_TILE_SIZE,
-  slot = 'southwest',
+  slot = 'center',
   showLabel = false,
   onInteractCrypt,
 }: CryptMarker3DProps) {

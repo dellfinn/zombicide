@@ -223,7 +223,7 @@ describe('resolveSurvivorVisualFlags, animações e fallback GLB/GLTF', () => {
     assert.equal(activeFlags.isDefeated, false)
     assert.equal(activeFlags.isWounded, false)
     assert.equal(activeFlags.isExhausted, false)
-    assert.equal(activeFlags.shortTag, 'CI')
+    assert.equal(activeFlags.shortTag, 'CLOVIS IRONHAND')
     assert.equal(activeFlags.statusHaloColor, '#f2c15a')
     assert.ok(activeFlags.accentEmissiveIntensity >= 0.4)
 
@@ -303,7 +303,7 @@ describe('resolveSurvivorVisualFlags, animações e fallback GLB/GLTF', () => {
   })
 
   it('deriva siglas legíveis e adapta CharacterSheetViewModel para SurvivorVisualState', () => {
-    assert.equal(deriveShortTag('Baldric'), 'BAL')
+    assert.equal(deriveShortTag('Baldric'), 'BALDRIC')
     assert.equal(deriveShortTag('Ann', 'AN'), 'AN')
 
     const sheet: CharacterSheetViewCompatible = {
