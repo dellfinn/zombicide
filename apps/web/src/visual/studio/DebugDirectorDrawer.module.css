@@ -1,0 +1,337 @@
+.dockWrap {
+  position: fixed;
+  top: 66px;
+  right: 14px;
+  z-index: 65;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  pointer-events: none;
+  font-family: Inter, system-ui, -apple-system, sans-serif;
+}
+
+.togglePill {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(212, 168, 83, 0.55);
+  background: rgba(16, 13, 11, 0.92);
+  color: #f4d692;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(8px);
+}
+
+.togglePill:hover {
+  border-color: #f4d692;
+  background: rgba(34, 26, 18, 0.96);
+}
+
+.drawer {
+  pointer-events: auto;
+  width: 320px;
+  max-height: calc(100vh - 150px);
+  display: flex;
+  flex-direction: column;
+  border-radius: 12px;
+  border: 1px solid rgba(212, 168, 83, 0.36);
+  background: rgba(13, 11, 9, 0.93);
+  color: #ece4d6;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.72);
+  backdrop-filter: blur(10px);
+  overflow: hidden;
+}
+
+.drawerHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 11px;
+  border-bottom: 1px solid rgba(212, 168, 83, 0.2);
+  background: rgba(24, 19, 14, 0.85);
+}
+
+.drawerTitleGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.drawerTitle {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 800;
+  color: #f4d692;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.drawerSub {
+  font-size: 10px;
+  color: #b7aa95;
+}
+
+.iconBtn {
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.05);
+  color: #e6dcc8;
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.iconBtn:hover {
+  background: rgba(212, 168, 83, 0.16);
+  border-color: rgba(212, 168, 83, 0.45);
+}
+
+.tabBar {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  padding: 6px 8px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(0, 0, 0, 0.25);
+}
+
+.tabBtn {
+  border: 1px solid transparent;
+  background: transparent;
+  color: #b5a791;
+  border-radius: 6px;
+  padding: 5px 6px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.tabBtnActive {
+  background: rgba(212, 168, 83, 0.2);
+  border-color: rgba(212, 168, 83, 0.5);
+  color: #f7df9d;
+}
+
+.drawerBody {
+  padding: 9px 10px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.sectionHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.sectionTitle {
+  margin: 0;
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #d7b46a;
+}
+
+.miniBadge {
+  font-size: 10px;
+  color: #b6aa96;
+}
+
+.btnPrimary {
+  width: 100%;
+  border: 1px solid rgba(212, 168, 83, 0.72);
+  background: linear-gradient(180deg, rgba(164, 114, 34, 0.92), rgba(114, 73, 18, 0.95));
+  color: #fff6dc;
+  border-radius: 7px;
+  padding: 7px 10px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.btnPrimary:hover {
+  filter: brightness(1.08);
+}
+
+.btnStep {
+  width: 100%;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.05);
+  color: #ece4d6;
+  border-radius: 6px;
+  padding: 6px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.btnStep:hover {
+  background: rgba(212, 168, 83, 0.14);
+  border-color: rgba(212, 168, 83, 0.45);
+}
+
+.btnDanger {
+  border-color: rgba(220, 74, 74, 0.45);
+  background: rgba(155, 36, 36, 0.25);
+  color: #ffc8c8;
+}
+
+.presetGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.presetBtn {
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.03);
+  color: #e6dcc8;
+  border-radius: 6px;
+  padding: 6px 7px;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.presetBtn:hover {
+  border-color: rgba(212, 168, 83, 0.5);
+  background: rgba(212, 168, 83, 0.1);
+}
+
+.presetBtnActive {
+  border-color: #d4a853;
+  background: rgba(212, 168, 83, 0.2);
+}
+
+.presetName {
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.presetTag {
+  font-size: 9px;
+  color: #b7a88f;
+}
+
+.row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 10px;
+  color: #b6aa96;
+  flex: 1;
+}
+
+.select,
+.input {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(7, 6, 5, 0.9);
+  color: #f1e9da;
+  border-radius: 6px;
+  padding: 5px 7px;
+  font-size: 11px;
+}
+
+.pillRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.pill {
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.04);
+  color: #cbbda6;
+  border-radius: 5px;
+  padding: 3px 6px;
+  font-size: 10px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pillActive {
+  border-color: rgba(212, 168, 83, 0.65);
+  background: rgba(212, 168, 83, 0.22);
+  color: #f9e1a4;
+}
+
+.deckPreview {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.deckChip {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.05);
+  color: #e6dcc8;
+}
+
+.survivorCard {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 7px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(0, 0, 0, 0.28);
+}
+
+.survivorTop {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.feedbackBox {
+  padding: 6px 8px;
+  border-radius: 6px;
+  border: 1px solid rgba(212, 168, 83, 0.25);
+  background: rgba(212, 168, 83, 0.08);
+  font-size: 11px;
+  line-height: 1.35;
+  color: #f3e4c3;
+}

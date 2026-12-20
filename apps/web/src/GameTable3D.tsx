@@ -94,6 +94,7 @@ import {
   createSoloMatch,
   dispatchSoloCommand,
   executeSoloCommandSequence,
+  formatZombieCardEffect,
   getActivatableSkills,
   getAdjacentClosedDoors,
   getBestDoorOpener,
@@ -103,9 +104,12 @@ import {
   planMeleeChargeAndAttack,
   planMultiStepMove,
   type ActivatableSkillInfo,
+  type DebugDrawnCardView,
+  type DebugStepSummary,
   type SoloCommand,
   type SoloMatchConfig,
   type SoloMatchState,
+  type SoloRoundResolution,
 } from '../../../packages/engine/singleplayer'
 import {
   findShortestPath,
@@ -131,6 +135,12 @@ import styles from './GameApp.module.css'
 import hudLayoutStyles from './visual/hud/GameHudLayout.module.css'
 import { resolveGameCursor } from './visual/ui/cursor'
 import { GameLoadingOverlay } from './visual/ui/GameLoadingOverlay'
+import { DebugDirectorDrawer } from './visual/studio/DebugDirectorDrawer'
+import {
+  RoundEventPresentation,
+  buildRoundPresentationQueue,
+  type RoundPresentationItem,
+} from './visual/studio/RoundEventPresentation'
 import { useGameAudio } from './audio/useGameAudio'
 import { createAudioRevisionGate } from './audio/soloEvents'
 
@@ -147,6 +157,8 @@ export interface GameTable3DProps {
   readonly onOpenSystemMenu?: () => void
   readonly settings?: GameSettings
   readonly floorRenderMode?: FloorRenderMode
+  readonly debugDirectorEnabled?: boolean
+  readonly onDebugScenarioChange?: (scenario: ScenarioNumber, presetState: SoloMatchState) => void
 }
 
 type InteractionMode = 'move' | 'attack' | 'door' | 'skill'
@@ -241,6 +253,8 @@ export function GameTable3D({
   onOpenSystemMenu,
   settings = DEFAULT_GAME_SETTINGS,
   floorRenderMode = DEFAULT_GAME_FLOOR_RENDER_MODE,
+  debugDirectorEnabled = false,
+  onDebugScenarioChange,
 }: GameTable3DProps) {
   const isSinglePlayer = !roomCode
 
@@ -287,6 +301,8 @@ export function GameTable3D({
   const [activeSkillId, setActiveSkillId] = useState<SkillId | null>(null)
   const [zombiePhaseNotice, setZombiePhaseNotice] = useState<string | null>(null)
   const [enemyMovements, setEnemyMovements] = useState<Readonly<Record<string, ZoneId>>>({})
+  const [movementSeq, setMovementSeq] = useState(0)
+  const [presentationQueue, setPresentationQueue] = useState<readonly RoundPresentationItem[]>([])
   const [selectedZoneId, setSelectedZoneId] = useState<ZoneId | null>(null)
   const [hoveredZoneId, setHoveredZoneId] = useState<ZoneId | null>(null)
   const [hoveredEnemyId, setHoveredEnemyId] = useState<string | null>(null)
@@ -628,7 +644,7 @@ export function GameTable3D({
           transition: moved && from
             ? {
               state: 'moving',
-              eventKey: match.round,
+              eventKey: movementSeq,
               fromPosition: from,
               durationSec: enemy.typeId === 'runner' ? 0.55 : 0.9,
             }
@@ -638,7 +654,7 @@ export function GameTable3D({
   }, [
     match.enemies,
     match.enemyDefinitions,
-    match.round,
+    movementSeq,
     matchSeed,
     targetedEnemyId,
     interactionMode,
@@ -733,6 +749,102 @@ export function GameTable3D({
     return list
   }, [match.navigation.graph, zoneBoundsById, boardTiles])
 
+  const enqueueRoundResolutionPresentation = useCallback(
+    (rr: SoloRoundResolution, nextState: SoloMatchState) => {
+      const survivorNamesById: Record<string, string> = {}
+      for (const p of nextState.match.participants) {
+        survivorNamesById[p.characterId] =
+          nextState.match.characterDefinitions[p.characterId]?.name ?? p.displayName
+      }
+      const dangerOrder = ['blue', 'yellow', 'orange', 'red'] as const
+      let maxRank = 0
+      for (const ch of Object.values(nextState.match.characters)) {
+        if (ch.health <= 0) continue
+        const r = dangerOrder.indexOf(ch.dangerLevel)
+        if (r > maxRank) maxRank = r
+      }
+      const dangerLevel = dangerOrder[maxRank] ?? 'blue'
+      const activeZones = nextState.spawnTokens.filter(t => t.active).map(t => t.zoneId)
+      const drawnCards: DebugDrawnCardView[] = (rr.drawnSpawnCardIds ?? [])
+        .map((cardId, idx) => {
+          const card = nextState.zombieDeck.cardsById[cardId]
+          if (!card) return null
+          const zoneId = activeZones[idx % Math.max(1, activeZones.length)] ?? nextState.match.spawnZones[0] ?? ''
+          return {
+            card,
+            zoneId,
+            dangerLevel,
+            wrapAroundPass: idx >= activeZones.length,
+            reshuffledBeforeDraw: false,
+            effectSummary: formatZombieCardEffect(card, dangerLevel),
+            spawnedCount: 0,
+          }
+        })
+        .filter((item): item is DebugDrawnCardView => item !== null)
+
+      const activeNecromancersCount = nextState.match.enemies.filter(
+        e => e.health > 0 && e.typeId === 'necromancer',
+      ).length
+      const queue = buildRoundPresentationQueue({
+        enemyAttacks: rr.enemyAttacks,
+        survivorNamesById,
+        drawnCards,
+        extraActivations: rr.extraActivations,
+        activeNecromancersCount,
+      })
+      if (queue.length > 0) {
+        setPresentationQueue(queue)
+      }
+    },
+    [],
+  )
+
+  const handleDebugApplyStep = useCallback(
+    (summary: DebugStepSummary, isPresetReload = false) => {
+      if (isPresetReload) {
+        setEnemyMovements({})
+        setPresentationQueue([])
+      } else {
+        const moves = computeEnemyMovements(soloState.match.enemies, summary.state.match.enemies)
+        if (Object.keys(moves).length > 0) {
+          setEnemyMovements(moves)
+          setMovementSeq(v => v + 1)
+        }
+      }
+      setSoloState(summary.state)
+      const nextActive = summary.state.match.participants.find(
+        p => p.playerId === summary.state.match.activePlayerId,
+      )
+      if (nextActive && (isPresetReload || !summary.state.match.characters[selectedCharacterId])) {
+        setSelectedCharacterId(nextActive.characterId)
+      }
+      setZombiePhaseNotice(summary.message)
+      appendLog('system', summary.message, 'Debug Loop', undefined, summary.state.match.round)
+
+      if (!isPresetReload) {
+        const survivorNamesById: Record<string, string> = {}
+        for (const p of summary.state.match.participants) {
+          survivorNamesById[p.characterId] =
+            summary.state.match.characterDefinitions[p.characterId]?.name ?? p.displayName
+        }
+        const activeNecromancersCount = summary.state.match.enemies.filter(
+          e => e.health > 0 && e.typeId === 'necromancer',
+        ).length
+        const queue = buildRoundPresentationQueue({
+          enemyAttacks: summary.enemyAttacks,
+          survivorNamesById,
+          drawnCards: summary.drawnCards,
+          extraActivations: summary.extraActivations,
+          activeNecromancersCount,
+        })
+        if (queue.length > 0) {
+          setPresentationQueue(queue)
+        }
+      }
+    },
+    [soloState.match.enemies, selectedCharacterId, appendLog],
+  )
+
   useEffect(() => {
     if (!shouldAutoEndTurn(soloState.match, settings, getSoloFreeActionOptions(soloState))) return
     const actorName = match.characterDefinitions[activeCharacterId]?.name ?? activeCharacterId
@@ -742,12 +854,14 @@ export function GameTable3D({
     const moves = computeEnemyMovements(soloState.match.enemies, autoEndResult.state.match.enemies)
     if (Object.keys(moves).length > 0) {
       setEnemyMovements(moves)
+      setMovementSeq(v => v + 1)
     }
     if (autoEndResult.roundResolution) {
       const rr = autoEndResult.roundResolution
       setZombiePhaseNotice(
         `Fase dos Zumbis (Rodada ${rr.roundCompleted}): ${rr.activatedEnemyCount} ativação(ões), ${rr.enemyAttacks.length} ataque(s), ${rr.spawnedEnemies.length} reforço(s).`,
       )
+      enqueueRoundResolutionPresentation(rr, autoEndResult.state)
     }
     setSoloState(autoEndResult.state)
     const nextActive = autoEndResult.state.match.participants.find(
@@ -763,7 +877,7 @@ export function GameTable3D({
       undefined,
       autoEndResult.state.match.round,
     )
-  }, [soloState, settings, match.characterDefinitions, activeCharacterId, appendLog, audio.emit, showEffects])
+  }, [soloState, settings, match.characterDefinitions, activeCharacterId, appendLog, audio.emit, showEffects, enqueueRoundResolutionPresentation])
 
   const executeCommand = useCallback(
     (command: SoloCommand) => {
@@ -789,6 +903,7 @@ export function GameTable3D({
       const moves = computeEnemyMovements(soloState.match.enemies, finalState.match.enemies)
       if (Object.keys(moves).length > 0) {
         setEnemyMovements(moves)
+        setMovementSeq(v => v + 1)
       }
       setSoloState(finalState)
 
@@ -797,6 +912,7 @@ export function GameTable3D({
         setZombiePhaseNotice(
           `Fase dos Zumbis (Rodada ${resolvedRound.roundCompleted}): ${resolvedRound.activatedEnemyCount} ativação(ões), ${resolvedRound.enemyAttacks.length} ataque(s), ${resolvedRound.spawnedEnemies.length} reforço(s).`,
         )
+        enqueueRoundResolutionPresentation(resolvedRound, finalState)
       }
 
       if (command.type === 'move') {
@@ -975,6 +1091,7 @@ export function GameTable3D({
       const moves = computeEnemyMovements(soloState.match.enemies, finalState.match.enemies)
       if (Object.keys(moves).length > 0) {
         setEnemyMovements(moves)
+        setMovementSeq(v => v + 1)
       }
       setSoloState(finalState)
 
@@ -982,6 +1099,7 @@ export function GameTable3D({
         setZombiePhaseNotice(
           `Fase dos Zumbis (Rodada ${latestRoundResolution.roundCompleted}): ${latestRoundResolution.activatedEnemyCount} ativação(ões), ${latestRoundResolution.enemyAttacks.length} ataque(s), ${latestRoundResolution.spawnedEnemies.length} reforço(s).`,
         )
+        enqueueRoundResolutionPresentation(latestRoundResolution, finalState)
       }
 
       if (autoEndResult) {
@@ -1141,6 +1259,7 @@ export function GameTable3D({
             const moves = computeEnemyMovements(soloState.match.enemies, chained.finalState.match.enemies)
             if (Object.keys(moves).length > 0) {
               setEnemyMovements(moves)
+              setMovementSeq(v => v + 1)
             }
             setSoloState(chained.finalState)
             const resolvedRound = chained.result.roundResolution ?? chained.autoEndResult?.roundResolution
@@ -1148,6 +1267,7 @@ export function GameTable3D({
               setZombiePhaseNotice(
                 `Fase dos Zumbis (Rodada ${resolvedRound.roundCompleted}): ${resolvedRound.activatedEnemyCount} ativação(ões), ${resolvedRound.enemyAttacks.length} ataque(s), ${resolvedRound.spawnedEnemies.length} reforço(s).`,
               )
+              enqueueRoundResolutionPresentation(resolvedRound, chained.finalState)
             }
             if (chained.result.combat) {
               const c = chained.result.combat
@@ -2090,6 +2210,23 @@ export function GameTable3D({
         onConfirm={handleConfirmTrade}
         onClose={() => setIsTradeModalOpen(false)}
       />
+
+      {debugDirectorEnabled ? (
+        <DebugDirectorDrawer
+          soloState={soloState}
+          selectedZoneId={selectedZoneId}
+          onApplyStep={handleDebugApplyStep}
+          onScenarioChange={onDebugScenarioChange}
+        />
+      ) : null}
+
+      {presentationQueue.length > 0 ? (
+        <RoundEventPresentation
+          queue={presentationQueue}
+          onAdvance={() => setPresentationQueue(prev => prev.slice(1))}
+          onDismissAll={() => setPresentationQueue([])}
+        />
+      ) : null}
 
       {(match.mission.status === 'victory' || match.mission.status === 'defeat') &&
         onRestartSolo &&
