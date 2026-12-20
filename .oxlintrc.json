@@ -1,0 +1,157 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "options": {
+    "typeAware": true,
+    "typeCheck": true
+  },
+  "plugins": ["typescript", "unicorn", "oxc", "import", "promise"],
+  "categories": {
+    "correctness": "error",
+    "suspicious": "error",
+    "perf": "error",
+    "pedantic": "warn"
+  },
+  "env": {
+    "es2024": true
+  },
+  "ignorePatterns": [
+    "dist/**",
+    "**/dist/**",
+    "node_modules/**",
+    ".agents/**",
+    ".worktrees/**",
+    ".cache/**",
+    "coverage/**",
+    "previews/**",
+    "references/**",
+    "tools/**",
+    "icons/**",
+    "test-results/**",
+    "playwright-report/**"
+  ],
+  "rules": {
+    "import/no-cycle": "error",
+    "import/no-unassigned-import": "off",
+    "no-console": "off",
+    "no-inline-comments": "off",
+    "no-negated-condition": "off",
+    "no-underscore-dangle": "off",
+    "require-unicode-regexp": "off",
+    "sort-vars": "off",
+    "typescript/prefer-readonly-parameter-types": "off",
+    "unicorn/filename-case": "off",
+    "unicorn/no-negated-condition": "off",
+    "unicorn/no-null": "off"
+  },
+  "overrides": [
+    {
+      "files": ["packages/engine/**/*.{ts,js}"],
+      "env": {
+        "node": true,
+        "browser": false
+      },
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "react",
+                "message": "packages/engine deve permanecer puro (sem React)."
+              },
+              {
+                "name": "react-dom",
+                "message": "packages/engine deve permanecer puro (sem React DOM)."
+              },
+              {
+                "name": "three",
+                "message": "packages/engine deve permanecer puro (sem Three.js)."
+              },
+              {
+                "name": "three.quarks",
+                "message": "packages/engine deve permanecer puro (sem Three.js)."
+              },
+              {
+                "name": "postprocessing",
+                "message": "packages/engine deve permanecer puro (sem Three.js/postprocessing)."
+              },
+              {
+                "name": "socket.io",
+                "message": "packages/engine deve permanecer puro (sem Socket.IO)."
+              },
+              {
+                "name": "socket.io-client",
+                "message": "packages/engine deve permanecer puro (sem Socket.IO)."
+              }
+            ],
+            "patterns": [
+              {
+                "group": ["@react-three/*", "three/*", "apps/*"],
+                "message": "packages/engine não pode importar de Three.js, React Three Fiber ou apps/*."
+              }
+            ]
+          }
+        ],
+        "no-restricted-globals": [
+          "error",
+          {
+            "name": "window",
+            "message": "packages/engine deve permanecer puro (sem DOM/window)."
+          },
+          {
+            "name": "document",
+            "message": "packages/engine deve permanecer puro (sem DOM/document)."
+          },
+          {
+            "name": "navigator",
+            "message": "packages/engine deve permanecer puro (sem browser globals)."
+          },
+          {
+            "name": "localStorage",
+            "message": "packages/engine deve permanecer puro (sem Web Storage)."
+          },
+          {
+            "name": "sessionStorage",
+            "message": "packages/engine deve permanecer puro (sem Web Storage)."
+          },
+          {
+            "name": "requestAnimationFrame",
+            "message": "packages/engine deve permanecer puro (sem RAF do navegador)."
+          }
+        ]
+      }
+    },
+    {
+      "files": ["apps/server/**/*.{ts,js}", "scripts/**/*.{ts,js,mjs}"],
+      "plugins": ["node"],
+      "env": {
+        "node": true
+      }
+    },
+    {
+      "files": ["apps/web/**/*.{ts,tsx,js,jsx}"],
+      "plugins": ["react", "jsx-a11y"],
+      "jsPlugins": [
+        {
+          "name": "@react-three",
+          "specifier": "@react-three/eslint-plugin"
+        }
+      ],
+      "env": {
+        "browser": true
+      },
+      "rules": {
+        "@react-three/no-clone-in-loop": "error",
+        "@react-three/no-new-in-loop": "error",
+        "react/react-in-jsx-scope": "off"
+      }
+    },
+    {
+      "files": ["**/*.test.{ts,tsx}", "**/*.spec.{ts,tsx}", "tests/**/*.{ts,tsx}"],
+      "rules": {
+        "max-lines-per-function": "off",
+        "max-nested-callbacks": "off"
+      }
+    }
+  ]
+}

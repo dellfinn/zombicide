@@ -1,0 +1,26 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "printWidth": 100,
+  "tabWidth": 2,
+  "useTabs": false,
+  "semi": true,
+  "singleQuote": false,
+  "trailingComma": "all",
+  "ignorePatterns": [
+    "dist/**",
+    "**/dist/**",
+    "node_modules/**",
+    ".agents/**",
+    ".worktrees/**",
+    ".cache/**",
+    "coverage/**",
+    "previews/**",
+    "references/**",
+    "tools/**",
+    "icons/**",
+    "test-results/**",
+    "playwright-report/**",
+    "package-lock.json",
+    "skills-lock.json"
+  ]
+}

@@ -1,1 +1,33 @@
-{"name":"vigilia","private":true,"workspaces":["apps/*","packages/*"],"scripts":{"dev":"concurrently -k \"npm run dev -w apps/server\" \"npm run dev -w apps/web\"","build":"npm run build --workspaces --if-present","test":"npm test --workspaces --if-present","3d:check-spaces":"uv run tools/blender-characters/generate_image_to_3d.py --check-spaces","3d:generate":"uv run tools/blender-characters/generate_image_to_3d.py","3d:optimize":"python3 tools/blender-characters/optimize_for_web.py","3d:rig":"python3 tools/blender-characters/autorig_character.py","3d:pipeline":"python3 tools/blender-characters/image_to_3d_pipeline.py"},"devDependencies":{"concurrently":"^9.2.0","typescript":"~5.9.2","@playwright/test":"^1.55.0"}}
+{
+  "name": "vigilia",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "concurrently -k \"npm run dev -w apps/server\" \"npm run dev -w apps/web\"",
+    "build": "npm run build --workspaces --if-present",
+    "test": "npm test --workspaces --if-present",
+    "lint": "oxlint --format=agent",
+    "lint:strict": "oxlint --deny-warnings --format=agent",
+    "lint:fix": "oxlint --fix",
+    "format": "oxfmt",
+    "format:check": "oxfmt --check",
+    "check": "oxlint --deny-warnings --format=agent && oxfmt --check",
+    "3d:check-spaces": "uv run tools/blender-characters/generate_image_to_3d.py --check-spaces",
+    "3d:generate": "uv run tools/blender-characters/generate_image_to_3d.py",
+    "3d:optimize": "python3 tools/blender-characters/optimize_for_web.py",
+    "3d:rig": "python3 tools/blender-characters/autorig_character.py",
+    "3d:pipeline": "python3 tools/blender-characters/image_to_3d_pipeline.py"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.55.0",
+    "@react-three/eslint-plugin": "^0.1.2",
+    "concurrently": "^9.2.0",
+    "oxfmt": "^0.83.0",
+    "oxlint": "^1.98.0",
+    "tsrs": "^7.1.0",
+    "typescript": "~5.9.2"
+  }
+}
