@@ -36,7 +36,7 @@ export function RoundEventPresentation({
       style={{
         position: 'fixed',
         inset: 0,
-        zIndex: 80,
+        zIndex: 19000000,
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
