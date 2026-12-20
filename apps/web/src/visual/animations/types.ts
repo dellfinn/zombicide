@@ -1,3 +1,12 @@
+export type EquipmentStance =
+  | 'unarmed'       // Sem arma equipada
+  | 'sword_1h'      // espada, espada-curta, adaga, machado (1 mão)
+  | 'heavy_2h'      // martelo, machado-duplo (arma pesada)
+  | 'sword_shield'  // qualquer arma 1M + escudo, ou apenas escudo na mão esquerda
+  | 'bow'           // arco-curto, arco-longo (arco na LeftHand, saque na RightHand)
+  | 'crossbow'      // besta, besta-de-mao, besta-de-repeticao, besta-orc
+  | 'magic'         // grimorio, grimorio-azul, pergaminho, tocha, bilis-de-dragao ou conjuração
+
 export type VisualAnimationState =
   | 'IDLE'
   | 'WALKING'
@@ -18,6 +27,9 @@ export type CharacterClipName =
   | 'morrer'
   | 'abrir'
   | 'magia'
+  | 'beber_pocao'
+  | 'comer'
+  | 'buscar'
 
 export type ObjectClipName = 'abrir' | 'fechar'
 
@@ -38,6 +50,12 @@ export const LOOPING_CLIP_NAMES: ReadonlySet<string> = new Set([
   'andar',
   'correr',
 ])
+
+export const LOOPING_CLIP_PREFIXES: readonly string[] = [
+  'repouso',
+  'andar',
+  'correr',
+]
 
 export interface PlayAnimationOptions {
   readonly loop?: boolean
