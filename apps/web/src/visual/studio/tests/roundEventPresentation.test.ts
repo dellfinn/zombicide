@@ -1,8 +1,14 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createSoloMatch } from '../../../../../../packages/engine/singleplayer/index.ts'
-import { formatZombieCardEffect } from '../../../../../../packages/engine/singleplayer/debugSimulation.ts'
-import { buildRoundPresentationQueue } from '../roundPresentationQueue.ts'
+import {
+  debugRunFullRoundEnd,
+  formatZombieCardEffect,
+} from '../../../../../../packages/engine/singleplayer/debugSimulation.ts'
+import {
+  buildRoundPresentationQueue,
+  computeHiddenSpawnEnemyIds,
+} from '../roundPresentationQueue.ts'
 
 function makeBaseState() {
   return createSoloMatch({
@@ -216,5 +222,98 @@ test('buildRoundPresentationQueue inclui rolagem de armadura apenas quando armad
     assert.equal(queue[0].survivorName, 'Clovis')
     assert.equal(queue[0].armorTarget, 4)
     assert.deepEqual(queue[0].rolls, [5])
+  }
+})
+
+test('computeHiddenSpawnEnemyIds revela zumbis progressivamente a cada ponto de spawn', () => {
+  const state = makeBaseState()
+  const z08 = state.zombieDeck.cardsById['Z08']
+  const z11 = state.zombieDeck.cardsById['Z11']
+  const z09 = state.zombieDeck.cardsById['Z09']
+
+  const queue = buildRoundPresentationQueue({
+    drawnCards: [
+      {
+        card: z08,
+        zoneId: 't5:e',
+        dangerLevel: 'blue',
+        wrapAroundPass: false,
+        reshuffledBeforeDraw: false,
+        effectSummary: formatZombieCardEffect(z08, 'blue'),
+        spawnedCount: 1,
+        spawnedEnemyIds: ['walker-1'],
+      },
+      {
+        card: z11,
+        zoneId: 't4:a',
+        dangerLevel: 'blue',
+        wrapAroundPass: false,
+        reshuffledBeforeDraw: false,
+        effectSummary: formatZombieCardEffect(z11, 'blue'),
+        spawnedCount: 1,
+        spawnedEnemyIds: ['runner-1'],
+      },
+      {
+        card: z09,
+        zoneId: 't2:b',
+        dangerLevel: 'blue',
+        wrapAroundPass: false,
+        reshuffledBeforeDraw: false,
+        effectSummary: formatZombieCardEffect(z09, 'blue'),
+        spawnedCount: 2,
+        spawnedEnemyIds: ['walker-2', 'walker-3'],
+      },
+    ],
+  })
+
+  assert.equal(queue.length, 3)
+  assert.equal(queue[0].kind, 'spawn_card')
+  if (queue[0].kind === 'spawn_card' && queue[1].kind === 'spawn_card' && queue[2].kind === 'spawn_card') {
+    assert.equal(queue[0].zoneId, 't5:e')
+    assert.equal(queue[0].spawnStepIndex, 1)
+    assert.equal(queue[0].spawnStepTotal, 3)
+    assert.equal(queue[1].zoneId, 't4:a')
+    assert.equal(queue[1].spawnStepIndex, 2)
+    assert.equal(queue[2].zoneId, 't2:b')
+    assert.equal(queue[2].spawnStepIndex, 3)
+  }
+
+  // No Spawn 1/3: walker-1 já aparece; runner-1, walker-2 e walker-3 ficam ocultos
+  const hiddenAtStep1 = computeHiddenSpawnEnemyIds(queue)
+  assert.equal(hiddenAtStep1.has('walker-1'), false)
+  assert.equal(hiddenAtStep1.has('runner-1'), true)
+  assert.equal(hiddenAtStep1.has('walker-2'), true)
+  assert.equal(hiddenAtStep1.has('walker-3'), true)
+
+  // No Spawn 2/3: runner-1 aparece; walker-2 e walker-3 continuam ocultos
+  const hiddenAtStep2 = computeHiddenSpawnEnemyIds(queue.slice(1))
+  assert.equal(hiddenAtStep2.has('runner-1'), false)
+  assert.equal(hiddenAtStep2.has('walker-2'), true)
+  assert.equal(hiddenAtStep2.has('walker-3'), true)
+
+  // No Spawn 3/3: todos já estão visíveis
+  const hiddenAtStep3 = computeHiddenSpawnEnemyIds(queue.slice(2))
+  assert.equal(hiddenAtStep3.size, 0)
+})
+
+test('debugRunFullRoundEnd registra drawnSpawnCards com zona exata e spawnedEnemyIds por ponto de spawn', () => {
+  const base = makeBaseState()
+  const activeSpawnCount = base.spawnTokens.filter(t => t.active).length
+  assert.ok(activeSpawnCount >= 2, 'Cenário 4 deve ter múltiplas zonas de spawn ativas')
+
+  const result = debugRunFullRoundEnd(base)
+  assert.equal(result.ok, true)
+  assert.ok(result.drawnCards.length >= activeSpawnCount)
+  assert.ok(result.state.lastRoundResolution?.drawnSpawnCards)
+
+  const queue = buildRoundPresentationQueue({
+    drawnCards: result.drawnCards,
+    extraActivations: result.extraActivations,
+  })
+  assert.ok(queue.length >= 1)
+  for (const item of queue) {
+    if (item.kind === 'spawn_card' || item.kind === 'necromancer') {
+      assert.ok(item.zoneId.length > 0, 'cada etapa de spawn deve trazer zoneId para centralizar a câmera')
+    }
   }
 })

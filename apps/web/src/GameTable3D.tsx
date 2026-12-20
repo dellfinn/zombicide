@@ -139,6 +139,7 @@ import { DebugDirectorDrawer } from './visual/studio/DebugDirectorDrawer'
 import {
   RoundEventPresentation,
   buildRoundPresentationQueue,
+  computeHiddenSpawnEnemyIds,
   type RoundPresentationItem,
 } from './visual/studio/RoundEventPresentation'
 import { useGameAudio } from './audio/useGameAudio'
@@ -236,6 +237,36 @@ function ActiveTurnCameraFocus({
       preserveZoomIfCloser: true,
     })
   }, [enabled, camera.isReady, camera.focusEntity, camera.getPose, turnKey, position, reducedMotion])
+
+  return null
+}
+
+function PresentationCameraFocus({
+  focusKey,
+  position,
+  reducedMotion,
+}: {
+  readonly focusKey: string | null
+  readonly position: readonly [number, number, number] | null
+  readonly reducedMotion: boolean
+}) {
+  const camera = useBoardCamera()
+  const lastFocusKeyRef = useRef<string | null>(null)
+
+  useEffect(() => {
+    if (!camera.isReady || !focusKey || !position) {
+      if (!focusKey) lastFocusKeyRef.current = null
+      return
+    }
+    if (lastFocusKeyRef.current === focusKey) return
+    lastFocusKeyRef.current = focusKey
+    camera.focusEntity(position, {
+      durationMs: reducedMotion ? 0 : 540,
+      easing: 'easeInOutCubic',
+      zoomFactor: 1.85,
+      preserveZoomIfCloser: true,
+    })
+  }, [camera.isReady, camera.focusEntity, focusKey, position, reducedMotion])
 
   return null
 }
@@ -614,9 +645,24 @@ export function GameTable3D({
 
   const matchSeed = roomCode ?? `solo-${effectiveScenarioNumber}`
 
+  const hiddenSpawnEnemyIds = useMemo(
+    () => computeHiddenSpawnEnemyIds(presentationQueue),
+    [presentationQueue],
+  )
+
+  const activePresentationItem = presentationQueue[0] ?? null
+  const activePresentationZoneId = activePresentationItem?.zoneId ?? null
+  const activePresentationPosition = useMemo(
+    () =>
+      activePresentationZoneId && zoneBoundsById[activePresentationZoneId]
+        ? zoneBoundsById[activePresentationZoneId].center
+        : null,
+    [activePresentationZoneId, zoneBoundsById],
+  )
+
   const enemyInstances = useMemo<readonly EnemyVisualInstance[]>(() => {
     return match.enemies
-      .filter(enemy => enemy.health > 0)
+      .filter(enemy => enemy.health > 0 && !hiddenSpawnEnemyIds.has(enemy.id))
       .map(enemy => {
         const variantAsset = resolveEnemyVariantAsset(enemy.typeId, enemy.id, matchSeed)
         const urls = variantAsset ? resolveEntryUrls(variantAsset) : undefined
@@ -663,6 +709,7 @@ export function GameTable3D({
     enemyMovements,
     zoneBoundsById,
     initialMatch,
+    hiddenSpawnEnemyIds,
   ])
 
   const pathPreview = useMemo(() => {
@@ -765,22 +812,43 @@ export function GameTable3D({
       }
       const dangerLevel = dangerOrder[maxRank] ?? 'blue'
       const activeZones = nextState.spawnTokens.filter(t => t.active).map(t => t.zoneId)
-      const drawnCards: DebugDrawnCardView[] = (rr.drawnSpawnCardIds ?? [])
-        .map((cardId, idx) => {
-          const card = nextState.zombieDeck.cardsById[cardId]
-          if (!card) return null
-          const zoneId = activeZones[idx % Math.max(1, activeZones.length)] ?? nextState.match.spawnZones[0] ?? ''
-          return {
-            card,
-            zoneId,
-            dangerLevel,
-            wrapAroundPass: idx >= activeZones.length,
-            reshuffledBeforeDraw: false,
-            effectSummary: formatZombieCardEffect(card, dangerLevel),
-            spawnedCount: 0,
-          }
-        })
-        .filter((item): item is DebugDrawnCardView => item !== null)
+      const drawnCards: DebugDrawnCardView[] = rr.drawnSpawnCards
+        ? rr.drawnSpawnCards
+            .map((rec): DebugDrawnCardView | null => {
+              const card = nextState.zombieDeck.cardsById[rec.cardId]
+              if (!card) return null
+              return {
+                card,
+                zoneId: rec.zoneId,
+                dangerLevel,
+                wrapAroundPass: rec.wrapAroundPass,
+                reshuffledBeforeDraw: rec.reshuffledBeforeDraw,
+                effectSummary: formatZombieCardEffect(card, dangerLevel),
+                spawnedCount: rec.spawnedEnemyIds.length,
+                spawnedEnemyIds: rec.spawnedEnemyIds,
+              }
+            })
+            .filter((item): item is DebugDrawnCardView => item !== null)
+        : (rr.drawnSpawnCardIds ?? [])
+            .map((cardId, idx): DebugDrawnCardView | null => {
+              const card = nextState.zombieDeck.cardsById[cardId]
+              if (!card) return null
+              const zoneId =
+                activeZones[idx % Math.max(1, activeZones.length)] ??
+                nextState.match.spawnZones[0] ??
+                ''
+              return {
+                card,
+                zoneId,
+                dangerLevel,
+                wrapAroundPass: idx >= activeZones.length,
+                reshuffledBeforeDraw: false,
+                effectSummary: formatZombieCardEffect(card, dangerLevel),
+                spawnedCount: 0,
+                spawnedEnemyIds: [],
+              }
+            })
+            .filter((item): item is DebugDrawnCardView => item !== null)
 
       const activeNecromancersCount = nextState.match.enemies.filter(
         e => e.health > 0 && e.typeId === 'necromancer',
@@ -1801,7 +1869,12 @@ export function GameTable3D({
               turnKey={`${match.matchId}:${match.round}:${match.activePlayerId}`}
               position={activeHeroPosition}
               reducedMotion={reducedMotion}
-              enabled={match.mission.status === 'in_progress'}
+              enabled={match.mission.status === 'in_progress' && presentationQueue.length === 0}
+            />
+            <PresentationCameraFocus
+              focusKey={activePresentationItem && activePresentationZoneId ? activePresentationItem.id : null}
+              position={activePresentationPosition}
+              reducedMotion={reducedMotion}
             />
             <Atmosphere bounds={boardBounds} />
             <BoardRenderer
@@ -2225,6 +2298,7 @@ export function GameTable3D({
           queue={presentationQueue}
           onAdvance={() => setPresentationQueue(prev => prev.slice(1))}
           onDismissAll={() => setPresentationQueue([])}
+          rightOffsetPx={debugDirectorEnabled ? 348 : 28}
         />
       ) : null}
 

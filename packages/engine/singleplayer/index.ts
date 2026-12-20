@@ -75,6 +75,7 @@ export type {
   SoloEnemyAttackRecord,
   SoloMatchConfig,
   SoloMatchState,
+  SoloDrawnSpawnCardRecord,
   SoloRoundResolution,
   SoloSpawnedEnemySummary,
   SoloStats,

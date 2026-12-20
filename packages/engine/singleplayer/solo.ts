@@ -4737,6 +4737,38 @@ export function dispatchSoloCommand(
     nextFirstPlayerId,
   )
 
+  const spawnedIdsByCardZone = new Map<string, string[]>()
+  for (const ev of spawnStepRes.events) {
+    if (ev.type === 'ZOMBIES_SPAWNED') {
+      const key = `${ev.cardId}@${ev.zoneId}`
+      const prev = spawnedIdsByCardZone.get(key) ?? []
+      spawnedIdsByCardZone.set(key, [...prev, ...ev.enemyIds])
+    } else if (ev.type === 'NECROMANCER_SPAWNED') {
+      // Associa o Necromante e eventuais zumbis da carta imediata à zona da carta do Necromante
+      const necroKey = `necromancer@${ev.zoneId}`
+      const prev = spawnedIdsByCardZone.get(necroKey) ?? []
+      const extraFromImmediate = ev.immediateCardId
+        ? (spawnedIdsByCardZone.get(`${ev.immediateCardId}@${ev.zoneId}`) ?? [])
+        : []
+      spawnedIdsByCardZone.set(necroKey, [...prev, ev.enemyId, ...extraFromImmediate])
+    }
+  }
+
+  const drawnSpawnCards = spawnStepRes.drawnCards.map(rec => {
+    const directIds = spawnedIdsByCardZone.get(`${rec.cardId}@${rec.zoneId}`) ?? []
+    const necroIds =
+      rec.category === 'necromancer'
+        ? (spawnedIdsByCardZone.get(`necromancer@${rec.zoneId}`) ?? [])
+        : []
+    return {
+      cardId: rec.cardId,
+      zoneId: rec.zoneId,
+      wrapAroundPass: rec.wrapAroundPass,
+      reshuffledBeforeDraw: rec.reshuffledBeforeDraw,
+      spawnedEnemyIds: [...new Set([...directIds, ...necroIds])],
+    }
+  })
+
   const roundResolution: SoloRoundResolution = {
     roundCompleted: state.match.round,
     nextRound: finalMission.round,
@@ -4745,6 +4777,7 @@ export function dispatchSoloCommand(
     extinguishedLights,
     spawnedEnemies: spawnedSummaries,
     drawnSpawnCardIds: spawnStepRes.drawnCards.map(c => c.cardId),
+    drawnSpawnCards,
     extraActivations: extraActivationsResolved,
     escapedNecromancerIds,
     splitCount: totalSplits,

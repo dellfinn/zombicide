@@ -162,6 +162,7 @@ export interface DebugDrawnCardView {
   readonly reshuffledBeforeDraw: boolean
   readonly effectSummary: string
   readonly spawnedCount: number
+  readonly spawnedEnemyIds?: readonly string[]
 }
 
 export interface DebugEnemyMoveRecord {
@@ -1358,11 +1359,13 @@ export function debugRunSpawnStep(
 
   const events: DebugSimulationEvent[] = []
   const spawnedCountByCardZone = new Map<string, number>()
+  const spawnedIdsByCardZone = new Map<string, string[]>()
 
   for (const ev of spawnStepRes.events) {
     if (ev.type === 'ZOMBIES_SPAWNED') {
       const key = `${ev.cardId}@${ev.zoneId}`
       spawnedCountByCardZone.set(key, (spawnedCountByCardZone.get(key) ?? 0) + ev.count)
+      spawnedIdsByCardZone.set(key, [...(spawnedIdsByCardZone.get(key) ?? []), ...ev.enemyIds])
       events.push({
         id: nextEventId('zspawn'),
         category: 'spawn',
@@ -1400,6 +1403,15 @@ export function debugRunSpawnStep(
         cardId: ev.cardId,
       })
     } else if (ev.type === 'NECROMANCER_SPAWNED') {
+      const necroKey = `necromancer@${ev.zoneId}`
+      const extraFromImmediate = ev.immediateCardId
+        ? (spawnedIdsByCardZone.get(`${ev.immediateCardId}@${ev.zoneId}`) ?? [])
+        : []
+      spawnedIdsByCardZone.set(necroKey, [
+        ...(spawnedIdsByCardZone.get(necroKey) ?? []),
+        ev.enemyId,
+        ...extraFromImmediate,
+      ])
       events.push({
         id: nextEventId('necro'),
         category: 'spawn',
@@ -1413,7 +1425,16 @@ export function debugRunSpawnStep(
 
   const drawnCards: DebugDrawnCardView[] = spawnStepRes.drawnCards.map(rec => {
     const card = state.zombieDeck.cardsById[rec.cardId]
-    const spawnedCount = spawnedCountByCardZone.get(`${rec.cardId}@${rec.zoneId}`) ?? 0
+    const directIds = spawnedIdsByCardZone.get(`${rec.cardId}@${rec.zoneId}`) ?? []
+    const necroIds =
+      rec.category === 'necromancer'
+        ? (spawnedIdsByCardZone.get(`necromancer@${rec.zoneId}`) ?? [])
+        : []
+    const spawnedEnemyIds = [...new Set([...directIds, ...necroIds])]
+    const spawnedCount = Math.max(
+      spawnedCountByCardZone.get(`${rec.cardId}@${rec.zoneId}`) ?? 0,
+      spawnedEnemyIds.length,
+    )
     return {
       card,
       zoneId: rec.zoneId,
@@ -1422,6 +1443,7 @@ export function debugRunSpawnStep(
       reshuffledBeforeDraw: rec.reshuffledBeforeDraw,
       effectSummary: formatZombieCardEffect(card, dangerLevel),
       spawnedCount,
+      spawnedEnemyIds,
     }
   })
 
@@ -1719,25 +1741,44 @@ export function debugRunFullRoundEnd(state: SoloMatchState): DebugStepSummary {
 
   // Cartas compradas e spawns
   const spawned = roundResolution?.spawnedEnemies ?? []
-  const drawnCardIds = roundResolution?.drawnSpawnCardIds ?? []
-  const drawnCards: DebugDrawnCardView[] = drawnCardIds
-    .map((cardId, idx) => {
-      const card = current.zombieDeck.cardsById[cardId]
-      if (!card) return null
-      const zoneId =
-        current.spawnTokens.filter(t => t.active)[idx % Math.max(1, current.spawnTokens.length)]
-          ?.zoneId ?? current.match.spawnZones[0] ?? ''
-      return {
-        card,
-        zoneId,
-        dangerLevel: dangerLevelBefore,
-        wrapAroundPass: idx >= current.spawnTokens.filter(t => t.active).length,
-        reshuffledBeforeDraw: false,
-        effectSummary: formatZombieCardEffect(card, dangerLevelBefore),
-        spawnedCount: 0,
-      }
-    })
-    .filter((c): c is DebugDrawnCardView => c !== null)
+  const drawnCards: DebugDrawnCardView[] = roundResolution?.drawnSpawnCards
+    ? roundResolution.drawnSpawnCards
+        .map((rec): DebugDrawnCardView | null => {
+          const card = current.zombieDeck.cardsById[rec.cardId]
+          if (!card) return null
+          return {
+            card,
+            zoneId: rec.zoneId,
+            dangerLevel: dangerLevelBefore,
+            wrapAroundPass: rec.wrapAroundPass,
+            reshuffledBeforeDraw: rec.reshuffledBeforeDraw,
+            effectSummary: formatZombieCardEffect(card, dangerLevelBefore),
+            spawnedCount: rec.spawnedEnemyIds.length,
+            spawnedEnemyIds: rec.spawnedEnemyIds,
+          }
+        })
+        .filter((c): c is DebugDrawnCardView => c !== null)
+    : (roundResolution?.drawnSpawnCardIds ?? [])
+        .map((cardId, idx): DebugDrawnCardView | null => {
+          const card = current.zombieDeck.cardsById[cardId]
+          if (!card) return null
+          const activeTokens = current.spawnTokens.filter(t => t.active)
+          const zoneId =
+            activeTokens[idx % Math.max(1, activeTokens.length)]?.zoneId ??
+            current.match.spawnZones[0] ??
+            ''
+          return {
+            card,
+            zoneId,
+            dangerLevel: dangerLevelBefore,
+            wrapAroundPass: idx >= activeTokens.length,
+            reshuffledBeforeDraw: false,
+            effectSummary: formatZombieCardEffect(card, dangerLevelBefore),
+            spawnedCount: 0,
+            spawnedEnemyIds: [],
+          }
+        })
+        .filter((c): c is DebugDrawnCardView => c !== null)
 
   for (const cardView of drawnCards) {
     events.push({

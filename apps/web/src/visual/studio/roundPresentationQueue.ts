@@ -30,6 +30,7 @@ export type RoundPresentationItem =
   | {
       readonly id: string
       readonly kind: 'armor_roll'
+      readonly zoneId?: string
       readonly survivorName: string
       readonly armorTarget: number
       readonly rolls: readonly number[]
@@ -37,21 +38,30 @@ export type RoundPresentationItem =
   | {
       readonly id: string
       readonly kind: 'spawn_card'
+      readonly zoneId: string
       readonly activeLevel: DangerLevel
       readonly zoneLabel: string
       readonly cards: readonly PresentationSpawnCardData[]
       readonly multiplier: 1 | 2 | 4
+      readonly revealedEnemyIds: readonly string[]
+      readonly spawnStepIndex?: number
+      readonly spawnStepTotal?: number
     }
   | {
       readonly id: string
       readonly kind: 'necromancer'
+      readonly zoneId: string
       readonly zoneLabel: string
       readonly bonusEscortText: string
       readonly activeNecromancersCount: number
+      readonly revealedEnemyIds: readonly string[]
+      readonly spawnStepIndex?: number
+      readonly spawnStepTotal?: number
     }
   | {
       readonly id: string
       readonly kind: 'extra_activation'
+      readonly zoneId?: string
       readonly zombieTypeLabel: string
       readonly reason: string
     }
@@ -106,9 +116,40 @@ export interface BuildPresentationInput {
 }
 
 /**
+ * Retorna os IDs de zumbis recém-spawnados pertencentes a etapas FUTURAS da fila de
+ * revelação, para que cada spawn revele seus zumbis no tabuleiro somente quando a
+ * câmera centralizar aquela zona e comprar sua carta.
+ */
+export function computeHiddenSpawnEnemyIds(
+  queue: readonly RoundPresentationItem[],
+): ReadonlySet<string> {
+  if (queue.length <= 1) return new Set<string>()
+  const revealedNow = new Set<string>()
+  const head = queue[0]
+  if (head && (head.kind === 'spawn_card' || head.kind === 'necromancer')) {
+    for (const id of head.revealedEnemyIds) {
+      revealedNow.add(id)
+    }
+  }
+  const hidden = new Set<string>()
+  for (let i = 1; i < queue.length; i++) {
+    const item = queue[i]
+    if (item.kind === 'spawn_card' || item.kind === 'necromancer') {
+      for (const id of item.revealedEnemyIds) {
+        if (!revealedNow.has(id)) {
+          hidden.add(id)
+        }
+      }
+    }
+  }
+  return hidden
+}
+
+/**
  * Converte ataques, cartas de spawn compradas (Normal, Double Spawn x2/x4,
  * Necromante e Ativação Extra) em uma fila ordenada de overlays visuais reais
- * para exibição sobre o tabuleiro 3D.
+ * para exibição sobre o tabuleiro 3D, preservando a zona exata e os zumbis
+ * revelados em cada ponto de spawn.
  */
 export function buildRoundPresentationQueue(
   input: BuildPresentationInput,
@@ -132,6 +173,7 @@ export function buildRoundPresentationQueue(
       items.push({
         id: nextId('armor'),
         kind: 'armor_roll',
+        zoneId: atk.zoneId,
         survivorName: input.survivorNamesById?.[atk.targetSurvivorId] ?? atk.targetSurvivorId,
         armorTarget: atk.armorThreshold,
         rolls: atk.armorRolls,
@@ -148,8 +190,12 @@ export function buildRoundPresentationQueue(
 
     if (card.category === 'double_spawn') {
       let doubleCount = 0
+      const collectedEnemyIds: string[] = []
       while (i < drawn.length && drawn[i].card.category === 'double_spawn') {
         doubleCount += 1
+        for (const eid of drawn[i].spawnedEnemyIds ?? []) {
+          collectedEnemyIds.push(eid)
+        }
         i += 1
       }
       const multiplier: 2 | 4 = doubleCount >= 2 ? 4 : 2
@@ -165,32 +211,45 @@ export function buildRoundPresentationQueue(
         targetZone = nextEntry.zoneId
         activeLevel = nextEntry.dangerLevel
         followCards.push(toSpawnCardData(nextEntry.card))
+        for (const eid of nextEntry.spawnedEnemyIds ?? []) {
+          collectedEnemyIds.push(eid)
+        }
         i += 1
       }
+      const resolvedZone = targetZone || entry.zoneId
       items.push({
         id: nextId('double'),
         kind: 'spawn_card',
+        zoneId: resolvedZone,
         activeLevel,
-        zoneLabel: `Zona ${targetZone || entry.zoneId}`,
+        zoneLabel: `Zona ${resolvedZone}`,
         cards: followCards.length > 0 ? followCards : [toSpawnCardData(card)],
         multiplier,
+        revealedEnemyIds: [...new Set(collectedEnemyIds)],
       })
       continue
     }
 
     if (card.category === 'necromancer') {
       const nextEntry = drawn[i + 1]
+      const hasInlineEscort = Boolean(nextEntry && nextEntry.zoneId === entry.zoneId)
       const escortText = nextEntry
         ? `${nextEntry.card.id}: ${nextEntry.effectSummary}`
         : '1 carta imediata na Zona de Spawn do Necromante'
+      const revealedEnemyIds = [
+        ...(entry.spawnedEnemyIds ?? []),
+        ...(hasInlineEscort ? (nextEntry?.spawnedEnemyIds ?? []) : []),
+      ]
       items.push({
         id: nextId('necro'),
         kind: 'necromancer',
+        zoneId: entry.zoneId,
         zoneLabel: `Zona ${entry.zoneId}`,
         bonusEscortText: escortText,
         activeNecromancersCount: Math.max(1, input.activeNecromancersCount ?? 1),
+        revealedEnemyIds: [...new Set(revealedEnemyIds)],
       })
-      if (nextEntry && nextEntry.zoneId === entry.zoneId) {
+      if (hasInlineEscort) {
         i += 2
       } else {
         i += 1
@@ -204,6 +263,7 @@ export function buildRoundPresentationQueue(
         items.push({
           id: nextId('extra-card'),
           kind: 'extra_activation',
+          zoneId: entry.zoneId,
           zombieTypeLabel: `${getEnemyTypeLabelPt(effect.enemyTypeId)}s`,
           reason: `Carta ${card.id} (${entry.dangerLevel.toUpperCase()}): todos os ${getEnemyTypeLabelPt(effect.enemyTypeId)}s no tabuleiro ativam novamente!`,
         })
@@ -211,10 +271,12 @@ export function buildRoundPresentationQueue(
         items.push({
           id: nextId('spawn-blue'),
           kind: 'spawn_card',
+          zoneId: entry.zoneId,
           activeLevel: entry.dangerLevel,
           zoneLabel: `Zona ${entry.zoneId}`,
           cards: [toSpawnCardData(card)],
           multiplier: 1,
+          revealedEnemyIds: [...(entry.spawnedEnemyIds ?? [])],
         })
       }
       i += 1
@@ -224,10 +286,12 @@ export function buildRoundPresentationQueue(
     items.push({
       id: nextId('spawn'),
       kind: 'spawn_card',
+      zoneId: entry.zoneId,
       activeLevel: entry.dangerLevel,
       zoneLabel: `Zona ${entry.zoneId}`,
       cards: [toSpawnCardData(card)],
       multiplier: 1,
+      revealedEnemyIds: [...(entry.spawnedEnemyIds ?? [])],
     })
     i += 1
   }
@@ -245,5 +309,22 @@ export function buildRoundPresentationQueue(
     }
   }
 
-  return items
+  // Numera sequencialmente os passos de Spawn (ex.: Spawn 1/3, 2/3, 3/3)
+  const spawnStepsTotal = items.filter(
+    it => it.kind === 'spawn_card' || it.kind === 'necromancer',
+  ).length
+  if (spawnStepsTotal === 0) return items
+
+  let spawnStepCounter = 0
+  return items.map(item => {
+    if (item.kind === 'spawn_card' || item.kind === 'necromancer') {
+      spawnStepCounter += 1
+      return {
+        ...item,
+        spawnStepIndex: spawnStepCounter,
+        spawnStepTotal: spawnStepsTotal,
+      }
+    }
+    return item
+  })
 }
