@@ -334,7 +334,7 @@ describe('resolveSurvivorVisualFlags, animações e fallback GLB/GLTF', () => {
 
 describe('modelos dos seis sobreviventes de Black Plague',()=>{
   it('mantém rostos, membros e capas curvos com geometria válida e reciclável',async()=>{
-    const {createProceduralResourcePool}=await import('../proceduralAssets')
+    const {createProceduralResourcePool}=await import('../proceduralAssets.ts')
     const pool=createProceduralResourcePool()
     const {head,arm,leg,cloak,swordBlade,basePlinth}=pool.geometries
     assert.equal(head.type,'SphereGeometry')
@@ -352,11 +352,47 @@ describe('modelos dos seis sobreviventes de Black Plague',()=>{
   })
 
   it('associa os seis nomes a silhuetas, paletas e equipamentos distintos',async()=>{
-    const {SURVIVOR_MODEL_PRESETS}=await import('../constants')
+    const {SURVIVOR_MODEL_PRESETS}=await import('../constants.ts')
     const roster=['clovis','nelly','samson','ann','baldric','silas']
     const models=roster.map(key=>SURVIVOR_MODEL_PRESETS[key])
     assert.deepEqual(models.map(model=>model.archetype),['warrior','duelist','smith','cleric','mage','ranger'])
     assert.deepEqual(models.map(model=>model.weapon),['shield_sword','dagger','hammer','sword','staff','bow'])
     assert.equal(new Set(models.map(model=>model.palette.primary)).size,6)
+  })
+})
+
+describe('troca dinâmica de equipamentos e posturas sem remontagem (GltfSurvivorModel)', () => {
+  it('não recarrega o GLB corporal ao alterar equippedHandItemIds ou activeStance', async () => {
+    const { readFileSync } = await import('node:fs')
+    const { fileURLToPath } = await import('node:url')
+    const src = readFileSync(
+      fileURLToPath(new URL('../GltfSurvivorModel.tsx', import.meta.url)),
+      'utf8',
+    )
+
+    const glbEffectMatch = src.match(
+      /loadModelWithAnimations\([\s\S]*?\}, \[([^\]]+)\]\)/,
+    )
+    assert.ok(glbEffectMatch, 'Efeito de carregamento do GLB não encontrado')
+    const glbDeps = glbEffectMatch[1]
+    assert.ok(
+      !glbDeps.includes('equippedHandItemIds') &&
+        !glbDeps.includes('equippedKey') &&
+        !glbDeps.includes('activeStance'),
+      `GLB corporal não pode depender de equipamentos ou postura (deps: ${glbDeps})`,
+    )
+
+    assert.ok(
+      src.includes('resolveEquipmentStanceWithFallback'),
+      'Deve derivar EquipmentStance a partir do inventário equipado',
+    )
+    assert.ok(
+      src.includes('resolveEquipmentLoadoutWithFallback'),
+      'Deve resolver equipamentos com prevenção de colisão',
+    )
+    assert.ok(
+      src.includes("'setStance' in controller"),
+      'Deve usar feature-detection seguro para controller.setStance',
+    )
   })
 })

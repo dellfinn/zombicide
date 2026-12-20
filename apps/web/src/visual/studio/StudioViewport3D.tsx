@@ -17,16 +17,18 @@ import {
   loadGltfAsset,
   loadModelWithAnimations,
   resolveAssetUrl,
-  type EquipmentAssetId,
 } from '../assets'
 import {
   attachEquipmentToSkeleton,
   attachNecromancerSignatureProps,
   clearAttachedEquipment,
   prepareCharacterGltfHierarchy,
-  resolveEquipmentAttachment,
 } from '../equipment'
 import { DEFAULT_MINIATURE_BASE_HEIGHT } from '../survivors/constants'
+import {
+  resolveEquipmentLoadoutWithFallback,
+  type EquipmentStance,
+} from '../survivors/GltfSurvivorModel'
 import {
   STUDIO_CAMERA_PRESETS,
   type StudioCameraPresetId,
@@ -45,6 +47,7 @@ export interface StudioViewport3DProps {
   readonly seekTimeSec: number | null
   readonly seekVersion: number
   readonly equippedItemIds: readonly string[]
+  readonly activeStance?: EquipmentStance
   readonly hidePresentationNodes: boolean
   readonly showBase: boolean
   readonly showGrid: boolean
@@ -209,6 +212,7 @@ function StudioCharacterStage({
   seekTimeSec,
   seekVersion,
   equippedItemIds,
+  activeStance,
   hidePresentationNodes,
   showBase,
   showSkeleton,
@@ -251,7 +255,7 @@ function StudioCharacterStage({
 
   const baseHeightOffset = showBase ? DEFAULT_MINIATURE_BASE_HEIGHT : 0
 
-  // 1. Carrega GLB + animações e extrai telemetria
+  // 1. Carrega GLB + animações e extrai telemetria (independente dos equipamentos/postura)
   useEffect(() => {
     let cancelled = false
     onTelemetryRef.current({
@@ -407,8 +411,9 @@ function StudioCharacterStage({
     applyWireframeToScene(sceneRef.current, showWireframe)
   }, [showWireframe, loadedRoot])
 
-  // 3. Equipamentos encaixados nos ossos (RightHand / LeftHand) para Heróis
+  // 3. Equipamentos encaixados nos ossos (RightHand / LeftHand) sem colisão e sem recarregar o GLB
   const equippedKey = equippedItemIds.join('|')
+  const effectiveStance: EquipmentStance = activeStance ?? 'unarmed'
   useEffect(() => {
     const scene = sceneRef.current
     if (!scene || !loadedRoot || model.kind !== 'hero') return
@@ -416,25 +421,23 @@ function StudioCharacterStage({
     let cancelled = false
     clearAttachedEquipment(scene)
 
-    const validItems = equippedItemIds.filter(Boolean)
-    if (validItems.length === 0) return
+    const loadout = resolveEquipmentLoadoutWithFallback(
+      model.id,
+      equippedItemIds,
+      effectiveStance,
+    )
+    if (loadout.length === 0) return
 
     Promise.all(
-      validItems.slice(0, 2).map(async (itemId, slotIndex) => {
-        const assetEntry = getEquipmentAsset(itemId)
+      loadout.map(async (entry) => {
+        const assetEntry = getEquipmentAsset(entry.assetId)
         if (!assetEntry) return
-        const config = resolveEquipmentAttachment(
-          model.id,
-          assetEntry.id as EquipmentAssetId,
-          slotIndex,
-        )
-        if (!config.visibleWhenEquipped) return
         try {
           const gltf = await loadGltfAsset(resolveAssetUrl(assetEntry.path))
           if (cancelled) return
           const clone = cloneSkinnedGltfScene(gltf)
           applyWireframeToScene(clone, showWireframe)
-          attachEquipmentToSkeleton(scene, clone, assetEntry.id, config)
+          attachEquipmentToSkeleton(scene, clone, assetEntry.id, entry.config)
         } catch {
           // Ignora item sem GLB carregável
         }
@@ -444,9 +447,9 @@ function StudioCharacterStage({
     return () => {
       cancelled = true
     }
-  }, [loadedRoot, model.id, model.kind, equippedKey, showWireframe])
+  }, [loadedRoot, model.id, model.kind, equippedKey, effectiveStance, showWireframe])
 
-  // 4. Troca de clipe / loop
+  // 4. Troca de clipe / postura / loop com cross-fade suave sem recarregar o GLB
   useEffect(() => {
     const mixer = mixerRef.current
     const clips = clipsRef.current
@@ -456,16 +459,27 @@ function StudioCharacterStage({
       return
     }
 
-    const chosenClip =
-      (selectedClipName
-        ? clips.find((c) => c.name.toLowerCase() === selectedClipName.toLowerCase())
-        : undefined) ??
-      clips.find((c) => c.name.toLowerCase() === 'repouso') ??
-      clips[0]
+    const baseName = selectedClipName?.trim().toLowerCase() ?? 'repouso'
+    const stanceCandidates =
+      model.kind === 'hero' && effectiveStance !== 'unarmed'
+        ? [`${baseName}_${effectiveStance}`, `${baseName}-${effectiveStance}`]
+        : []
+
+    let chosenClip: THREE.AnimationClip | undefined
+    for (const candidate of stanceCandidates) {
+      chosenClip = clips.find((c) => c.name.toLowerCase() === candidate)
+      if (chosenClip) break
+    }
+    if (!chosenClip && selectedClipName) {
+      chosenClip = clips.find((c) => c.name.toLowerCase() === baseName)
+    }
+    if (!chosenClip) {
+      chosenClip = clips.find((c) => c.name.toLowerCase() === 'repouso') ?? clips[0]
+    }
 
     if (!chosenClip) return
 
-    mixer.stopAllAction()
+    const prevAction = activeActionRef.current
     const action = mixer.clipAction(chosenClip)
     const shouldLoop =
       forceLoop || LOOPING_CLIP_NAMES.has(chosenClip.name.trim().toLowerCase())
@@ -480,13 +494,22 @@ function StudioCharacterStage({
       action.setLoop(THREE.LoopOnce, 1)
       action.clampWhenFinished = true
     }
-    action.play()
+
+    if (prevAction && prevAction !== action) {
+      action.play()
+      prevAction.crossFadeTo(action, 0.16, false)
+    } else {
+      if (prevAction !== action) {
+        mixer.stopAllAction()
+      }
+      action.play()
+    }
     action.paused = !isPlaying
     mixer.update(0)
 
     activeActionRef.current = action
     onProgressRef.current(0, chosenClip.duration)
-  }, [loadedRoot, selectedClipName, forceLoop])
+  }, [loadedRoot, selectedClipName, effectiveStance, model.kind, forceLoop])
 
   // 5. Play / Pause e Velocidade
   useEffect(() => {
@@ -632,6 +655,7 @@ export function StudioViewport3D(props: StudioViewport3DProps) {
           seekTimeSec={props.seekTimeSec}
           seekVersion={props.seekVersion}
           equippedItemIds={props.equippedItemIds}
+          activeStance={props.activeStance}
           hidePresentationNodes={props.hidePresentationNodes}
           showBase={props.showBase}
           showSkeleton={props.showSkeleton}
