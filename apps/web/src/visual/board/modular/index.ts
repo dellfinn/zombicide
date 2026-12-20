@@ -81,5 +81,20 @@ export type { FloorDecalLayerProps } from './FloorDecalLayer'
 export { EdgeTransitionLayer } from './EdgeTransitionLayer'
 export type { EdgeTransitionLayerProps } from './EdgeTransitionLayer'
 
+export {
+  INTERIOR_WALL_MODEL_BASE_URL,
+  INTERIOR_WALL_MODELS,
+  INTERIOR_WALL_REFERENCE_CELL_SIZE,
+  computeInteriorWallPlacements,
+  fnv1aHash32,
+} from './interiorWallLayout'
+export type {
+  InteriorWallKind,
+  InteriorWallPlacement,
+} from './interiorWallLayout'
+
+export { InteriorWallLayer } from './InteriorWallLayer'
+export type { InteriorWallLayerProps } from './InteriorWallLayer'
+
 export { ModularFloorRenderer } from './ModularFloorRenderer'
 export type { ModularFloorRendererProps } from './ModularFloorRenderer'
