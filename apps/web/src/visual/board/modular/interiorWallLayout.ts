@@ -108,13 +108,14 @@ function registerVertexDirection(
 
 /**
  * Mapeia o par de direções perpendiculares de um canto em L para a rotação Y
- * exata no Three.js que alinha os braços locais (+X, +Z) de `interior_wall_corner.glb`.
+ * exata no Three.js que alinha os braços locais (+X, -Z) de `interior_wall_corner.glb`
+ * (no Blender os braços são +X e +Y; na exportação glTF Y-up, +Y vira -Z).
  *
- * Rotação em torno de +Y (mão direita):
- * - 0        : (+X, +Z) -> (+X, +Z)
- * - +Math.PI/2: (+X, +Z) -> (-Z, +X) = {+X, -Z}
- * - Math.PI  : (+X, +Z) -> (-X, -Z)
- * - -Math.PI/2: (+X, +Z) -> (+Z, -X) = {-X, +Z}
+ * Rotação em torno de +Y (mão direita: x' = x·cos θ + z·sin θ, z' = -x·sin θ + z·cos θ):
+ * - 0          : (+X, -Z) -> (+X, -Z)
+ * - -Math.PI/2 : (+X, -Z) -> (+Z, +X) = {+X, +Z}
+ * - Math.PI    : (+X, -Z) -> (-X, +Z)
+ * - +Math.PI/2 : (+X, -Z) -> (-Z, -X) = {-X, -Z}
  */
 function resolveCornerRotationY(directions: ReadonlySet<CardinalAxisDir>): number | null {
   if (directions.size !== 2) return null
@@ -125,10 +126,10 @@ function resolveCornerRotationY(directions: ReadonlySet<CardinalAxisDir>): numbe
   const hasNegZ = directions.has('-Z')
 
   // Exatamente 1 braço horizontal e 1 braço vertical (canto em L ortogonal)
-  if (hasPosX && hasPosZ) return 0
-  if (hasPosX && hasNegZ) return Math.PI / 2
-  if (hasNegX && hasNegZ) return Math.PI
-  if (hasNegX && hasPosZ) return -Math.PI / 2
+  if (hasPosX && hasNegZ) return 0
+  if (hasPosX && hasPosZ) return -Math.PI / 2
+  if (hasNegX && hasPosZ) return Math.PI
+  if (hasNegX && hasNegZ) return Math.PI / 2
 
   return null
 }

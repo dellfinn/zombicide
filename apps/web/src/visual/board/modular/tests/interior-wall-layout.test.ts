@@ -310,29 +310,29 @@ describe('Interior Wall Layout — Detecção de Cantos em L e Escala', () => {
 
     const byId = new Map(corners.map(c => [c.id, c]))
 
-    // Vértice NW (0.5, 0.5) -> q=(1,1): braços em +X e +Z => rotationY = 0
+    // Vértice NW (0.5, 0.5) -> q=(1,1): braços em +X e +Z => rotationY = -Math.PI / 2
     const nw = byId.get('corner:1,1')
     assert.ok(nw)
-    assert.equal(nw.rotationY, 0)
+    assert.ok(Math.abs(nw.rotationY - -Math.PI / 2) < 1e-12)
     assert.equal(nw.position[1], 0)
     assert.equal(nw.modelUrl, interiorWalls.INTERIOR_WALL_MODELS.corner)
 
-    // Vértice NE (1.5, 0.5) -> q=(3,1): braços em -X e +Z => rotationY = -Math.PI / 2
+    // Vértice NE (1.5, 0.5) -> q=(3,1): braços em -X e +Z => rotationY = Math.PI
     const ne = byId.get('corner:3,1')
     assert.ok(ne)
-    assert.ok(Math.abs(ne.rotationY - -Math.PI / 2) < 1e-12)
+    assert.ok(Math.abs(ne.rotationY - Math.PI) < 1e-12)
     assert.equal(ne.position[1], 0)
 
-    // Vértice SW (0.5, 1.5) -> q=(1,3): braços em +X e -Z => rotationY = +Math.PI / 2
+    // Vértice SW (0.5, 1.5) -> q=(1,3): braços em +X e -Z => rotationY = 0
     const sw = byId.get('corner:1,3')
     assert.ok(sw)
-    assert.ok(Math.abs(sw.rotationY - Math.PI / 2) < 1e-12)
+    assert.equal(sw.rotationY, 0)
     assert.equal(sw.position[1], 0)
 
-    // Vértice SE (1.5, 1.5) -> q=(3,3): braços em -X e -Z => rotationY = Math.PI
+    // Vértice SE (1.5, 1.5) -> q=(3,3): braços em -X e -Z => rotationY = +Math.PI / 2
     const se = byId.get('corner:3,3')
     assert.ok(se)
-    assert.ok(Math.abs(se.rotationY - Math.PI) < 1e-12)
+    assert.ok(Math.abs(se.rotationY - Math.PI / 2) < 1e-12)
     assert.equal(se.position[1], 0)
   })
 
