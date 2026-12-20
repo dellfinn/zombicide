@@ -1,15 +1,28 @@
 {
-  "schemaVersion": "1.1.0",
+  "schemaVersion": "1.2.0",
   "iterationPolicy": {
     "minIterations": 5,
     "maxIterations": 20,
-    "description": "Cada etapa visual ou auditoria de modelo/animação deve iterar no mínimo 5 vezes e no máximo 20 vezes, parando antecipadamente somente quando TODOS os gates (incluindo landmarks visuais, clusters de cor e artefatos de animação) atingirem PASS após a iteração mínima."
+    "stageBudgets": {
+      "stage2_silhouette": { "min": 5, "max": 15 },
+      "stage3_details_landmarks": { "min": 5, "max": 15 },
+      "stage4_5_lookdev_palette": { "min": 5, "max": 10 },
+      "stage6_7_rig_animations": { "min": 3, "max": 10 }
+    },
+    "description": "Política global 5–20 iterações com orçamentos dedicados por etapa (total ~20–50 iterações ao longo do personagem). Para antecipadamente somente quando TODOS os gates (landmarks visuais, assinatura cromática em 8 faixas, silhueta em 5 bandas e artefatos de animação) atingirem PASS após a iteração mínima."
   },
   "officialReferenceDiscovery": {
     "zombiesDir": "references/cards/zombies",
     "survivorsDir": "references/cards/clean/survivors/black-plague",
     "miniaturePattern": "m*-BP*.webp",
-    "conceptPattern": "f*-BP*.webp"
+    "conceptPattern": "f*-BP*.webp",
+    "syntheticStage1B": {
+      "enabled": true,
+      "outputDir": "previews/pipeline/references",
+      "miniatureFilenameTemplate": "synth_{id}_miniature_turnaround.jpg",
+      "coloredTurnaroundTemplate": "synth_{id}_apose_turnaround.jpg",
+      "rule": "Quando o personagem não possuir miniatura oficial m*-BP.webp, gerar na Etapa 1B via Nano Banana (image_gen) uma miniatura sintética cinza fosca + turnaround colorido em A-pose neutra (Frente/Perfil/Costas), validando contra os landmarks do concept oficial antes de iniciar a Etapa 2."
+    }
   },
   "coordinateSystem": {
     "upAxis": "+Y",

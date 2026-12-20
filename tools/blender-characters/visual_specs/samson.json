@@ -5,8 +5,11 @@
   "references": {
     "conceptPath": "references/cards/clean/survivors/black-plague/samson.webp",
     "conceptWebUrl": "/previews/pipeline/references/samson_clean.webp",
-    "miniaturePath": null,
-    "miniatureWebUrl": null
+    "miniaturePath": "previews/pipeline/references/synth_samson_miniature_turnaround.jpg",
+    "miniatureWebUrl": "/previews/pipeline/references/synth_samson_miniature_turnaround.jpg",
+    "coloredTurnaroundPath": "previews/pipeline/references/synth_samson_apose_turnaround.jpg",
+    "coloredTurnaroundWebUrl": "/previews/pipeline/references/synth_samson_apose_turnaround.jpg",
+    "miniatureSource": "synthetic_stage_1b_nano_banana"
   },
   "colorSignatureChecks": [
     {

@@ -4,19 +4,27 @@ Especificação oficial do fluxo de criação, texturização, rigging, animaç�
 
 Este pipeline segue a arquitetura verificável de `tools/blender-outskirts/`, reforçada para malhas orgânicas com **descoberta automática de referências oficiais Black Plague (`-BP`)**, **assinatura cromática em 8 faixas**, **perfil de silhueta em 5 bandas**, **landmarks visuais bloqueantes** e detecção automatizada de artefatos de animação.
 
-## Descoberta Obrigatória de Referências Oficiais (`-BP`)
+## Descoberta Obrigatória de Referências Oficiais (`-BP`) & Etapa 1B (Nano Banana)
 
 Antes de modelar ou auditar qualquer personagem/zumbi, a IA **deve** localizar e carregar as referências oficiais do jogo no repositório:
 
 - **Miniaturas 3D oficiais (escultura de referência de silhueta/volumes):** `references/cards/zombies/m*-BP*.webp` (ex.: `mAbomination-BP.webp`, `mFatty-BP.webp`, `mRunner-BP.webp`, `mWalkers-BP.webp`, `mNecromancer.webp`).
 - **Arte oficial de conceito (cores, rosto, sangue e materiais):** `references/cards/zombies/f*-BP*.webp` e `references/cards/clean/survivors/black-plague/*.webp` (recortes limpos sem fundo vermelho).
-- Quando existir miniatura oficial `m*-BP.webp`, a prancha de comparação sobe automaticamente para **5 painéis**: `Concept | Miniatura Oficial -BP | Frente 3D | 3/4 3D | Mesa Iso`.
+- **Etapa 1B — Miniatura & Turnaround Sintéticos (Nano Banana):** quando o personagem **não** possui miniatura oficial `m*-BP.webp` (caso dos sobreviventes como **Samson** e chefes inéditos), gerar via Nano Banana a partir do concept oficial:
+  1. `previews/pipeline/references/synth_<id>_miniature_turnaround.jpg` — escultura cinza fosca estilo miniatura CMON/Black Plague em **A-pose neutra** (Frente, Perfil e Costas, mãos vazias sem arma).
+  2. `previews/pipeline/references/synth_<id>_apose_turnaround.jpg` — turnaround colorido ortográfico em A-pose neutra para travar paleta, costas da armadura e materiais.
+  - Sempre separar arquivos oficiais (`references/cards/...`) dos sintéticos (`synth_*`) e validar os landmarks críticos contra o concept antes de iniciar a Etapa 2.
+- Quando existir miniatura oficial `m*-BP.webp` ou sintética `synth_<id>_miniature_turnaround.jpg`, a prancha de comparação sobe automaticamente para **5 painéis**: `Concept | Miniatura -BP | Frente 3D | 3/4 3D | Mesa Iso`.
 
-## Regra de Iteração Obrigatória (5 a 20 iterações)
+## Regra de Iteração Obrigatória (5–20 global, calibrada por etapa)
 
-- **Mínimo:** `5` iterações de verificação/refinamento quando o modelo ou clipe está sendo construído ou calibrado.
-- **Máximo:** `20` iterações por etapa crítica antes de escalar bloqueios estruturais ao usuário.
-- Cada iteração gera artefatos numerados (`iter_01` ... `iter_20`) com prancha lado a lado (`_compare.png`), métricas quantitativas (`_metrics.json`) e veredito rigoroso (`PASS`, `WARN` ou `FAIL`).
+- **Orçamento por etapa (evita loops infinitos e foca onde gera resultado):**
+  - **Etapa 2 (Silhueta & Blockout):** `5–15` iterações.
+  - **Etapa 3 (Detalhes, Landmarks & Topologia):** `5–15` iterações.
+  - **Etapas 4–5 (Cores, PBR, Sujeira & Sangue):** `5–10` iterações.
+  - **Etapas 6–7 (Rigging, Pesos & Animações):** `3–10` iterações.
+- **Teto rígido de auditoria:** mínimo `5`, máximo `20` iterações por execução (`iter_01`..`iter_20`), somando ~20–50 iterações reais no ciclo completo de um personagem.
+- **Uso opcional do Blender MCP ao vivo:** durante modelagem/refinamento interativo, o Blender MCP (`blender_viewport_snapshot` + `blender_execute_python`) acelera as iterações visuais para segundos; o `audit_character.py` headless permanece como gate final reproduzível para o Debug Studio 3D.
 - **Regra anti-falso-positivo:** médias globais de RGB ou altura nunca aprovam um modelo sozinhas. Qualquer falha em **assinatura cromática**, **proporção cintura/ombro** ou **landmark visual crítico** bloqueia o gate com `FAIL`.
 
 ## As 8 Etapas do Processo (0 a 7)
