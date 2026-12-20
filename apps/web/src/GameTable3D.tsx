@@ -174,6 +174,11 @@ interface ActiveDiceRoll {
 
 const DEFAULT_SOLO_CHARACTER_IDS = DEFAULT_CHARACTER_CATALOG.slice(0, 3).map(char => char.id)
 const PRESET_KEYS = Object.keys(SURVIVOR_MODEL_PRESETS)
+const GAME_TABLE_CAMERA_CONFIG = Object.freeze({
+  defaultPolarAngle: 0.83,
+  defaultAzimuthAngle: -0.49,
+  fitPadding: 1.29,
+})
 
 function wrapInitialMatchAsSoloState(initialMatch: PlayableMatchState): SoloMatchState {
   const characterIds = initialMatch.participants.map(p => p.characterId)
@@ -1919,7 +1924,7 @@ export function GameTable3D({
             <CameraController
               boardBounds={boardBounds}
               controllerRef={cameraControllerRef}
-              config={{ defaultPolarAngle: .83, defaultAzimuthAngle: -.49, fitPadding: 1.29 }}
+              config={GAME_TABLE_CAMERA_CONFIG}
             />
             <ActiveTurnCameraFocus
               controllerRef={cameraControllerRef}

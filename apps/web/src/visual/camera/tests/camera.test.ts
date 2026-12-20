@@ -423,4 +423,25 @@ describe('focusEntity, focusZone, resetCamera targets & interpolation', () => {
       'fitBoard:15',
     ])
   })
+
+  it('keeps CameraController registration effect decoupled from mutable context state so transitions are never self-cancelled', async () => {
+    const fsModuleName = 'node:fs/promises'
+    const fs = (await import(/* @vite-ignore */ fsModuleName)) as {
+      readFile: (path: URL, encoding: string) => Promise<string>
+    }
+    const source = await fs.readFile(new URL('../CameraController.tsx', import.meta.url), 'utf8')
+    // Regression guard: depending on `context` in the registerController effect causes
+    // notifyAnimatingState(true) / notifyPoseChange() to trigger cleanup -> cancelTransition()
+    // on frame 0 before any camera animation can run.
+    assert.equal(
+      /\},\s*\[\s*context\s*,\s*controllerRef\s*,\s*handle\s*\]\)/.test(source),
+      false,
+      'CameraController registration useEffect must depend on registerController, not the mutable context object',
+    )
+    assert.match(
+      source,
+      /\},\s*\[\s*registerController\s*,\s*controllerRef\s*,\s*handle\s*\]\)/,
+      'CameraController registration useEffect must depend on [registerController, controllerRef, handle]',
+    )
+  })
 })
