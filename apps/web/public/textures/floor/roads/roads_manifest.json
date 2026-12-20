@@ -16,9 +16,9 @@
       "normal": "/textures/floor/roads/road_cobble_straight_normal.webp",
       "roughness": "/textures/floor/roads/road_cobble_straight_roughness.webp",
       "metrics": {
-        "meanLuminance": 0.2553,
-        "meanSaturation": 0.093,
-        "meanNormalZ": 245.69
+        "meanLuminance": 0.2555,
+        "meanSaturation": 0.1614,
+        "meanNormalZ": 249.51
       }
     },
     {
@@ -32,9 +32,9 @@
       "normal": "/textures/floor/roads/road_cobble_curve_normal.webp",
       "roughness": "/textures/floor/roads/road_cobble_curve_roughness.webp",
       "metrics": {
-        "meanLuminance": 0.2556,
-        "meanSaturation": 0.0896,
-        "meanNormalZ": 246.56
+        "meanLuminance": 0.2554,
+        "meanSaturation": 0.1505,
+        "meanNormalZ": 249.53
       }
     },
     {
@@ -49,9 +49,9 @@
       "normal": "/textures/floor/roads/road_cobble_tee_normal.webp",
       "roughness": "/textures/floor/roads/road_cobble_tee_roughness.webp",
       "metrics": {
-        "meanLuminance": 0.2554,
-        "meanSaturation": 0.0951,
-        "meanNormalZ": 244.6
+        "meanLuminance": 0.2552,
+        "meanSaturation": 0.1457,
+        "meanNormalZ": 249.22
       }
     },
     {
@@ -67,9 +67,9 @@
       "normal": "/textures/floor/roads/road_cobble_cross_normal.webp",
       "roughness": "/textures/floor/roads/road_cobble_cross_roughness.webp",
       "metrics": {
-        "meanLuminance": 0.255,
-        "meanSaturation": 0.0987,
-        "meanNormalZ": 243.17
+        "meanLuminance": 0.2553,
+        "meanSaturation": 0.1457,
+        "meanNormalZ": 247.47
       }
     },
     {
@@ -82,9 +82,9 @@
       "normal": "/textures/floor/roads/road_cobble_to_dirt_normal.webp",
       "roughness": "/textures/floor/roads/road_cobble_to_dirt_roughness.webp",
       "metrics": {
-        "meanLuminance": 0.2555,
-        "meanSaturation": 0.1601,
-        "meanNormalZ": 250.14
+        "meanLuminance": 0.2553,
+        "meanSaturation": 0.2679,
+        "meanNormalZ": 250.0
       }
     },
     {
@@ -98,9 +98,9 @@
       "normal": "/textures/floor/roads/road_cobble_moss_alley_normal.webp",
       "roughness": "/textures/floor/roads/road_cobble_moss_alley_roughness.webp",
       "metrics": {
-        "meanLuminance": 0.2504,
-        "meanSaturation": 0.1631,
-        "meanNormalZ": 245.21
+        "meanLuminance": 0.2553,
+        "meanSaturation": 0.1684,
+        "meanNormalZ": 249.15
       }
     }
   ]
