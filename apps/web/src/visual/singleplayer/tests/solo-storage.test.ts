@@ -47,7 +47,7 @@ describe('Single Player UI Storage & Selection Helpers', () => {
     })
     assert.equal(isSoloMatchCompatibleWith3x3Grid(solo), true)
 
-    const moved = dispatchSoloCommand(solo, { type: 'search' })
+    const moved = dispatchSoloCommand(solo, { type: 'end_turn' })
     assert.equal(moved.ok, true)
 
     assert.equal(saveSoloMatch(moved.state, storage, '2026-12-18T12:00:00.000Z'), true)

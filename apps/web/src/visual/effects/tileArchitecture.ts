@@ -319,12 +319,14 @@ const FAITHFUL_WALLS_BY_FACE: Readonly<Record<string, readonly WallSegmentUV[]>>
     // NE: sala dos barris
     ...poly([[0.65, 0.03], [0.97, 0.03], [0.97, 0.345], [0.65, 0.345]]),
     ...splitGap(0.65, 0.03, 0.65, 0.345, 0.65, 0.1725, 0.065),
-    // SW: sala de madeira
+    // SW: sala de madeira (com abertura sul alinhada ao arco de continuação 0.11..0.21)
     ...poly([[0.03, 0.65], [0.345, 0.65]]),
     ...splitGap(0.345, 0.65, 0.345, 0.97, 0.345, 0.825, 0.065),
-    ...poly([[0.345, 0.97], [0.03, 0.97], [0.03, 0.65]]),
-    // SE: canto chanfrado diagonal voltado para NW
-    ...poly([[0.76, 0.645], [0.97, 0.645], [0.97, 0.97], [0.65, 0.97]]),
+    ...splitGap(0.345, 0.97, 0.03, 0.97, 0.16, 0.97, 0.05),
+    ...poly([[0.03, 0.97], [0.03, 0.65]]),
+    // SE: canto chanfrado diagonal voltado para NW (com abertura sul 0.78..0.88)
+    ...poly([[0.76, 0.645], [0.97, 0.645], [0.97, 0.97]]),
+    ...splitGap(0.97, 0.97, 0.65, 0.97, 0.83, 0.97, 0.05),
     ...splitGap(0.65, 0.79, 0.65, 0.97, 0.65, 0.88, 0.055),
     ...poly([[0.65, 0.79], [0.605, 0.76], [0.595, 0.655], [0.67, 0.595], [0.76, 0.645]]),
   ],
@@ -593,7 +595,9 @@ export interface ResolvedWallWorld {
   readonly start: WorldVec3
   readonly end: WorldVec3
   readonly center: WorldVec3
+  readonly rotationY: number
   readonly length: number
+  readonly scale: WorldVec3
   readonly halfThickness: number
 }
 
@@ -634,6 +638,36 @@ export function resolveWallSegmentLocal(
   }
 }
 
+function makeResolvedWallWorld(
+  tileId: string,
+  face: string,
+  sx: number,
+  sz: number,
+  ex: number,
+  ez: number,
+  effectiveSize: number,
+): ResolvedWallWorld {
+  const dx = ex - sx
+  const dz = ez - sz
+  const length = Math.hypot(dx, dz)
+  const scaleRatio = effectiveSize / DEFAULT_TILE_SIZE
+  return {
+    tileId,
+    face,
+    start: [cleanZero(sx), 0, cleanZero(sz)],
+    end: [cleanZero(ex), 0, cleanZero(ez)],
+    center: [cleanZero((sx + ex) / 2), 0, cleanZero((sz + ez) / 2)],
+    rotationY: cleanZero(-Math.atan2(dz, dx)),
+    length,
+    scale: [
+      length / WALL_MODEL_NATIVE_LENGTH,
+      WALL_BASE_HEIGHT_SCALE * scaleRatio,
+      WALL_BASE_THICKNESS_SCALE * scaleRatio,
+    ],
+    halfThickness: WALL_HALF_THICKNESS_WORLD * scaleRatio,
+  }
+}
+
 /**
  * Projeta um segmento de parede local para coordenadas de mundo XZ, respeitando posição,
  * rotação da peça (`0° | 90° | 180° | 270°`) e `tileSize`.
@@ -660,33 +694,242 @@ export function resolveWallSegmentWorld(
   const ex = cleanZero(tileCenterX + rx1)
   const ez = cleanZero(tileCenterZ + rz1)
 
-  return {
-    tileId: tile.id,
-    face: tile.face,
-    start: [sx, 0, sz],
-    end: [ex, 0, ez],
-    center: [cleanZero((sx + ex) / 2), 0, cleanZero((sz + ez) / 2)],
-    length: Math.hypot(ex - sx, ez - sz),
-    halfThickness: WALL_HALF_THICKNESS_WORLD * (effectiveSize / DEFAULT_TILE_SIZE),
+  return makeResolvedWallWorld(tile.id, tile.face, sx, sz, ex, ez, effectiveSize)
+}
+
+type Interval1D = readonly [number, number]
+
+function mergeIntervals1D(intervals: readonly Interval1D[], eps = 1e-4): Interval1D[] {
+  if (intervals.length === 0) return []
+  const sorted = [...intervals].sort((a, b) => a[0] - b[0])
+  const merged: [number, number][] = [[sorted[0][0], sorted[0][1]]]
+  for (let i = 1; i < sorted.length; i++) {
+    const cur = sorted[i]
+    const last = merged[merged.length - 1]
+    if (cur[0] <= last[1] + eps) {
+      if (cur[1] > last[1]) last[1] = cur[1]
+    } else {
+      merged.push([cur[0], cur[1]])
+    }
   }
+  return merged
+}
+
+function intersectIntervals1D(
+  a: readonly Interval1D[],
+  b: readonly Interval1D[],
+  minLen = 0.05,
+): Interval1D[] {
+  const out: Interval1D[] = []
+  for (const [a0, a1] of a) {
+    for (const [b0, b1] of b) {
+      const lo = Math.max(a0, b0)
+      const hi = Math.min(a1, b1)
+      if (hi - lo > minLen) out.push([lo, hi])
+    }
+  }
+  return mergeIntervals1D(out)
+}
+
+function subtractIntervals1D(
+  base: readonly Interval1D[],
+  cut: readonly Interval1D[],
+  minLen = 0.05,
+): Interval1D[] {
+  let result: Interval1D[] = [...base]
+  for (const [c0, c1] of cut) {
+    const next: Interval1D[] = []
+    for (const [b0, b1] of result) {
+      if (c1 <= b0 + 1e-5 || c0 >= b1 - 1e-5) {
+        next.push([b0, b1])
+      } else {
+        if (c0 - b0 > minLen) next.push([b0, c0])
+        if (b1 - c1 > minLen) next.push([c1, b1])
+      }
+    }
+    result = next
+  }
+  return result
 }
 
 /**
- * Retorna todos os segmentos de parede 3D do tabuleiro em coordenadas de mundo XZ.
+ * Retorna todos os segmentos de parede 3D do tabuleiro em coordenadas de mundo XZ,
+ * deduplicando automaticamente paredes duplas paralelas nas emendas compartilhadas entre peças
+ * vizinhas (substituindo o par sobreposto por uma única parede centralizada na costura).
  */
 export function collectBoardWallsWorld(
   tiles: readonly TilePlacementInput[],
   tileSize: number = DEFAULT_TILE_SIZE,
 ): readonly ResolvedWallWorld[] {
   const grid = computeBoardGridMetrics(tiles, tileSize)
-  const out: ResolvedWallWorld[] = []
+  const raw: ResolvedWallWorld[] = []
+  const tileCoordSet = new Set<string>()
+
   for (const tile of tiles) {
+    tileCoordSet.add(`${tile.coord.col},${tile.coord.row}`)
     const spec = TILE_ARCHITECTURE[tile.face]
     if (!spec) continue
     for (const wall of spec.walls) {
-      out.push(resolveWallSegmentWorld(tile, wall, grid, tileSize))
+      raw.push(resolveWallSegmentWorld(tile, wall, grid, tileSize))
     }
   }
+
+  if (tiles.length <= 1) return raw
+
+  interface SharedSeam {
+    readonly key: string
+    readonly axis: 'x' | 'z'
+    readonly coord: number
+    readonly spanMin: number
+    readonly spanMax: number
+  }
+
+  const seams: SharedSeam[] = []
+  for (const tile of tiles) {
+    const { col, row } = tile.coord
+    if (tileCoordSet.has(`${col + 1},${row}`)) {
+      const seamX = cleanZero(grid.minX + (col - grid.minCol + 1) * tileSize)
+      const rowMinZ = cleanZero(grid.minZ + (row - grid.minRow) * tileSize)
+      const rowMaxZ = cleanZero(rowMinZ + tileSize)
+      seams.push({
+        key: `x:${seamX.toFixed(4)}:${row}`,
+        axis: 'x',
+        coord: seamX,
+        spanMin: rowMinZ,
+        spanMax: rowMaxZ,
+      })
+    }
+    if (tileCoordSet.has(`${col},${row + 1}`)) {
+      const seamZ = cleanZero(grid.minZ + (row - grid.minRow + 1) * tileSize)
+      const colMinX = cleanZero(grid.minX + (col - grid.minCol) * tileSize)
+      const colMaxX = cleanZero(colMinX + tileSize)
+      seams.push({
+        key: `z:${seamZ.toFixed(4)}:${col}`,
+        axis: 'z',
+        coord: seamZ,
+        spanMin: colMinX,
+        spanMax: colMaxX,
+      })
+    }
+  }
+
+  if (seams.length === 0) return raw
+
+  const insetWorld = WALL_EDGE_INSET_UV * tileSize
+  const seamTol = insetWorld + 0.05 * (tileSize / DEFAULT_TILE_SIZE)
+
+  interface SeamBucket {
+    readonly seam: SharedSeam
+    readonly neg: ResolvedWallWorld[]
+    readonly pos: ResolvedWallWorld[]
+  }
+
+  const buckets = new Map<string, SeamBucket>()
+  const consumedIndices = new Set<number>()
+
+  for (let i = 0; i < raw.length; i++) {
+    const w = raw[i]
+    const isVert = Math.abs(w.start[0] - w.end[0]) < 1e-4
+    const isHoriz = Math.abs(w.start[2] - w.end[2]) < 1e-4
+    if (!isVert && !isHoriz) continue
+
+    for (const seam of seams) {
+      if (seam.axis === 'x' && isVert) {
+        const dx = w.start[0] - seam.coord
+        if (Math.abs(dx) <= seamTol) {
+          const zLo = Math.min(w.start[2], w.end[2])
+          const zHi = Math.max(w.start[2], w.end[2])
+          if (zLo >= seam.spanMin - 0.05 && zHi <= seam.spanMax + 0.05) {
+            let bucket = buckets.get(seam.key)
+            if (!bucket) {
+              bucket = { seam, neg: [], pos: [] }
+              buckets.set(seam.key, bucket)
+            }
+            if (dx <= 0) bucket.neg.push(w)
+            else bucket.pos.push(w)
+            consumedIndices.add(i)
+            break
+          }
+        }
+      } else if (seam.axis === 'z' && isHoriz) {
+        const dz = w.start[2] - seam.coord
+        if (Math.abs(dz) <= seamTol) {
+          const xLo = Math.min(w.start[0], w.end[0])
+          const xHi = Math.max(w.start[0], w.end[0])
+          if (xLo >= seam.spanMin - 0.05 && xHi <= seam.spanMax + 0.05) {
+            let bucket = buckets.get(seam.key)
+            if (!bucket) {
+              bucket = { seam, neg: [], pos: [] }
+              buckets.set(seam.key, bucket)
+            }
+            if (dz <= 0) bucket.neg.push(w)
+            else bucket.pos.push(w)
+            consumedIndices.add(i)
+            break
+          }
+        }
+      }
+    }
+  }
+
+  const out: ResolvedWallWorld[] = []
+  for (let i = 0; i < raw.length; i++) {
+    if (!consumedIndices.has(i)) out.push(raw[i])
+  }
+
+  const minSegLen = 0.05 * (tileSize / DEFAULT_TILE_SIZE)
+
+  for (const { seam, neg, pos } of buckets.values()) {
+    if (neg.length === 0) {
+      out.push(...pos)
+      continue
+    }
+    if (pos.length === 0) {
+      out.push(...neg)
+      continue
+    }
+
+    const toInterval = (w: ResolvedWallWorld): Interval1D =>
+      seam.axis === 'x'
+        ? [Math.min(w.start[2], w.end[2]), Math.max(w.start[2], w.end[2])]
+        : [Math.min(w.start[0], w.end[0]), Math.max(w.start[0], w.end[0])]
+
+    const negMerged = mergeIntervals1D(neg.map(toInterval))
+    const posMerged = mergeIntervals1D(pos.map(toInterval))
+    const overlap = intersectIntervals1D(negMerged, posMerged, minSegLen)
+    const onlyNeg = subtractIntervals1D(negMerged, overlap, minSegLen)
+    const onlyPos = subtractIntervals1D(posMerged, overlap, minSegLen)
+
+    const negRef = neg[0]
+    const posRef = pos[0]
+    const negCoord = seam.axis === 'x' ? negRef.start[0] : negRef.start[2]
+    const posCoord = seam.axis === 'x' ? posRef.start[0] : posRef.start[2]
+
+    const emitWall = (
+      tileId: string,
+      face: string,
+      fixedCoord: number,
+      a: number,
+      b: number,
+    ) => {
+      if (seam.axis === 'x') {
+        out.push(makeResolvedWallWorld(tileId, face, fixedCoord, a, fixedCoord, b, tileSize))
+      } else {
+        out.push(makeResolvedWallWorld(tileId, face, a, fixedCoord, b, fixedCoord, tileSize))
+      }
+    }
+
+    for (const [lo, hi] of overlap) {
+      emitWall(`${negRef.tileId}+${posRef.tileId}`, `${negRef.face}+${posRef.face}`, seam.coord, lo, hi)
+    }
+    for (const [lo, hi] of onlyNeg) {
+      emitWall(negRef.tileId, negRef.face, negCoord, lo, hi)
+    }
+    for (const [lo, hi] of onlyPos) {
+      emitWall(posRef.tileId, posRef.face, posCoord, lo, hi)
+    }
+  }
+
   return out
 }
 

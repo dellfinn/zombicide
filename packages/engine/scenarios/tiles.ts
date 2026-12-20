@@ -342,7 +342,7 @@ const BLUEPRINTS: readonly Grid3x3TileBlueprint[] = [
     edges: {
       north: ['wall', 'open', 'wall'],
       east: ['wall', 'open', 'wall'],
-      south: ['wall', 'open', 'wall'],
+      south: ['open', 'open', 'open'],
       west: ['wall', 'open', 'wall'],
     },
   },

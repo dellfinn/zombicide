@@ -9,8 +9,8 @@ import {
 import { getEnvironmentAsset } from '../assets'
 import { GltfPieceModel } from './GltfPieceModel'
 import {
+  collectBoardWallsWorld,
   resolvePropPlacementLocal,
-  resolveWallSegmentLocal,
   TILE_ARCHITECTURE,
 } from './tileArchitecture'
 
@@ -23,12 +23,30 @@ export const Scenery = memo(function Scenery({
   tiles,
   tileSize = DEFAULT_TILE_SIZE,
 }: SceneryProps) {
+  const activeTiles = tiles.filter(t => !t.isPartialReference)
   const grid = computeBoardGridMetrics(tiles, tileSize)
+  const worldWalls = collectBoardWallsWorld(activeTiles, tileSize)
+
   return (
     <group name="scenery">
-      {tiles.map(tile => {
+      <group name="scenery-walls">
+        {worldWalls.map((wall, i) => (
+          <group
+            key={`${wall.tileId}-${i}`}
+            position={wall.center}
+            rotation={[0, wall.rotationY, 0]}
+            scale={wall.scale}
+          >
+            <GltfPieceModel
+              previewPath={getEnvironmentAsset('muralha').path}
+              fallback={null}
+            />
+          </group>
+        ))}
+      </group>
+      {activeTiles.map(tile => {
         const layout = TILE_ARCHITECTURE[tile.face]
-        if (!layout || tile.isPartialReference) return null
+        if (!layout || layout.props.length === 0) return null
         const effectiveSize = tile.size ?? tile.dimension ?? grid.tileSize
         return (
           <group
@@ -36,22 +54,6 @@ export const Scenery = memo(function Scenery({
             position={tileCoordToWorldCenter(tile.coord, grid)}
             rotation={[0, quarterTurnToRadians(tile.orientation), 0]}
           >
-            {layout.walls.map((wall, i) => {
-              const resolved = resolveWallSegmentLocal(wall, effectiveSize)
-              return (
-                <group
-                  key={i}
-                  position={resolved.localPosition}
-                  rotation={[0, resolved.localRotationY, 0]}
-                  scale={resolved.scale}
-                >
-                  <GltfPieceModel
-                    previewPath={getEnvironmentAsset('muralha').path}
-                    fallback={null}
-                  />
-                </group>
-              )
-            })}
             {layout.props.map((prop, i) => {
               const resolved = resolvePropPlacementLocal(prop, effectiveSize)
               return (

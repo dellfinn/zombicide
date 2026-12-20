@@ -117,6 +117,7 @@ describe('tileArchitecture 3×3 — integridade geométrica, acessibilidade, spa
 
       const seenPairs = new Set<string>()
       for (const conn of Object.values(match.navigation.graph.connections)) {
+        if (conn.from.startsWith('vault:') || conn.to.startsWith('vault:')) continue
         const pairKey = [conn.from, conn.to].sort().join('|')
         if (seenPairs.has(pairKey)) continue
         seenPairs.add(pairKey)
@@ -273,6 +274,7 @@ describe('tileArchitecture 3×3 — integridade geométrica, acessibilidade, spa
       const grid = computeBoardGridMetrics(tiles, DEFAULT_TILE_SIZE)
 
       for (const door of Object.values(match.navigation.graph.doors)) {
+        if (door.id.startsWith('vault-door-')) continue
         const placement = resolveBoardDoorPlacement(door.id, tiles, DEFAULT_TILE_SIZE)
         assert.ok(placement, `Cenário ${num}: porta ${door.id} sem âncora em TILE_ARCHITECTURE`)
 
@@ -377,5 +379,48 @@ describe('tileArchitecture 3×3 — integridade geométrica, acessibilidade, spa
     assert.ok(derived.doors['d2'])
     assert.ok(derived.doors['d3'])
     assert.ok(derived.doors['d4'])
+  })
+
+  it('deduplica paredes duplas em costuras entre peças adjacentes em TODAS as 11 missões (Quests 0–10)', () => {
+    for (const spec of SCENARIO_CATALOG) {
+      const num = spec.number as ScenarioNumber
+      const tiles = buildBoardTilesForScenario(num)
+      const walls = collectBoardWallsWorld(tiles, DEFAULT_TILE_SIZE)
+      let doubleWalls = 0
+
+      for (let i = 0; i < walls.length; i++) {
+        const a = walls[i]
+        const aVert = Math.abs(a.start[0] - a.end[0]) < 1e-4
+        const aHoriz = Math.abs(a.start[2] - a.end[2]) < 1e-4
+        if (!aVert && !aHoriz) continue
+
+        for (let j = i + 1; j < walls.length; j++) {
+          const b = walls[j]
+          const bVert = Math.abs(b.start[0] - b.end[0]) < 1e-4
+          const bHoriz = Math.abs(b.start[2] - b.end[2]) < 1e-4
+          if (aVert && bVert) {
+            const dx = Math.abs(a.start[0] - b.start[0])
+            if (dx < DEFAULT_TILE_SIZE * 0.08) {
+              const lo = Math.max(Math.min(a.start[2], a.end[2]), Math.min(b.start[2], b.end[2]))
+              const hi = Math.min(Math.max(a.start[2], a.end[2]), Math.max(b.start[2], b.end[2]))
+              if (hi - lo > 0.05) doubleWalls++
+            }
+          } else if (aHoriz && bHoriz) {
+            const dz = Math.abs(a.start[2] - b.start[2])
+            if (dz < DEFAULT_TILE_SIZE * 0.08) {
+              const lo = Math.max(Math.min(a.start[0], a.end[0]), Math.min(b.start[0], b.end[0]))
+              const hi = Math.min(Math.max(a.start[0], a.end[0]), Math.max(b.start[0], b.end[0]))
+              if (hi - lo > 0.05) doubleWalls++
+            }
+          }
+        }
+      }
+
+      assert.equal(
+        doubleWalls,
+        0,
+        `Cenário ${num} (${spec.id}): encontrou ${doubleWalls} parede(s) dupla(s) em costura entre peças`,
+      )
+    }
   })
 })

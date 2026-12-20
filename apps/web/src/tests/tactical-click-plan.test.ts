@@ -113,7 +113,7 @@ test('hasOnlyMeleeWeaponsEquipped identifica corretamente loadout corpo a corpo 
 
 test('planMultiStepMove permite clicar direto no 2º e 3º quadrado e executa os passos em 1 clique', () => {
   const state = createSoloMatch({
-    scenarioId: 0,
+    scenarioId: 1,
     characterIds: ['clovis', 'nelly'],
     difficulty: 'normal',
     seed: 202,
@@ -148,7 +148,7 @@ test('planMultiStepMove permite clicar direto no 2º e 3º quadrado e executa os
 
 test('planMultiStepMove rejeita zonas sem PA suficiente ou atrás de porta fechada', () => {
   const state = createSoloMatch({
-    scenarioId: 0,
+    scenarioId: 1,
     characterIds: ['clovis'],
     difficulty: 'normal',
     seed: 303,
@@ -212,7 +212,7 @@ test('planMultiStepMove aplica movimento gratuito da Nelly e penalidade de saíd
 
 test('planMeleeChargeAndAttack anda até o zumbi e ataca em 1 clique para personagem corpo a corpo', () => {
   const base = createSoloMatch({
-    scenarioId: 0,
+    scenarioId: 1,
     characterIds: ['clovis'],
     difficulty: 'normal',
     seed: 505,
