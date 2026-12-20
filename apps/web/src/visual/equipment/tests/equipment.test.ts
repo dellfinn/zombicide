@@ -12,10 +12,12 @@ import {
   CHARACTER_SCALE_OVERRIDES,
   DEFAULT_EQUIPMENT_ATTACHMENTS,
   LEFT_HAND_MIRROR,
+  STANCE_ATTACHMENT_OVERRIDES,
   resolveEquipmentAttachment,
   resolveEquipmentLoadout,
 } from '../attachmentConfig.ts'
-import type { EquipmentAssetId } from '../../assets/assetManifest.ts'
+import { EQUIPMENT_MANIFEST, type EquipmentAssetId } from '../../assets/assetManifest.ts'
+import { getEquipmentAsset } from '../../assets/assetRegistry.ts'
 
 describe('visual/equipment skeleton attachment', () => {
   it('oculta objetos de apresentação soltos e Base duplicada, e anexa armas em RightHand e LeftHand', () => {
@@ -201,5 +203,105 @@ describe('visual/equipment skeleton attachment', () => {
     assert.equal(leftHand.children.length, 0)
     assert.equal(spine.children.length, 0)
     assert.equal(root.children.length, 3)
+  })
+
+  it('registra espada-longa, pergaminho-feitico e pergaminho-encantamento no manifesto, registry e sockets', () => {
+    // Manifesto
+    assert.equal(EQUIPMENT_MANIFEST['espada-longa'].path, 'equipamentos/espada-longa.glb')
+    assert.equal(
+      EQUIPMENT_MANIFEST['pergaminho-feitico'].path,
+      'equipamentos/pergaminho-feitico.glb',
+    )
+    assert.equal(
+      EQUIPMENT_MANIFEST['pergaminho-encantamento'].path,
+      'equipamentos/pergaminho-encantamento.glb',
+    )
+
+    // Registry: mapeamentos novos e aliases legados
+    assert.equal(getEquipmentAsset('great_sword')?.id, 'espada-longa')
+    assert.equal(getEquipmentAsset('great-sword')?.id, 'espada-longa')
+    assert.equal(getEquipmentAsset('espada-longa')?.id, 'espada-longa')
+
+    for (const spellId of [
+      'fireball',
+      'fire_bolt',
+      'fire-bolt',
+      'death_strike',
+      'death-strike',
+      'inferno',
+      'lightning_bolt',
+      'lightning-bolt',
+      'mana_blast',
+      'mana-blast',
+      'pergaminho-feitico',
+    ]) {
+      assert.equal(
+        getEquipmentAsset(spellId)?.id,
+        'pergaminho-feitico',
+        `${spellId} deve mapear para pergaminho-feitico`,
+      )
+    }
+    assert.equal(getEquipmentAsset('grimorio')?.id, 'grimorio')
+    assert.equal(getEquipmentAsset('grimorio-azul')?.id, 'grimorio-azul')
+
+    for (const enchantId of [
+      'healing',
+      'invisibility',
+      'repulse',
+      'speed',
+      'pergaminho-encantamento',
+    ]) {
+      assert.equal(
+        getEquipmentAsset(enchantId)?.id,
+        'pergaminho-encantamento',
+        `${enchantId} deve mapear para pergaminho-encantamento`,
+      )
+    }
+    assert.equal(getEquipmentAsset('pergaminho')?.id, 'pergaminho')
+    assert.equal(getEquipmentAsset('scroll')?.id, 'pergaminho')
+
+    // Sockets e overrides de postura
+    const greatSwordBase = DEFAULT_EQUIPMENT_ATTACHMENTS['espada-longa']
+    assert.equal(greatSwordBase.boneName, 'RightHand')
+    assert.equal(greatSwordBase.handedness, 'right')
+    assert.ok(STANCE_ATTACHMENT_OVERRIDES.heavy_2h?.['espada-longa'])
+
+    const greatSwordHeavy = resolveEquipmentAttachment('clovis', 'espada-longa', 0, 'heavy_2h')
+    assert.equal(greatSwordHeavy.boneName, 'RightHand')
+    assert.deepEqual(greatSwordHeavy.rotationOffset, [Math.PI * 0.38, 0, 0])
+
+    const spellScrollBase = DEFAULT_EQUIPMENT_ATTACHMENTS['pergaminho-feitico']
+    const enchantScrollBase = DEFAULT_EQUIPMENT_ATTACHMENTS['pergaminho-encantamento']
+    assert.equal(spellScrollBase.boneName, 'LeftHand')
+    assert.equal(spellScrollBase.handedness, 'either')
+    assert.equal(enchantScrollBase.boneName, 'LeftHand')
+    assert.equal(enchantScrollBase.handedness, 'either')
+    assert.ok(STANCE_ATTACHMENT_OVERRIDES.magic?.['pergaminho-feitico'])
+    assert.ok(STANCE_ATTACHMENT_OVERRIDES.magic?.['pergaminho-encantamento'])
+
+    // Loadout sem sobreposição de mãos
+    const swordAndSpell = resolveEquipmentLoadout(
+      'baldric',
+      ['espada-longa', 'pergaminho-feitico'],
+      'magic',
+    )
+    assert.equal(swordAndSpell[0].config.boneName, 'RightHand')
+    assert.equal(swordAndSpell[1].config.boneName, 'LeftHand')
+
+    const dualScrolls = resolveEquipmentLoadout(
+      'baldric',
+      ['pergaminho-feitico', 'pergaminho-encantamento'],
+      'magic',
+    )
+    assert.equal(dualScrolls[0].config.boneName, 'LeftHand')
+    assert.equal(dualScrolls[1].config.boneName, 'RightHand')
+
+    const shieldAndSpell = resolveEquipmentLoadout(
+      'baldric',
+      ['escudo', 'pergaminho-feitico'],
+      'magic',
+    )
+    assert.equal(shieldAndSpell[0].config.boneName, 'LeftHand')
+    assert.equal(shieldAndSpell[1].config.boneName, 'RightHand')
   })
 })
