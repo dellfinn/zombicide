@@ -7,6 +7,7 @@ export {
   EQUIPMENT_STANCES,
   resolveEquipmentStance,
   resolveClipNameForStance,
+  resolveWeaponClipName,
 } from './stanceResolver.ts'
 
 export {
