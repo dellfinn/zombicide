@@ -4,6 +4,7 @@ import {
   ScrollText,
   Settings,
   Shield,
+  Sparkles,
   Trash2,
   Users,
   Volume2,
@@ -22,6 +23,7 @@ export interface HomeScreenProps {
   readonly onOpenSoloSetup: () => void
   readonly onOpenMultiplayer: () => void
   readonly onOpenGrimoire: () => void
+  readonly onOpenDebugStudio?: () => void
   readonly onOpenSettings: () => void
 }
 
@@ -33,6 +35,7 @@ export function HomeScreen({
   onOpenSoloSetup,
   onOpenMultiplayer,
   onOpenGrimoire,
+  onOpenDebugStudio,
   onOpenSettings,
 }: HomeScreenProps) {
   const savedParticipantIds = savedSolo
@@ -158,6 +161,24 @@ export function HomeScreen({
               </span>
             </span>
           </button>
+
+          {onOpenDebugStudio ? (
+            <button
+              type="button"
+              className={styles.navItem}
+              onClick={onOpenDebugStudio}
+            >
+              <span className={styles.navIconBox} aria-hidden="true">
+                <Sparkles size={18} />
+              </span>
+              <span className={styles.navMeta}>
+                <span>Debug Studio 3D</span>
+                <span className={styles.navHint}>
+                  Inspecione modelos, animações, ossos e equipamentos
+                </span>
+              </span>
+            </button>
+          ) : null}
 
           <button
             type="button"

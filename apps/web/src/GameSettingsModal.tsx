@@ -5,6 +5,7 @@ import {
   RotateCcw,
   ScrollText,
   Settings,
+  Sparkles,
   User,
   Users,
 } from './visual/icons'
@@ -36,6 +37,7 @@ export interface GameSettingsModalProps {
   readonly onGoSoloSetup?: () => void
   readonly onGoMultiplayer?: () => void
   readonly onGoGrimoire?: () => void
+  readonly onGoDebugStudio?: () => void
   readonly onUpdateSettings: (patch: Partial<GameSettings>) => void
   readonly onClose: () => void
 }
@@ -54,6 +56,7 @@ export function GameSettingsModal({
   onGoSoloSetup,
   onGoMultiplayer,
   onGoGrimoire,
+  onGoDebugStudio,
   onUpdateSettings,
   onClose,
 }: GameSettingsModalProps) {
@@ -229,6 +232,20 @@ export function GameSettingsModal({
                       >
                         <ScrollText size={15} color="#f1cc83" aria-hidden="true" />
                         Abrir Grimório e Acervo
+                      </button>
+                    ) : null}
+
+                    {onGoDebugStudio ? (
+                      <button
+                        type="button"
+                        className={styles.menuRowBtn}
+                        onClick={() => {
+                          onClose()
+                          onGoDebugStudio()
+                        }}
+                      >
+                        <Sparkles size={15} color="#f1cc83" aria-hidden="true" />
+                        Abrir Debug Studio 3D
                       </button>
                     ) : null}
                   </div>

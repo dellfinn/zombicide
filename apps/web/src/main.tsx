@@ -25,19 +25,30 @@ import {
   type SavedSoloMatchSummary,
 } from './visual/singleplayer'
 import { screenKitStyles } from './visual/ui/screenKit'
+import {
+  DebugStudio,
+  buildStudioUrl,
+  isDebugStudioPath,
+  parseStudioModelIdFromSearch,
+} from './visual/studio'
 import Mission from './Mission'
 import Collection from './Collection'
 import styles from './GameApp.module.css'
 import './style.css'
 import './visual/ui/cursor/gameCursor.css'
 
-type ViewMode = 'home' | 'solo_setup' | 'table3d' | 'lobby' | 'grimoire' | 'legacy2d'
+type ViewMode = 'home' | 'solo_setup' | 'table3d' | 'lobby' | 'grimoire' | 'legacy2d' | 'debug_studio'
 
 function detectInitialMode(): ViewMode {
-  if (typeof window !== 'undefined' && window.location?.search) {
-    const code = parseRoomCodeFromSearch(window.location.search)
-    if (code) {
-      return 'lobby'
+  if (typeof window !== 'undefined') {
+    if (isDebugStudioPath(window.location.pathname, window.location.search)) {
+      return 'debug_studio'
+    }
+    if (window.location?.search) {
+      const code = parseRoomCodeFromSearch(window.location.search)
+      if (code) {
+        return 'lobby'
+      }
     }
   }
   return 'home'
@@ -57,6 +68,10 @@ function App() {
   const [settings, setSettings] = useState<GameSettings>(() => loadGameSettings())
   const [isSettingsOpen, setIsSettingsOpen] = useState(false)
   const [settingsInitialTab, setSettingsInitialTab] = useState<SettingsModalTab>('settings')
+  const [studioReturnMode, setStudioReturnMode] = useState<Exclude<ViewMode, 'debug_studio'>>('home')
+  const [studioInitialModelId] = useState<string | null>(() =>
+    typeof window !== 'undefined' ? parseStudioModelIdFromSearch(window.location.search) : null,
+  )
 
   useEffect(() => {
     sendDevLog({
@@ -64,6 +79,37 @@ function App() {
       message: `Tela ativa: mode=${mode} · cenário=${scenarioNumber}`,
     })
   }, [mode, scenarioNumber])
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const onPopState = () => {
+      if (isDebugStudioPath(window.location.pathname, window.location.search)) {
+        setMode('debug_studio')
+      } else if (mode === 'debug_studio') {
+        setMode(studioReturnMode)
+      }
+    }
+    window.addEventListener('popstate', onPopState)
+    return () => window.removeEventListener('popstate', onPopState)
+  }, [mode, studioReturnMode])
+
+  const handleOpenDebugStudio = useCallback(() => {
+    if (mode !== 'debug_studio') {
+      setStudioReturnMode(mode)
+    }
+    if (typeof window !== 'undefined' && !isDebugStudioPath(window.location.pathname, window.location.search)) {
+      window.history.pushState({ studio: true }, '', buildStudioUrl())
+    }
+    setMode('debug_studio')
+  }, [mode])
+
+  const handleCloseDebugStudio = useCallback(() => {
+    if (typeof window !== 'undefined' && isDebugStudioPath(window.location.pathname, window.location.search)) {
+      window.history.pushState({}, '', '/')
+      document.title = 'Vigília de Cinzas'
+    }
+    setMode(studioReturnMode)
+  }, [studioReturnMode])
 
   const handleUpdateSettings = useCallback((patch: Partial<GameSettings>) => {
     setSettings(prev => {
@@ -181,6 +227,7 @@ function App() {
           onOpenSoloSetup={() => setMode('solo_setup')}
           onOpenMultiplayer={() => setMode('lobby')}
           onOpenGrimoire={() => setMode('grimoire')}
+          onOpenDebugStudio={handleOpenDebugStudio}
           onOpenSettings={() => {
             setSettingsInitialTab('settings')
             setIsSettingsOpen(true)
@@ -282,6 +329,13 @@ function App() {
         </div>
       ) : null}
 
+      {mode === 'debug_studio' ? (
+        <DebugStudio
+          initialModelId={studioInitialModelId}
+          onBack={handleCloseDebugStudio}
+        />
+      ) : null}
+
       <GameSettingsModal
         isOpen={isSettingsOpen}
         initialTab={settingsInitialTab}
@@ -296,6 +350,7 @@ function App() {
         onGoSoloSetup={() => setMode('solo_setup')}
         onGoMultiplayer={() => setMode('lobby')}
         onGoGrimoire={() => setMode('grimoire')}
+        onGoDebugStudio={handleOpenDebugStudio}
         onUpdateSettings={handleUpdateSettings}
         onClose={() => setIsSettingsOpen(false)}
       />
