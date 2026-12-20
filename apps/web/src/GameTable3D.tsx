@@ -122,6 +122,7 @@ import {
 import styles from './GameApp.module.css'
 import hudLayoutStyles from './visual/hud/GameHudLayout.module.css'
 import { resolveGameCursor } from './visual/ui/cursor'
+import { GameLoadingOverlay } from './visual/ui/GameLoadingOverlay'
 import { useGameAudio } from './audio/useGameAudio'
 import { createAudioRevisionGate } from './audio/soloEvents'
 
@@ -255,6 +256,7 @@ export function GameTable3D({
   )
   const [targetedEnemyId, setTargetedEnemyId] = useState<string | null>(null)
   const [isDraggingBoard, setIsDraggingBoard] = useState(false)
+  const [isSceneReady, setIsSceneReady] = useState(false)
   const [combatBanner, setCombatBanner] = useState<CombatResultView | null>(null)
   const [diceRoll, setDiceRoll] = useState<ActiveDiceRoll | null>(null)
   const [isSheetOpen, setIsSheetOpen] = useState(false)
@@ -1362,6 +1364,9 @@ export function GameTable3D({
             dpr={settings.graphicsQuality === 'low' ? [1, 1] : settings.graphicsQuality === 'medium' ? [1, 1.5] : [1, 2]}
             gl={{ antialias: settings.graphicsQuality !== 'low', toneMapping: THREE.AgXToneMapping, toneMappingExposure: 1.02 }}
             camera={{ position: [8, 22, 16], near: 0.1, far: 150 }}
+            onCreated={() => {
+              requestAnimationFrame(() => setIsSceneReady(true))
+            }}
           >
             <color attach="background" args={['#0c0a09']} />
             <SceneEnvironmentAndPost />
@@ -1543,6 +1548,13 @@ export function GameTable3D({
             </BoardRenderer>
           </Canvas>
         </CameraProvider>
+        {!isSceneReady ? (
+          <GameLoadingOverlay
+            variant="overlay"
+            title="Preparando a mesa 3D..."
+            subtitle={match.missionDefinition.name}
+          />
+        ) : null}
       </div>
 
       <GameHudLayout

@@ -224,10 +224,10 @@ export const STUDIO_EQUIPMENT_OPTIONS: readonly StudioEquipmentOption[] = (
   .sort((a, b) => a.label.localeCompare(b.label, 'pt-BR'))
 
 export const STUDIO_CAMERA_PRESETS: readonly StudioCameraPreset[] = [
-  { id: 'front', label: 'Frontal', position: [0, 1.35, 3.1], target: [0, 0.9, 0] },
-  { id: 'isometric', label: 'Mesa 3/4', position: [2.35, 2.25, 2.55], target: [0, 0.8, 0] },
-  { id: 'side', label: 'Perfil', position: [3.1, 1.3, 0], target: [0, 0.9, 0] },
-  { id: 'back', label: 'Costas', position: [0, 1.35, -3.1], target: [0, 0.9, 0] },
+  { id: 'front', label: 'Frontal', position: [0, 1.4, 3.65], target: [0, 0.95, 0] },
+  { id: 'isometric', label: 'Mesa 3/4', position: [2.6, 2.35, 2.85], target: [0, 0.85, 0] },
+  { id: 'side', label: 'Perfil', position: [3.65, 1.35, 0], target: [0, 0.95, 0] },
+  { id: 'back', label: 'Costas', position: [0, 1.4, -3.65], target: [0, 0.95, 0] },
   { id: 'face', label: 'Close-up', position: [0.35, 1.55, 1.35], target: [0, 1.4, 0] },
 ]
 

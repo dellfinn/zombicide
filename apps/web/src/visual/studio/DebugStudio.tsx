@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ChevronLeft, Play, RefreshCw, RotateCcw, Sparkles } from '../icons'
+import { GameLoadingOverlay } from '../ui/GameLoadingOverlay'
 import { StudioViewport3D } from './StudioViewport3D'
 import {
   STUDIO_CAMERA_PRESETS,
@@ -209,8 +210,8 @@ export function DebugStudio({ initialModelId, onBack }: DebugStudioProps) {
   )
 
   return (
-    <main className={styles.studioShell} aria-label="Debug Studio 3D de Personagens e Animações">
-      <header className={styles.topBar}>
+    <div role="main" className={styles.studioShell} aria-label="Debug Studio 3D de Personagens e Animações">
+      <div role="banner" className={styles.topBar}>
         <div className={styles.topLeft}>
           <button type="button" className={styles.backBtn} onClick={onBack}>
             <ChevronLeft size={14} aria-hidden="true" />
@@ -277,11 +278,11 @@ export function DebugStudio({ initialModelId, onBack }: DebugStudioProps) {
             Reset Câmera
           </button>
         </div>
-      </header>
+      </div>
 
       <div className={styles.workspace}>
         {/* COLUNA ESQUERDA: CATÁLOGO DE MODELOS */}
-        <aside className={styles.sidebarLeft} aria-label="Catálogo de modelos">
+        <div role="complementary" className={styles.sidebarLeft} aria-label="Catálogo de modelos">
           <div className={styles.sidebarHeader}>
             <input
               type="search"
@@ -356,10 +357,10 @@ export function DebugStudio({ initialModelId, onBack }: DebugStudioProps) {
               )
             })}
           </div>
-        </aside>
+        </div>
 
         {/* COLUNA CENTRAL: PALCO 3D + TIMELINE DE ANIMAÇÃO */}
-        <section className={styles.stageColumn} aria-label="Visualizador 3D">
+        <div role="region" className={styles.stageColumn} aria-label="Visualizador 3D">
           <div className={styles.viewportWrap}>
             <div className={styles.viewportOverlayTop}>
               <div className={styles.overlayCard}>
@@ -383,31 +384,41 @@ export function DebugStudio({ initialModelId, onBack }: DebugStudioProps) {
               </div>
             </div>
 
-            <StudioViewport3D
-              model={selectedModel}
-              selectedClipName={selectedClipName}
-              isPlaying={isPlaying}
-              forceLoop={forceLoop}
-              playbackSpeed={playbackSpeed}
-              seekTimeSec={seekTimeSec}
-              seekVersion={seekVersion}
-              equippedItemIds={equippedItemIds}
-              hidePresentationNodes={hidePresentationNodes}
-              showBase={showBase}
-              showGrid={showGrid}
-              showSkeleton={showSkeleton}
-              showWireframe={showWireframe}
-              showBounds={showBounds}
-              autoRotate={autoRotate}
-              lightingPreset={lightingPreset}
-              cameraPreset={cameraPreset}
-              cameraResetVersion={cameraResetVersion}
-              onTelemetryChange={handleTelemetryChange}
-              onPlaybackProgress={handlePlaybackProgress}
-              onClipEnded={() => {
-                if (!forceLoop) setIsPlaying(false)
-              }}
-            />
+            <div className={styles.canvasBox}>
+              <StudioViewport3D
+                model={selectedModel}
+                selectedClipName={selectedClipName}
+                isPlaying={isPlaying}
+                forceLoop={forceLoop}
+                playbackSpeed={playbackSpeed}
+                seekTimeSec={seekTimeSec}
+                seekVersion={seekVersion}
+                equippedItemIds={equippedItemIds}
+                hidePresentationNodes={hidePresentationNodes}
+                showBase={showBase}
+                showGrid={showGrid}
+                showSkeleton={showSkeleton}
+                showWireframe={showWireframe}
+                showBounds={showBounds}
+                autoRotate={autoRotate}
+                lightingPreset={lightingPreset}
+                cameraPreset={cameraPreset}
+                cameraResetVersion={cameraResetVersion}
+                onTelemetryChange={handleTelemetryChange}
+                onPlaybackProgress={handlePlaybackProgress}
+                onClipEnded={() => {
+                  if (!forceLoop) setIsPlaying(false)
+                }}
+              />
+            </div>
+
+            {telemetry.status === 'loading' ? (
+              <GameLoadingOverlay
+                variant="overlay"
+                title={`Carregando ${selectedModel.label}...`}
+                subtitle={selectedModel.subtitle}
+              />
+            ) : null}
 
             <div className={styles.viewportHint}>
               Arrastar: Girar · Botão Direito: Mover · Scroll: Zoom · Espaço: Play/Pause
@@ -508,10 +519,10 @@ export function DebugStudio({ initialModelId, onBack }: DebugStudioProps) {
               <span className={styles.timeReadout}>{formatTimeSec(durationSec)}</span>
             </div>
           </div>
-        </section>
+        </div>
 
         {/* COLUNA DIREITA: ANIMAÇÕES, EQUIPAMENTOS, OVERLAYS E TELEMETRIA */}
-        <aside className={styles.sidebarRight} aria-label="Inspetor de animações e diagnóstico">
+        <div role="complementary" className={styles.sidebarRight} aria-label="Inspetor de animações e diagnóstico">
           {/* Estados Visuais do Jogo */}
           <div className={styles.panelCard}>
             <div className={styles.panelHeader}>
@@ -759,8 +770,8 @@ export function DebugStudio({ initialModelId, onBack }: DebugStudioProps) {
               <div className={styles.pathText}>Animações: {telemetry.animationUrl}</div>
             ) : null}
           </div>
-        </aside>
+        </div>
       </div>
-    </main>
+    </div>
   )
 }
