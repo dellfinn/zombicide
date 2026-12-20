@@ -2,6 +2,34 @@ import * as THREE from 'three'
 import type { EquipmentAttachmentConfig, SkeletonBoneName } from './attachmentConfig.ts'
 
 const ATTACHED_MARKER_PREFIX = 'vigilia-equipped:'
+const MIN_SAFE_BONE_SCALE = 1e-5
+
+function safeScaleComponent(value: number): number {
+  const abs = Math.abs(value)
+  return Number.isFinite(abs) && abs > MIN_SAFE_BONE_SCALE ? abs : 1
+}
+
+/**
+ * Calcula a escala acumulada do osso alvo em relação à raiz do personagem (`characterRoot`),
+ * preservando qualquer escala externa aplicada acima de `characterRoot` (como a escala da miniatura no tabuleiro).
+ */
+function computeBoneScaleRelativeToRoot(
+  characterRoot: THREE.Object3D,
+  bone: THREE.Object3D,
+): THREE.Vector3 {
+  characterRoot.updateMatrixWorld(true)
+  const rootInverse = characterRoot.matrixWorld.clone().invert()
+  const relativeMatrix = rootInverse.multiply(bone.matrixWorld)
+  const pos = new THREE.Vector3()
+  const quat = new THREE.Quaternion()
+  const relScale = new THREE.Vector3(1, 1, 1)
+  relativeMatrix.decompose(pos, quat, relScale)
+  return new THREE.Vector3(
+    safeScaleComponent(relScale.x),
+    safeScaleComponent(relScale.y),
+    safeScaleComponent(relScale.z),
+  )
+}
 
 /**
  * Oculta objetos de apresentação soltos (armas ao lado do corpo no GLB) e,
@@ -75,7 +103,9 @@ export function clearAttachedEquipment(root: THREE.Object3D): void {
 }
 
 /**
- * Anexa um clone de equipamento 3D ao osso configurado do personagem.
+ * Anexa um clone de equipamento 3D ao osso configurado do personagem,
+ * compensando eventual escala não unitária no osso pai ou na armadura interna
+ * para evitar esticar ou exagerar o equipamento.
  * Retorna `false` se o equipamento não deve ser vestido no corpo (ex.: armaduras rígidas)
  * ou se o osso não existir no esqueleto.
  */
@@ -93,20 +123,34 @@ export function attachEquipmentToSkeleton(
     return false
   }
 
+  const parentRelScale = computeBoneScaleRelativeToRoot(characterRoot, bone)
+
+  // O grupo `holder` neutraliza a escala não unitária do osso pai ANTES da rotação do equipamento,
+  // evitando cisalhamento (shear) quando o osso possui escala não uniforme (ex.: Armature 0.01 ou escala anisotrópica).
   const holder = new THREE.Group()
   holder.name = `${ATTACHED_MARKER_PREFIX}${equipmentId}:${config.boneName}`
   holder.position.set(
-    config.positionOffset[0],
-    config.positionOffset[1],
-    config.positionOffset[2],
+    config.positionOffset[0] / parentRelScale.x,
+    config.positionOffset[1] / parentRelScale.y,
+    config.positionOffset[2] / parentRelScale.z,
   )
-  holder.rotation.set(
+  holder.scale.set(
+    1 / parentRelScale.x,
+    1 / parentRelScale.y,
+    1 / parentRelScale.z,
+  )
+
+  const pivot = new THREE.Group()
+  pivot.name = `${ATTACHED_MARKER_PREFIX}${equipmentId}:pivot`
+  pivot.rotation.set(
     config.rotationOffset[0],
     config.rotationOffset[1],
     config.rotationOffset[2],
   )
-  holder.scale.setScalar(config.scale)
-  holder.add(equipmentScene)
+  pivot.scale.setScalar(config.scale)
+  pivot.add(equipmentScene)
+
+  holder.add(pivot)
   bone.add(holder)
   return true
 }

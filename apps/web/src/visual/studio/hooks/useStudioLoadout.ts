@@ -1,10 +1,9 @@
 import { useCallback, useMemo, useState } from 'react'
 import {
   EQUIPMENT_STANCE_LABELS,
-  resolveEquipmentStanceWithFallback,
   type EquipmentStance,
 } from '../../survivors/GltfSurvivorModel'
-import type { StudioModelEntry } from '../studioCatalog'
+import { resolveStudioEquipmentStance, type StudioModelEntry } from '../studioCatalog'
 import { formatActiveStanceLabel } from './studioStateHelpers'
 
 export interface LoadoutPresetSpec {
@@ -41,7 +40,7 @@ export function useStudioLoadout(selectedModel: StudioModelEntry): UseStudioLoad
   const activeStance = useMemo<EquipmentStance>(
     () =>
       selectedModel.kind === 'hero'
-        ? resolveEquipmentStanceWithFallback(equippedItemIds)
+        ? resolveStudioEquipmentStance(equippedItemIds)
         : 'unarmed',
     [selectedModel.kind, equippedItemIds],
   )

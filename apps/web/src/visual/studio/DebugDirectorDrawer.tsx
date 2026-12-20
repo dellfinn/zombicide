@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Play, Sparkles, X } from '../icons'
 import {
+  DEFAULT_ITEM_DEFINITIONS,
   listScenarioSummaries,
   type ScenarioNumber,
 } from '../../../../../packages/engine/scenarios'
+import type { ItemDefinition, ItemInstance } from '../../../../../packages/engine/equipment'
 import {
   DEBUG_SCENARIO_PRESETS,
   createDebugScenarioPreset,
@@ -28,6 +30,14 @@ import {
 } from '../../../../../packages/engine/singleplayer'
 import type { EnemyTypeId } from '../../../../../packages/engine/spawning'
 import type { ZoneId } from '../../../../../packages/engine/navigation'
+import { EQUIPMENT_STANCE_LABELS } from '../survivors/GltfSurvivorModel'
+import {
+  STUDIO_EQUIPMENT_GROUPS,
+  getStudioEquipmentOption,
+  resolveStudioEquipmentAssetId,
+  resolveStudioEquipmentStance,
+  type StudioEquipmentId,
+} from './studioCatalog'
 import styles from './DebugDirectorDrawer.module.css'
 
 export interface DebugDirectorDrawerProps {
@@ -35,6 +45,168 @@ export interface DebugDirectorDrawerProps {
   readonly selectedZoneId: ZoneId | null
   readonly onApplyStep: (summary: DebugStepSummary, isPresetReload?: boolean) => void
   readonly onScenarioChange?: (scenario: ScenarioNumber, presetState: SoloMatchState) => void
+}
+
+export interface DebugArsenalSelection {
+  readonly rightHandItemId: string
+  readonly leftHandItemId: string
+}
+
+export interface DebugArsenalPreset {
+  readonly id: string
+  readonly label: string
+  readonly rightHandItemId: StudioEquipmentId | ''
+  readonly leftHandItemId: StudioEquipmentId | ''
+}
+
+export const DEBUG_ARSENAL_QUICK_PRESETS: readonly DebugArsenalPreset[] = [
+  { id: 'sword', label: 'Espada', rightHandItemId: 'espada', leftHandItemId: '' },
+  { id: 'sword-shield', label: 'Espada + Escudo', rightHandItemId: 'espada', leftHandItemId: 'escudo' },
+  { id: 'longsword', label: 'Espada Longa', rightHandItemId: 'espada-longa', leftHandItemId: '' },
+  { id: 'dual-daggers', label: 'Adagas Duplas', rightHandItemId: 'adaga', leftHandItemId: 'adaga' },
+  { id: 'axe', label: 'Machado', rightHandItemId: 'machado', leftHandItemId: '' },
+  { id: 'hammer', label: 'Martelo', rightHandItemId: 'martelo', leftHandItemId: '' },
+  { id: 'long-bow', label: 'Arco Longo', rightHandItemId: 'arco-longo', leftHandItemId: '' },
+  { id: 'orc-crossbow', label: 'Besta Orc', rightHandItemId: 'besta-orc', leftHandItemId: '' },
+  { id: 'spell-scroll', label: 'Feitiço', rightHandItemId: 'pergaminho-feitico', leftHandItemId: '' },
+  { id: 'torch-bile', label: 'Tocha + Bile', rightHandItemId: 'tocha', leftHandItemId: 'bilis-de-dragao' },
+]
+
+/**
+ * Equipa diretamente itens da caixa base nas mãos (ou slot de armadura) de um sobrevivente
+ * no modo Debug Loop 3D, atualizando imediatamente o modelo 3D e a postura no tabuleiro.
+ */
+export function applyDebugSurvivorEquipment(
+  soloState: SoloMatchState,
+  characterId: string,
+  selection: DebugArsenalSelection,
+): DebugStepSummary {
+  const existingInv = soloState.match.inventories[characterId]
+  const survivorName =
+    soloState.match.characterDefinitions[characterId]?.name ?? characterId
+
+  if (!existingInv) {
+    return {
+      ok: false,
+      state: soloState,
+      message: `Sobrevivente "${characterId}" não encontrado no tabuleiro.`,
+      events: [],
+      drawnCards: [],
+      enemyMoves: [],
+      enemyAttacks: [],
+      spawnedEnemies: [],
+      newlyDeadSurvivorIds: [],
+      extraActivations: [],
+    }
+  }
+
+  const nextRevision = soloState.match.revision + 1
+  const nextDefinitions: Record<string, ItemDefinition> = {
+    ...soloState.match.equipmentDeck.definitions,
+  }
+  const requestedIds = [selection.rightHandItemId, selection.leftHandItemId]
+    .map((id) => id.trim().toLowerCase())
+    .filter(Boolean)
+
+  const nextHands: ItemInstance[] = []
+  let nextArmor: ItemInstance | null = existingInv.armor
+  const appliedLabels: string[] = []
+
+  requestedIds.forEach((rawId, idx) => {
+    const option = getStudioEquipmentOption(rawId)
+    const fallbackAssetId = resolveStudioEquipmentAssetId(rawId) ?? rawId
+    const engineId = option?.engineItemId ?? fallbackAssetId
+    const resolvedDefId =
+      nextDefinitions[engineId] || DEFAULT_ITEM_DEFINITIONS[engineId]
+        ? engineId
+        : fallbackAssetId
+
+    if (!nextDefinitions[resolvedDefId]) {
+      const defaultDef = DEFAULT_ITEM_DEFINITIONS[resolvedDefId]
+      if (defaultDef) {
+        nextDefinitions[resolvedDefId] = defaultDef
+      } else {
+        nextDefinitions[resolvedDefId] = {
+          id: resolvedDefId,
+          name: option?.label ?? rawId,
+          category: option?.slotKind === 'armor' ? 'armor' : 'weapon',
+          equippableInArmorSlot: option?.slotKind === 'armor',
+          slotRestriction: option?.slotKind === 'armor' ? 'body' : 'hand',
+          handsRequired: option?.slotKind === 'armor' ? 0 : 1,
+        }
+      }
+    }
+
+    const instance: ItemInstance = {
+      instanceId: `debug-equip-${characterId}-${idx}-${rawId}-${nextRevision}`,
+      definitionId: resolvedDefId,
+    }
+
+    appliedLabels.push(option?.label ?? rawId)
+
+    if (option?.slotKind === 'armor') {
+      nextArmor = instance
+    } else if (nextHands.length < existingInv.handCapacity) {
+      nextHands.push(instance)
+    }
+  })
+
+  if (requestedIds.length === 0) {
+    nextArmor = null
+  }
+
+  const nextInventory = {
+    ...existingInv,
+    hands: nextHands,
+    armor: nextArmor,
+  }
+
+  const nextState: SoloMatchState = {
+    ...soloState,
+    match: {
+      ...soloState.match,
+      revision: nextRevision,
+      inventories: {
+        ...soloState.match.inventories,
+        [characterId]: nextInventory,
+      },
+      equipmentDeck: {
+        ...soloState.match.equipmentDeck,
+        definitions: nextDefinitions,
+      },
+    },
+  }
+
+  const stance = resolveStudioEquipmentStance(requestedIds)
+  const stanceLabel = EQUIPMENT_STANCE_LABELS[stance]
+  const message =
+    requestedIds.length === 0
+      ? `Mãos e armadura de ${survivorName} limpas (postura: ${stanceLabel}).`
+      : `${survivorName} equipado com ${appliedLabels.join(' + ')} (postura: ${stanceLabel}).`
+
+  return {
+    ok: true,
+    state: nextState,
+    message,
+    events: [
+      {
+        id: `debug-equip-ev-${nextRevision}`,
+        category: 'sandbox',
+        title:
+          requestedIds.length === 0
+            ? `Arsenal limpo: ${survivorName}`
+            : `Arsenal equipado: ${survivorName}`,
+        detail: message,
+        survivorId: characterId,
+      },
+    ],
+    drawnCards: [],
+    enemyMoves: [],
+    enemyAttacks: [],
+    spawnedEnemies: [],
+    newlyDeadSurvivorIds: [],
+    extraActivations: [],
+  }
 }
 
 type DrawerTab = 'loop' | 'deck' | 'sandbox'
@@ -61,6 +233,11 @@ export function DebugDirectorDrawer({
   const [spawnEnemyType, setSpawnEnemyType] = useState<EnemyTypeId>('walker')
   const [spawnCount, setSpawnCount] = useState<number>(1)
   const [manualZoneId, setManualZoneId] = useState<ZoneId | null>(null)
+  const [arsenalCharacterId, setArsenalCharacterId] = useState<string>(
+    () => soloState.match.participants[0]?.characterId ?? '',
+  )
+  const [arsenalRightHand, setArsenalRightHand] = useState<string>('espada')
+  const [arsenalLeftHand, setArsenalLeftHand] = useState<string>('')
   const [lastFeedback, setLastFeedback] = useState<string>(
     'Clique em qualquer preset ou botão abaixo para ver a ação acontecer no tabuleiro 3D.',
   )
@@ -86,6 +263,25 @@ export function DebugDirectorDrawer({
       match.participants[0] ??
       null,
     [match.participants, match.activePlayerId],
+  )
+
+  useEffect(() => {
+    if (
+      !arsenalCharacterId ||
+      !match.participants.some((p) => p.characterId === arsenalCharacterId)
+    ) {
+      setArsenalCharacterId(activeParticipant?.characterId ?? match.participants[0]?.characterId ?? '')
+    }
+  }, [arsenalCharacterId, activeParticipant, match.participants])
+
+  const effectiveArsenalCharacterId =
+    match.participants.some((p) => p.characterId === arsenalCharacterId)
+      ? arsenalCharacterId
+      : activeParticipant?.characterId ?? match.participants[0]?.characterId ?? ''
+
+  const arsenalPreviewStance = useMemo(
+    () => resolveStudioEquipmentStance([arsenalRightHand, arsenalLeftHand]),
+    [arsenalRightHand, arsenalLeftHand],
   )
 
   const activeSurvivorZoneId: ZoneId | null = useMemo(() => {
@@ -591,6 +787,145 @@ export function DebugDirectorDrawer({
 
           {activeTab === 'sandbox' ? (
             <>
+              <div className={styles.section} data-testid="debug-arsenal-section">
+                <div className={styles.sectionHeader}>
+                  <h3 className={styles.sectionTitle}>Arsenal / Armas (3D)</h3>
+                  <span className={styles.miniBadge}>
+                    {EQUIPMENT_STANCE_LABELS[arsenalPreviewStance]}
+                  </span>
+                </div>
+
+                <label className={styles.field}>
+                  Sobrevivente
+                  <select
+                    className={styles.select}
+                    aria-label="Selecionar sobrevivente para equipar"
+                    value={effectiveArsenalCharacterId}
+                    onChange={(e) => setArsenalCharacterId(e.target.value)}
+                  >
+                    {match.participants.map((p) => {
+                      const name = match.characterDefinitions[p.characterId]?.name ?? p.displayName
+                      return (
+                        <option key={p.characterId} value={p.characterId}>
+                          {p.playerId === match.activePlayerId ? '★ ' : ''}
+                          {name}
+                        </option>
+                      )
+                    })}
+                  </select>
+                </label>
+
+                <div className={styles.pillRow} role="group" aria-label="Presets rápidos de arsenal">
+                  {DEBUG_ARSENAL_QUICK_PRESETS.map((preset) => (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      className={`${styles.pill} ${
+                        arsenalRightHand === preset.rightHandItemId &&
+                        arsenalLeftHand === preset.leftHandItemId
+                          ? styles.pillActive
+                          : ''
+                      }`}
+                      onClick={() => {
+                        setArsenalRightHand(preset.rightHandItemId)
+                        setArsenalLeftHand(preset.leftHandItemId)
+                        if (effectiveArsenalCharacterId) {
+                          applyAndNotify(
+                            applyDebugSurvivorEquipment(soloState, effectiveArsenalCharacterId, {
+                              rightHandItemId: preset.rightHandItemId,
+                              leftHandItemId: preset.leftHandItemId,
+                            }),
+                          )
+                        }
+                      }}
+                    >
+                      {preset.label}
+                    </button>
+                  ))}
+                </div>
+
+                <label className={styles.field}>
+                  Mão Direita / Arma Principal
+                  <select
+                    className={styles.select}
+                    aria-label="Equipamento da mão direita no tabuleiro 3D"
+                    value={arsenalRightHand}
+                    onChange={(e) => setArsenalRightHand(e.target.value)}
+                  >
+                    <option value="">— Vazio —</option>
+                    {STUDIO_EQUIPMENT_GROUPS.map((group) => (
+                      <optgroup key={group.id} label={group.label}>
+                        {group.options.map((eq) => (
+                          <option key={eq.id} value={eq.id}>
+                            {eq.label} ({eq.id})
+                          </option>
+                        ))}
+                      </optgroup>
+                    ))}
+                  </select>
+                </label>
+
+                <label className={styles.field}>
+                  Mão Esquerda / Escudo / Item
+                  <select
+                    className={styles.select}
+                    aria-label="Equipamento da mão esquerda no tabuleiro 3D"
+                    value={arsenalLeftHand}
+                    onChange={(e) => setArsenalLeftHand(e.target.value)}
+                  >
+                    <option value="">— Vazio —</option>
+                    {STUDIO_EQUIPMENT_GROUPS.map((group) => (
+                      <optgroup key={group.id} label={group.label}>
+                        {group.options.map((eq) => (
+                          <option key={eq.id} value={eq.id}>
+                            {eq.label} ({eq.id})
+                          </option>
+                        ))}
+                      </optgroup>
+                    ))}
+                  </select>
+                </label>
+
+                <div className={styles.row}>
+                  <button
+                    type="button"
+                    className={styles.btnPrimary}
+                    disabled={!effectiveArsenalCharacterId}
+                    data-testid="btn-debug-equip-hero"
+                    onClick={() => {
+                      if (!effectiveArsenalCharacterId) return
+                      applyAndNotify(
+                        applyDebugSurvivorEquipment(soloState, effectiveArsenalCharacterId, {
+                          rightHandItemId: arsenalRightHand,
+                          leftHandItemId: arsenalLeftHand,
+                        }),
+                      )
+                    }}
+                  >
+                    Equipar no Herói
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.btnStep}
+                    disabled={!effectiveArsenalCharacterId}
+                    data-testid="btn-debug-clear-hands"
+                    onClick={() => {
+                      if (!effectiveArsenalCharacterId) return
+                      setArsenalRightHand('')
+                      setArsenalLeftHand('')
+                      applyAndNotify(
+                        applyDebugSurvivorEquipment(soloState, effectiveArsenalCharacterId, {
+                          rightHandItemId: '',
+                          leftHandItemId: '',
+                        }),
+                      )
+                    }}
+                  >
+                    Limpar Mãos
+                  </button>
+                </div>
+              </div>
+
               {renderQuickSpawner(true)}
 
               <div className={styles.section}>

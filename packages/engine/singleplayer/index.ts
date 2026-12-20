@@ -68,6 +68,13 @@ export {
   type DebugStepSummary,
 } from './debugSimulation.ts'
 
+export {
+  debugClearSurvivorHands,
+  debugEquipSurvivorItem,
+  listDebugEquipmentCatalog,
+  type DebugEquipmentCatalogEntry,
+} from './debugEquipment.ts'
+
 export type {
   PendingSearchLoot,
   SerializedSoloMatch,

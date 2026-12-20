@@ -1,10 +1,11 @@
 import { memo, type ReactNode } from 'react'
-import type { StudioLoadoutPreset } from '../DebugStudio'
+import type { EquipmentStance } from '../../survivors/GltfSurvivorModel'
 import { PipelineQaPanel } from '../PipelineQaPanel'
 import {
   STUDIO_VISUAL_STATES,
   formatTimeSec,
   type ClipCoverageReport,
+  type StudioLoadoutPreset,
   type StudioModelEntry,
   type StudioModelTelemetry,
   type StudioRightTab,
@@ -23,6 +24,8 @@ export interface StudioInspectorPanelProps {
   readonly loadoutPresets: readonly StudioLoadoutPreset[]
   readonly rightHandItem: string
   readonly leftHandItem: string
+  readonly activeStance: EquipmentStance
+  readonly weaponTestClip: string
   readonly stanceBadge: ReactNode
   readonly showSkeleton: boolean
   readonly showWireframe: boolean
@@ -34,6 +37,7 @@ export interface StudioInspectorPanelProps {
   readonly onSelectClip: (clipName: string) => void
   readonly onSelectVisualState: (opt: StudioVisualStateOption) => void
   readonly onApplyLoadoutPreset: (preset: StudioLoadoutPreset) => void
+  readonly onTestWeaponAnimation: () => void
   readonly onChangeRightHand: (itemId: string) => void
   readonly onChangeLeftHand: (itemId: string) => void
   readonly onClearLoadout: () => void
@@ -55,6 +59,8 @@ export const StudioInspectorPanel = memo(function StudioInspectorPanel({
   loadoutPresets,
   rightHandItem,
   leftHandItem,
+  activeStance,
+  weaponTestClip,
   stanceBadge,
   showSkeleton,
   showWireframe,
@@ -66,6 +72,7 @@ export const StudioInspectorPanel = memo(function StudioInspectorPanel({
   onSelectClip,
   onSelectVisualState,
   onApplyLoadoutPreset,
+  onTestWeaponAnimation,
   onChangeRightHand,
   onChangeLeftHand,
   onClearLoadout,
@@ -159,8 +166,12 @@ export const StudioInspectorPanel = memo(function StudioInspectorPanel({
               presets={loadoutPresets}
               rightHandItem={rightHandItem}
               leftHandItem={leftHandItem}
+              activeStance={activeStance}
+              weaponTestClip={weaponTestClip}
+              canTestWeaponAnimation={telemetry.clips.length > 0}
               stanceBadge={stanceBadge}
               onApplyPreset={onApplyLoadoutPreset}
+              onTestWeaponAnimation={onTestWeaponAnimation}
               onChangeRightHand={onChangeRightHand}
               onChangeLeftHand={onChangeLeftHand}
               onClear={onClearLoadout}

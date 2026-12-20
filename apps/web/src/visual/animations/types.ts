@@ -1,11 +1,11 @@
 export type EquipmentStance =
   | 'unarmed'       // Sem arma equipada
   | 'sword_1h'      // espada, espada-curta, adaga, machado (1 mão)
-  | 'heavy_2h'      // martelo, machado-duplo (arma pesada)
+  | 'heavy_2h'      // martelo, machado-duplo, espada-longa (arma pesada / 2 mãos)
   | 'sword_shield'  // qualquer arma 1M + escudo, ou apenas escudo na mão esquerda
   | 'bow'           // arco-curto, arco-longo (arco na LeftHand, saque na RightHand)
   | 'crossbow'      // besta, besta-de-mao, besta-de-repeticao, besta-orc
-  | 'magic'         // grimorio, grimorio-azul, pergaminho, tocha, bilis-de-dragao ou conjuração
+  | 'magic'         // pergaminho-feitico, pergaminho-encantamento, pergaminho, grimorio, grimorio-azul, tocha, bilis-de-dragao
 
 export type VisualAnimationState =
   | 'IDLE'

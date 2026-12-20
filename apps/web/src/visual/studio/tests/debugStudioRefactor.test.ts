@@ -24,7 +24,10 @@ describe('DebugStudio — decomposição em hooks/subcomponentes e helpers puros
     )
 
     assert.ok(debugStudioSrc.includes('export interface DebugStudioProps'))
-    assert.ok(debugStudioSrc.includes('export interface StudioLoadoutPreset'))
+    assert.ok(
+      debugStudioSrc.includes('export interface StudioLoadoutPreset') ||
+        debugStudioSrc.includes('export type { StudioLoadoutPreset }'),
+    )
     assert.ok(debugStudioSrc.includes('export const STUDIO_LOADOUT_PRESETS'))
     assert.ok(debugStudioSrc.includes('export function DebugStudio'))
     assert.ok(debugStudioSrc.includes('useStudioSelection'))

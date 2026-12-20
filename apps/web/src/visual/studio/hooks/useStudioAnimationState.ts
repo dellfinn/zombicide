@@ -34,6 +34,7 @@ export interface UseStudioAnimationStateResult {
   readonly durationSec: number
   readonly seekTimeSec: number | null
   readonly seekVersion: number
+  readonly clipReplayVersion: number
   readonly telemetry: StudioModelTelemetry
   readonly availableClipNames: readonly string[]
   readonly availableClipSet: ReadonlySet<string>
@@ -49,6 +50,7 @@ export interface UseStudioAnimationStateResult {
   readonly handleScrub: (nextTime: number) => void
   readonly handleStepFrame: (direction: -1 | 1) => void
   readonly handleRestartClip: () => void
+  readonly handleReplayClip: (clipName: string) => void
   readonly handleSelectClip: (clipName: string) => void
   readonly handleSelectVisualState: (opt: StudioVisualStateOption) => void
   readonly handleClipEnded: () => void
@@ -67,6 +69,7 @@ export function useStudioAnimationState(
   const [durationSec, setDurationSec] = useState(0)
   const [seekTimeSec, setSeekTimeSec] = useState<number | null>(null)
   const [seekVersion, setSeekVersion] = useState(0)
+  const [clipReplayVersion, setClipReplayVersion] = useState(0)
   const [telemetry, setTelemetry] = useState<StudioModelTelemetry>(INITIAL_TELEMETRY)
 
   // Quando o modelo carrega, garante que selectedClipName exista na lista de clipes
@@ -136,6 +139,15 @@ export function useStudioAnimationState(
     triggerSeek(0)
     setIsPlaying(true)
   }, [triggerSeek])
+
+  const handleReplayClip = useCallback((clipName: string) => {
+    setAutoCycle(false)
+    setSelectedClipName(clipName)
+    setSeekTimeSec(0)
+    setCurrentTimeSec(0)
+    setClipReplayVersion((v) => v + 1)
+    setIsPlaying(true)
+  }, [])
 
   const handleSelectClip = useCallback((clipName: string) => {
     setAutoCycle(false)
@@ -209,6 +221,7 @@ export function useStudioAnimationState(
     durationSec,
     seekTimeSec,
     seekVersion,
+    clipReplayVersion,
     telemetry,
     availableClipNames,
     availableClipSet,
@@ -224,6 +237,7 @@ export function useStudioAnimationState(
     handleScrub,
     handleStepFrame,
     handleRestartClip,
+    handleReplayClip,
     handleSelectClip,
     handleSelectVisualState,
     handleClipEnded,

@@ -1,5 +1,4 @@
 import { useCallback, useMemo } from 'react'
-import type { EquipmentStance } from '../survivors/GltfSurvivorModel'
 import { GameplayLoopSimulator } from './GameplayLoopSimulator'
 import {
   StudioInspectorPanel,
@@ -13,6 +12,7 @@ import {
   useStudioSelection,
   useStudioViewportControls,
 } from './hooks'
+import { resolveWeaponTestClip, type StudioLoadoutPreset } from './studioCatalog'
 import styles from './DebugStudio.module.css'
 
 export interface DebugStudioProps {
@@ -20,13 +20,7 @@ export interface DebugStudioProps {
   readonly onBack: () => void
 }
 
-export interface StudioLoadoutPreset {
-  readonly id: string
-  readonly label: string
-  readonly rightHandItem: string
-  readonly leftHandItem: string
-  readonly expectedStance: EquipmentStance
-}
+export type { StudioLoadoutPreset }
 
 export const STUDIO_LOADOUT_PRESETS: readonly StudioLoadoutPreset[] = [
   { id: 'unarmed', label: 'Desarmado', rightHandItem: '', leftHandItem: '', expectedStance: 'unarmed' },
@@ -38,10 +32,62 @@ export const STUDIO_LOADOUT_PRESETS: readonly StudioLoadoutPreset[] = [
     leftHandItem: 'escudo',
     expectedStance: 'sword_shield',
   },
-  { id: 'bow', label: 'Arco', rightHandItem: 'arco-curto', leftHandItem: '', expectedStance: 'bow' },
+  {
+    id: 'longsword',
+    label: 'Espada Longa',
+    rightHandItem: 'espada-longa',
+    leftHandItem: '',
+    expectedStance: 'heavy_2h',
+  },
   { id: 'dagger', label: 'Adaga', rightHandItem: 'adaga', leftHandItem: '', expectedStance: 'sword_1h' },
+  {
+    id: 'dual-daggers',
+    label: 'Adagas Duplas',
+    rightHandItem: 'adaga',
+    leftHandItem: 'adaga',
+    expectedStance: 'sword_1h',
+  },
+  { id: 'axe', label: 'Machado', rightHandItem: 'machado', leftHandItem: '', expectedStance: 'sword_1h' },
   { id: 'hammer', label: 'Martelo', rightHandItem: 'martelo', leftHandItem: '', expectedStance: 'heavy_2h' },
+  { id: 'short-bow', label: 'Arco Curto', rightHandItem: 'arco-curto', leftHandItem: '', expectedStance: 'bow' },
+  { id: 'long-bow', label: 'Arco Longo', rightHandItem: 'arco-longo', leftHandItem: '', expectedStance: 'bow' },
+  { id: 'crossbow', label: 'Besta', rightHandItem: 'besta', leftHandItem: '', expectedStance: 'crossbow' },
+  {
+    id: 'hand-crossbow',
+    label: 'Besta de Mão',
+    rightHandItem: 'besta-de-mao',
+    leftHandItem: '',
+    expectedStance: 'crossbow',
+  },
+  {
+    id: 'repeating-crossbow',
+    label: 'Besta de Repetição',
+    rightHandItem: 'besta-de-repeticao',
+    leftHandItem: '',
+    expectedStance: 'crossbow',
+  },
+  {
+    id: 'orc-crossbow',
+    label: 'Besta Orc',
+    rightHandItem: 'besta-orc',
+    leftHandItem: '',
+    expectedStance: 'crossbow',
+  },
   { id: 'magic', label: 'Magia', rightHandItem: 'grimorio', leftHandItem: '', expectedStance: 'magic' },
+  {
+    id: 'spell-scroll',
+    label: 'Feitiço (Pergaminho)',
+    rightHandItem: 'pergaminho-feitico',
+    leftHandItem: '',
+    expectedStance: 'magic',
+  },
+  {
+    id: 'torch-bile',
+    label: 'Tocha + Bile',
+    rightHandItem: 'tocha',
+    leftHandItem: 'bilis-de-dragao',
+    expectedStance: 'magic',
+  },
 ]
 
 export function DebugStudio({ initialModelId, onBack }: DebugStudioProps) {
@@ -52,7 +98,16 @@ export function DebugStudio({ initialModelId, onBack }: DebugStudioProps) {
   const viewport = useStudioViewportControls()
 
   const { activeStance, activeStanceLabel, applyPreset, resetForModel: resetLoadout } = loadout
-  const { setIsPlaying, resetForModel: resetAnimation } = animation
+  const { setIsPlaying, handleReplayClip, resetForModel: resetAnimation } = animation
+
+  const weaponTestResolution = useMemo(
+    () => resolveWeaponTestClip(loadout.equippedItemIds, animation.availableClipNames),
+    [loadout.equippedItemIds, animation.availableClipNames],
+  )
+
+  const handleTestWeaponAnimation = useCallback(() => {
+    handleReplayClip(weaponTestResolution.resolvedClip)
+  }, [handleReplayClip, weaponTestResolution.resolvedClip])
 
   const handleSelectModel = useCallback(
     (modelId: string) => {
@@ -125,6 +180,7 @@ export function DebugStudio({ initialModelId, onBack }: DebugStudioProps) {
             durationSec={animation.durationSec}
             seekTimeSec={animation.seekTimeSec}
             seekVersion={animation.seekVersion}
+            clipReplayVersion={animation.clipReplayVersion}
             telemetry={animation.telemetry}
             hidePresentationNodes={viewport.hidePresentationNodes}
             showBase={viewport.showBase}
@@ -158,6 +214,8 @@ export function DebugStudio({ initialModelId, onBack }: DebugStudioProps) {
             loadoutPresets={STUDIO_LOADOUT_PRESETS}
             rightHandItem={loadout.rightHandItem}
             leftHandItem={loadout.leftHandItem}
+            activeStance={activeStance}
+            weaponTestClip={weaponTestResolution.resolvedClip}
             stanceBadge={stanceBadge}
             showSkeleton={viewport.showSkeleton}
             showWireframe={viewport.showWireframe}
@@ -169,6 +227,7 @@ export function DebugStudio({ initialModelId, onBack }: DebugStudioProps) {
             onSelectClip={animation.handleSelectClip}
             onSelectVisualState={animation.handleSelectVisualState}
             onApplyLoadoutPreset={handleApplyLoadoutPreset}
+            onTestWeaponAnimation={handleTestWeaponAnimation}
             onChangeRightHand={loadout.setRightHandItem}
             onChangeLeftHand={loadout.setLeftHandItem}
             onClearLoadout={loadout.clearLoadout}

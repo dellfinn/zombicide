@@ -27,6 +27,7 @@ export interface StudioViewportProps {
   readonly durationSec: number
   readonly seekTimeSec: number | null
   readonly seekVersion: number
+  readonly clipReplayVersion: number
   readonly telemetry: StudioModelTelemetry
   readonly hidePresentationNodes: boolean
   readonly showBase: boolean
@@ -64,6 +65,7 @@ export const StudioViewport = memo(function StudioViewport({
   durationSec,
   seekTimeSec,
   seekVersion,
+  clipReplayVersion,
   telemetry,
   hidePresentationNodes,
   showBase,
@@ -125,6 +127,7 @@ export const StudioViewport = memo(function StudioViewport({
             playbackSpeed={playbackSpeed}
             seekTimeSec={seekTimeSec}
             seekVersion={seekVersion}
+            clipReplayVersion={clipReplayVersion}
             equippedItemIds={equippedItemIds}
             activeStance={activeStance}
             hidePresentationNodes={hidePresentationNodes}
