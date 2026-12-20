@@ -1,4 +1,7 @@
 import {
+  getScenarioSpec,
+} from '../../../../../packages/engine/scenarios/index.ts'
+import {
   deserializeSoloMatch,
   serializeSoloMatch,
   type SoloMatchState,
@@ -88,6 +91,27 @@ export function isSoloMatchCompatibleWith3x3Grid(state: SoloMatchState): boolean
         return false
       }
     }
+  }
+  try {
+    const spec = getScenarioSpec(state.match.scenarioNumber)
+    if (placements.length !== spec.board.placements.length) {
+      return false
+    }
+    for (let i = 0; i < placements.length; i += 1) {
+      const saved = placements[i]
+      const expected = spec.board.placements[i]
+      if (
+        saved.tileInstanceId !== expected.tileInstanceId ||
+        saved.tileDefId !== expected.tileDefId ||
+        saved.col !== expected.col ||
+        saved.row !== expected.row ||
+        saved.rotation !== expected.rotation
+      ) {
+        return false
+      }
+    }
+  } catch {
+    return false
   }
   return true
 }

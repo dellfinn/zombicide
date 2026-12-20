@@ -2300,20 +2300,62 @@ export function GameTable3D({
                 )
               })}
 
-              {match.spawnZones.map(zoneId => {
-                const bounds = zoneBoundsById[zoneId]
-                if (!bounds) return null
-                return (
-                  <SpawnZoneMarker3D
-                    key={`spawn-${zoneId}`}
-                    id={`spawn-${zoneId}`}
-                    zone={bounds}
-                    matchSeed={matchSeed}
-                    tileSize={DEFAULT_TILE_SIZE}
-                    active
-                  />
-                )
-              })}
+              {soloState.spawnTokens
+                .filter(token => token.kind !== 'necromancer')
+                .map(token => {
+                  const bounds = zoneBoundsById[token.zoneId]
+                  if (!bounds) return null
+                  const markerColor =
+                    token.color === 'blue' || token.color === 'green' ? token.color : 'red'
+                  return (
+                    <SpawnZoneMarker3D
+                      key={`spawn-token-${token.id}`}
+                      id={token.id}
+                      zone={bounds}
+                      matchSeed={matchSeed}
+                      tileSize={DEFAULT_TILE_SIZE}
+                      color={markerColor}
+                      active={token.active}
+                    />
+                  )
+                })}
+
+              {(match.missionDefinition.vaults ?? []).flatMap(vault =>
+                vault.linkedBoardZones.map((entryZoneId, idx) => {
+                  const bounds = zoneBoundsById[entryZoneId]
+                  if (!bounds) return null
+                  const doorId = vault.doorIds[idx] ?? `vault-door-${vault.color}-${idx + 1}`
+                  const door = match.navigation.graph.doors[doorId]
+                  const isOpen = door?.state === 'open'
+                  const kind =
+                    vault.color === 'yellow'
+                      ? isOpen
+                        ? 'cripta-amarela-aberta'
+                        : 'cripta-amarela-fechada'
+                      : isOpen
+                        ? 'cripta-violeta-aberta'
+                        : 'cripta-violeta-fechada'
+                  const isHeroHere = activeZoneId === entryZoneId
+                  return (
+                    <BoardToken3D
+                      key={`vault-${vault.id}-${entryZoneId}`}
+                      id={`${vault.id}-${entryZoneId}`}
+                      kind={kind}
+                      zone={bounds}
+                      slot="northwest"
+                      showLabel={isHeroHere}
+                      onSelect={() => {
+                        if (match.mission.status !== 'in_progress') return
+                        if (!isOpen && isHeroHere) {
+                          handleRequestOpenDoor(doorId)
+                        } else if (interactionMode === 'move') {
+                          handleSelectZone(entryZoneId)
+                        }
+                      }}
+                    />
+                  )
+                }),
+              )}
 
               {noiseEntries.map(entry => (
                 <BoardToken3D

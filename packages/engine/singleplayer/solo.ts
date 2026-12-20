@@ -92,6 +92,7 @@ import {
   DEFAULT_CHARACTER_CATALOG,
   DEFAULT_ITEM_DEFINITIONS,
   createPlayableMatch,
+  getScenarioSpec,
   type PlayableMatchState,
 } from '../scenarios/index.ts'
 import {
@@ -1634,11 +1635,36 @@ export function createSoloMatch(config: SoloMatchConfig): SoloMatchState {
     spawnTokens = [...applySevenPlusSurvivorsScaling(spawnTokens, participants.length)]
   }
 
-  // Spawna onda inicial nas zonas de spawn respeitando o estoque finito
+  // Spawna inimigos iniciais oficiais da Quest (ex.: Q0, Q8, Q10) e onda inicial de dificuldade respeitando o estoque finito
   let spawning = baseMatch.spawning
   const initialEnemies: EnemyState[] = []
+  const scenarioSpec = getScenarioSpec(baseMatch.scenarioNumber)
+  const specInitialEnemies = scenarioSpec.initialEnemies ?? []
 
-  if (!config.skipDifficultyInitialWave) {
+  for (const preset of specInitialEnemies) {
+    const presetSpawn = resolveSpawn(spawning, {
+      typeId: preset.typeId,
+      zoneId: preset.zoneId,
+      count: 1,
+      exhaustionPolicy: 'cap_to_available',
+    })
+    if (presetSpawn.ok) {
+      spawning = presetSpawn.state
+      for (const rec of presetSpawn.spawnedEnemies) {
+        initialEnemies.push({
+          id: rec.id,
+          typeId: rec.typeId,
+          zoneId: rec.zoneId,
+          health: baseMatch.enemyDefinitions[rec.typeId]?.maxHealth ?? 1,
+        })
+      }
+    }
+  }
+
+  const shouldSpawnGenericWave =
+    !config.skipDifficultyInitialWave && (specInitialEnemies.length === 0 || difficulty !== 'normal')
+
+  if (shouldSpawnGenericWave) {
     const activeSpawnZones = baseMatch.spawnZones.slice(0, 2)
     for (const zoneId of activeSpawnZones) {
       const walkerSpawn = resolveSpawn(spawning, {

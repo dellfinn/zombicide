@@ -51,6 +51,7 @@ Para testar o lobby, abra [a sala ponte](http://localhost:5173/?sala=ponte) em d
 | [Servidor](apps/server/README.md) | Node.js e Socket.IO para conexões, isolamento de salas e distribuição de estado. |
 | [Motor](packages/engine/README.md) | Regras em TypeScript para turnos, movimento, combate, inventário e limites de peças. |
 | [Plano](docs/README.md) | Inventário de referência, lacunas e [casos de uso](docs/casos.md). |
+| [Ferramentas 3D](tools/README.md) | [Kit Blender compartilhado](tools/blender-kit/README.md) (paleta, materiais PBR, AO, exportação `.glb` e comparação visual) e [referências de objetivos](references/objectives/README.md). |
 
 O modo solo executa as regras no navegador e salva o progresso localmente. Para as salas, o proxy do Vite encaminha `/socket.io` à porta 3001. Em produção, sirva `apps/web/dist` por HTTPS e encaminhe essa rota com suporte a WebSocket.
 
