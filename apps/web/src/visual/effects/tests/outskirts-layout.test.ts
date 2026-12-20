@@ -11,9 +11,11 @@ import {
   extractOutskirtsLights,
   fnv1a32,
 } from '../outskirtsLayout.ts'
+import * as THREE from 'three'
 import {
   OUTSKIRTS_GROUND_Y,
   OUTSKIRTS_MATERIAL_PALETTE,
+  applyOutskirtsThemeMaterials,
 } from '../outskirtsMaterials.ts'
 
 function makeBounds(
@@ -164,5 +166,27 @@ describe('outskirtsLayout', () => {
       assert.ok(theme, `missing material theme for ${name}`)
       assert.notEqual(theme.color.toLowerCase(), '#ffffff')
     }
+  })
+
+  it('preserves baked aoMap from GLB and configures aoMapIntensity when applying outskirts materials', () => {
+    const aoTexture = new THREE.DataTexture(new Uint8Array([180, 180, 180, 255]), 1, 1)
+    const matWithAo = new THREE.MeshStandardMaterial({
+      name: 'Mat_Outskirts_StoneDark',
+      aoMap: aoTexture,
+    })
+    const matWithoutAo = new THREE.MeshStandardMaterial({
+      name: 'Mat_Outskirts_PlasterAged',
+    })
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), [matWithAo, matWithoutAo])
+
+    applyOutskirtsThemeMaterials(mesh)
+
+    assert.equal(matWithAo.aoMap, aoTexture)
+    assert.equal(matWithAo.aoMapIntensity, 0.9)
+    assert.equal(matWithoutAo.aoMap, null)
+    aoTexture.dispose()
+    matWithAo.dispose()
+    matWithoutAo.dispose()
+    mesh.geometry.dispose()
   })
 })

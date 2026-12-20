@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Zombicide Outskirts — Antes vs. Depois (Casas em Ruínas)</title>
+  <style>
+    :root {
+      --bg: #0c1015;
+      --surface: #141a22;
+      --surface-2: #1b232e;
+      --border: #2a3442;
+      --text: #e6ebf2;
+      --muted: #93a1b5;
+      --accent: #e8893a;
+      --accent-soft: rgba(232, 137, 58, 0.16);
+      --ok: #5bc27e;
+      --ok-soft: rgba(91, 194, 126, 0.14);
+      --radius: 12px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: radial-gradient(circle at top, #151d27 0%, var(--bg) 60%);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 28px 24px 56px;
+    }
+
+    .container {
+      max-width: 1340px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+      margin-bottom: 24px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    h1 {
+      font-size: 1.65rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 0.92rem;
+      margin-top: 4px;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .pill-group {
+      display: inline-flex;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 4px;
+      gap: 4px;
+    }
+
+    .pill-btn {
+      background: transparent;
+      color: var(--muted);
+      border: none;
+      padding: 7px 14px;
+      border-radius: 7px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .pill-btn:hover {
+      color: var(--text);
+    }
+
+    .pill-btn.active {
+      background: var(--accent);
+      color: #11161c;
+    }
+
+    .checklist-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+
+    .check-chip {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 0.83rem;
+    }
+
+    .check-chip strong {
+      display: block;
+      color: var(--text);
+      margin-bottom: 2px;
+    }
+
+    .check-chip span {
+      color: var(--muted);
+    }
+
+    .house-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-bottom: 24px;
+    }
+
+    .house-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .house-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+    }
+
+    .house-desc {
+      color: var(--muted);
+      font-size: 0.86rem;
+    }
+
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .badge {
+      font-size: 0.76rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
+    .badge.ok {
+      background: var(--ok-soft);
+      border-color: rgba(91, 194, 126, 0.35);
+      color: var(--ok);
+    }
+
+    .badge.accent {
+      background: var(--accent-soft);
+      border-color: rgba(232, 137, 58, 0.35);
+      color: var(--accent);
+    }
+
+    /* Slider mode */
+    .stage-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(260px, 0.65fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    @media (max-width: 960px) {
+      .stage-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .compare-slider {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      max-height: 540px;
+      background: #0b0f14;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      user-select: none;
+      cursor: ew-resize;
+    }
+
+    .compare-slider img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      pointer-events: none;
+      background: #0b0f14;
+    }
+
+    .compare-after-wrap {
+      position: absolute;
+      inset: 0;
+      clip-path: inset(0 0 0 50%);
+    }
+
+    .compare-divider {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 50%;
+      width: 2px;
+      background: var(--accent);
+      box-shadow: 0 0 12px rgba(232, 137, 58, 0.8);
+      pointer-events: none;
+    }
+
+    .compare-handle {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #11161c;
+      font-weight: 800;
+      font-size: 0.9rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.6);
+      pointer-events: none;
+    }
+
+    .corner-tag {
+      position: absolute;
+      top: 12px;
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      background: rgba(12, 16, 21, 0.82);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      pointer-events: none;
+    }
+
+    .corner-tag.left { left: 12px; color: #c7d2e0; }
+    .corner-tag.right { right: 12px; color: var(--accent); }
+
+    /* Side-by-side mode */
+    .side-by-side {
+      display: none;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    body.mode-side .compare-slider { display: none; }
+    body.mode-side .side-by-side { display: grid; }
+
+    .panel-box {
+      background: #0b0f14;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    .panel-box img {
+      display: block;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      object-fit: contain;
+    }
+
+    .panel-caption {
+      padding: 8px 12px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--muted);
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .side-column {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .ao-card {
+      background: #0b0f14;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    .ao-card img {
+      display: block;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      object-fit: cover;
+    }
+
+    .metrics-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 0.82rem;
+    }
+
+    .metrics-box table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    .metrics-box td {
+      padding: 5px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .metrics-box tr:last-child td {
+      border-bottom: none;
+    }
+
+    .metrics-box td:first-child {
+      color: var(--muted);
+    }
+
+    .metrics-box td:last-child {
+      text-align: right;
+      font-weight: 600;
+    }
+
+    .ref-strip {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      display: grid;
+      grid-template-columns: 240px 1fr;
+      gap: 18px;
+      align-items: center;
+    }
+
+    @media (max-width: 720px) {
+      .ref-strip {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .ref-strip img {
+      width: 100%;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+
+    .ref-strip h2 {
+      font-size: 1rem;
+      margin-bottom: 6px;
+    }
+
+    .ref-strip p {
+      font-size: 0.86rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Outskirts — Casas em Ruínas (Antes vs. Depois)</h1>
+        <p class="subtitle">
+          Pipeline Blender 5.3 atualizado em <code>style_kit.py</code> + <code>build_houses.py</code> + preservação de <code>aoMap</code> no Three.js
+        </p>
+      </div>
+      <div class="controls">
+        <div class="pill-group" role="group" aria-label="Ângulo de visualização">
+          <button class="pill-btn active" data-view="34">3/4 Close-up</button>
+          <button class="pill-btn" data-view="iso">Isométrica (Jogo)</button>
+        </div>
+        <div class="pill-group" role="group" aria-label="Modo de comparação">
+          <button class="pill-btn active" data-mode="slider">Slider Interativo</button>
+          <button class="pill-btn" data-mode="side">Lado a Lado</button>
+        </div>
+      </div>
+    </header>
+
+    <section class="checklist-bar">
+      <div class="check-chip">
+        <strong>1. Bevel 2 segmentos (30°)</strong>
+        <span>Arestas de pedra, reboco e chaminés com clamp overlap</span>
+      </div>
+      <div class="check-chip">
+        <strong>2. Malha + Weighted Normals</strong>
+        <span>Merge by distance, normais externas e auto-smooth 30°</span>
+      </div>
+      <div class="check-chip">
+        <strong>3. UV Métrico + UV_AO</strong>
+        <span>Texel density uniforme (uv0) + ilhas sem overlap (uv1)</span>
+      </div>
+      <div class="check-chip">
+        <strong>4. Bake AO 1024px no GLB</strong>
+        <span>Cycles AO + contato no chão ligado em occlusionTexture</span>
+      </div>
+    </section>
+
+    <main id="houses-root"></main>
+
+    <section class="ref-strip">
+      <img src="../../../references/outskirts/crop_houses.png" alt="Referência visual das casas de outskirts" />
+      <div>
+        <h2>Referência Alvo (references/outskirts/crop_houses.png)</h2>
+        <p>
+          As 3 casas compartilham exatamente o mesmo <code>style_kit.py</code>: mesma paleta medieval dessaturada,
+          mesmo texel density em metros (<code>uv0</code>), mesmo bevel/auto-smooth de 30° e o mesmo bake de
+          Ambient Occlusion em 1024×1024 (<code>uv1</code> → <code>occlusionTexture</code>) respeitado em
+          <code>outskirtsMaterials.ts</code> com <code>aoMapIntensity = 0.9</code>.
+        </p>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const HOUSES = [
+      {
+        id: 'outskirts_house_ruin_a',
+        title: 'Casa A — Sobrado Enxaimel com Varanda',
+        desc: '2 andares, base de pedra, varanda frontal e telhado desabado com vigas expostas',
+        beforeTris: 2028,
+        afterTris: 2220,
+        budget: 2500,
+        beforeKb: '113 KB',
+        afterKb: '448 KB (com AO 1024px)',
+        aoMats: '8 / 8 materiais',
+      },
+      {
+        id: 'outskirts_house_ruin_b',
+        title: 'Casa B — Sobrado Estreito com Empena e Chaminé',
+        desc: '2 andares, empena triangular frontal, chaminé erodida e abertura no telhado',
+        beforeTris: 2020,
+        afterTris: 2340,
+        budget: 2500,
+        beforeKb: '113 KB',
+        afterKb: '451 KB (com AO 1024px)',
+        aoMats: '8 / 8 materiais',
+      },
+      {
+        id: 'outskirts_house_ruin_c',
+        title: 'Casa C — Chalé de Pedra Meio Desabado',
+        desc: 'Anexo de pedra com telhado parcialmente colapsado, caibros quebrados e chaminé',
+        beforeTris: 1428,
+        afterTris: 2056,
+        budget: 2500,
+        beforeKb: '82 KB',
+        afterKb: '401 KB (com AO 1024px)',
+        aoMats: '7 / 7 materiais',
+      },
+    ];
+
+    let currentView = '34';
+
+    function renderHouses() {
+      const root = document.getElementById('houses-root');
+      root.innerHTML = HOUSES.map((h) => {
+        const beforeSrc = `./before/${h.id}_${currentView}.png`;
+        const afterSrc = `./after/${h.id}_${currentView}.png`;
+        const aoSrc = `./ao/${h.id}_ao.png`;
+        return `
+          <article class="house-card" data-house="${h.id}">
+            <div class="house-header">
+              <div>
+                <div class="house-title">${h.title}</div>
+                <div class="house-desc">${h.desc}</div>
+              </div>
+              <div class="badges">
+                <span class="badge ok">Budget OK: ${h.afterTris} / ${h.budget} tris</span>
+                <span class="badge accent">AO 1024px embutido</span>
+                <span class="badge">UV0 Métrico + UV1 AO</span>
+              </div>
+            </div>
+
+            <div class="stage-grid">
+              <div>
+                <div class="compare-slider" data-slider="${h.id}">
+                  <img class="img-before" src="${beforeSrc}" alt="${h.title} antes" />
+                  <div class="compare-after-wrap">
+                    <img class="img-after" src="${afterSrc}" alt="${h.title} depois" />
+                  </div>
+                  <div class="compare-divider"></div>
+                  <div class="compare-handle">↔</div>
+                  <span class="corner-tag left">Antes (Iter 10)</span>
+                  <span class="corner-tag right">Depois (Iter 11 + AO)</span>
+                </div>
+
+                <div class="side-by-side">
+                  <div class="panel-box">
+                    <img src="${beforeSrc}" alt="${h.title} antes" />
+                    <div class="panel-caption"><span>Antes (Iter 10)</span><span>${h.beforeTris} tris</span></div>
+                  </div>
+                  <div class="panel-box">
+                    <img src="${afterSrc}" alt="${h.title} depois" />
+                    <div class="panel-caption"><span>Depois (Iter 11 + AO)</span><span>${h.afterTris} tris</span></div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="side-column">
+                <div class="ao-card">
+                  <img src="${aoSrc}" alt="Mapa AO 1024px de ${h.title}" />
+                  <div class="panel-caption"><span>Mapa AO Assado (Cycles)</span><span>1024×1024</span></div>
+                </div>
+                <div class="metrics-box">
+                  <table>
+                    <tr><td>Triângulos</td><td>${h.beforeTris} → ${h.afterTris}</td></tr>
+                    <tr><td>Tamanho GLB</td><td>${h.beforeKb} → ${h.afterKb}</td></tr>
+                    <tr><td>occlusionTexture</td><td>${h.aoMats}</td></tr>
+                    <tr><td>Canais UV</td><td>TEXCOORD_0 + TEXCOORD_1</td></tr>
+                    <tr><td>Bevel / Normais</td><td>2 segs (30°) + Weighted</td></tr>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      document.querySelectorAll('.compare-slider').forEach(attachSliderEvents);
+    }
+
+    function attachSliderEvents(el) {
+      const afterWrap = el.querySelector('.compare-after-wrap');
+      const divider = el.querySelector('.compare-divider');
+      const handle = el.querySelector('.compare-handle');
+      let dragging = false;
+
+      const update = (clientX) => {
+        const rect = el.getBoundingClientRect();
+        const pct = Math.max(0, Math.min(100, ((clientX - rect.left) / rect.width) * 100));
+        afterWrap.style.clipPath = `inset(0 0 0 ${pct}%)`;
+        divider.style.left = `${pct}%`;
+        handle.style.left = `${pct}%`;
+      };
+
+      el.addEventListener('pointerdown', (e) => {
+        dragging = true;
+        el.setPointerCapture(e.pointerId);
+        update(e.clientX);
+      });
+      el.addEventListener('pointermove', (e) => {
+        if (dragging) update(e.clientX);
+      });
+      el.addEventListener('pointerup', () => { dragging = false; });
+      el.addEventListener('pointercancel', () => { dragging = false; });
+    }
+
+    document.querySelectorAll('[data-view]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-view]').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentView = btn.dataset.view;
+        renderHouses();
+      });
+    });
+
+    document.querySelectorAll('[data-mode]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-mode]').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        document.body.classList.toggle('mode-side', btn.dataset.mode === 'side');
+      });
+    });
+
+    renderHouses();
+  </script>
+</body>
+</html>

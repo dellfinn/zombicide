@@ -169,14 +169,268 @@ def build_shared_materials() -> dict[str, bpy.types.Material]:
     }
 
 
-def apply_bevel(obj: bpy.types.Object, width: float = 0.032, segments: int = 1) -> None:
+def apply_bevel(
+    obj: bpy.types.Object,
+    width: float = 0.032,
+    segments: int = 2,
+    angle_deg: float = 30.0,
+) -> None:
     mod = obj.modifiers.new(name="StyleBevel", type="BEVEL")
     mod.width = width
     mod.segments = segments
     mod.limit_method = "ANGLE"
-    mod.angle_limit = math.radians(35.0)
+    mod.angle_limit = math.radians(angle_deg)
+    mod.use_clamp_overlap = True
     bpy.context.view_layer.objects.active = obj
     bpy.ops.object.modifier_apply(modifier=mod.name)
+
+
+def polish_mesh_normals(
+    asset: bpy.types.Object,
+    merge_dist: float = 0.0005,
+    auto_smooth_angle_deg: float = 30.0,
+) -> None:
+    """Merge doubles, recalculate outward normals, set 30-deg auto-smooth & weighted normals."""
+    import bmesh
+
+    bm = bmesh.new()
+    bm.from_mesh(asset.data)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=merge_dist)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+
+    angle_rad = math.radians(auto_smooth_angle_deg)
+    for face in bm.faces:
+        face.smooth = True
+    for edge in bm.edges:
+        if len(edge.link_faces) == 2:
+            edge.smooth = edge.calc_face_angle(0.0) <= angle_rad
+        else:
+            edge.smooth = False
+
+    bm.to_mesh(asset.data)
+    bm.free()
+    asset.data.update()
+
+    bpy.ops.object.select_all(action="DESELECT")
+    asset.select_set(True)
+    bpy.context.view_layer.objects.active = asset
+    wn = asset.modifiers.new(name="StyleWeightedNormal", type="WEIGHTED_NORMAL")
+    wn.keep_sharp = True
+    wn.weight = 50
+    bpy.ops.object.modifier_apply(modifier=wn.name)
+
+
+def generate_consistent_uvs(
+    asset: bpy.types.Object,
+    texel_scale: float = 1.0,
+    ao_uv_name: str = "UVMap_AO",
+    ao_margin: float = 0.018,
+) -> tuple[str, str]:
+    """Create metric world-space UVMap (uv0, uniform texel density) and packed UVMap_AO (uv1)."""
+    import bmesh
+
+    mesh = asset.data
+    while len(mesh.uv_layers) > 0:
+        mesh.uv_layers.remove(mesh.uv_layers[0])
+
+    uv_metric = mesh.uv_layers.new(name="UVMap")
+    bm = bmesh.new()
+    bm.from_mesh(mesh)
+    uv_layer = bm.loops.layers.uv.verify()
+
+    for face in bm.faces:
+        n = face.normal
+        ax, ay, az = abs(n.x), abs(n.y), abs(n.z)
+        for loop in face.loops:
+            co = loop.vert.co
+            if ax >= ay and ax >= az:
+                u, v = co.y * texel_scale, co.z * texel_scale
+            elif ay >= ax and ay >= az:
+                u, v = co.x * texel_scale, co.z * texel_scale
+            else:
+                u, v = co.x * texel_scale, co.y * texel_scale
+            loop[uv_layer].uv = (u, v)
+
+    bm.to_mesh(mesh)
+    bm.free()
+    mesh.update()
+
+    uv_ao = mesh.uv_layers.new(name=ao_uv_name)
+    mesh.uv_layers.active = uv_ao
+    uv_ao.active = True
+
+    bpy.ops.object.select_all(action="DESELECT")
+    asset.select_set(True)
+    bpy.context.view_layer.objects.active = asset
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.uv.smart_project(
+        angle_limit=math.radians(66.0),
+        island_margin=ao_margin,
+        correct_aspect=True,
+        scale_to_bounds=True,
+    )
+    bpy.ops.object.mode_set(mode="OBJECT")
+
+    # Keep metric UVMap as uv0 (active render UV) for tileable procedural bump/roughness
+    mesh.uv_layers.active = uv_metric
+    uv_metric.active = True
+    uv_metric.active_render = True
+    return uv_metric.name, uv_ao.name
+
+
+def _get_or_create_gltf_output_group() -> bpy.types.NodeTree:
+    group_name = "glTF Material Output"
+    ng = bpy.data.node_groups.get(group_name)
+    if ng is not None:
+        return ng
+    ng = bpy.data.node_groups.new(group_name, "ShaderNodeTree")
+    ng.interface.new_socket(name="Occlusion", in_out="INPUT", socket_type="NodeSocketFloat")
+    ng.nodes.new("NodeGroupInput")
+    return ng
+
+
+def bake_and_attach_ao(
+    asset: bpy.types.Object,
+    ao_output_png: str,
+    resolution: int = 1024,
+    samples: int = 24,
+    distance: float = 1.15,
+    gamma: float = 1.45,
+    ao_uv_name: str = "UVMap_AO",
+    ao_strength: float = 0.85,
+) -> str:
+    """Bake Cycles Ambient Occlusion onto UVMap_AO and wire it for both preview & glTF export."""
+    os.makedirs(os.path.dirname(ao_output_png), exist_ok=True)
+    scene = bpy.context.scene
+    mesh = asset.data
+
+    ao_uv = mesh.uv_layers.get(ao_uv_name)
+    if ao_uv is None:
+        _, ao_uv_name = generate_consistent_uvs(asset, ao_uv_name=ao_uv_name)
+        ao_uv = mesh.uv_layers[ao_uv_name]
+
+    img_name = f"{asset.name}_AO"
+    if img_name in bpy.data.images:
+        bpy.data.images.remove(bpy.data.images[img_name])
+    ao_img = bpy.data.images.new(name=img_name, width=resolution, height=resolution, alpha=False)
+    ao_img.colorspace_settings.name = "Non-Color"
+    ao_img.filepath_raw = ao_output_png
+    ao_img.file_format = "PNG"
+
+    # Temporary ground plane for realistic ground-contact crevice occlusion
+    bbox = [asset.matrix_world @ Vector(c) for c in asset.bound_box]
+    radius = max((v.length for v in bbox), default=2.0)
+    bpy.ops.mesh.primitive_plane_add(size=max(10.0, radius * 4.5), location=(0.0, 0.0, -0.002))
+    ground = bpy.context.active_object
+    ground.name = "_AOBakeGround"
+
+    # Build temporary AO-to-Emit bake material
+    bake_mat = bpy.data.materials.new(name="_TmpAOBakeMat")
+    bake_mat.use_nodes = True
+    bnt = bake_mat.node_tree
+    bnt.nodes.clear()
+    out_node = bnt.nodes.new("ShaderNodeOutputMaterial")
+    emit_node = bnt.nodes.new("ShaderNodeEmission")
+    gamma_node = bnt.nodes.new("ShaderNodeGamma")
+    gamma_node.inputs["Gamma"].default_value = gamma
+    ao_node = bnt.nodes.new("ShaderNodeAmbientOcclusion")
+    ao_node.samples = 16
+    ao_node.only_local = False
+    ao_node.inputs["Distance"].default_value = distance
+    bnt.links.new(ao_node.outputs["AO"], gamma_node.inputs["Color"])
+    bnt.links.new(gamma_node.outputs["Color"], emit_node.inputs["Color"])
+    bnt.links.new(emit_node.outputs["Emission"], out_node.inputs["Surface"])
+
+    tex_target = bnt.nodes.new("ShaderNodeTexImage")
+    tex_target.image = ao_img
+    bnt.nodes.active = tex_target
+
+    orig_mats = [slot.material for slot in asset.material_slots]
+    orig_poly_mats = [p.material_index for p in mesh.polygons]
+    orig_engine = scene.render.engine
+    orig_device = scene.cycles.device
+    orig_samples = scene.cycles.samples
+
+    try:
+        asset.data.materials.clear()
+        asset.data.materials.append(bake_mat)
+        for p in mesh.polygons:
+            p.material_index = 0
+
+        mesh.uv_layers.active = ao_uv
+        ao_uv.active = True
+
+        scene.render.engine = "CYCLES"
+        scene.cycles.device = "CPU"
+        scene.cycles.samples = samples
+        scene.cycles.use_adaptive_sampling = False
+        scene.cycles.use_denoising = False
+
+        bpy.ops.object.select_all(action="DESELECT")
+        asset.select_set(True)
+        bpy.context.view_layer.objects.active = asset
+        bpy.ops.object.bake(type="EMIT", margin=4, use_clear=True)
+        ao_img.save()
+        ao_img.pack()
+    finally:
+        bpy.data.objects.remove(ground, do_unlink=True)
+        asset.data.materials.clear()
+        for m in orig_mats:
+            asset.data.materials.append(m)
+        for p, idx in zip(mesh.polygons, orig_poly_mats):
+            p.material_index = idx
+        bpy.data.materials.remove(bake_mat, do_unlink=True)
+        scene.render.engine = orig_engine
+        scene.cycles.device = orig_device
+        scene.cycles.samples = orig_samples
+        if "UVMap" in mesh.uv_layers:
+            mesh.uv_layers.active = mesh.uv_layers["UVMap"]
+            mesh.uv_layers["UVMap"].active = True
+            mesh.uv_layers["UVMap"].active_render = True
+
+    # Wire baked AO into every material on this asset for BOTH Cycles preview and glTF export
+    gltf_group = _get_or_create_gltf_output_group()
+    seen_mats: set[str] = set()
+    for slot in asset.material_slots:
+        mat = slot.material
+        if not mat or not mat.use_nodes or mat.name in seen_mats:
+            continue
+        seen_mats.add(mat.name)
+        nt = mat.node_tree
+        bsdf = nt.nodes.get("Principled BSDF")
+        if bsdf is None:
+            continue
+
+        uv_node = nt.nodes.new("ShaderNodeUVMap")
+        uv_node.uv_map = ao_uv_name
+        ao_tex = nt.nodes.new("ShaderNodeTexImage")
+        ao_tex.name = "Outskirts_AO_Tex"
+        ao_tex.image = ao_img
+        nt.links.new(uv_node.outputs["UV"], ao_tex.inputs["Vector"])
+
+        # 1) glTF Material Output -> Occlusion (exports occlusionTexture on TEXCOORD_1)
+        gltf_out = nt.nodes.new("ShaderNodeGroup")
+        gltf_out.node_tree = gltf_group
+        gltf_out.name = "glTF Material Output"
+        nt.links.new(ao_tex.outputs["Color"], gltf_out.inputs["Occlusion"])
+
+        # 2) Multiply AO into Base Color for Blender preview renders (unlinked cleanly on GLB export)
+        if bsdf.inputs["Base Color"].is_linked:
+            src_sock = bsdf.inputs["Base Color"].links[0].from_socket
+            nt.links.remove(bsdf.inputs["Base Color"].links[0])
+            ao_mul = nt.nodes.new("ShaderNodeMix")
+            ao_mul.name = "Outskirts_AO_PreviewMul"
+            ao_mul.data_type = "RGBA"
+            ao_mul.blend_type = "MULTIPLY"
+            ao_mul.inputs["Factor"].default_value = ao_strength
+            rgba_in = [s for s in ao_mul.inputs if s.type == "RGBA"]
+            rgba_out = [s for s in ao_mul.outputs if s.type == "RGBA"]
+            nt.links.new(src_sock, rgba_in[0])
+            nt.links.new(ao_tex.outputs["Color"], rgba_in[1])
+            nt.links.new(rgba_out[0], bsdf.inputs["Base Color"])
+
+    return ao_output_png
 
 
 def finalize_and_ground(objects: Sequence[bpy.types.Object], name: str) -> bpy.types.Object:

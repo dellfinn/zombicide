@@ -258,6 +258,10 @@ export function applyOutskirtsThemeMaterials(root: THREE.Object3D): void {
         std.roughnessMap = getProceduralRoughnessMap('stone')
       }
 
+      if (std.aoMap) {
+        std.aoMapIntensity = 0.9
+      }
+
       if (theme.emissive) {
         std.emissive.set(theme.emissive)
         std.emissiveIntensity = theme.emissiveIntensity ?? 1.8

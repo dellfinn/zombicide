@@ -32,9 +32,12 @@ import style_kit
 from style_kit import (
     OUTSKIRTS_MAX_TRIS,
     apply_bevel,
+    bake_and_attach_ao,
     build_shared_materials,
     export_glb,
     finalize_and_ground,
+    generate_consistent_uvs,
+    polish_mesh_normals,
     render_and_compare,
     reset_scene,
     save_blend,
@@ -105,7 +108,7 @@ def make_box(
     obj.rotation_euler = rotation
     obj.data.materials.append(mat)
     if bevel > 0.0:
-        apply_bevel(obj, width=bevel, segments=1)
+        apply_bevel(obj, width=bevel, segments=2, angle_deg=30.0)
     return obj
 
 
@@ -177,7 +180,7 @@ def make_gable_prism(
 
     obj.data.materials.append(mat)
     if bevel > 0.0:
-        apply_bevel(obj, width=bevel, segments=1)
+        apply_bevel(obj, width=bevel, segments=2, angle_deg=30.0)
     return obj
 
 
@@ -788,15 +791,20 @@ def build_house_c(mats: dict[str, bpy.types.Material]) -> bpy.types.Object:
 
 def optimize_and_validate_asset(
     asset: bpy.types.Object, asset_id: str, max_tris: int
-) -> tuple[int, float, tuple[float, float]]:
-    """Weld duplicate vertices, ensure outward normals, and enforce triangle/pivot/grounding asserts."""
-    bm = bmesh.new()
-    bm.from_mesh(asset.data)
-    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.0005)
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    bm.to_mesh(asset.data)
-    bm.free()
-    asset.data.update()
+) -> tuple[int, float, tuple[float, float], str]:
+    """Weld doubles, auto-smooth 30 deg + weighted normals, metric UV + AO bake, and assert budgets."""
+    polish_mesh_normals(asset, merge_dist=0.0005, auto_smooth_angle_deg=30.0)
+    generate_consistent_uvs(asset, texel_scale=1.0, ao_uv_name="UVMap_AO", ao_margin=0.018)
+    ao_png = bake_and_attach_ao(
+        asset,
+        ao_output_png=os.path.join(PREVIEW_DIR, "ao", f"{asset_id}_ao.png"),
+        resolution=1024,
+        samples=24,
+        distance=1.15,
+        gamma=1.45,
+        ao_uv_name="UVMap_AO",
+        ao_strength=0.85,
+    )
 
     tris = triangle_count(asset)
     assert tris <= max_tris, f"{asset_id} exceeds triangle budget: {tris} > {max_tris}"
@@ -807,7 +815,7 @@ def optimize_and_validate_asset(
     cy = 0.5 * (min(v.y for v in corners) + max(v.y for v in corners))
     assert abs(min_z) < 1e-3, f"{asset_id} is not grounded at Z=0 (min_z={min_z})"
     assert abs(cx) < 1e-2 and abs(cy) < 1e-2, f"{asset_id} is not XY-centered ({cx}, {cy})"
-    return tris, round(min_z, 5), (round(cx, 5), round(cy, 5))
+    return tris, round(min_z, 5), (round(cx, 5), round(cy, 5)), ao_png
 
 
 def main() -> None:
@@ -825,7 +833,7 @@ def main() -> None:
         mats = build_shared_materials()
         asset = builder(mats)
         max_tris = OUTSKIRTS_MAX_TRIS["house"]
-        tris, min_z, center_xy = optimize_and_validate_asset(asset, asset_id, max_tris)
+        tris, min_z, center_xy, ao_png = optimize_and_validate_asset(asset, asset_id, max_tris)
         dims = tuple(round(d, 3) for d in asset.dimensions)
 
         metrics = render_and_compare(
