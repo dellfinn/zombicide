@@ -379,8 +379,12 @@ class ColabPipelineTests(unittest.TestCase):
             "num_inference_steps",
             "OutOfMemoryError",
             "_textured.obj",
+            "mesh_inpaint_processor",
+            "-std=c++17",
+            "_ZBC_TRIMESH_FALLBACK",
         ):
             self.assertIn(token, combined, f"Token esperado ausente no notebook Colab: {token}")
+        self.assertNotIn("pip install -q -r requirements.txt", combined)
 
     def test_resolve_character_profile_maps_bp_cast(self) -> None:
         samson = resolve_character_profile("samson_front.png")
