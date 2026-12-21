@@ -6,11 +6,11 @@
     "packages/*"
   ],
   "scripts": {
-    "dev": "concurrently -k \"npm run dev -w apps/server\" \"npm run dev -w apps/web\"",
-    "build": "npm run build --workspaces --if-present",
+    "dev": "concurrently -k -n server,web -c cyan,magenta \"node scripts/run-workspaces.mjs dev apps/server\" \"node scripts/run-workspaces.mjs dev apps/web\"",
+    "build": "node scripts/run-workspaces.mjs build",
     "start": "node scripts/start-prod.mjs",
     "reset": "node scripts/reset-game-state.mjs",
-    "test": "npm test --workspaces --if-present",
+    "test": "node scripts/run-workspaces.mjs test",
     "lint": "oxlint --format=agent",
     "lint:strict": "oxlint --deny-warnings --format=agent",
     "lint:fix": "oxlint --fix",
