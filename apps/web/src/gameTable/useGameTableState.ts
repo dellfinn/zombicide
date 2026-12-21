@@ -69,7 +69,14 @@ export function useGameTableState({
     audioInputs.hasCriticalSurvivor,
     audioInputs.livingEnemyTypeIds,
   );
-  const { changeVolume: changeAudioVolume, emit: emitAudio } = audio;
+  const { changeVolume: changeAudioVolume, emit: rawEmitAudio } = audio;
+  const audioEmitRef = useRef(rawEmitAudio);
+  useEffect(() => {
+    audioEmitRef.current = rawEmitAudio;
+  }, [rawEmitAudio]);
+  const emitAudio = useCallback<typeof rawEmitAudio>((event) => {
+    audioEmitRef.current(event);
+  }, []);
 
   useEffect(() => {
     changeAudioVolume(Math.max(0, Math.min(1, settings.masterVolume / 100)));
