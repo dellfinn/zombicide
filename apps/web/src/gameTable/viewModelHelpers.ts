@@ -274,6 +274,7 @@ export function computeModeHint(params: {
   readonly activeCharacterActions: number;
   readonly interactionMode: InteractionMode;
   readonly activeSkillName?: string | null;
+  readonly activeWeaponLabel?: string | null;
   readonly attackPriorityHint?: string | null;
 }): string {
   const {
@@ -281,17 +282,22 @@ export function computeModeHint(params: {
     activeCharacterActions,
     interactionMode,
     activeSkillName,
+    activeWeaponLabel,
     attackPriorityHint,
   } = params;
   const hasPriorityHint =
     attackPriorityHint !== undefined && attackPriorityHint !== null && attackPriorityHint !== "";
+  const weaponPrefix =
+    activeWeaponLabel !== undefined && activeWeaponLabel !== null && activeWeaponLabel !== ""
+      ? `[${activeWeaponLabel}] `
+      : "";
   const prompt =
     interactionMode === "skill" && activeSkillName !== undefined && activeSkillName !== null
       ? activeSkillName
       : interactionMode === "attack"
         ? hasPriorityHint
-          ? attackPriorityHint
-          : "Escolha um zumbi ao alcance"
+          ? `${weaponPrefix}${attackPriorityHint}`
+          : `${weaponPrefix}Escolha um zumbi ao alcance`
         : interactionMode === "door"
           ? "Escolha a porta adjacente"
           : interactionMode === "move"

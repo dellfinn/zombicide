@@ -68,6 +68,7 @@ import {
   computeModeHint,
   resolveEffectiveExitZoneId,
 } from "./viewModelHelpers";
+import { formatAttackModeBadge, resolveActiveAttackWeapon } from "./weaponSelection";
 
 const PRESET_KEYS = Object.keys(SURVIVOR_MODEL_PRESETS);
 
@@ -111,6 +112,8 @@ export function useGameTableViewModels(params: {
     hoveredEnemyId,
     selectedCharacterId,
     targetedEnemyId,
+    selectedWeaponInstanceId,
+    selectedAttackMode,
     isDraggingBoard,
     floorManifest,
   } = state;
@@ -191,9 +194,48 @@ export function useGameTableViewModels(params: {
     [match.navigation, match.mission, match.enemies, activeCharacterId, selectedZoneId],
   );
 
+  const activeWeaponProfiles = useMemo(
+    () =>
+      getEquippedWeaponProfiles(
+        match.inventories[activeCharacterId],
+        match.equipmentDeck.definitions,
+        match.characterDefinitions[activeCharacterId]?.bodySlotEquipmentId,
+      ),
+    [
+      match.inventories,
+      match.equipmentDeck.definitions,
+      match.characterDefinitions,
+      activeCharacterId,
+    ],
+  );
+
+  const activeWeaponResolution = useMemo(
+    () =>
+      resolveActiveAttackWeapon({
+        equippedWeapons: activeWeaponProfiles,
+        selectedWeaponInstanceId,
+        selectedAttackMode,
+      }),
+    [activeWeaponProfiles, selectedWeaponInstanceId, selectedAttackMode],
+  );
+
+  const {
+    activeWeapon,
+    activeWeaponInstanceId,
+    activeAttackMode,
+    supportedModes,
+    isDualModeWeapon,
+  } = activeWeaponResolution;
+
   const validAttackTargetIds = useMemo(
-    () => getValidAttackTargetIds(soloState, activeCharacterId),
-    [soloState, activeCharacterId],
+    () =>
+      getValidAttackTargetIds(
+        soloState,
+        activeCharacterId,
+        activeWeaponInstanceId ?? undefined,
+        isDualModeWeapon ? (activeAttackMode ?? undefined) : undefined,
+      ),
+    [soloState, activeCharacterId, activeWeaponInstanceId, isDualModeWeapon, activeAttackMode],
   );
 
   const validAttackTargetSet = useMemo(() => new Set(validAttackTargetIds), [validAttackTargetIds]);
@@ -323,7 +365,16 @@ export function useGameTableViewModels(params: {
             charDef?.bodySlotEquipmentId,
           )
         : null;
-      const charTargets = isTurn ? getValidAttackTargetIds(soloState, charId) : [];
+      const charTargets = isTurn
+        ? getValidAttackTargetIds(
+            soloState,
+            charId,
+            charId === activeCharacterId ? (activeWeaponInstanceId ?? undefined) : undefined,
+            charId === activeCharacterId && isDualModeWeapon
+              ? (activeAttackMode ?? undefined)
+              : undefined,
+          )
+        : [];
       const charSearch = isTurn ? canSurvivorSearch(soloState, charId) : { allowed: false };
       const charTradeAllies = isTurn ? getTradeEligibleAllies(soloState, charId) : [];
       return projectCharacterSheet({
@@ -340,7 +391,15 @@ export function useGameTableViewModels(params: {
         hasAllyInSameZone: isTurn && charTradeAllies.length > 0,
       });
     });
-  }, [match, soloState, boardView.accessibleDestinationIds.length]);
+  }, [
+    match,
+    soloState,
+    boardView.accessibleDestinationIds.length,
+    activeCharacterId,
+    activeWeaponInstanceId,
+    isDualModeWeapon,
+    activeAttackMode,
+  ]);
 
   const selectedSheet = useMemo(
     () => sheets.find((s) => s.characterId === activeCharacterId) ?? sheets[0] ?? null,
@@ -682,35 +741,14 @@ export function useGameTableViewModels(params: {
       activeHoveredEnemyId !== null,
   });
 
-  const activeWeaponProfiles = useMemo(
-    () =>
-      getEquippedWeaponProfiles(
-        match.inventories[activeCharacterId],
-        match.equipmentDeck.definitions,
-        match.characterDefinitions[activeCharacterId]?.bodySlotEquipmentId,
-      ),
-    [
-      match.inventories,
-      match.equipmentDeck.definitions,
-      match.characterDefinitions,
-      activeCharacterId,
-    ],
-  );
-  const hasRangedOrMagicWeapon = useMemo(
-    () =>
-      activeWeaponProfiles.some(
-        (w) =>
-          w.kind === "ranged" ||
-          w.kind === "magic" ||
-          w.profiles?.ranged !== undefined ||
-          w.profiles?.magic !== undefined,
-      ),
-    [activeWeaponProfiles],
-  );
-  const hasMeleeWeapon = useMemo(
-    () => activeWeaponProfiles.some((w) => w.kind === "melee" || w.profiles?.melee !== undefined),
-    [activeWeaponProfiles],
-  );
+  const hasRangedOrMagicWeapon = activeAttackMode === "ranged" || activeAttackMode === "magic";
+  const hasMeleeWeapon = activeAttackMode === "melee";
+  const activeWeaponLabel =
+    activeWeapon !== null
+      ? isDualModeWeapon && activeAttackMode !== null
+        ? `${activeWeapon.name} · ${formatAttackModeBadge(activeAttackMode)}`
+        : activeWeapon.name
+      : null;
   const attackPriorityHint = useMemo(
     () =>
       computeAttackPriorityHint({
@@ -741,6 +779,7 @@ export function useGameTableViewModels(params: {
     activeCharacterActions,
     interactionMode,
     activeSkillName: activeSkill?.name,
+    activeWeaponLabel,
     attackPriorityHint,
   });
 
@@ -759,6 +798,10 @@ export function useGameTableViewModels(params: {
     activeZoneId,
     activeHeroPosition,
     boardView,
+    activeWeaponInstanceId,
+    activeAttackMode,
+    supportedAttackModes: supportedModes,
+    isDualModeWeapon,
     validAttackTargetIds,
     validAttackTargetSet,
     adjacentClosedDoorIds,

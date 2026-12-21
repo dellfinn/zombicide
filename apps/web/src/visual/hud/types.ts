@@ -320,6 +320,11 @@ export interface ActionBarProps {
   readonly castEnchantmentCopyIdsThisTurn?: readonly string[];
   readonly activatableSkills?: readonly ActivatableSkillView[];
   readonly onActivateSkill?: (skillId: string) => void;
+  readonly activeWeaponInstanceId?: string | null;
+  readonly activeAttackMode?: "melee" | "ranged" | "magic" | null;
+  readonly isDualModeWeapon?: boolean;
+  readonly onSelectAttackWeapon?: (instanceId: string) => void;
+  readonly onCycleAttackMode?: () => void;
   readonly extraAvailability?: ActionBarExtraAvailability;
   readonly pendingAction?: HudActionKind | null;
   readonly activeMode?: HudActionKind | null;

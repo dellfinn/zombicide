@@ -4,6 +4,7 @@ import {
   getSurvivorMovementModifiers,
   getSurvivorSearchModifiers,
 } from "../../characters/index.ts";
+import type { AttackKind } from "../../combat/index.ts";
 import {
   compareIds,
   getDistance,
@@ -197,6 +198,7 @@ export function getValidAttackTargetIds(
   state: SoloMatchState,
   characterId?: string,
   weaponId?: string,
+  attackMode?: AttackKind,
 ): readonly string[] {
   const activeId = characterId ?? getActiveParticipant(state).characterId;
   const survivor = state.match.characters[activeId];
@@ -221,7 +223,15 @@ export function getValidAttackTargetIds(
     if (dist === null || !Number.isFinite(dist)) continue;
     const reachableByAny = selectedEntries.some(
       (entry) =>
-        findReachableAttackMode(state, survivor, entry, attackerZone, enemy.zoneId, dist) !== null,
+        findReachableAttackMode(
+          state,
+          survivor,
+          entry,
+          attackerZone,
+          enemy.zoneId,
+          dist,
+          attackMode,
+        ) !== null,
     );
     if (reachableByAny) validIds.push(enemy.id);
   }

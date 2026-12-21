@@ -147,6 +147,11 @@ export function GameTable3D({
         escapedCharacterIds={viewModels.escapedCharacterIds}
         activatableSkills={viewModels.activatableSkills}
         contextualInteraction={viewModels.contextualInteraction}
+        activeWeaponInstanceId={viewModels.activeWeaponInstanceId}
+        activeAttackMode={viewModels.activeAttackMode}
+        isDualModeWeapon={viewModels.isDualModeWeapon}
+        onSelectAttackWeapon={actions.handleSelectAttackWeapon}
+        onCycleAttackMode={actions.handleCycleAttackMode}
         onOpenSystemMenu={onOpenSystemMenu}
         onRestartSolo={onRestartSolo}
         onBackToSoloSetup={onBackToSoloSetup}

@@ -13,6 +13,7 @@ import {
   buildTacticalActionSlots,
   computeSegmentedXpPercent,
   getSlotShortLabel,
+  resolveEquipmentStats,
   resolveInspectedEntry,
   type HoveredItemEntry,
   type InspectedItemRef,
@@ -50,6 +51,11 @@ export function ActionBar({
   castEnchantmentCopyIdsThisTurn = EMPTY_STRING_LIST,
   activatableSkills = EMPTY_ACTIVATABLE_SKILLS,
   onActivateSkill,
+  activeWeaponInstanceId = null,
+  activeAttackMode = null,
+  isDualModeWeapon = false,
+  onSelectAttackWeapon,
+  onCycleAttackMode,
   extraAvailability,
   pendingAction = null,
   activeMode = null,
@@ -141,6 +147,17 @@ export function ActionBar({
   const handleItemClick = useCallback(
     (item: EquippedItemView | null, slotLocation: ItemSlotLocation) => {
       if (!sheet || !item) return;
+      const isHandWeapon =
+        (slotLocation === "leftHand" || slotLocation === "rightHand") &&
+        resolveEquipmentStats(item, DEFAULT_ITEM_DEFINITIONS).kind === "weapon";
+      if (isHandWeapon && sheet.isActiveTurn && onSelectAttackWeapon) {
+        onSelectAttackWeapon(item.instanceId);
+        if (activeMode === "attack") {
+          setHoveredItem(null);
+          setInspectedItem(null);
+          return;
+        }
+      }
       if (onInventoryAction) {
         setHoveredItem(null);
         setInspectedItem((prev) =>
@@ -160,7 +177,15 @@ export function ActionBar({
         });
       }
     },
-    [sheet, onInventoryAction, onSelectItem, equipBtn?.enabled, onIntent],
+    [
+      sheet,
+      activeMode,
+      onSelectAttackWeapon,
+      onInventoryAction,
+      onSelectItem,
+      equipBtn?.enabled,
+      onIntent,
+    ],
   );
 
   const handleHoverLeave = useCallback((instanceId: string | undefined) => {
@@ -358,6 +383,11 @@ export function ActionBar({
             isActiveTurn={Boolean(sheet?.isActiveTurn)}
             hasInventoryAction={Boolean(onInventoryAction)}
             canDragItems={canDragItems}
+            activeWeaponInstanceId={activeWeaponInstanceId}
+            activeAttackMode={activeAttackMode}
+            isDualModeWeapon={isDualModeWeapon}
+            onSelectAttackWeapon={onSelectAttackWeapon}
+            onCycleAttackMode={onCycleAttackMode}
             isSlotInspected={isSlotInspected}
             getSlotDragClass={getSlotDragClass}
             onItemClick={handleItemClick}

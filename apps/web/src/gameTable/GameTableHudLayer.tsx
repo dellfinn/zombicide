@@ -58,6 +58,11 @@ export interface GameTableHudLayerProps {
   readonly escapedCharacterIds: GameTableViewModels["escapedCharacterIds"];
   readonly activatableSkills: GameTableViewModels["activatableSkills"];
   readonly contextualInteraction: GameTableViewModels["contextualInteraction"];
+  readonly activeWeaponInstanceId: GameTableViewModels["activeWeaponInstanceId"];
+  readonly activeAttackMode: GameTableViewModels["activeAttackMode"];
+  readonly isDualModeWeapon: GameTableViewModels["isDualModeWeapon"];
+  readonly onSelectAttackWeapon: (instanceId: string) => void;
+  readonly onCycleAttackMode: () => void;
   readonly onOpenSystemMenu?: () => void;
   readonly onRestartSolo?: () => void;
   readonly onBackToSoloSetup?: () => void;
@@ -100,6 +105,11 @@ export const GameTableHudLayer = memo(function GameTableHudLayer({
   escapedCharacterIds,
   activatableSkills,
   contextualInteraction,
+  activeWeaponInstanceId,
+  activeAttackMode,
+  isDualModeWeapon,
+  onSelectAttackWeapon,
+  onCycleAttackMode,
   onOpenSystemMenu,
   onRestartSolo,
   onBackToSoloSetup,
@@ -368,6 +378,11 @@ export const GameTableHudLayer = memo(function GameTableHudLayer({
             }
             activatableSkills={actionBarSkills}
             onActivateSkill={onActivateSkill}
+            activeWeaponInstanceId={activeWeaponInstanceId}
+            activeAttackMode={activeAttackMode}
+            isDualModeWeapon={isDualModeWeapon}
+            onSelectAttackWeapon={onSelectAttackWeapon}
+            onCycleAttackMode={onCycleAttackMode}
             onIntent={onHudAction}
             onSelectItem={onSelectItem}
             onInventoryAction={onInventoryAction}

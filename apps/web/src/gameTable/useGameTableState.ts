@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { SkillId } from "../../../../packages/engine/characters";
+import type { AttackKind } from "../../../../packages/engine/combat";
 import type { ZoneId } from "../../../../packages/engine/navigation";
 import {
   DEFAULT_CHARACTER_CATALOG,
@@ -120,6 +121,8 @@ export function useGameTableState({
     () => match.participants[0]?.characterId ?? DEFAULT_CHARACTER_CATALOG[0].id,
   );
   const [targetedEnemyId, setTargetedEnemyId] = useState<string | null>(null);
+  const [selectedWeaponInstanceId, setSelectedWeaponInstanceId] = useState<string | null>(null);
+  const [selectedAttackMode, setSelectedAttackMode] = useState<AttackKind | null>(null);
   const [isDraggingBoard, setIsDraggingBoard] = useState(false);
   const [isSceneReady, setIsSceneReady] = useState(false);
   const [diceRoll, setDiceRoll] = useState<ActiveDiceRoll | null>(null);
@@ -172,6 +175,8 @@ export function useGameTableState({
     setInteractionMode("inspect");
     setActiveSkillId(null);
     setTargetedEnemyId(null);
+    setSelectedWeaponInstanceId(null);
+    setSelectedAttackMode(null);
     setHoveredEnemyId(null);
     setIsTradeModalOpen(false);
     setRejectionNotice(null);
@@ -278,6 +283,10 @@ export function useGameTableState({
     setSelectedCharacterId,
     targetedEnemyId,
     setTargetedEnemyId,
+    selectedWeaponInstanceId,
+    setSelectedWeaponInstanceId,
+    selectedAttackMode,
+    setSelectedAttackMode,
     isDraggingBoard,
     setIsDraggingBoard,
     isSceneReady,

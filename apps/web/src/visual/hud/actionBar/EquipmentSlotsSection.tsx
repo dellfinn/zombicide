@@ -14,6 +14,11 @@ export interface EquipmentSlotsSectionProps {
   readonly isActiveTurn: boolean;
   readonly hasInventoryAction: boolean;
   readonly canDragItems: boolean;
+  readonly activeWeaponInstanceId?: string | null;
+  readonly activeAttackMode?: "melee" | "ranged" | "magic" | null;
+  readonly isDualModeWeapon?: boolean;
+  readonly onSelectAttackWeapon?: (instanceId: string) => void;
+  readonly onCycleAttackMode?: () => void;
   readonly isSlotInspected: (
     item: EquippedItemView | null,
     slotLocation: ItemSlotLocation,
@@ -67,6 +72,17 @@ function renderStatBar(item: EquippedItemView | null, fallbackLabel?: string) {
   return <span className={styles.statSingle}>{stats.text}</span>;
 }
 
+function isAttackWeaponItem(item: EquippedItemView | null): boolean {
+  if (!item) return false;
+  return resolveEquipmentStats(item, DEFAULT_ITEM_DEFINITIONS).kind === "weapon";
+}
+
+function formatModeChipLabel(mode: "melee" | "ranged" | "magic" | null | undefined): string {
+  if (mode === "ranged") return "DIST. ⇄";
+  if (mode === "magic") return "MAGIA ⇄";
+  return "CORPO ⇄";
+}
+
 export const EquipmentSlotsSection = memo(function EquipmentSlotsSection({
   leftHand,
   rightHand,
@@ -74,6 +90,11 @@ export const EquipmentSlotsSection = memo(function EquipmentSlotsSection({
   isActiveTurn,
   hasInventoryAction,
   canDragItems,
+  activeWeaponInstanceId = null,
+  activeAttackMode = null,
+  isDualModeWeapon = false,
+  onSelectAttackWeapon,
+  onCycleAttackMode,
   isSlotInspected,
   getSlotDragClass,
   onItemClick,
@@ -89,18 +110,71 @@ export const EquipmentSlotsSection = memo(function EquipmentSlotsSection({
   const rightTarget: InventoryDropTarget = { slotLocation: "rightHand", existingItem: rightHand };
   const armorTarget: InventoryDropTarget = { slotLocation: "armor", existingItem: bodyArmor };
 
+  const leftIsWeapon = isAttackWeaponItem(leftHand);
+  const rightIsWeapon = isAttackWeaponItem(rightHand);
+  const leftIsActiveWeapon =
+    leftIsWeapon &&
+    leftHand !== null &&
+    activeWeaponInstanceId !== null &&
+    (leftHand.instanceId === activeWeaponInstanceId ||
+      leftHand.definitionId === activeWeaponInstanceId);
+  const rightIsActiveWeapon =
+    rightIsWeapon &&
+    rightHand !== null &&
+    activeWeaponInstanceId !== null &&
+    (rightHand.instanceId === activeWeaponInstanceId ||
+      rightHand.definitionId === activeWeaponInstanceId);
+
   return (
     <div className={styles.equipSection} aria-label="Equipamentos ativos">
       {/* Slot 1: Left Hand */}
       <div className={styles.equipSlotWrap}>
-        <div className={styles.elevatedTab} aria-hidden="true">
+        <div
+          className={`${styles.elevatedTab} ${leftIsActiveWeapon ? styles.elevatedTabActive : ""}`}
+          aria-hidden="true"
+        >
           <span>MÃO ESQ.</span>
         </div>
+        {leftIsWeapon && leftHand && isActiveTurn && onSelectAttackWeapon ? (
+          <button
+            type="button"
+            className={`${styles.weaponSelectChip} ${leftIsActiveWeapon ? styles.weaponSelectChipActive : ""}`}
+            title={
+              leftIsActiveWeapon
+                ? isDualModeWeapon
+                  ? "Alternar modo de ataque (Distância / Corpo a Corpo)"
+                  : "Arma selecionada para atacar"
+                : `Selecionar ${leftHand.name} para atacar`
+            }
+            aria-label={
+              leftIsActiveWeapon
+                ? isDualModeWeapon
+                  ? `Alternar modo de ataque de ${leftHand.name}`
+                  : `${leftHand.name} selecionada para atacar`
+                : `Selecionar ${leftHand.name} para atacar`
+            }
+            aria-pressed={leftIsActiveWeapon}
+            onClick={(e) => {
+              e.stopPropagation();
+              if (leftIsActiveWeapon && isDualModeWeapon && onCycleAttackMode) {
+                onCycleAttackMode();
+              } else {
+                onSelectAttackWeapon(leftHand.instanceId);
+              }
+            }}
+          >
+            {leftIsActiveWeapon
+              ? isDualModeWeapon
+                ? formatModeChipLabel(activeAttackMode)
+                : "ATIVA"
+              : "USAR"}
+          </button>
+        ) : null}
         <button
           type="button"
           draggable={Boolean(leftHand && canDragItems)}
           data-drop-slot="leftHand"
-          className={`${styles.equipCard} ${styles.equipCardPrimary} ${leftHand ? styles.equipCardFilled : styles.equipCardEmpty} ${leftHand && canDragItems ? styles.draggableSlot : ""} ${isSlotInspected(leftHand, "leftHand") ? styles.itemInspectorActive : ""} ${getSlotDragClass("leftHand", leftTarget)}`}
+          className={`${styles.equipCard} ${styles.equipCardPrimary} ${leftHand ? styles.equipCardFilled : styles.equipCardEmpty} ${leftIsActiveWeapon ? styles.equipCardWeaponActive : ""} ${leftHand && canDragItems ? styles.draggableSlot : ""} ${isSlotInspected(leftHand, "leftHand") ? styles.itemInspectorActive : ""} ${getSlotDragClass("leftHand", leftTarget)}`}
           disabled={!hasInventoryAction && (!leftHand || !isActiveTurn)}
           aria-disabled={!leftHand || undefined}
           onClick={() => {
@@ -160,14 +234,52 @@ export const EquipmentSlotsSection = memo(function EquipmentSlotsSection({
 
       {/* Slot 2: Right Hand */}
       <div className={styles.equipSlotWrap}>
-        <div className={styles.elevatedTab} aria-hidden="true">
+        <div
+          className={`${styles.elevatedTab} ${rightIsActiveWeapon ? styles.elevatedTabActive : ""}`}
+          aria-hidden="true"
+        >
           <span>MÃO DIR.</span>
         </div>
+        {rightIsWeapon && rightHand && isActiveTurn && onSelectAttackWeapon ? (
+          <button
+            type="button"
+            className={`${styles.weaponSelectChip} ${rightIsActiveWeapon ? styles.weaponSelectChipActive : ""}`}
+            title={
+              rightIsActiveWeapon
+                ? isDualModeWeapon
+                  ? "Alternar modo de ataque (Distância / Corpo a Corpo)"
+                  : "Arma selecionada para atacar"
+                : `Selecionar ${rightHand.name} para atacar`
+            }
+            aria-label={
+              rightIsActiveWeapon
+                ? isDualModeWeapon
+                  ? `Alternar modo de ataque de ${rightHand.name}`
+                  : `${rightHand.name} selecionada para atacar`
+                : `Selecionar ${rightHand.name} para atacar`
+            }
+            aria-pressed={rightIsActiveWeapon}
+            onClick={(e) => {
+              e.stopPropagation();
+              if (rightIsActiveWeapon && isDualModeWeapon && onCycleAttackMode) {
+                onCycleAttackMode();
+              } else {
+                onSelectAttackWeapon(rightHand.instanceId);
+              }
+            }}
+          >
+            {rightIsActiveWeapon
+              ? isDualModeWeapon
+                ? formatModeChipLabel(activeAttackMode)
+                : "ATIVA"
+              : "USAR"}
+          </button>
+        ) : null}
         <button
           type="button"
           draggable={Boolean(rightHand && canDragItems)}
           data-drop-slot="rightHand"
-          className={`${styles.equipCard} ${styles.equipCardSecondary} ${rightHand ? styles.equipCardFilled : styles.equipCardEmpty} ${rightHand && canDragItems ? styles.draggableSlot : ""} ${isSlotInspected(rightHand, "rightHand") ? styles.itemInspectorActive : ""} ${getSlotDragClass("rightHand", rightTarget)}`}
+          className={`${styles.equipCard} ${styles.equipCardSecondary} ${rightHand ? styles.equipCardFilled : styles.equipCardEmpty} ${rightIsActiveWeapon ? styles.equipCardWeaponActive : ""} ${rightHand && canDragItems ? styles.draggableSlot : ""} ${isSlotInspected(rightHand, "rightHand") ? styles.itemInspectorActive : ""} ${getSlotDragClass("rightHand", rightTarget)}`}
           disabled={!hasInventoryAction && (!rightHand || !isActiveTurn)}
           aria-disabled={!rightHand || undefined}
           onClick={() => {

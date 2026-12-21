@@ -46,6 +46,7 @@ import type { GameTableViewModels } from "./useGameTableViewModels";
 import { recordDevFlightEvent } from "./flightRecorder";
 import { resolveObjectiveTokenClickAction } from "./objectiveHelpers";
 import { resolveVaultDoorClickAction } from "./vaultHelpers";
+import { getNextAttackMode } from "./weaponSelection";
 
 export interface UseGameTableActionsParams {
   readonly state: GameTableState;
@@ -74,6 +75,8 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
     setSelectedCharacterId,
     targetedEnemyId,
     setTargetedEnemyId,
+    setSelectedWeaponInstanceId,
+    setSelectedAttackMode,
     setDiceRoll,
     setIsTradeModalOpen,
     appendLog,
@@ -84,6 +87,10 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
     activeCharacterName,
     activeZoneId,
     boardView,
+    activeWeaponInstanceId,
+    activeAttackMode,
+    supportedAttackModes,
+    isDualModeWeapon,
     validAttackTargetIds,
     validAttackTargetSet,
     adjacentClosedDoorIds,
@@ -952,7 +959,14 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
           (e) => e.health > 0 && e.zoneId === zoneId && validAttackTargetSet.has(e.id),
         );
         if (validEnemyInZone) {
-          executeCommand({ type: "attack", targetEnemyId: validEnemyInZone.id });
+          executeCommand({
+            type: "attack",
+            targetEnemyId: validEnemyInZone.id,
+            ...(activeWeaponInstanceId !== null ? { weaponId: activeWeaponInstanceId } : {}),
+            ...(isDualModeWeapon && activeAttackMode !== null
+              ? { attackMode: activeAttackMode }
+              : {}),
+          });
         } else {
           appendLog(
             "rejection",
@@ -986,6 +1000,9 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
       match.enemies,
       match.mission.status,
       validAttackTargetSet,
+      activeWeaponInstanceId,
+      isDualModeWeapon,
+      activeAttackMode,
       executeCommand,
       executeCommandSequence,
       activeZoneId,
@@ -1011,7 +1028,14 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
         return;
       }
       if (validAttackTargetSet.has(intent.enemyId)) {
-        executeCommand({ type: "attack", targetEnemyId: intent.enemyId });
+        executeCommand({
+          type: "attack",
+          targetEnemyId: intent.enemyId,
+          ...(activeWeaponInstanceId !== null ? { weaponId: activeWeaponInstanceId } : {}),
+          ...(isDualModeWeapon && activeAttackMode !== null
+            ? { attackMode: activeAttackMode }
+            : {}),
+        });
         return;
       }
       if (interactionMode === "move") {
@@ -1029,6 +1053,9 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
       activeSkillZoneSet,
       executeActiveSkillOnZone,
       validAttackTargetSet,
+      activeWeaponInstanceId,
+      isDualModeWeapon,
+      activeAttackMode,
       executeCommand,
       executeCommandSequence,
       soloState,
@@ -1394,11 +1421,25 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
           targetedEnemyId !== "" &&
           validAttackTargetSet.has(targetedEnemyId)
         ) {
-          executeCommand({ type: "attack", targetEnemyId: targetedEnemyId });
+          executeCommand({
+            type: "attack",
+            targetEnemyId: targetedEnemyId,
+            ...(activeWeaponInstanceId !== null ? { weaponId: activeWeaponInstanceId } : {}),
+            ...(isDualModeWeapon && activeAttackMode !== null
+              ? { attackMode: activeAttackMode }
+              : {}),
+          });
           return;
         }
         if (validAttackTargetIds.length === 1) {
-          executeCommand({ type: "attack", targetEnemyId: validAttackTargetIds[0] });
+          executeCommand({
+            type: "attack",
+            targetEnemyId: validAttackTargetIds[0],
+            ...(activeWeaponInstanceId !== null ? { weaponId: activeWeaponInstanceId } : {}),
+            ...(isDualModeWeapon && activeAttackMode !== null
+              ? { attackMode: activeAttackMode }
+              : {}),
+          });
           return;
         }
         // Múltiplos alvos válidos: entra em modo ataque sem mover o personagem
@@ -1430,6 +1471,9 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
       tradeEligibleAllyIds.length,
       validAttackTargetIds,
       validAttackTargetSet,
+      activeWeaponInstanceId,
+      isDualModeWeapon,
+      activeAttackMode,
       targetedEnemyId,
       contextualInteraction.command,
       executeCommand,
@@ -1439,6 +1483,40 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
       setIsTradeModalOpen,
     ],
   );
+
+  const handleSelectAttackWeapon = useCallback(
+    (instanceId: string) => {
+      if (instanceId === activeWeaponInstanceId && isDualModeWeapon) {
+        setSelectedAttackMode(getNextAttackMode(supportedAttackModes, activeAttackMode));
+        setTargetedEnemyId(null);
+        return;
+      }
+      setSelectedWeaponInstanceId(instanceId);
+      setSelectedAttackMode(null);
+      setTargetedEnemyId(null);
+    },
+    [
+      activeWeaponInstanceId,
+      isDualModeWeapon,
+      supportedAttackModes,
+      activeAttackMode,
+      setSelectedWeaponInstanceId,
+      setSelectedAttackMode,
+      setTargetedEnemyId,
+    ],
+  );
+
+  const handleCycleAttackMode = useCallback(() => {
+    if (!isDualModeWeapon) return;
+    setSelectedAttackMode(getNextAttackMode(supportedAttackModes, activeAttackMode));
+    setTargetedEnemyId(null);
+  }, [
+    isDualModeWeapon,
+    supportedAttackModes,
+    activeAttackMode,
+    setSelectedAttackMode,
+    setTargetedEnemyId,
+  ]);
 
   const handleConfirmTrade = useCallback(
     (payload: TradeConfirmPayload) => {
@@ -1471,6 +1549,8 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
     handleSelectExitZone,
     handleSelectItem,
     handleInventoryAction,
+    handleSelectAttackWeapon,
+    handleCycleAttackMode,
     handleHudAction,
     handleConfirmTrade,
   };
