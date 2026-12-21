@@ -234,8 +234,13 @@ export function OutskirtsWindowGlows({
     [geometry],
   );
 
-  useFrame((state) => {
+  const accumRef = useRef(0);
+
+  useFrame((state, delta) => {
     if (reducedMotion) return;
+    accumRef.current += delta;
+    if (accumRef.current < 1 / 30) return;
+    accumRef.current = 0;
     const t = state.clock.elapsedTime;
     for (let i = 0; i < glows.length; i++) {
       const mat = materialRefs.current[i];

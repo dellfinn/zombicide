@@ -16,6 +16,7 @@ export interface OutskirtsRingProps {
   readonly seed?: number;
   readonly placements?: readonly OutskirtsPlacement[];
   readonly reducedMotion?: boolean;
+  readonly enablePointLights?: boolean;
 }
 
 const loader = new GLTFLoader();
@@ -157,16 +158,20 @@ export function OutskirtsRing({
   seed = 1337,
   placements: providedPlacements,
   reducedMotion = false,
+  enablePointLights = false,
 }: OutskirtsRingProps) {
   const placements = useMemo(
     () => providedPlacements ?? computeOutskirtsPlacements(bounds, seed),
     [providedPlacements, bounds, seed],
   );
-  const lights = useMemo(() => extractOutskirtsLights(placements), [placements]);
+  const lights = useMemo(
+    () => (enablePointLights ? extractOutskirtsLights(placements) : []),
+    [enablePointLights, placements],
+  );
   const lightRefs = useRef<Array<THREE.PointLight | null>>([]);
 
   useFrame((state) => {
-    if (reducedMotion) return;
+    if (reducedMotion || lights.length === 0) return;
     const t = state.clock.elapsedTime;
     for (let i = 0; i < lights.length; i++) {
       const ref = lightRefs.current[i];

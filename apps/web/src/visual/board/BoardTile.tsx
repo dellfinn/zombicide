@@ -194,7 +194,7 @@ function BoardTileMeshes(props: BoardTileMeshesProps) {
         material={props.sharedBodyMaterial}
         position={[0, bodyCenterY, 0]}
         scale={[props.resolvedSize, bodyHeight, props.resolvedSize]}
-        castShadow={props.castShadow}
+        castShadow={false}
         receiveShadow={props.receiveShadow}
       />
       {props.gapMaterial ? (

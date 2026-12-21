@@ -140,7 +140,6 @@ function CryptMarkerBody(props: {
           tileSize={props.tileSize}
           zoneBounds={{ width: props.zone.width, depth: props.zone.depth }}
           diameterScale={1.08}
-          enablePointLight
         />
       </group>
       <GltfPieceModel

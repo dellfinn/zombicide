@@ -157,7 +157,7 @@ export function ObjectiveSealAura({
   tileSize = DEFAULT_TILE_SIZE,
   zoneBounds,
   diameterScale = 1,
-  enablePointLight = true,
+  enablePointLight = false,
   animate = true,
 }: ObjectiveSealAuraProps) {
   const invalidate = useThree((s) => s.invalidate);

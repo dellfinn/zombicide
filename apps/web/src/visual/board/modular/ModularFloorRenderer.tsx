@@ -136,7 +136,7 @@ function ModularTileBodies({
   tileThickness,
   unitBox,
   bodyMaterial,
-  castShadow,
+  castShadow: _castShadow,
   receiveShadow,
 }: ModularTileBodiesProps) {
   const tileBodies = useMemo(
@@ -161,7 +161,7 @@ function ModularTileBodies({
           material={bodyMaterial}
           position={[body.worldCenter[0], bodyCenterY, body.worldCenter[2]]}
           scale={[body.size, bodyHeight, body.size]}
-          castShadow={castShadow}
+          castShadow={false}
           receiveShadow={receiveShadow}
         />
       ))}

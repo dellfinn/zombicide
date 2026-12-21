@@ -1,0 +1,161 @@
+{
+  "capturedAt": "2026-12-21T12:21:44.699Z",
+  "label": "fps60-after",
+  "videoFile": "/Volumes/SSD/Projects/zombicide/benchmarks/videos/fps60-after.mp4",
+  "screenshotFile": "/Volumes/SSD/Projects/zombicide/benchmarks/videos/fps60-after.png",
+  "capturedScreencastFrames": 75,
+  "screenRenders": {
+    "home_initial": {
+      "HomeScreen": 1
+    },
+    "solo_setup": {
+      "SinglePlayerSetup": 1
+    },
+    "table3d_mount": {
+      "GameTable3D": 4,
+      "GameTableHudTree": 4,
+      "GameBoardCanvasTree": 2
+    },
+    "table3d_hud_only_10_interactions": {
+      "GameTableHudTree": 5,
+      "GameBoardCanvasTree": 1
+    },
+    "table3d_gameplay_round_3_turns": {
+      "GameTable3D": 7,
+      "GameTableHudTree": 4,
+      "GameBoardCanvasTree": 4
+    }
+  },
+  "frameBenchmarks": {
+    "camera_active_pan_zoom_2s": {
+      "durationMs": 2016.3,
+      "frameCount": 121,
+      "fps": 60.01,
+      "frameTimeMs": {
+        "mean": 16.67,
+        "p50": 16.7,
+        "p95": 16.8,
+        "p99": 16.8,
+        "max": 16.8
+      },
+      "jankFramesOver16ms": 33,
+      "jankFramesOver50ms": 0
+    },
+    "hud_only_interactions_1_4s": {
+      "durationMs": 1402.1,
+      "frameCount": 83,
+      "fps": 59.2,
+      "frameTimeMs": {
+        "mean": 16.89,
+        "p50": 16.7,
+        "p95": 16.8,
+        "p99": 33.4,
+        "max": 33.4
+      },
+      "jankFramesOver16ms": 29,
+      "jankFramesOver50ms": 0
+    },
+    "gameplay_round_3_turns_1_8s": {
+      "durationMs": 1806.7,
+      "frameCount": 104,
+      "fps": 57.56,
+      "frameTimeMs": {
+        "mean": 17.37,
+        "p50": 16.7,
+        "p95": 16.8,
+        "p99": 33.4,
+        "max": 50
+      },
+      "jankFramesOver16ms": 38,
+      "jankFramesOver50ms": 0
+    }
+  },
+  "resources": {
+    "home_initial": {
+      "capturedAt": "2026-12-21T12:21:33.683Z",
+      "jsHeap": {
+        "supported": true,
+        "usedMB": 40.25,
+        "totalMB": 46.19,
+        "limitMB": 4192
+      },
+      "webgl": {
+        "available": false,
+        "geometries": 0,
+        "textures": 0,
+        "programs": 0,
+        "drawCalls": 0,
+        "triangles": 0,
+        "lines": 0,
+        "points": 0
+      }
+    },
+    "table3d_mount": {
+      "capturedAt": "2026-12-21T12:21:36.902Z",
+      "jsHeap": {
+        "supported": true,
+        "usedMB": 175.53,
+        "totalMB": 213.92,
+        "limitMB": 4192
+      },
+      "webgl": {
+        "available": true,
+        "geometries": 428,
+        "textures": 228,
+        "programs": 72,
+        "drawCalls": 1,
+        "triangles": 1,
+        "lines": 0,
+        "points": 0
+      }
+    },
+    "after_hud_interactions": {
+      "capturedAt": "2026-12-21T12:21:40.668Z",
+      "jsHeap": {
+        "supported": true,
+        "usedMB": 180.77,
+        "totalMB": 241.93,
+        "limitMB": 4192
+      },
+      "webgl": {
+        "available": true,
+        "geometries": 436,
+        "textures": 228,
+        "programs": 72,
+        "drawCalls": 1,
+        "triangles": 1,
+        "lines": 0,
+        "points": 0
+      }
+    },
+    "after_gameplay_round": {
+      "capturedAt": "2026-12-21T12:21:42.482Z",
+      "jsHeap": {
+        "supported": true,
+        "usedMB": 221.46,
+        "totalMB": 274.38,
+        "limitMB": 4192
+      },
+      "webgl": {
+        "available": true,
+        "geometries": 442,
+        "textures": 234,
+        "programs": 73,
+        "drawCalls": 1,
+        "triangles": 1,
+        "lines": 0,
+        "points": 0
+      }
+    }
+  },
+  "diagnostics": {
+    "shaderWarmup": {
+      "proceduralCompiled": true,
+      "gltfModelsPreloaded": 12,
+      "gltfModelsCompiled": 12,
+      "durationMs": 953.8
+    },
+    "pointLightsAfterHud": 7,
+    "pointLightsAfterRound": 7
+  }
+}

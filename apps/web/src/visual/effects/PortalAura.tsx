@@ -31,6 +31,7 @@ export interface PortalAuraProps {
   readonly tileSize?: number;
   readonly zoneBounds?: { readonly width: number; readonly depth: number };
   readonly animate?: boolean;
+  readonly enablePointLight?: boolean;
 }
 
 function useSpawnSealTexture(): Texture | null {
@@ -167,16 +168,19 @@ function PortalActiveEffects(props: {
   readonly uniforms: ReturnType<typeof usePortalUniforms>;
   readonly sparks: BufferAttribute;
   readonly tick: ReturnType<typeof useShaderClock>;
+  readonly enablePointLight: boolean;
 }) {
   return (
     <>
-      <pointLight
-        position={[0, props.metrics.lightHeight, 0]}
-        color={props.palette.lightColor}
-        intensity={props.palette.lightIntensity}
-        distance={props.metrics.lightDistance}
-        decay={2}
-      />
+      {props.enablePointLight && (
+        <pointLight
+          position={[0, props.metrics.lightHeight, 0]}
+          color={props.palette.lightColor}
+          intensity={props.palette.lightIntensity}
+          distance={props.metrics.lightDistance}
+          decay={2}
+        />
+      )}
       <PortalSmokeBillboards
         metrics={props.metrics}
         smokeUniformsA={props.uniforms.smokeUniformsA}
@@ -252,6 +256,7 @@ export function PortalAura(props: PortalAuraProps) {
           uniforms={uniforms}
           sparks={sparks}
           tick={tick}
+          enablePointLight={props.enablePointLight ?? false}
         />
       )}
     </group>

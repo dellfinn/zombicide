@@ -243,7 +243,7 @@ export const GameBoardCanvas = memo(function GameBoardCanvas({
         >
           <RenderCounterProbe id="GameBoardCanvasTree" />
           <color attach="background" args={BACKGROUND_ARGS} />
-          <SceneEnvironmentAndPost />
+          <SceneEnvironmentAndPost quality={graphicsQuality} />
           <CameraController
             boardBounds={boardBounds}
             controllerRef={cameraControllerRef}

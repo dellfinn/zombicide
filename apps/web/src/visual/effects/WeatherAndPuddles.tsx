@@ -168,12 +168,18 @@ function useWeatherSimulation(bounds: BoardBounds, seed: number, reducedMotion: 
     dropsRef.current = buildRainDrops(bounds, seed, rainExtent);
   }, [bounds, rainExtent, seed]);
 
+  const weatherAccumRef = useRef(0);
+
   useFrame((state, delta) => {
     const current = resourcesRef.current;
     if (reducedMotion) {
       current.timeUniform.value = 0;
       return;
     }
+    weatherAccumRef.current += delta;
+    if (weatherAccumRef.current < 1 / 30) return;
+    const stepDt = weatherAccumRef.current;
+    weatherAccumRef.current = 0;
     current.timeUniform.value = state.clock.elapsedTime;
     if (rainMeshRef.current && dropsRef.current.length > 0) {
       stepRainInstances(
@@ -182,7 +188,7 @@ function useWeatherSimulation(bounds: BoardBounds, seed: number, reducedMotion: 
         current.rainDir,
         rainExtent,
         current.dummy,
-        delta,
+        stepDt,
       );
     }
   });

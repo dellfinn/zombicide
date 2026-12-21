@@ -20,9 +20,26 @@ export interface CombatQuarksEffectsProps {
 
 const MAX_BURST_POINTS = 8;
 
+let cachedSparkTexture: ReturnType<typeof createProceduralSparkTexture> | undefined;
+let cachedCloudTexture: ReturnType<typeof createProceduralCloudTexture> | undefined;
+
+function getSharedSparkTexture() {
+  if (cachedSparkTexture === undefined) {
+    cachedSparkTexture = createProceduralSparkTexture();
+  }
+  return cachedSparkTexture;
+}
+
+function getSharedCloudTexture() {
+  if (cachedCloudTexture === undefined) {
+    cachedCloudTexture = createProceduralCloudTexture();
+  }
+  return cachedCloudTexture;
+}
+
 function createCombatMaterials(preset: CombatVfxPreset) {
-  const sparkTexture = createProceduralSparkTexture();
-  const cloudTexture = createProceduralCloudTexture();
+  const sparkTexture = getSharedSparkTexture();
+  const cloudTexture = getSharedCloudTexture();
   const sparkMaterial = new MeshBasicMaterial({
     map: sparkTexture ?? undefined,
     transparent: true,
@@ -37,13 +54,12 @@ function createCombatMaterials(preset: CombatVfxPreset) {
     blending: preset.cloud.additive ? AdditiveBlending : NormalBlending,
     toneMapped: true,
   });
-  return { sparkTexture, cloudTexture, sparkMaterial, cloudMaterial };
+  return { sparkMaterial, cloudMaterial };
 }
 
 function mountCombatBurst(host: Group, kind: CombatVfxKind, points: readonly WorldVec3[]) {
   const preset = resolveCombatVfxPreset(kind);
-  const { sparkTexture, cloudTexture, sparkMaterial, cloudMaterial } =
-    createCombatMaterials(preset);
+  const { sparkMaterial, cloudMaterial } = createCombatMaterials(preset);
   const batchRenderer = new BatchedRenderer();
   host.add(batchRenderer);
   const systems: ParticleSystem[] = [];
@@ -73,8 +89,6 @@ function mountCombatBurst(host: Group, kind: CombatVfxKind, points: readonly Wor
     host.remove(batchRenderer);
     sparkMaterial.dispose();
     cloudMaterial.dispose();
-    sparkTexture?.dispose();
-    cloudTexture?.dispose();
   };
 
   return { batchRenderer, durationSec: preset.durationSec + 0.18, dispose };

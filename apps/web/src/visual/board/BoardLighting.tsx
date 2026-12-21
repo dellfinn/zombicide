@@ -151,7 +151,7 @@ export function BoardLighting({ bounds, config }: BoardLightingProps) {
 
   return (
     <group name="board-lighting">
-      {castShadows ? <SoftShadows size={18} samples={10} focus={0.45} /> : null}
+      {castShadows ? <SoftShadows size={18} samples={6} focus={0.45} /> : null}
       <hemisphereLight args={[preset.skyColor, preset.groundColor, ambientIntensity]} />
       <BoardDirectionalLights
         preset={preset}

@@ -10,8 +10,11 @@ import {
   Vignette,
 } from "@react-three/postprocessing";
 import { BlendFunction, ToneMappingMode } from "postprocessing";
+import type { GraphicsQuality } from "../../gameSettings";
 
 export interface SceneEnvironmentAndPostProps {
+  /** Graphics preset controlling post-processing complexity without degrading high preset look. */
+  readonly quality?: GraphicsQuality;
   /** Intensity of the procedural IBL environment map (pseudo-GI bounce). */
   readonly environmentIntensity?: number;
   /** Enables selective Bloom on emissive flames, runes, and beacons. */
@@ -75,7 +78,7 @@ function buildPostEffects(
         aoRadius={0.65}
         intensity={1.6}
         distanceFalloff={0.8}
-        quality="medium"
+        quality="performance"
       />,
     );
   }
@@ -104,12 +107,16 @@ function buildPostEffects(
 }
 
 export function SceneEnvironmentAndPost({
+  quality = "high",
   environmentIntensity = 0.34,
   enableBloom = true,
   enableAO = true,
   enableFilmGrain = true,
 }: SceneEnvironmentAndPostProps) {
   const invalidate = useThree((state) => state.invalidate);
+  const resolvedAO = enableAO && quality === "high";
+  const resolvedBloom = enableBloom && quality !== "low";
+  const resolvedGrain = enableFilmGrain && quality === "high";
 
   useEffect(() => {
     const raf = window.requestAnimationFrame(() => {
@@ -118,9 +125,13 @@ export function SceneEnvironmentAndPost({
     return () => {
       window.cancelAnimationFrame(raf);
     };
-  });
+  }, [invalidate]);
 
-  const effects = buildPostEffects(enableAO, enableBloom, enableFilmGrain);
+  if (quality === "low") {
+    return <SceneEnvironmentRig environmentIntensity={environmentIntensity} />;
+  }
+
+  const effects = buildPostEffects(resolvedAO, resolvedBloom, resolvedGrain);
   return (
     <>
       <SceneEnvironmentRig environmentIntensity={environmentIntensity} />

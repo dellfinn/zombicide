@@ -54,7 +54,7 @@ export function ObjectiveBeacon3D(props: ObjectiveBeacon3DExtendedProps) {
     slot = "center",
     offsetOptions,
     label,
-    enablePointLight = true,
+    enablePointLight = false,
     animate = true,
     showLabel = false,
     onSelect,
