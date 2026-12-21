@@ -43,6 +43,7 @@ import {
 } from "./actionHelpers";
 import type { GameTableState } from "./useGameTableState";
 import type { GameTableViewModels } from "./useGameTableViewModels";
+import { resolveObjectiveTokenClickAction } from "./objectiveHelpers";
 import { resolveVaultDoorClickAction } from "./vaultHelpers";
 
 export interface UseGameTableActionsParams {
@@ -1019,31 +1020,53 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
 
   const handleSelectObjectiveToken = useCallback(
     (tokenId: string, tokenZoneId: ZoneId) => {
-      if (match.mission.status !== "in_progress") return;
-      if (activeZoneId === tokenZoneId) {
-        executeCommand({ type: "pickup_objective", objectiveId: tokenId });
-      } else if (interactionMode === "move") {
-        const plan = planMoveAndPickupObjective(soloState, tokenId, activeCharacterId);
+      const isAccessibleDestination = boardView.accessibleDestinationIds.includes(tokenZoneId);
+      const action = resolveObjectiveTokenClickAction({
+        matchStatus: match.mission.status,
+        interactionMode,
+        activeZoneId,
+        tokenId,
+        tokenZoneId,
+        isAccessibleDestination,
+      });
+      if (action.kind === "none") return;
+      if (action.kind === "pickup") {
+        executeCommand({ type: "pickup_objective", objectiveId: action.objectiveId });
+        return;
+      }
+      if (action.kind === "move_and_pickup") {
+        const plan = planMoveAndPickupObjective(soloState, action.objectiveId, activeCharacterId);
         if (plan.ok && plan.commands.length > 0) {
+          setInteractionMode("inspect");
           executeCommandSequence(plan.commands);
+        } else if (isAccessibleDestination) {
+          setInteractionMode("inspect");
+          executeCommand({ type: "move", targetZoneId: action.targetZoneId });
         } else {
           appendLog("rejection", plan.message, activeCharacterName, plan.reasonCode);
         }
-      } else {
-        appendLog(
-          "rejection",
-          `Mova ${activeCharacterName} até a zona ${tokenZoneId} para coletar este objetivo.`,
-          activeCharacterName,
-        );
+        return;
       }
+      if (action.kind === "move_only") {
+        setInteractionMode("inspect");
+        executeCommand({ type: "move", targetZoneId: action.targetZoneId });
+        return;
+      }
+      appendLog(
+        "rejection",
+        `Mova ${activeCharacterName} até a zona ${action.targetZoneId} (ative Mover [M]) para coletar este objetivo.`,
+        activeCharacterName,
+      );
     },
     [
+      boardView.accessibleDestinationIds,
       match.mission.status,
       activeZoneId,
       interactionMode,
       soloState,
       activeCharacterId,
       activeCharacterName,
+      setInteractionMode,
       executeCommand,
       executeCommandSequence,
       appendLog,

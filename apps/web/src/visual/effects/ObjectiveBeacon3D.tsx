@@ -124,13 +124,13 @@ export function ObjectiveBeacon3D(props: ObjectiveBeacon3DExtendedProps) {
       />
       {onSelect && (
         <mesh
-          position={[0, 0.28, 0]}
+          position={[0, 0.14, 0]}
           material={mats.pool.hitboxMaterial}
           onClick={handleClick}
           onPointerOver={handlePointerOver}
           onPointerOut={handlePointerOut}
         >
-          <cylinderGeometry args={[0.64, 0.64, 0.64, 16]} />
+          <cylinderGeometry args={[0.34, 0.34, 0.28, 16]} />
         </mesh>
       )}
       {(showLabel || hovered) && (
