@@ -1,0 +1,1279 @@
+import { useCallback, useEffect } from "react";
+import { DEFAULT_ITEM_DEFINITIONS } from "../../../../packages/engine/scenarios";
+import {
+  dispatchSoloCommand,
+  executeSoloCommandSequence,
+  planMeleeChargeAndAttack,
+  planMoveAndPickupObjective,
+  planMultiStepMove,
+  type ActivatableSkillInfo,
+  type DebugStepSummary,
+  type SoloCommand,
+  type SoloMatchState,
+  type SoloRoundResolution,
+} from "../../../../packages/engine/singleplayer";
+import {
+  getDistance,
+  hasLineOfSight,
+  type DoorId,
+  type ZoneId,
+} from "../../../../packages/engine/navigation";
+import { explainCommandRejection } from "../../../../packages/engine/view";
+import {
+  dispatchSoloCommandWithAutoEnd,
+  getSoloFreeActionOptions,
+  shouldAutoEndTurn,
+  type GameSettings,
+} from "../gameSettings";
+import type { EnemyHoverIntent, EnemySelectIntent } from "../visual/enemies";
+import type {
+  EquippedItemView,
+  HudActionIntent,
+  HudInventoryAction,
+  TradeConfirmPayload,
+} from "../visual/hud";
+import { buildRoundPresentationQueue } from "../visual/studio/RoundEventPresentation";
+import { buildCombatDiceRoll, computeEnemyMovements, hordeNotice } from "./helpers";
+import {
+  buildRoundDrawnCardsView,
+  buildSpecialSkillActionRequest,
+  buildSurvivorNamesById,
+  formatZombiePhaseSummary,
+} from "./actionHelpers";
+import type { GameTableState } from "./useGameTableState";
+import type { GameTableViewModels } from "./useGameTableViewModels";
+
+export interface UseGameTableActionsParams {
+  readonly state: GameTableState;
+  readonly viewModels: GameTableViewModels;
+  readonly settings: GameSettings;
+}
+
+export function useGameTableActions({ state, viewModels, settings }: UseGameTableActionsParams) {
+  const {
+    soloState,
+    setSoloState,
+    match,
+    emitAudio,
+    audioRevisionGate,
+    interactionMode,
+    setInteractionMode,
+    activeSkillId,
+    setActiveSkillId,
+    setZombiePhaseNotice,
+    setEnemyMovements,
+    setMovementSeq,
+    setPresentationQueue,
+    setSelectedZoneId,
+    setHoveredEnemyId,
+    selectedCharacterId,
+    setSelectedCharacterId,
+    targetedEnemyId,
+    setTargetedEnemyId,
+    setDiceRoll,
+    setIsTradeModalOpen,
+    appendLog,
+  } = state;
+
+  const {
+    activeCharacterId,
+    activeCharacterName,
+    activeZoneId,
+    boardView,
+    validAttackTargetIds,
+    validAttackTargetSet,
+    adjacentClosedDoorIds,
+    tradeEligibleAllyIds,
+    activeDoorOpener,
+    activatableSkills,
+    activeSkill,
+    activeSkillZoneSet,
+    interactableEnemyIdSet,
+    contextualInteraction,
+  } = viewModels;
+
+  const enqueueRoundResolutionPresentation = useCallback(
+    (rr: SoloRoundResolution, nextState: SoloMatchState) => {
+      const survivorNamesById = buildSurvivorNamesById(nextState.match);
+      const drawnCards = buildRoundDrawnCardsView(rr, nextState);
+      const activeNecromancersCount = nextState.match.enemies.filter(
+        (e) => e.health > 0 && e.typeId === "necromancer",
+      ).length;
+      const queue = buildRoundPresentationQueue({
+        enemyAttacks: rr.enemyAttacks,
+        enemyMoves: rr.enemyMoves,
+        survivorNamesById,
+        drawnCards,
+        extraActivations: rr.extraActivations,
+        activeNecromancersCount,
+      });
+      if (queue.some((item) => item.kind === "zombie_movement")) {
+        setEnemyMovements({});
+      }
+      if (queue.length > 0) {
+        setPresentationQueue(queue);
+      }
+    },
+    [setEnemyMovements, setPresentationQueue],
+  );
+
+  const handleDebugApplyStep = useCallback(
+    (summary: DebugStepSummary, isPresetReload = false) => {
+      const survivorNamesById = buildSurvivorNamesById(summary.state.match);
+      const activeNecromancersCount = summary.state.match.enemies.filter(
+        (e) => e.health > 0 && e.typeId === "necromancer",
+      ).length;
+      const queue = !isPresetReload
+        ? buildRoundPresentationQueue({
+            enemyAttacks: summary.enemyAttacks,
+            enemyMoves: summary.enemyMoves,
+            survivorNamesById,
+            drawnCards: summary.drawnCards,
+            extraActivations: summary.extraActivations,
+            activeNecromancersCount,
+          })
+        : [];
+
+      if (isPresetReload || queue.some((item) => item.kind === "zombie_movement")) {
+        setEnemyMovements({});
+        if (isPresetReload) {
+          setPresentationQueue([]);
+        }
+      } else {
+        const moves = computeEnemyMovements(soloState.match.enemies, summary.state.match.enemies);
+        if (Object.keys(moves).length > 0) {
+          setEnemyMovements(moves);
+          setMovementSeq((v) => v + 1);
+        }
+      }
+      setSoloState(summary.state);
+      const nextActive = summary.state.match.participants.find(
+        (p) => p.playerId === summary.state.match.activePlayerId,
+      );
+      if (
+        nextActive &&
+        (isPresetReload || !Object.hasOwn(summary.state.match.characters, selectedCharacterId))
+      ) {
+        setSelectedCharacterId(nextActive.characterId);
+      }
+      setZombiePhaseNotice(summary.message);
+      appendLog("system", summary.message, "Debug Loop", undefined, summary.state.match.round);
+
+      if (queue.length > 0) {
+        setPresentationQueue(queue);
+      }
+    },
+    [
+      soloState.match.enemies,
+      selectedCharacterId,
+      appendLog,
+      setEnemyMovements,
+      setPresentationQueue,
+      setMovementSeq,
+      setSoloState,
+      setSelectedCharacterId,
+      setZombiePhaseNotice,
+    ],
+  );
+
+  useEffect(() => {
+    if (!shouldAutoEndTurn(soloState.match, settings, getSoloFreeActionOptions(soloState))) {
+      return () => {
+        /* no-op */
+      };
+    }
+    const timer = window.setTimeout(() => {
+      const actorName = match.characterDefinitions[activeCharacterId]?.name ?? activeCharacterId;
+      const autoEndResult = dispatchSoloCommand(soloState, { type: "end_turn" });
+      if (!autoEndResult.ok) return;
+      for (const event of audioRevisionGate.current(
+        soloState.match,
+        { type: "end_turn" },
+        autoEndResult,
+      ))
+        emitAudio(event);
+      const moves = computeEnemyMovements(
+        soloState.match.enemies,
+        autoEndResult.state.match.enemies,
+      );
+      if (Object.keys(moves).length > 0) {
+        setEnemyMovements(moves);
+        setMovementSeq((v) => v + 1);
+      }
+      if (autoEndResult.roundResolution) {
+        const rr = autoEndResult.roundResolution;
+        setZombiePhaseNotice(hordeNotice(rr, match));
+        enqueueRoundResolutionPresentation(rr, autoEndResult.state);
+      }
+      setSoloState(autoEndResult.state);
+      const nextActive = autoEndResult.state.match.participants.find(
+        (p) => p.playerId === autoEndResult.state.match.activePlayerId,
+      );
+      if (nextActive) {
+        setSelectedCharacterId(nextActive.characterId);
+      }
+      appendLog(
+        "system",
+        `Ações esgotadas — turno encerrado automaticamente. ${autoEndResult.message}`,
+        actorName,
+        undefined,
+        autoEndResult.state.match.round,
+      );
+    }, 0);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [
+    soloState,
+    settings,
+    match,
+    activeCharacterId,
+    appendLog,
+    emitAudio,
+    enqueueRoundResolutionPresentation,
+    audioRevisionGate,
+    setEnemyMovements,
+    setMovementSeq,
+    setZombiePhaseNotice,
+    setSoloState,
+    setSelectedCharacterId,
+  ]);
+
+  const executeCommand = useCallback(
+    (command: SoloCommand) => {
+      const actorName = match.characterDefinitions[activeCharacterId]?.name ?? activeCharacterId;
+      const { result, autoEndResult, finalState } = dispatchSoloCommandWithAutoEnd(
+        soloState,
+        command,
+        settings,
+      );
+
+      setDiceRoll(null);
+      if (!result.ok) {
+        const msg =
+          result.errorCode !== undefined && result.errorCode !== ""
+            ? explainCommandRejection(result.errorCode, result.message)
+            : result.message;
+        appendLog("rejection", msg, actorName, result.errorCode);
+        return;
+      }
+
+      for (const event of audioRevisionGate.current(soloState.match, command, result))
+        emitAudio(event);
+      if (autoEndResult) {
+        for (const event of audioRevisionGate.current(
+          result.state.match,
+          { type: "end_turn" },
+          autoEndResult,
+        ))
+          emitAudio(event);
+      }
+      const moves = computeEnemyMovements(soloState.match.enemies, finalState.match.enemies);
+      if (Object.keys(moves).length > 0) {
+        setEnemyMovements(moves);
+        setMovementSeq((v) => v + 1);
+      }
+      setSoloState(finalState);
+      if (finalState.match.activePlayerId !== soloState.match.activePlayerId) {
+        const nextActive = finalState.match.participants.find(
+          (p) => p.playerId === finalState.match.activePlayerId,
+        );
+        if (nextActive) {
+          setSelectedCharacterId(nextActive.characterId);
+        }
+      }
+
+      const resolvedRound = result.roundResolution ?? autoEndResult?.roundResolution;
+      if (resolvedRound) {
+        setZombiePhaseNotice(hordeNotice(resolvedRound, match));
+        enqueueRoundResolutionPresentation(resolvedRound, finalState);
+      }
+
+      if (command.type === "move") {
+        setSelectedZoneId(command.targetZoneId);
+        appendLog("action", result.message, actorName, undefined, result.state.match.round);
+      } else if (command.type === "open_door") {
+        setInteractionMode("inspect");
+        if (result.doorAttempt && result.doorAttempt.mode === "roll") {
+          const da = result.doorAttempt;
+          setDiceRoll({
+            id: da.attemptId,
+            title: "Abrir porta",
+            rolls: da.rolls,
+            threshold: da.accuracy ?? 4,
+            hits: da.rolls.filter((value) => value >= (da.accuracy ?? 4)).length,
+            subtitle: da.opened
+              ? `${da.actorName} (${da.itemName}) — Porta aberta${da.noisy ? " • +1 barulho" : ""}`
+              : `${da.actorName} (${da.itemName}) — Falhou ao arrombar${da.noisy ? " (Barulho!)" : ""}`,
+          });
+        }
+        appendLog("action", result.message, actorName, undefined, result.state.match.round);
+      } else if (command.type === "attack" && result.combat) {
+        const c = result.combat;
+        setInteractionMode("inspect");
+        setDiceRoll(buildCombatDiceRoll(c));
+        if (c.enemyDefeated && targetedEnemyId === c.targetEnemyId) {
+          setTargetedEnemyId(null);
+        }
+        appendLog("combat", result.message, actorName, undefined, result.state.match.round);
+      } else if (command.type === "end_turn") {
+        const nextActive = finalState.match.participants.find(
+          (p) => p.playerId === finalState.match.activePlayerId,
+        );
+        if (nextActive) {
+          setSelectedCharacterId(nextActive.characterId);
+        }
+        appendLog("system", result.message, actorName, undefined, finalState.match.round);
+        return;
+      } else if (
+        command.type === "interact" ||
+        command.type === "pickup_objective" ||
+        command.type === "pickup_vault_artifact" ||
+        command.type === "escape_exit"
+      ) {
+        appendLog("mission", result.message, actorName, undefined, result.state.match.round);
+      } else {
+        appendLog("action", result.message, actorName, undefined, result.state.match.round);
+      }
+
+      if (autoEndResult) {
+        const nextActive = finalState.match.participants.find(
+          (p) => p.playerId === finalState.match.activePlayerId,
+        );
+        if (nextActive) {
+          setSelectedCharacterId(nextActive.characterId);
+        }
+        appendLog(
+          "system",
+          `Ações esgotadas — turno encerrado automaticamente. ${autoEndResult.message}`,
+          actorName,
+          undefined,
+          finalState.match.round,
+        );
+      }
+    },
+    [
+      soloState,
+      settings,
+      match,
+      activeCharacterId,
+      targetedEnemyId,
+      appendLog,
+      emitAudio,
+      enqueueRoundResolutionPresentation,
+      audioRevisionGate,
+      setDiceRoll,
+      setEnemyMovements,
+      setMovementSeq,
+      setSoloState,
+      setSelectedCharacterId,
+      setZombiePhaseNotice,
+      setSelectedZoneId,
+      setInteractionMode,
+      setTargetedEnemyId,
+    ],
+  );
+
+  const executeCommandSequence = useCallback(
+    (commands: readonly SoloCommand[]) => {
+      if (commands.length === 0) return;
+      const actorName = match.characterDefinitions[activeCharacterId]?.name ?? activeCharacterId;
+      const execution = executeSoloCommandSequence(soloState, commands);
+      if (!execution.ok && execution.steps.length === 0) {
+        const failed = execution.failedStep?.result;
+        if (failed) {
+          const msg =
+            failed.errorCode !== undefined && failed.errorCode !== ""
+              ? explainCommandRejection(failed.errorCode, failed.message)
+              : failed.message;
+          appendLog("rejection", msg, actorName, failed.errorCode);
+        }
+        return;
+      }
+
+      let lastMovedZone: ZoneId | null = null;
+      let latestRoundResolution = execution.steps.at(-1)?.result.roundResolution;
+
+      for (const step of execution.steps) {
+        if (!step.result.ok) {
+          const msg =
+            step.result.errorCode !== undefined && step.result.errorCode !== ""
+              ? explainCommandRejection(step.result.errorCode, step.result.message)
+              : step.result.message;
+          appendLog("rejection", msg, actorName, step.result.errorCode);
+          break;
+        }
+        for (const event of audioRevisionGate.current(
+          step.prevState.match,
+          step.command,
+          step.result,
+        )) {
+          emitAudio(event);
+        }
+        if (step.result.roundResolution) {
+          latestRoundResolution = step.result.roundResolution;
+        }
+        if (step.command.type === "move") {
+          lastMovedZone = step.command.targetZoneId;
+          appendLog(
+            "action",
+            step.result.message,
+            actorName,
+            undefined,
+            step.result.state.match.round,
+          );
+        } else if (step.command.type === "attack" && step.result.combat) {
+          const c = step.result.combat;
+          setInteractionMode("inspect");
+          setDiceRoll(buildCombatDiceRoll(c));
+          if (c.enemyDefeated && targetedEnemyId === c.targetEnemyId) {
+            setTargetedEnemyId(null);
+          }
+          appendLog(
+            "combat",
+            step.result.message,
+            actorName,
+            undefined,
+            step.result.state.match.round,
+          );
+        } else if (
+          step.command.type === "interact" ||
+          step.command.type === "pickup_objective" ||
+          step.command.type === "pickup_vault_artifact" ||
+          step.command.type === "escape_exit"
+        ) {
+          appendLog(
+            "mission",
+            step.result.message,
+            actorName,
+            undefined,
+            step.result.state.match.round,
+          );
+        } else {
+          appendLog(
+            "action",
+            step.result.message,
+            actorName,
+            undefined,
+            step.result.state.match.round,
+          );
+        }
+      }
+
+      if (lastMovedZone !== null && lastMovedZone !== "") {
+        setSelectedZoneId(lastMovedZone);
+      }
+
+      let finalState = execution.finalState;
+      let autoEndResult = null as ReturnType<typeof dispatchSoloCommand> | null;
+      if (shouldAutoEndTurn(finalState.match, settings, getSoloFreeActionOptions(finalState))) {
+        const candidate = dispatchSoloCommand(finalState, { type: "end_turn" });
+        if (candidate.ok) {
+          autoEndResult = candidate;
+          for (const event of audioRevisionGate.current(
+            finalState.match,
+            { type: "end_turn" },
+            candidate,
+          )) {
+            emitAudio(event);
+          }
+          finalState = candidate.state;
+          if (candidate.roundResolution) {
+            latestRoundResolution = candidate.roundResolution;
+          }
+        }
+      }
+
+      const moves = computeEnemyMovements(soloState.match.enemies, finalState.match.enemies);
+      if (Object.keys(moves).length > 0) {
+        setEnemyMovements(moves);
+        setMovementSeq((v) => v + 1);
+      }
+      setSoloState(finalState);
+      if (finalState.match.activePlayerId !== soloState.match.activePlayerId) {
+        const nextActive = finalState.match.participants.find(
+          (p) => p.playerId === finalState.match.activePlayerId,
+        );
+        if (nextActive) {
+          setSelectedCharacterId(nextActive.characterId);
+        }
+      }
+
+      if (latestRoundResolution) {
+        setZombiePhaseNotice(formatZombiePhaseSummary(latestRoundResolution));
+        enqueueRoundResolutionPresentation(latestRoundResolution, finalState);
+      }
+
+      if (autoEndResult) {
+        const nextActive = finalState.match.participants.find(
+          (p) => p.playerId === finalState.match.activePlayerId,
+        );
+        if (nextActive) {
+          setSelectedCharacterId(nextActive.characterId);
+        }
+        appendLog(
+          "system",
+          `Ações esgotadas — turno encerrado automaticamente. ${autoEndResult.message}`,
+          actorName,
+          undefined,
+          finalState.match.round,
+        );
+      }
+    },
+    [
+      soloState,
+      settings,
+      match.characterDefinitions,
+      activeCharacterId,
+      targetedEnemyId,
+      appendLog,
+      emitAudio,
+      enqueueRoundResolutionPresentation,
+      audioRevisionGate,
+      setInteractionMode,
+      setDiceRoll,
+      setTargetedEnemyId,
+      setSelectedZoneId,
+      setEnemyMovements,
+      setMovementSeq,
+      setSoloState,
+      setSelectedCharacterId,
+      setZombiePhaseNotice,
+    ],
+  );
+
+  const executeActiveSkillOnZone = useCallback(
+    (skill: ActivatableSkillInfo, targetZoneId: ZoneId, preferredEnemyId?: string) => {
+      const actorName = match.characterDefinitions[activeCharacterId]?.name ?? activeCharacterId;
+      const originZone =
+        match.navigation.entities[activeCharacterId]?.zoneId ??
+        match.characters[activeCharacterId]?.zoneId;
+      if (!originZone) return;
+
+      const distance = getDistance(match.navigation.graph, originZone, targetZoneId) ?? 0;
+      const targetZoneZombieCount = match.enemies.filter(
+        (e) => e.health > 0 && e.zoneId === targetZoneId,
+      ).length;
+      const zombiesInOrigin = match.enemies.filter(
+        (e) => e.health > 0 && e.zoneId === originZone,
+      ).length;
+      const los =
+        originZone === targetZoneId ||
+        hasLineOfSight(match.navigation.graph, originZone, targetZoneId);
+
+      const request = buildSpecialSkillActionRequest({
+        skillId: skill.skillId,
+        targetZoneId,
+        distance,
+        targetZoneZombieCount,
+        zombiesInOrigin,
+        hasLineOfSight: los,
+      });
+
+      if (!request) {
+        appendLog(
+          "rejection",
+          `Habilidade "${skill.name}" ainda não possui seletor interativo.`,
+          actorName,
+        );
+        return;
+      }
+
+      const skillCommand: SoloCommand = { type: "use_skill_action", request };
+      const skillRes = dispatchSoloCommand(soloState, skillCommand);
+      if (!skillRes.ok) {
+        appendLog("rejection", skillRes.message, actorName, skillRes.errorCode);
+        return;
+      }
+
+      setInteractionMode("inspect");
+      setActiveSkillId(null);
+      setSelectedZoneId(targetZoneId);
+      for (const event of audioRevisionGate.current(soloState.match, skillCommand, skillRes)) {
+        emitAudio(event);
+      }
+      appendLog("action", skillRes.message, actorName, undefined, skillRes.state.match.round);
+
+      // Para Bloodlust, encadeia imediatamente o ataque gratuito na zona de destino
+      if (skill.skillId.startsWith("bloodlust_")) {
+        const targetEnemy =
+          (preferredEnemyId !== undefined && preferredEnemyId !== ""
+            ? skillRes.state.match.enemies.find(
+                (e) => e.id === preferredEnemyId && e.health > 0 && e.zoneId === targetZoneId,
+              )
+            : undefined) ??
+          skillRes.state.match.enemies.find((e) => e.health > 0 && e.zoneId === targetZoneId);
+
+        const attackMode =
+          skill.skillId === "bloodlust_melee"
+            ? "melee"
+            : skill.skillId === "bloodlust_ranged"
+              ? "ranged"
+              : skill.skillId === "bloodlust_magic"
+                ? "magic"
+                : undefined;
+
+        if (targetEnemy) {
+          const attackCmd: SoloCommand = {
+            type: "attack",
+            targetEnemyId: targetEnemy.id,
+            ...(attackMode ? { attackMode } : {}),
+          };
+          const chained = dispatchSoloCommandWithAutoEnd(skillRes.state, attackCmd, settings);
+          if (!chained.result.ok) {
+            appendLog("rejection", chained.result.message, actorName, chained.result.errorCode);
+          } else {
+            for (const event of audioRevisionGate.current(
+              skillRes.state.match,
+              attackCmd,
+              chained.result,
+            )) {
+              emitAudio(event);
+            }
+            const autoEndEvents = chained.autoEndResult
+              ? audioRevisionGate.current(
+                  chained.result.state.match,
+                  { type: "end_turn" },
+                  chained.autoEndResult,
+                )
+              : [];
+            for (const event of autoEndEvents) {
+              emitAudio(event);
+            }
+            const moves = computeEnemyMovements(
+              soloState.match.enemies,
+              chained.finalState.match.enemies,
+            );
+            if (Object.keys(moves).length > 0) {
+              setEnemyMovements(moves);
+              setMovementSeq((v) => v + 1);
+            }
+            setSoloState(chained.finalState);
+            const resolvedRound =
+              chained.result.roundResolution ?? chained.autoEndResult?.roundResolution;
+            if (resolvedRound) {
+              setZombiePhaseNotice(formatZombiePhaseSummary(resolvedRound));
+              enqueueRoundResolutionPresentation(resolvedRound, chained.finalState);
+            }
+            if (chained.result.combat) {
+              const c = chained.result.combat;
+              setDiceRoll(buildCombatDiceRoll(c, skill.name));
+              const shouldClearTarget = c.enemyDefeated && targetedEnemyId === c.targetEnemyId;
+              setTargetedEnemyId((prev) => (shouldClearTarget ? null : prev));
+            }
+            appendLog(
+              "combat",
+              chained.result.message,
+              actorName,
+              undefined,
+              chained.result.state.match.round,
+            );
+            if (chained.autoEndResult) {
+              const nextActive = chained.finalState.match.participants.find(
+                (p) => p.playerId === chained.finalState.match.activePlayerId,
+              );
+              setSelectedCharacterId((prev) => nextActive?.characterId ?? prev);
+              appendLog(
+                "system",
+                `Ações esgotadas — turno encerrado automaticamente. ${chained.autoEndResult.message}`,
+                actorName,
+                undefined,
+                chained.finalState.match.round,
+              );
+            }
+            return;
+          }
+        }
+      }
+
+      // Sem ataque encadeado: aplica estado da skill (respeitando auto-end-turn se 0 PA e 0 ações livres)
+      if (
+        shouldAutoEndTurn(skillRes.state.match, settings, getSoloFreeActionOptions(skillRes.state))
+      ) {
+        const autoEnd = dispatchSoloCommand(skillRes.state, { type: "end_turn" });
+        const finalState = autoEnd.ok ? autoEnd.state : skillRes.state;
+        setSoloState(finalState);
+        if (autoEnd.ok) {
+          const nextActive = finalState.match.participants.find(
+            (p) => p.playerId === finalState.match.activePlayerId,
+          );
+          if (nextActive) setSelectedCharacterId(nextActive.characterId);
+          appendLog(
+            "system",
+            `Ações esgotadas — turno encerrado automaticamente. ${autoEnd.message}`,
+            actorName,
+            undefined,
+            finalState.match.round,
+          );
+        }
+      } else {
+        setSoloState(skillRes.state);
+      }
+    },
+    [
+      soloState,
+      settings,
+      match.characterDefinitions,
+      match.navigation,
+      match.characters,
+      match.enemies,
+      activeCharacterId,
+      targetedEnemyId,
+      appendLog,
+      emitAudio,
+      enqueueRoundResolutionPresentation,
+      audioRevisionGate,
+      setInteractionMode,
+      setActiveSkillId,
+      setSelectedZoneId,
+      setEnemyMovements,
+      setMovementSeq,
+      setSoloState,
+      setZombiePhaseNotice,
+      setDiceRoll,
+      setTargetedEnemyId,
+      setSelectedCharacterId,
+    ],
+  );
+
+  const handleActivateSkill = useCallback(
+    (skillId: string) => {
+      const actorName = match.characterDefinitions[activeCharacterId]?.name ?? activeCharacterId;
+      if (match.mission.status !== "in_progress") return;
+      const skill = activatableSkills.find((s) => s.skillId === skillId);
+      if (!skill) return;
+      if (!skill.enabled) {
+        appendLog(
+          "rejection",
+          skill.disabledReason ?? "Habilidade indisponível no momento.",
+          actorName,
+        );
+        return;
+      }
+      if (skill.targeting === "self") {
+        const originZone =
+          match.navigation.entities[activeCharacterId]?.zoneId ??
+          match.characters[activeCharacterId]?.zoneId;
+        if (originZone) {
+          executeActiveSkillOnZone(skill, originZone);
+        }
+        return;
+      }
+      if (interactionMode === "skill" && activeSkillId === skill.skillId) {
+        setInteractionMode("inspect");
+        setActiveSkillId(null);
+      } else {
+        setInteractionMode("skill");
+        setActiveSkillId(skill.skillId);
+        setTargetedEnemyId(null);
+      }
+    },
+    [
+      match.characterDefinitions,
+      match.mission.status,
+      match.navigation.entities,
+      match.characters,
+      activeCharacterId,
+      activatableSkills,
+      interactionMode,
+      activeSkillId,
+      executeActiveSkillOnZone,
+      appendLog,
+      setInteractionMode,
+      setActiveSkillId,
+      setTargetedEnemyId,
+    ],
+  );
+
+  const handleRequestMove = useCallback(
+    (targetZoneId: ZoneId) => {
+      // Proteção definitiva contra Bug #7: em modo ataque, porta ou habilidade, clique em zona NUNCA move!
+      if (interactionMode !== "move") return;
+      setInteractionMode("inspect");
+      executeCommand({ type: "move", targetZoneId });
+    },
+    [interactionMode, executeCommand, setInteractionMode],
+  );
+
+  const handleMoveToZone = useCallback(
+    (targetZoneId: ZoneId) => {
+      if (interactionMode !== "move" || match.mission.status !== "in_progress") return;
+      if (targetZoneId === activeZoneId) return;
+      if (boardView.accessibleDestinationIds.includes(targetZoneId)) {
+        executeCommand({ type: "move", targetZoneId });
+        return;
+      }
+      const movePlan = planMultiStepMove(soloState, targetZoneId, activeCharacterId);
+      if (movePlan.ok && movePlan.commands.length > 0) {
+        executeCommandSequence(movePlan.commands);
+      } else if (
+        movePlan.reasonCode !== undefined &&
+        movePlan.reasonCode !== "" &&
+        movePlan.reasonCode !== "SAME_ZONE"
+      ) {
+        appendLog("rejection", movePlan.message, activeCharacterName, movePlan.reasonCode);
+      }
+    },
+    [
+      interactionMode,
+      match.mission.status,
+      activeZoneId,
+      boardView.accessibleDestinationIds,
+      executeCommand,
+      soloState,
+      activeCharacterId,
+      executeCommandSequence,
+      appendLog,
+      activeCharacterName,
+    ],
+  );
+
+  const handleSelectZone = useCallback(
+    (zoneId: ZoneId) => {
+      setSelectedZoneId(zoneId);
+      if (interactionMode === "skill" && activeSkill) {
+        if (activeSkillZoneSet.has(zoneId)) {
+          executeActiveSkillOnZone(activeSkill, zoneId);
+        } else {
+          appendLog(
+            "rejection",
+            `Zona fora do alcance de ${activeSkill.name}. Clique em um zumbi ou zona destacada, ou pressione ESC para cancelar.`,
+            activeCharacterName,
+          );
+        }
+        return;
+      }
+      if (interactionMode === "attack") {
+        const validEnemyInZone = match.enemies.find(
+          (e) => e.health > 0 && e.zoneId === zoneId && validAttackTargetSet.has(e.id),
+        );
+        if (validEnemyInZone) {
+          executeCommand({ type: "attack", targetEnemyId: validEnemyInZone.id });
+        } else {
+          appendLog(
+            "rejection",
+            "Nenhum zumbi no alcance da arma equipada nesta zona. Clique em um alvo destacado ou pressione ESC para cancelar.",
+            activeCharacterName,
+          );
+        }
+        return;
+      }
+      if (interactionMode === "move" && match.mission.status === "in_progress") {
+        if (zoneId === activeZoneId || boardView.accessibleDestinationIds.includes(zoneId)) {
+          return;
+        }
+        const movePlan = planMultiStepMove(soloState, zoneId, activeCharacterId);
+        if (movePlan.ok && movePlan.commands.length > 0) {
+          executeCommandSequence(movePlan.commands);
+        } else if (
+          movePlan.reasonCode !== undefined &&
+          movePlan.reasonCode !== "" &&
+          movePlan.reasonCode !== "SAME_ZONE"
+        ) {
+          appendLog("rejection", movePlan.message, activeCharacterName, movePlan.reasonCode);
+        }
+      }
+    },
+    [
+      interactionMode,
+      activeSkill,
+      activeSkillZoneSet,
+      executeActiveSkillOnZone,
+      match.enemies,
+      match.mission.status,
+      validAttackTargetSet,
+      executeCommand,
+      executeCommandSequence,
+      activeZoneId,
+      boardView.accessibleDestinationIds,
+      soloState,
+      activeCharacterId,
+      appendLog,
+      activeCharacterName,
+      setSelectedZoneId,
+    ],
+  );
+
+  const handleSelectEnemy = useCallback(
+    (intent: EnemySelectIntent) => {
+      if (match.mission.status !== "in_progress") return;
+      if (!interactableEnemyIdSet.has(intent.enemyId)) return;
+      setTargetedEnemyId(intent.enemyId);
+      setSelectedZoneId(intent.zoneId);
+      if (interactionMode === "skill" && activeSkill) {
+        if (activeSkillZoneSet.has(intent.zoneId)) {
+          executeActiveSkillOnZone(activeSkill, intent.zoneId, intent.enemyId);
+        }
+        return;
+      }
+      if (validAttackTargetSet.has(intent.enemyId)) {
+        executeCommand({ type: "attack", targetEnemyId: intent.enemyId });
+        return;
+      }
+      if (interactionMode === "move") {
+        const chargePlan = planMeleeChargeAndAttack(soloState, intent.enemyId, activeCharacterId);
+        if (chargePlan.ok && chargePlan.commands.length > 0) {
+          executeCommandSequence(chargePlan.commands);
+        }
+      }
+    },
+    [
+      match.mission.status,
+      interactableEnemyIdSet,
+      interactionMode,
+      activeSkill,
+      activeSkillZoneSet,
+      executeActiveSkillOnZone,
+      validAttackTargetSet,
+      executeCommand,
+      executeCommandSequence,
+      soloState,
+      activeCharacterId,
+      setTargetedEnemyId,
+      setSelectedZoneId,
+    ],
+  );
+
+  const handleHoverEnemy = useCallback(
+    (intent: EnemyHoverIntent | null) => {
+      if (intent && !interactableEnemyIdSet.has(intent.enemyId)) {
+        setHoveredEnemyId(null);
+        return;
+      }
+      setHoveredEnemyId(intent?.enemyId ?? null);
+    },
+    [interactableEnemyIdSet, setHoveredEnemyId],
+  );
+
+  const handleSelectSurvivor = useCallback(
+    (entityId: string, zoneId: ZoneId) => {
+      setSelectedCharacterId(entityId);
+      setSelectedZoneId(zoneId);
+    },
+    [setSelectedCharacterId, setSelectedZoneId],
+  );
+
+  const handleRequestOpenDoor = useCallback(
+    (doorId: DoorId) => {
+      executeCommand({ type: "open_door", doorId });
+    },
+    [executeCommand],
+  );
+
+  const handleSelectObjectiveToken = useCallback(
+    (tokenId: string, tokenZoneId: ZoneId) => {
+      if (match.mission.status !== "in_progress") return;
+      if (activeZoneId === tokenZoneId) {
+        executeCommand({ type: "pickup_objective", objectiveId: tokenId });
+      } else if (interactionMode === "move") {
+        const plan = planMoveAndPickupObjective(soloState, tokenId, activeCharacterId);
+        if (plan.ok && plan.commands.length > 0) {
+          executeCommandSequence(plan.commands);
+        } else {
+          appendLog("rejection", plan.message, activeCharacterName, plan.reasonCode);
+        }
+      } else {
+        appendLog(
+          "rejection",
+          `Mova ${activeCharacterName} até a zona ${tokenZoneId} para coletar este objetivo.`,
+          activeCharacterName,
+        );
+      }
+    },
+    [
+      match.mission.status,
+      activeZoneId,
+      interactionMode,
+      soloState,
+      activeCharacterId,
+      activeCharacterName,
+      executeCommand,
+      executeCommandSequence,
+      appendLog,
+    ],
+  );
+
+  const handleSelectVaultDoor = useCallback(
+    (doorId: DoorId, entryZoneId: ZoneId, isOpen: boolean, isHeroHere: boolean) => {
+      if (match.mission.status !== "in_progress") return;
+      if (!isOpen && isHeroHere) {
+        handleRequestOpenDoor(doorId);
+      } else if (interactionMode === "move") {
+        handleMoveToZone(entryZoneId);
+      }
+    },
+    [match.mission.status, interactionMode, handleRequestOpenDoor, handleMoveToZone],
+  );
+
+  const handleSelectExitZone = useCallback(
+    (exitZoneId: ZoneId) => {
+      if (match.mission.status !== "in_progress") return;
+      if (activeZoneId === exitZoneId && match.exitZoneId !== null) {
+        executeCommand({ type: "escape_exit" });
+      } else if (interactionMode === "move") {
+        handleMoveToZone(exitZoneId);
+      }
+    },
+    [
+      match.mission.status,
+      match.exitZoneId,
+      activeZoneId,
+      interactionMode,
+      executeCommand,
+      handleMoveToZone,
+    ],
+  );
+
+  const handleSelectItem = useCallback(
+    (characterId: string, item: EquippedItemView) => {
+      if (characterId !== activeCharacterId) return;
+      if (!Object.hasOwn(match.inventories, characterId)) return;
+      const inv = match.inventories[characterId];
+      const isInBackpack = inv.backpack.some((i) => i.instanceId === item.instanceId);
+      if (isInBackpack) {
+        const targetSlot = item.category === "armor" ? "armor" : "hands";
+        executeCommand({ type: "equip", instanceId: item.instanceId, targetSlot });
+      } else {
+        executeCommand({ type: "unequip", instanceId: item.instanceId });
+      }
+    },
+    [activeCharacterId, match.inventories, executeCommand],
+  );
+
+  const handleInventoryAction = useCallback(
+    (action: HudInventoryAction) => {
+      if (action.characterId !== activeCharacterId) return;
+      switch (action.type) {
+        case "equip":
+          if (action.targetSlot === "leftHand" || action.targetSlot === "rightHand") {
+            executeCommand({
+              type: "reorganize",
+              operations: [
+                {
+                  type: "move",
+                  instanceId: action.instanceId,
+                  to: action.targetSlot,
+                },
+              ],
+              free: soloState.freeReorganizeAllowedForCharId === activeCharacterId,
+            });
+            return;
+          }
+          executeCommand({
+            type: "equip",
+            instanceId: action.instanceId,
+            targetSlot: action.targetSlot,
+          });
+          return;
+        case "unequip":
+          executeCommand({
+            type: "unequip",
+            instanceId: action.instanceId,
+          });
+          return;
+        case "swap":
+          executeCommand({
+            type: "reorganize",
+            operations: [
+              {
+                type: "swap",
+                instanceIdA: action.instanceIdA,
+                instanceIdB: action.instanceIdB,
+              },
+            ],
+            free: soloState.freeReorganizeAllowedForCharId === activeCharacterId,
+          });
+          return;
+        case "discard":
+          executeCommand({
+            type: "discard",
+            instanceId: action.instanceId,
+          });
+          return;
+        case "consume_food":
+          executeCommand({
+            type: "consume_food",
+            instanceId: action.instanceId,
+          });
+          return;
+        case "cast_enchantment":
+          executeCommand({
+            type: "cast_enchantment",
+            enchantmentId: action.enchantmentId,
+            copyInstanceId: action.copyInstanceId,
+          });
+          break;
+      }
+    },
+    [activeCharacterId, soloState.freeReorganizeAllowedForCharId, executeCommand],
+  );
+
+  const handleHudAction = useCallback(
+    (intent: HudActionIntent) => {
+      const actorName = match.characterDefinitions[activeCharacterId]?.name ?? activeCharacterId;
+      if (match.mission.status !== "in_progress") return;
+
+      if (intent.type === "move") {
+        setInteractionMode((prev) => (prev === "move" ? "inspect" : "move"));
+        setTargetedEnemyId(null);
+        if (boardView.accessibleDestinationIds.length === 0) {
+          appendLog("rejection", "Nenhuma zona adjacente acessível no momento.", actorName);
+        }
+        return;
+      }
+
+      if (intent.type === "open_door") {
+        if (adjacentClosedDoorIds.length === 0) {
+          appendLog("rejection", "Nenhuma porta fechada adjacente a este sobrevivente.", actorName);
+          return;
+        }
+        if (!activeDoorOpener) {
+          appendLog(
+            "rejection",
+            `${actorName} precisa equipar uma arma corpo a corpo (Espada, Adaga, Machado ou Martelo) na mão para abrir portas.`,
+            actorName,
+            "NO_DOOR_OPENER",
+          );
+          return;
+        }
+        if (adjacentClosedDoorIds.length === 1) {
+          executeCommand({ type: "open_door", doorId: adjacentClosedDoorIds[0] });
+        } else {
+          setInteractionMode("door");
+        }
+        return;
+      }
+
+      if (intent.type === "search") {
+        setInteractionMode("inspect");
+        executeCommand({ type: "search", preferSlot: "backpack" });
+        return;
+      }
+
+      if (intent.type === "equip") {
+        setInteractionMode("inspect");
+        const inv = match.inventories[activeCharacterId];
+        const firstBackpack = inv?.backpack[0];
+        if (firstBackpack !== undefined) {
+          const def = DEFAULT_ITEM_DEFINITIONS[firstBackpack.definitionId];
+          executeCommand({
+            type: "equip",
+            instanceId: firstBackpack.instanceId,
+            targetSlot: def?.equippableInArmorSlot === true ? "armor" : "hands",
+          });
+        } else {
+          appendLog("rejection", "Nenhum item na mochila para equipar.", actorName);
+        }
+        return;
+      }
+
+      if (intent.type === "trade") {
+        if (tradeEligibleAllyIds.length === 0) {
+          appendLog(
+            "rejection",
+            "Nenhum aliado vivo na mesma zona para trocar equipamentos.",
+            actorName,
+            "NOT_SAME_ZONE",
+          );
+          return;
+        }
+        setInteractionMode("inspect");
+        setIsTradeModalOpen(true);
+        return;
+      }
+
+      if (intent.type === "attack") {
+        if (validAttackTargetIds.length === 0) {
+          appendLog(
+            "rejection",
+            "Nenhum zumbi no alcance/linha de visão da arma equipada.",
+            actorName,
+            "OUT_OF_RANGE",
+          );
+          return;
+        }
+        if (
+          targetedEnemyId !== null &&
+          targetedEnemyId !== "" &&
+          validAttackTargetSet.has(targetedEnemyId)
+        ) {
+          executeCommand({ type: "attack", targetEnemyId: targetedEnemyId });
+          return;
+        }
+        if (validAttackTargetIds.length === 1) {
+          executeCommand({ type: "attack", targetEnemyId: validAttackTargetIds[0] });
+          return;
+        }
+        // Múltiplos alvos válidos: entra em modo ataque sem mover o personagem
+        setInteractionMode((prev) => (prev === "attack" ? "inspect" : "attack"));
+        return;
+      }
+
+      if (intent.type === "interact") {
+        setInteractionMode("inspect");
+        executeCommand(contextualInteraction.command ?? { type: "interact" });
+        return;
+      }
+
+      if (intent.type === "end_turn") {
+        setInteractionMode("inspect");
+        executeCommand({ type: "end_turn" });
+      }
+    },
+    [
+      match.characterDefinitions,
+      match.mission.status,
+      match.inventories,
+      activeCharacterId,
+      boardView.accessibleDestinationIds.length,
+      adjacentClosedDoorIds,
+      activeDoorOpener,
+      tradeEligibleAllyIds.length,
+      validAttackTargetIds,
+      validAttackTargetSet,
+      targetedEnemyId,
+      contextualInteraction.command,
+      executeCommand,
+      appendLog,
+      setInteractionMode,
+      setTargetedEnemyId,
+      setIsTradeModalOpen,
+    ],
+  );
+
+  const handleConfirmTrade = useCallback(
+    (payload: TradeConfirmPayload) => {
+      setIsTradeModalOpen(false);
+      executeCommand({
+        type: "trade",
+        targetCharacterId: payload.targetCharacterId,
+        giveToTarget: payload.giveToTarget,
+        giveToActor: payload.giveToActor,
+      });
+    },
+    [executeCommand, setIsTradeModalOpen],
+  );
+
+  return {
+    handleDebugApplyStep,
+    executeCommand,
+    executeCommandSequence,
+    handleActivateSkill,
+    handleRequestMove,
+    handleMoveToZone,
+    handleSelectZone,
+    handleSelectEnemy,
+    handleHoverEnemy,
+    handleSelectSurvivor,
+    handleRequestOpenDoor,
+    handleSelectObjectiveToken,
+    handleSelectVaultDoor,
+    handleSelectExitZone,
+    handleSelectItem,
+    handleInventoryAction,
+    handleHudAction,
+    handleConfirmTrade,
+  };
+}
+
+export type GameTableActions = ReturnType<typeof useGameTableActions>;
