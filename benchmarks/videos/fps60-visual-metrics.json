@@ -1,9 +1,0 @@
-{
-  "sideBySideVideo": "/Volumes/SSD/Projects/zombicide/benchmarks/videos/fps60-side-by-side.mp4",
-  "visualMetrics": {
-    "ssim": 0.967121,
-    "ssimPercent": 96.71,
-    "psnrDb": 32.86,
-    "diffImageFile": "/Volumes/SSD/Projects/zombicide/benchmarks/videos/fps60-diff.png"
-  }
-}

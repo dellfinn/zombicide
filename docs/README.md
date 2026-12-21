@@ -32,5 +32,3 @@ Os níveis 1, 2 e 3 são cenários próprios. A pressão durante a partida é ou
 [Controle das 125 cartas](cartas.csv) · [Modelo Excel](cartas.xlsx) · [Como preencher](../CONTRIBUTING.md#preencher-o-acervo-de-black-plague)
 
 [Galeria bilíngue](galeria.csv) · 56 registros de Patrick Galbraith. Os 32 títulos da caixa básica correspondem por nome a 67 exemplares locais. Confira as versões iniciais antes de validar a imagem. Os 24 títulos restantes têm traduções sugeridas e ficam fora da caixa básica. Os links abrem referências externas.
-
-[Prompt mestre e sequência de entregas](MASTER_PROMPT.md) · Comece pelo PR de navegação C06 e consulte a etapa atual nos próximos PRs.

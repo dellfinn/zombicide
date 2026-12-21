@@ -55,9 +55,18 @@ Para testar o lobby, abra [a sala ponte](http://localhost:5173/?sala=ponte) em d
 
 O modo solo executa as regras no navegador e salva o progresso localmente. Para as salas, o proxy do Vite encaminha `/socket.io` à porta 3001. Em produção, sirva `apps/web/dist` por HTTPS e encaminhe essa rota com suporte a WebSocket.
 
+**Contratos invariantes:**
+
+- **Servidor autoritativo:** o frontend envia apenas intenções com identificador único de comando e revisão esperada; combate, sorteios e regras definitivas não são decididos no cliente em salas multiplayer.
+- **Domínio puro:** `packages/engine/` não depende de DOM, React, Three.js ou Socket.IO.
+- **Unicidade de recursos:** totais de cartas (pilha + mãos + equipados + descarte) e de miniaturas (campo + reserva por tipo) são preservados em toda transição.
+- **Referências visuais:** alterações no tabuleiro, personagens, arredores ou objetivos devem seguir as referências reais em `references/` (meta ≥ 90% de fidelidade para selos SVG no piso).
+
 ## Verificação
 
-`npm test` cobre o motor, a comunicação e o estado visual da mesa. `npm run build` verifica os tipos e gera a aplicação. Com o servidor de desenvolvimento ativo e Chromium instalado, rode `npx playwright test`.
+`npm test` (ou `node --test <arquivos.test.ts>`) cobre o motor, a comunicação e o estado visual da mesa. `npm run build` verifica os tipos e gera a aplicação, e `npm run check` valida `oxlint` + `oxfmt`. Com o servidor de desenvolvimento ativo e Chromium instalado, rode `npx playwright test`.
+
+Para liberar em produção, valide: partida sincronizada em dois navegadores (incluindo reconexão e isolamento de salas), retomada de estado salvo após reinício do servidor, `docker compose up --build --wait` com `/health` respondendo e `BASE_URL=http://localhost:3030 npx playwright test`.
 
 ## Mesa em container
 
@@ -85,4 +94,4 @@ docker compose -p vigilia up --no-build --wait
 
 ## Desenvolvimento em equipe
 
-[Prompt mestre para colaboradores e agentes](docs/MASTER_PROMPT.md) · [Pipeline 3D Image-to-3D & Prompts](tools/blender-characters/PROMPTS_IMAGE_TO_3D.md) · [Geração 3D em Lote no Google Colab (L4/A100)](tools/blender-characters/colab/README.md)
+[Guia para agentes (AGENTS.md)](AGENTS.md) · [Pipeline 3D Image-to-3D & Prompts](tools/blender-characters/PROMPTS_IMAGE_TO_3D.md) · [Geração 3D em Lote no Google Colab (L4/A100)](tools/blender-characters/colab/README.md)

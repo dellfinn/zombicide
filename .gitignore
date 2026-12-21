@@ -23,4 +23,15 @@ __pycache__/
 
 # Local QA visual renders, contact sheets, and temporary pipeline exports
 /previews/qa-visual/
-/previews/pipeline/colab_export/
+/previews/pipeline/*
+!/previews/pipeline/pilot_manifest.json
+
+# Local performance benchmarks (before/after comparison artifacts)
+/benchmarks/
+
+# Local AI agent skills installations
+/.agents/
+/skills-lock.json
+
+# Raw 3D batch outputs from Colab (processed into previews/)
+/zombicide_outputs_batch/
