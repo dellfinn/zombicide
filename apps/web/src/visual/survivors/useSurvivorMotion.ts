@@ -49,9 +49,10 @@ function useWaypointSync(
 ): void {
   const initializedRef = useRef(false);
   const { position, pathWaypoints, reducedMotion, invalidate, onMovingChange } = params;
+  const [targetX, targetY, targetZ] = position;
 
   useEffect(() => {
-    const nextTarget = new THREE.Vector3(position[0], position[1], position[2]);
+    const nextTarget = new THREE.Vector3(targetX, targetY, targetZ);
     if (!initializedRef.current) {
       initializedRef.current = true;
       currentPosRef.current.copy(nextTarget);
@@ -73,7 +74,9 @@ function useWaypointSync(
     );
     invalidate();
   }, [
-    position,
+    targetX,
+    targetY,
+    targetZ,
     pathWaypoints,
     reducedMotion,
     invalidate,

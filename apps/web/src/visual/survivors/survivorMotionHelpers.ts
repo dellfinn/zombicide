@@ -7,7 +7,7 @@ import type {
   SurvivorVisualState,
   WorldVec3,
 } from "./types";
-import { computeAnimationSample } from "./visualState";
+import { computeAnimationSample } from "./visualState.ts";
 
 export interface AnimationRuntime {
   kind: SurvivorAnimationKind;

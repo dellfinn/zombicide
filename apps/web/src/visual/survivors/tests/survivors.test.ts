@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import * as THREE from "three";
 import type { CharacterSheetViewCompatible, SurvivorVisualState } from "../types";
 
 import {
@@ -207,5 +208,129 @@ describe("troca dinâmica de equipamentos e posturas sem remontagem (GltfSurvivo
       /['"]setStance['"] in controller/.test(src),
       "Deve usar feature-detection seguro para controller.setStance",
     );
+  });
+});
+
+const noopDamageFlash = () => {};
+
+describe("animação de caminhada contínua entre zonas (SurvivorsLayer e survivorMotionHelpers)", () => {
+  it("monta SurvivorMiniature diretamente em SurvivorsLayer com key=entityId para não teletransportar ao trocar de zona", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { fileURLToPath } = await import("node:url");
+    const src = readFileSync(
+      fileURLToPath(new URL("../SurvivorGroup.tsx", import.meta.url)),
+      "utf8",
+    );
+    const layerIdx = src.indexOf("export function SurvivorsLayer(");
+    assert.ok(layerIdx !== -1, "SurvivorsLayer deve existir em SurvivorGroup.tsx");
+    const layerBody = src.slice(layerIdx);
+
+    assert.match(
+      layerBody,
+      /<SurvivorMiniature\s+key=\{entry\.state\.entityId\}/,
+      "SurvivorsLayer deve renderizar SurvivorMiniature diretamente com key=entityId",
+    );
+    assert.ok(
+      !layerBody.includes("<SurvivorGroup"),
+      "SurvivorsLayer não pode aninhar SurvivorMiniature dentro de <SurvivorGroup key={zoneId}>, pois desmonta o personagem ao trocar de zona",
+    );
+  });
+
+  it("interpola o movimento quadro a quadro com WALKING ativo em vez de teletransportar", async () => {
+    const { enqueueWaypoints, stepSurvivorMotionFrame } =
+      await import("../survivorMotionHelpers.ts");
+    const { SURVIVOR_MODEL_PRESETS } = await import("../constants.ts");
+
+    const root = new THREE.Group();
+    const body = new THREE.Group();
+    const currentPosRef = { current: new THREE.Vector3(0, 0, 0) };
+    const initialQueue: THREE.Vector3[] = [];
+    const waypointQueueRef = { current: initialQueue };
+    const facingRef = { current: 0 };
+    const lastDamageFlashRef = { current: 0 };
+    const isMovingRef = { current: false };
+    const animRef = {
+      current: {
+        kind: "idle" as const,
+        eventId: null,
+        elapsedMs: 0,
+        durationMs: 300,
+        active: false,
+      },
+    };
+
+    const movingTransitions: boolean[] = [];
+    let invalidations = 0;
+    const onInvalidate = () => {
+      invalidations += 1;
+    };
+    const onMovingChange = (moving: boolean) => {
+      movingTransitions.push(moving);
+    };
+
+    const nextTarget = new THREE.Vector3(1.67, 0, 0);
+
+    enqueueWaypoints(
+      currentPosRef.current,
+      nextTarget,
+      undefined,
+      false,
+      root,
+      waypointQueueRef,
+      isMovingRef,
+      onMovingChange,
+    );
+
+    assert.equal(isMovingRef.current, true);
+    assert.deepEqual(movingTransitions, [true]);
+    assert.equal(currentPosRef.current.x, 0, "Não deve teletransportar no enqueue");
+
+    const state: SurvivorVisualState = {
+      entityId: "silas",
+      name: "Silas",
+      controllerId: "p1",
+      zoneId: "t0:ne",
+      playerColor: "#50b87a",
+      health: 3,
+      maxHealth: 3,
+      actionsRemaining: 2,
+      maxActions: 3,
+      dangerLevel: "blue",
+      isActiveTurn: true,
+      isSelected: true,
+      facing: 0,
+    };
+    const model = SURVIVOR_MODEL_PRESETS.silas;
+    const flags = resolveSurvivorVisualFlags(state, model);
+
+    // Simula quadros de 1/60s até chegar
+    let frames = 0;
+    while (isMovingRef.current && frames < 120) {
+      stepSurvivorMotionFrame(
+        root,
+        body,
+        { currentPosRef, waypointQueueRef, facingRef, lastDamageFlashRef, isMovingRef, animRef },
+        {
+          state,
+          model,
+          flags,
+          position: [1.67, 0, 0],
+          targetFacingRad: 0,
+          reducedMotion: false,
+          moveLerpSpeed: 4.2,
+          invalidate: onInvalidate,
+        },
+        1 / 60,
+        onMovingChange,
+        noopDamageFlash,
+      );
+      frames += 1;
+    }
+
+    assert.ok(frames >= 15, `Caminhada deve levar múltiplos frames (levou ${frames})`);
+    assert.ok(invalidations >= 14, `Deve solicitar re-render em cada frame da caminhada`);
+    assert.equal(isMovingRef.current, false);
+    assert.deepEqual(movingTransitions, [true, false]);
+    assert.ok(Math.abs(root.position.x - 1.67) < 0.01);
   });
 });

@@ -162,40 +162,108 @@ export function SurvivorsLayer({
   layoutOptions,
   labelMode = "always",
   reducedMotion = false,
-  moveLerpSpeed = 10,
+  moveLerpSpeed = 4.2,
   showCrowdBadge = true,
   onSelect,
   onHoverChange,
   onInspectZoneCrowd,
   onModelStatusChange,
 }: SurvivorsLayerProps) {
+  const pool = useMemo(() => createProceduralResourcePool(baseRadius), [baseRadius]);
+  useEffect(
+    () => () => {
+      pool.dispose();
+    },
+    [pool],
+  );
+
   const groupedByZone = useMemo(
     () => groupSurvivorsByZone(survivors, zoneBoundsById),
     [survivors, zoneBoundsById],
   );
 
+  const { miniaturePlacements, zoneOverlays } = useMemo(() => {
+    const placements: {
+      readonly entry: SurvivorVisualEntry;
+      readonly worldPosition: WorldVec3;
+      readonly scaleFactor: number;
+      readonly groupedNames: boolean;
+    }[] = [];
+    const overlays: {
+      readonly zoneId: string;
+      readonly zoneBounds: ZoneWorldBounds;
+      readonly entries: readonly SurvivorVisualEntry[];
+      readonly groupedNames: boolean;
+      readonly summary: ReturnType<typeof assignEntitiesToZoneSlots>["summary"];
+    }[] = [];
+
+    for (const [zoneId, entries] of groupedByZone) {
+      const zoneBounds = zoneBoundsById[zoneId];
+      const entryById = new Map(entries.map((entry) => [entry.state.entityId, entry]));
+      const effectiveLayoutOptions =
+        contestedZoneIds?.has(zoneId) === true
+          ? { ...layoutOptions, leaveRoomForEnemies: true }
+          : layoutOptions;
+      const layout = assignEntitiesToZoneSlots(
+        entries.map((e) => e.state.entityId),
+        zoneBounds,
+        baseRadius,
+        effectiveLayoutOptions,
+      );
+      const groupedNames = labelMode === "always" && entries.length > 1;
+      for (const slot of layout.assignments) {
+        if (!slot.visible) continue;
+        const entry = entryById.get(slot.entityId);
+        if (!entry) continue;
+        placements.push({
+          entry,
+          worldPosition: slot.worldPosition,
+          scaleFactor: slot.scaleFactor,
+          groupedNames,
+        });
+      }
+      overlays.push({
+        zoneId,
+        zoneBounds,
+        entries,
+        groupedNames,
+        summary: layout.summary,
+      });
+    }
+
+    placements.sort((a, b) => a.entry.state.entityId.localeCompare(b.entry.state.entityId));
+    return { miniaturePlacements: placements, zoneOverlays: overlays };
+  }, [groupedByZone, zoneBoundsById, contestedZoneIds, layoutOptions, baseRadius, labelMode]);
+
   return (
     <group name="survivors-board-layer">
-      {groupedByZone.map(([zoneId, entries]) => (
-        <SurvivorGroup
-          key={zoneId}
-          zoneBounds={zoneBoundsById[zoneId]}
-          survivors={entries}
-          baseRadius={baseRadius}
-          layoutOptions={
-            contestedZoneIds?.has(zoneId) === true
-              ? { ...layoutOptions, leaveRoomForEnemies: true }
-              : layoutOptions
-          }
-          labelMode={labelMode}
+      {miniaturePlacements.map(({ entry, worldPosition, scaleFactor, groupedNames }) => (
+        <SurvivorMiniature
+          key={entry.state.entityId}
+          state={entry.state}
+          model={entry.model}
+          position={worldPosition}
+          scale={scaleFactor}
+          labelMode={groupedNames ? "none" : labelMode}
           reducedMotion={reducedMotion}
           moveLerpSpeed={moveLerpSpeed}
-          showCrowdBadge={showCrowdBadge}
+          resourcePool={pool}
           onSelect={onSelect}
           onHoverChange={onHoverChange}
-          onInspectZoneCrowd={onInspectZoneCrowd}
           onModelStatusChange={onModelStatusChange}
         />
+      ))}
+      {zoneOverlays.map(({ zoneId, zoneBounds, entries, groupedNames, summary }) => (
+        <group key={zoneId} name={`survivor-zone-overlays-${zoneId}`}>
+          {groupedNames && <SurvivorPartyNames center={zoneBounds.center} survivors={entries} />}
+          {showCrowdBadge && (!groupedNames || onInspectZoneCrowd !== undefined) && (
+            <ZoneCrowdBadge
+              summary={summary}
+              anchorPosition={zoneBounds.center}
+              onInspect={onInspectZoneCrowd}
+            />
+          )}
+        </group>
       ))}
     </group>
   );

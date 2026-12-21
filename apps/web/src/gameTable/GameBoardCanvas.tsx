@@ -353,6 +353,7 @@ export const GameBoardCanvas = memo(function GameBoardCanvas({
               survivors={survivorEntries}
               zoneBoundsById={zoneBoundsById}
               contestedZoneIds={contestedZoneIds}
+              reducedMotion={reducedMotion}
               onSelect={onSelectSurvivor}
             />
 
