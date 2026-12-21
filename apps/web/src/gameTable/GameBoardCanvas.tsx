@@ -10,6 +10,7 @@ import {
 import type { GraphicsQuality } from "../gameSettings";
 import styles from "../GameApp.module.css";
 import { RenderCounterProbe } from "../perf/renderProfiler";
+import { registerWebGlRendererForPerf } from "../perf/runtimeMetrics";
 import {
   BoardRenderer,
   DEFAULT_TILE_SIZE,
@@ -173,11 +174,15 @@ export const GameBoardCanvas = memo(function GameBoardCanvas({
     [graphicsQuality],
   );
 
-  const handleCreated = useCallback(() => {
-    requestAnimationFrame(() => {
-      setIsSceneReady(true);
-    });
-  }, [setIsSceneReady]);
+  const handleCreated = useCallback(
+    (state: { readonly gl: THREE.WebGLRenderer }) => {
+      registerWebGlRendererForPerf(state.gl);
+      requestAnimationFrame(() => {
+        setIsSceneReady(true);
+      });
+    },
+    [setIsSceneReady],
+  );
 
   const handlePointerDown = useCallback(() => {
     setIsDraggingBoard(true);

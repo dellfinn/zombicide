@@ -1,3 +1,10 @@
+import {
+  measureFrameTimings,
+  sampleRuntimeResources,
+  type FrameTimingReport,
+  type RuntimeResourceSnapshot,
+} from "./runtimeMetrics";
+
 export interface RenderMetricEntry {
   readonly id: string;
   readonly renders: number;
@@ -20,6 +27,8 @@ export interface VigiliaPerfApi {
   reset: () => void;
   snapshot: () => VigiliaPerfSnapshot;
   getCount: (id: string) => number;
+  sampleResources: () => RuntimeResourceSnapshot;
+  measureFrames: (durationMs?: number) => Promise<FrameTimingReport>;
 }
 
 declare global {
@@ -85,6 +94,8 @@ function ensureWindowPerfApi(): void {
     reset: resetRenderPerf,
     snapshot: getRenderPerfSnapshot,
     getCount: getRenderCount,
+    sampleResources: sampleRuntimeResources,
+    measureFrames: measureFrameTimings,
   };
 }
 

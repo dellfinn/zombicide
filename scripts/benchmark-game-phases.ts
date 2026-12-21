@@ -44,6 +44,13 @@ export interface PhaseTimingStats {
   readonly opsPerSec: number;
 }
 
+export interface EngineMemoryStats {
+  readonly rssMB: number;
+  readonly heapUsedBeforeMB: number;
+  readonly heapUsedAfter20RoundsMB: number;
+  readonly heapDelta20RoundsMB: number;
+}
+
 export interface ScaleBenchmarkResult {
   readonly scale: BenchmarkScaleConfig;
   readonly actualCounts: {
@@ -52,6 +59,7 @@ export interface ScaleBenchmarkResult {
     readonly itemsEquippedOrCarried: number;
     readonly zones: number;
   };
+  readonly memory: EngineMemoryStats;
   readonly phases: readonly PhaseTimingStats[];
 }
 
@@ -103,6 +111,10 @@ const ZOMBIE_ROTATION: readonly SpawnEnemyTypeId[] = [
 
 function round2(n: number): number {
   return Math.round(n * 100) / 100;
+}
+
+function bytesToMb(bytes: number): number {
+  return round2(bytes / (1024 * 1024));
 }
 
 function summarize(phase: string, samples: readonly number[]): PhaseTimingStats {
@@ -264,6 +276,21 @@ function runScaleBenchmark(scale: BenchmarkScaleConfig): ScaleBenchmarkResult {
     }),
   ];
 
+  const memBefore = process.memoryUsage();
+  let rolling = populated;
+  for (let r = 0; r < 20; r++) {
+    rolling = debugRunFullRoundEnd(rolling).state;
+  }
+  const memAfter = process.memoryUsage();
+  const heapUsedBeforeMB = bytesToMb(memBefore.heapUsed);
+  const heapUsedAfter20RoundsMB = bytesToMb(memAfter.heapUsed);
+  const memory: EngineMemoryStats = {
+    rssMB: bytesToMb(memAfter.rss),
+    heapUsedBeforeMB,
+    heapUsedAfter20RoundsMB,
+    heapDelta20RoundsMB: round2(heapUsedAfter20RoundsMB - heapUsedBeforeMB),
+  };
+
   return {
     scale,
     actualCounts: {
@@ -272,6 +299,7 @@ function runScaleBenchmark(scale: BenchmarkScaleConfig): ScaleBenchmarkResult {
       itemsEquippedOrCarried,
       zones: zoneIds.length,
     },
+    memory,
     phases,
   };
 }
@@ -301,6 +329,9 @@ function main(): void {
   for (const s of report.scales) {
     console.log(
       `\n=== ${s.scale.label} (reais: ${s.actualCounts.survivors} heróis, ${s.actualCounts.zombies} zumbis, ${s.actualCounts.itemsEquippedOrCarried} itens, ${s.actualCounts.zones} zonas) ===`,
+    );
+    console.log(
+      `  [RAM] rss=${s.memory.rssMB}MB  heapBefore=${s.memory.heapUsedBeforeMB}MB  heapAfter20Rounds=${s.memory.heapUsedAfter20RoundsMB}MB  delta=${s.memory.heapDelta20RoundsMB}MB`,
     );
     for (const p of s.phases) {
       console.log(
