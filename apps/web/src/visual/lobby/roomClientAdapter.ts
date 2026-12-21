@@ -1,10 +1,11 @@
-import { io } from "socket.io-client";
+import { createDefaultSocket } from "./adapter/defaultSocket.ts";
+import { emitJoinPayload } from "./adapter/eventGuards.ts";
+import { bindSocket, createSocketHandlers, unbindSocket } from "./adapter/socketHandlers.ts";
 import { validateRoomCode } from "./roomCode.ts";
 import {
   clearStoredSessionToken,
   createBrowserSessionStorage,
   readStoredSessionToken,
-  writeStoredSessionToken,
 } from "./sessionStorage.ts";
 import type {
   CreateRoomClientAdapterOptions,
@@ -13,14 +14,15 @@ import type {
   RoomClientAdapter,
   RoomClientSnapshot,
   RoomCommandPayload,
-  RoomCommandRejectedEvent,
   RoomJoinPayload,
-  RoomLobbyStateEvent,
-  RoomMatchStateEvent,
-  RoomSessionEvent,
   SendCommandOptions,
-  SocketEventListener,
   SocketLike,
+} from "./types";
+
+export type {
+  CreateRoomClientAdapterOptions,
+  RoomClientAdapter,
+  RoomClientSnapshot,
 } from "./types";
 
 const INITIAL_SNAPSHOT: RoomClientSnapshot = {
@@ -37,89 +39,6 @@ const INITIAL_SNAPSHOT: RoomClientSnapshot = {
   isSyncing: false,
   startRequested: false,
 };
-
-function isObjectRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null;
-}
-
-function isRoomSessionEvent(value: unknown): value is RoomSessionEvent {
-  return (
-    isObjectRecord(value) &&
-    typeof value.roomCode === "string" &&
-    typeof value.playerId === "string" &&
-    typeof value.sessionToken === "string"
-  );
-}
-
-function isRoomLobbyStateEvent(value: unknown): value is RoomLobbyStateEvent {
-  return (
-    isObjectRecord(value) &&
-    typeof value.roomCode === "string" &&
-    typeof value.hostPlayerId === "string" &&
-    typeof value.scenarioId === "string" &&
-    typeof value.started === "boolean" &&
-    Array.isArray(value.seats) &&
-    Array.isArray(value.availableCharacters)
-  );
-}
-
-function isRoomMatchStateEvent(value: unknown): value is RoomMatchStateEvent {
-  return (
-    isObjectRecord(value) &&
-    typeof value.roomCode === "string" &&
-    typeof value.revision === "number" &&
-    "state" in value
-  );
-}
-
-function isRoomCommandRejectedEvent(value: unknown): value is RoomCommandRejectedEvent {
-  return (
-    isObjectRecord(value) && typeof value.code === "string" && typeof value.message === "string"
-  );
-}
-
-function emitJoinPayload(targetSocket: SocketLike, payload: RoomJoinPayload): void {
-  targetSocket.emit("room:join", payload);
-}
-
-function createDefaultSocket(url?: string): SocketLike {
-  const raw = io(url, {
-    autoConnect: false,
-    reconnection: true,
-  });
-  return {
-    get connected() {
-      return raw.connected;
-    },
-    emit(event, payload) {
-      raw.emit(event, payload);
-    },
-    on(event, listener) {
-      raw.on(event, listener);
-    },
-    off(event, listener) {
-      raw.off(event, listener);
-    },
-    connect() {
-      raw.connect();
-    },
-    disconnect() {
-      raw.disconnect();
-    },
-    io: {
-      on(event, listener) {
-        if (event === "reconnect_attempt") {
-          raw.io.on("reconnect_attempt", listener);
-        }
-      },
-      off(event, listener) {
-        if (event === "reconnect_attempt") {
-          raw.io.off("reconnect_attempt", listener);
-        }
-      },
-    },
-  };
-}
 
 export function createRoomClientAdapter(
   options: CreateRoomClientAdapterOptions = {},
@@ -152,182 +71,26 @@ export function createRoomClientAdapter(
     });
   }
 
-  const handleConnect: SocketEventListener = () => {
-    if (disposed || !socket) {
-      return;
-    }
-    const isReconnect = hadConnectedOnce && snapshot.roomCode !== null;
-    hadConnectedOnce = true;
-    voluntaryLeave = false;
-
-    update({
-      status: "connected",
-      reconnectAttempt: 0,
-    });
-
-    if (pendingJoin) {
-      const payloadToSend = pendingJoin;
+  const handlers = createSocketHandlers({
+    storage,
+    isDisposed: () => disposed,
+    getSocket: () => socket,
+    getSnapshot: () => snapshot,
+    update,
+    consumePendingJoin: () => {
+      const next = pendingJoin;
       pendingJoin = null;
-      emitJoinPayload(socket, payloadToSend);
-      return;
-    }
-
-    if (
-      isReconnect &&
-      snapshot.roomCode !== null &&
-      snapshot.roomCode !== "" &&
-      snapshot.playerName !== null &&
-      snapshot.playerName !== ""
-    ) {
-      const storedToken =
-        snapshot.sessionToken ?? readStoredSessionToken(storage, snapshot.roomCode);
-      const rejoinPayload: RoomJoinPayload =
-        storedToken !== null && storedToken !== ""
-          ? {
-              roomCode: snapshot.roomCode,
-              playerName: snapshot.playerName,
-              sessionToken: storedToken,
-            }
-          : {
-              roomCode: snapshot.roomCode,
-              playerName: snapshot.playerName,
-            };
-
-      emitJoinPayload(socket, rejoinPayload);
-      update({ isSyncing: true });
-      socket.emit("room:request_sync", { roomCode: snapshot.roomCode });
-    }
-  };
-
-  const handleDisconnect: SocketEventListener = () => {
-    if (disposed) {
-      return;
-    }
-    if (voluntaryLeave || snapshot.roomCode === null || snapshot.roomCode === "") {
-      update({
-        status: "disconnected",
-        isSyncing: false,
-      });
-      return;
-    }
-    update({
-      status: "reconnecting",
-      isSyncing: false,
-      startRequested: false,
-    });
-  };
-
-  const handleConnectError: SocketEventListener = () => {
-    if (disposed) {
-      return;
-    }
-    update({
-      status:
-        snapshot.roomCode !== null && snapshot.roomCode !== "" && hadConnectedOnce
-          ? "reconnecting"
-          : "error",
-      isSyncing: false,
-    });
-  };
-
-  const handleReconnectAttempt: SocketEventListener = (attemptArg) => {
-    if (disposed) {
-      return;
-    }
-    const attempt =
-      typeof attemptArg === "number" && Number.isFinite(attemptArg)
-        ? attemptArg
-        : snapshot.reconnectAttempt + 1;
-    update({
-      status: "reconnecting",
-      reconnectAttempt: attempt,
-    });
-  };
-
-  const handleSession: SocketEventListener = (raw) => {
-    if (disposed || !isRoomSessionEvent(raw)) {
-      return;
-    }
-    writeStoredSessionToken(storage, raw.roomCode, raw.sessionToken);
-    update({
-      roomCode: raw.roomCode,
-      playerId: raw.playerId,
-      sessionToken: raw.sessionToken,
-    });
-  };
-
-  const handleLobbyState: SocketEventListener = (raw) => {
-    if (disposed || !isRoomLobbyStateEvent(raw)) {
-      return;
-    }
-    update({
-      roomCode: raw.roomCode,
-      lobby: raw,
-      isSyncing: false,
-      startRequested: raw.started,
-    });
-  };
-
-  const handleMatchState: SocketEventListener = (raw) => {
-    if (disposed || !isRoomMatchStateEvent(raw)) {
-      return;
-    }
-    const nextRevision = Math.max(snapshot.revision, raw.revision);
-    update({
-      roomCode: raw.roomCode,
-      match: raw,
-      revision: nextRevision,
-      isSyncing: false,
-      lastRejected: null,
-      startRequested: true,
-    });
-  };
-
-  const handleCommandRejected: SocketEventListener = (raw) => {
-    if (disposed || !isRoomCommandRejectedEvent(raw)) {
-      return;
-    }
-    const shouldResync =
-      typeof raw.currentRevision === "number" &&
-      raw.currentRevision > snapshot.revision &&
-      snapshot.roomCode !== null &&
-      socket !== null &&
-      socket.connected;
-
-    update({
-      lastRejected: raw,
-      startRequested: false,
-      isSyncing: shouldResync ? true : snapshot.isSyncing,
-    });
-
-    if (shouldResync && socket && snapshot.roomCode !== null && snapshot.roomCode !== "") {
-      socket.emit("room:request_sync", { roomCode: snapshot.roomCode });
-    }
-  };
-
-  function bindSocket(target: SocketLike): void {
-    target.on("connect", handleConnect);
-    target.on("disconnect", handleDisconnect);
-    target.on("connect_error", handleConnectError);
-    target.on("reconnect_attempt", handleReconnectAttempt);
-    target.on("room:session", handleSession);
-    target.on("room:lobby_state", handleLobbyState);
-    target.on("room:match_state", handleMatchState);
-    target.on("room:command_rejected", handleCommandRejected);
-    target.io?.on("reconnect_attempt", handleReconnectAttempt);
-  }
-
-  function unbindSocket(target: SocketLike): void {
-    target.off("connect", handleConnect);
-    target.off("disconnect", handleDisconnect);
-    target.off("connect_error", handleConnectError);
-    target.off("reconnect_attempt", handleReconnectAttempt);
-    target.off("room:session", handleSession);
-    target.off("room:lobby_state", handleLobbyState);
-    target.off("room:match_state", handleMatchState);
-    target.off("room:command_rejected", handleCommandRejected);
-    target.io?.off("reconnect_attempt", handleReconnectAttempt);
-  }
+      return next;
+    },
+    getHadConnectedOnce: () => hadConnectedOnce,
+    setHadConnectedOnce: (value) => {
+      hadConnectedOnce = value;
+    },
+    isVoluntaryLeave: () => voluntaryLeave,
+    setVoluntaryLeave: (value) => {
+      voluntaryLeave = value;
+    },
+  });
 
   function ensureSocket(): SocketLike {
     if (socket) {
@@ -337,12 +100,12 @@ export function createRoomClientAdapter(
       ? options.socketFactory()
       : createDefaultSocket(options.url);
     socket = created;
-    bindSocket(created);
+    bindSocket(created, handlers);
     return created;
   }
 
   if (socket) {
-    bindSocket(socket);
+    bindSocket(socket, handlers);
     if (socket.connected) {
       hadConnectedOnce = true;
       snapshot = {
@@ -524,7 +287,7 @@ export function createRoomClientAdapter(
       disposed = true;
       pendingJoin = null;
       if (socket) {
-        unbindSocket(socket);
+        unbindSocket(socket, handlers);
         socket.disconnect?.();
       }
       listeners.clear();
