@@ -1,11 +1,12 @@
 import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
+import { freePorts } from "./free-ports.mjs";
 
 const rootDir = process.cwd();
 const webDist = resolve(rootDir, "apps/web/dist");
 const serverDir = resolve(rootDir, "apps/server");
-const port = process.env.PORT ?? "3001";
+const port = process.env.PORT ?? "3000";
 const origin = process.env.WEB_ORIGIN ?? `http://localhost:${port}`;
 
 if (!existsSync(resolve(webDist, "index.html"))) {
@@ -13,6 +14,8 @@ if (!existsSync(resolve(webDist, "index.html"))) {
   console.error("[prod] Execute primeiro: bun run build (ou npm run build)");
   process.exit(1);
 }
+
+await freePorts([Number(port)]);
 
 const serverTsx = resolve(serverDir, "node_modules/.bin/tsx");
 const rootTsx = resolve(rootDir, "node_modules/.bin/tsx");

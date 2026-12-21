@@ -6,7 +6,7 @@
     "packages/*"
   ],
   "scripts": {
-    "dev": "concurrently -k -n server,web -c cyan,magenta \"node scripts/run-workspaces.mjs dev apps/server\" \"node scripts/run-workspaces.mjs dev apps/web\"",
+    "dev": "node scripts/free-ports.mjs 3001 5173 && concurrently -k -n server,web -c cyan,magenta \"node scripts/run-workspaces.mjs dev apps/server\" \"node scripts/run-workspaces.mjs dev apps/web\"",
     "build": "node scripts/run-workspaces.mjs build",
     "start": "node scripts/start-prod.mjs",
     "reset": "node scripts/reset-game-state.mjs",

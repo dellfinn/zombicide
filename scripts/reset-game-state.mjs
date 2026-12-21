@@ -23,4 +23,4 @@ if (removed === 0) {
 
 console.log("[reset] Para limpar todo o estado salvo no navegador (solo, salas e configurações):");
 console.log("  • Dev:      http://localhost:5173/?reset=1");
-console.log("  • Produção: http://localhost:3001/?reset=1");
+console.log("  • Produção: http://localhost:3000/?reset=1");
