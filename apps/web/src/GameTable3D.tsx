@@ -10,6 +10,7 @@ import { useGameTableState } from "./gameTable/useGameTableState";
 import { useGameTableViewModels } from "./gameTable/useGameTableViewModels";
 import { useGameTableActions } from "./gameTable/useGameTableActions";
 import { useFlightRecorder } from "./gameTable/useFlightRecorder";
+import { hasBlockingTableDialog } from "./gameTable/presentationGate";
 
 export interface GameTable3DProps {
   readonly scenarioNumber: ScenarioNumber;
@@ -71,7 +72,11 @@ export function GameTable3D({
         graphicsQuality={settings.graphicsQuality}
         cameraControllerRef={state.cameraControllerRef}
         interactionMode={state.interactionMode}
-        presentationQueueLength={state.presentationQueue.length}
+        hasBlockingDialog={hasBlockingTableDialog({
+          diceRoll: state.diceRoll,
+          presentationQueueLength: state.presentationQueue.length,
+          isTradeModalOpen: state.isTradeModalOpen,
+        })}
         activePresentationItem={viewModels.activePresentationItem}
         isSceneReady={state.isSceneReady}
         canvasCursor={viewModels.canvasCursor}

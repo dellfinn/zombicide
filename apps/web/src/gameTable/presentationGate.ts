@@ -54,3 +54,34 @@ export function resolvePresentationGate(input: PresentationGateInput): Presentat
     isHeadSpawnRevealed,
   };
 }
+
+export interface TableDialogGateInput {
+  readonly diceRoll: ActiveDiceRoll | null;
+  readonly presentationQueueLength: number;
+  readonly isTradeModalOpen?: boolean;
+}
+
+/**
+ * Retorna verdadeiro enquanto houver qualquer diálogo/apresentação ativo na mesa
+ * (rolagem de dados, apresentação de spawns/eventos de rodada ou modal de troca).
+ */
+export function hasBlockingTableDialog(input: TableDialogGateInput): boolean {
+  return (
+    input.diceRoll !== null || input.presentationQueueLength > 0 || input.isTradeModalOpen === true
+  );
+}
+
+export interface AutoEndTurnDeferInput {
+  readonly opensDiceDialog: boolean;
+  readonly hasPendingPresentation: boolean;
+  readonly isTradeModalOpen?: boolean;
+}
+
+/**
+ * Indica se o fim de turno automático deve ser adiado porque o comando recém-executado
+ * abriu ou mantém um diálogo/apresentação na tela (ex.: rolagem de dados ao abrir porta
+ * ou atacar, ou cartas de spawn pendentes).
+ */
+export function shouldDeferAutoEndTurn(input: AutoEndTurnDeferInput): boolean {
+  return input.opensDiceDialog || input.hasPendingPresentation || input.isTradeModalOpen === true;
+}

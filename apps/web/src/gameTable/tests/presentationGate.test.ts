@@ -5,7 +5,11 @@ import {
   type RoundPresentationItem,
 } from "../../visual/studio/roundPresentationQueue.ts";
 import type { ActiveDiceRoll } from "../helpers.ts";
-import { resolvePresentationGate } from "../presentationGate.ts";
+import {
+  hasBlockingTableDialog,
+  resolvePresentationGate,
+  shouldDeferAutoEndTurn,
+} from "../presentationGate.ts";
 
 const SAMPLE_DOOR_DICE_ROLL: ActiveDiceRoll = {
   id: "door-attempt-1",
@@ -107,5 +111,70 @@ describe("gameTable/presentationGate — adiar spawns enquanto dialog de dados e
     assert.equal(gate.activePresentationItem, null);
     assert.equal(gate.activeSpawnRevealId, null);
     assert.equal(gate.isHeadSpawnRevealed, false);
+  });
+
+  it("hasBlockingTableDialog bloqueia fim de turno e câmera enquanto houver qualquer diálogo aberto", () => {
+    assert.equal(
+      hasBlockingTableDialog({
+        diceRoll: SAMPLE_DOOR_DICE_ROLL,
+        presentationQueueLength: 0,
+        isTradeModalOpen: false,
+      }),
+      true,
+    );
+    assert.equal(
+      hasBlockingTableDialog({
+        diceRoll: null,
+        presentationQueueLength: 1,
+        isTradeModalOpen: false,
+      }),
+      true,
+    );
+    assert.equal(
+      hasBlockingTableDialog({
+        diceRoll: null,
+        presentationQueueLength: 0,
+        isTradeModalOpen: true,
+      }),
+      true,
+    );
+    assert.equal(
+      hasBlockingTableDialog({
+        diceRoll: null,
+        presentationQueueLength: 0,
+        isTradeModalOpen: false,
+      }),
+      false,
+    );
+  });
+
+  it("shouldDeferAutoEndTurn adia encerramento automático quando comando abre diálogo de dados ou spawn", () => {
+    // Abrir porta com rolagem de dados na última ação -> adia fim de turno
+    assert.equal(
+      shouldDeferAutoEndTurn({
+        opensDiceDialog: true,
+        hasPendingPresentation: false,
+        isTradeModalOpen: false,
+      }),
+      true,
+    );
+    // Abrir porta automática que dispara cartas de spawn -> adia fim de turno
+    assert.equal(
+      shouldDeferAutoEndTurn({
+        opensDiceDialog: false,
+        hasPendingPresentation: true,
+        isTradeModalOpen: false,
+      }),
+      true,
+    );
+    // Ação simples (ex.: mover ou buscar sem diálogo) -> permite encerramento imediato
+    assert.equal(
+      shouldDeferAutoEndTurn({
+        opensDiceDialog: false,
+        hasPendingPresentation: false,
+        isTradeModalOpen: false,
+      }),
+      false,
+    );
   });
 });

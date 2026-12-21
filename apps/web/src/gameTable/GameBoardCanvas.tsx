@@ -86,7 +86,7 @@ export interface GameBoardCanvasProps {
   readonly graphicsQuality: GraphicsQuality;
   readonly cameraControllerRef: GameTableState["cameraControllerRef"];
   readonly interactionMode: InteractionMode;
-  readonly presentationQueueLength: number;
+  readonly hasBlockingDialog: boolean;
   readonly activePresentationItem: GameTableViewModels["activePresentationItem"];
   readonly isSceneReady: boolean;
   readonly canvasCursor: string;
@@ -151,7 +151,7 @@ export const GameBoardCanvas = memo(function GameBoardCanvas({
   graphicsQuality,
   cameraControllerRef,
   interactionMode,
-  presentationQueueLength,
+  hasBlockingDialog,
   activePresentationItem,
   isSceneReady,
   canvasCursor,
@@ -283,7 +283,7 @@ export const GameBoardCanvas = memo(function GameBoardCanvas({
             turnKey={`${match.matchId}:${match.round}:${match.activePlayerId}`}
             position={activeHeroPosition}
             reducedMotion={reducedMotion}
-            enabled={match.mission.status === "in_progress" && presentationQueueLength === 0}
+            enabled={match.mission.status === "in_progress" && !hasBlockingDialog}
           />
           <PresentationCameraFocus
             controllerRef={cameraControllerRef}

@@ -20,12 +20,7 @@ import {
   type ZoneId,
 } from "../../../../packages/engine/navigation";
 import { explainCommandRejection } from "../../../../packages/engine/view";
-import {
-  dispatchSoloCommandWithAutoEnd,
-  getSoloFreeActionOptions,
-  shouldAutoEndTurn,
-  type GameSettings,
-} from "../gameSettings";
+import { getSoloFreeActionOptions, shouldAutoEndTurn, type GameSettings } from "../gameSettings";
 import type { EnemyHoverIntent, EnemySelectIntent } from "../visual/enemies";
 import type {
   EquippedItemView,
@@ -45,6 +40,7 @@ import type { GameTableState } from "./useGameTableState";
 import type { GameTableViewModels } from "./useGameTableViewModels";
 import { recordDevFlightEvent } from "./flightRecorder";
 import { resolveObjectiveTokenClickAction } from "./objectiveHelpers";
+import { hasBlockingTableDialog, shouldDeferAutoEndTurn } from "./presentationGate";
 import { resolveVaultDoorClickAction } from "./vaultHelpers";
 import { getNextAttackMode } from "./weaponSelection";
 
@@ -68,6 +64,7 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
     setZombiePhaseNotice,
     setEnemyMovements,
     setMovementSeq,
+    presentationQueue,
     setPresentationQueue,
     setSelectedZoneId,
     setHoveredEnemyId,
@@ -77,10 +74,18 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
     setTargetedEnemyId,
     setSelectedWeaponInstanceId,
     setSelectedAttackMode,
+    diceRoll,
     setDiceRoll,
+    isTradeModalOpen,
     setIsTradeModalOpen,
     appendLog,
   } = state;
+
+  const hasBlockingDialog = hasBlockingTableDialog({
+    diceRoll,
+    presentationQueueLength: presentationQueue.length,
+    isTradeModalOpen,
+  });
 
   const {
     activeCharacterId,
@@ -208,7 +213,10 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
   );
 
   useEffect(() => {
-    if (!shouldAutoEndTurn(soloState.match, settings, getSoloFreeActionOptions(soloState))) {
+    if (
+      hasBlockingDialog ||
+      !shouldAutoEndTurn(soloState.match, settings, getSoloFreeActionOptions(soloState))
+    ) {
       return () => {
         /* no-op */
       };
@@ -259,6 +267,7 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
       window.clearTimeout(timer);
     };
   }, [
+    hasBlockingDialog,
     soloState,
     settings,
     match,
@@ -282,11 +291,7 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
         soloState.match.navigation.entities[activeCharacterId]?.zoneId ??
         beforeChar?.zoneId ??
         null;
-      const { result, autoEndResult, finalState } = dispatchSoloCommandWithAutoEnd(
-        soloState,
-        command,
-        settings,
-      );
+      const result = dispatchSoloCommand(soloState, command);
 
       setDiceRoll(null);
       if (!result.ok) {
@@ -307,6 +312,33 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
         return;
       }
 
+      const doorQueue =
+        command.type === "open_door" && result.doorAttempt
+          ? buildDoorSpawnQueue(result.doorAttempt, result.state)
+          : [];
+      const opensDiceDialog =
+        (command.type === "open_door" && result.doorAttempt?.mode === "roll") ||
+        (command.type === "attack" && result.combat !== undefined);
+      const deferAutoEnd = shouldDeferAutoEndTurn({
+        opensDiceDialog,
+        hasPendingPresentation: doorQueue.length > 0 || presentationQueue.length > 0,
+        isTradeModalOpen,
+      });
+
+      let finalState = result.state;
+      let autoEndResult: ReturnType<typeof dispatchSoloCommand> | null = null;
+      if (
+        !deferAutoEnd &&
+        command.type !== "end_turn" &&
+        shouldAutoEndTurn(result.state.match, settings, getSoloFreeActionOptions(result.state))
+      ) {
+        const candidate = dispatchSoloCommand(result.state, { type: "end_turn" });
+        if (candidate.ok) {
+          autoEndResult = candidate;
+          finalState = candidate.state;
+        }
+      }
+
       const afterChar = finalState.match.characters[activeCharacterId];
       const afterZone =
         finalState.match.navigation.entities[activeCharacterId]?.zoneId ??
@@ -322,11 +354,6 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
         autoEndedTurn: autoEndResult !== null,
         message: result.message,
       });
-
-      const doorQueue =
-        command.type === "open_door" && result.doorAttempt
-          ? buildDoorSpawnQueue(result.doorAttempt, finalState)
-          : [];
       const deferCommandSpawnAudio =
         doorQueue.length > 0 ||
         (result.roundResolution?.drawnSpawnCards?.length ?? 0) > 0 ||
@@ -449,6 +476,8 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
       buildDoorSpawnQueue,
       buildRoundQueue,
       audioRevisionGate,
+      presentationQueue.length,
+      isTradeModalOpen,
       setPresentationQueue,
       setDiceRoll,
       setEnemyMovements,
@@ -480,6 +509,7 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
       }
 
       let lastMovedZone: ZoneId | null = null;
+      let openedDiceDialog = false;
       let latestRoundResolution = execution.steps.at(-1)?.result.roundResolution;
 
       for (const step of execution.steps) {
@@ -512,6 +542,7 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
           );
         } else if (step.command.type === "attack" && step.result.combat) {
           const c = step.result.combat;
+          openedDiceDialog = true;
           setInteractionMode("inspect");
           setDiceRoll(buildCombatDiceRoll(c));
           if (c.enemyDefeated && targetedEnemyId === c.targetEnemyId) {
@@ -554,7 +585,15 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
 
       let finalState = execution.finalState;
       let autoEndResult = null as ReturnType<typeof dispatchSoloCommand> | null;
-      if (shouldAutoEndTurn(finalState.match, settings, getSoloFreeActionOptions(finalState))) {
+      const deferSeqAutoEnd = shouldDeferAutoEndTurn({
+        opensDiceDialog: openedDiceDialog,
+        hasPendingPresentation: presentationQueue.length > 0,
+        isTradeModalOpen,
+      });
+      if (
+        !deferSeqAutoEnd &&
+        shouldAutoEndTurn(finalState.match, settings, getSoloFreeActionOptions(finalState))
+      ) {
         const candidate = dispatchSoloCommand(finalState, { type: "end_turn" });
         if (candidate.ok) {
           autoEndResult = candidate;
@@ -622,6 +661,8 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
       emitAudio,
       enqueueRoundResolutionPresentation,
       audioRevisionGate,
+      presentationQueue.length,
+      isTradeModalOpen,
       setInteractionMode,
       setDiceRoll,
       setTargetedEnemyId,
@@ -711,25 +752,46 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
             targetEnemyId: targetEnemy.id,
             ...(attackMode ? { attackMode } : {}),
           };
-          const chained = dispatchSoloCommandWithAutoEnd(skillRes.state, attackCmd, settings);
-          if (!chained.result.ok) {
-            appendLog("rejection", chained.result.message, actorName, chained.result.errorCode);
+          const attackRes = dispatchSoloCommand(skillRes.state, attackCmd);
+          if (!attackRes.ok) {
+            appendLog("rejection", attackRes.message, actorName, attackRes.errorCode);
           } else {
+            const deferChainedAutoEnd = shouldDeferAutoEndTurn({
+              opensDiceDialog: attackRes.combat !== undefined,
+              hasPendingPresentation: presentationQueue.length > 0,
+              isTradeModalOpen,
+            });
+            let chainedAutoEndResult: ReturnType<typeof dispatchSoloCommand> | null = null;
+            let chainedFinalState = attackRes.state;
+            if (
+              !deferChainedAutoEnd &&
+              shouldAutoEndTurn(
+                attackRes.state.match,
+                settings,
+                getSoloFreeActionOptions(attackRes.state),
+              )
+            ) {
+              const candidate = dispatchSoloCommand(attackRes.state, { type: "end_turn" });
+              if (candidate.ok) {
+                chainedAutoEndResult = candidate;
+                chainedFinalState = candidate.state;
+              }
+            }
             for (const event of audioRevisionGate.current(
               skillRes.state.match,
               attackCmd,
-              chained.result,
+              attackRes,
             )) {
               emitAudio(event);
             }
             const deferChainedSpawnAudio =
-              (chained.autoEndResult?.roundResolution?.drawnSpawnCards?.length ?? 0) > 0 ||
-              (chained.autoEndResult?.roundResolution?.drawnSpawnCardIds?.length ?? 0) > 0;
-            const autoEndEvents = chained.autoEndResult
+              (chainedAutoEndResult?.roundResolution?.drawnSpawnCards?.length ?? 0) > 0 ||
+              (chainedAutoEndResult?.roundResolution?.drawnSpawnCardIds?.length ?? 0) > 0;
+            const autoEndEvents = chainedAutoEndResult
               ? audioRevisionGate.current(
-                  chained.result.state.match,
+                  attackRes.state.match,
                   { type: "end_turn" },
-                  chained.autoEndResult,
+                  chainedAutoEndResult,
                   { deferSpawnHorde: deferChainedSpawnAudio },
                 )
               : [];
@@ -738,43 +800,43 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
             }
             const moves = computeEnemyMovements(
               soloState.match.enemies,
-              chained.finalState.match.enemies,
+              chainedFinalState.match.enemies,
             );
             if (Object.keys(moves).length > 0) {
               setEnemyMovements(moves);
               setMovementSeq((v) => v + 1);
             }
-            setSoloState(chained.finalState);
+            setSoloState(chainedFinalState);
             const resolvedRound =
-              chained.result.roundResolution ?? chained.autoEndResult?.roundResolution;
+              attackRes.roundResolution ?? chainedAutoEndResult?.roundResolution;
             if (resolvedRound) {
               setZombiePhaseNotice(formatZombiePhaseSummary(resolvedRound));
-              enqueueRoundResolutionPresentation(resolvedRound, chained.finalState);
+              enqueueRoundResolutionPresentation(resolvedRound, chainedFinalState);
             }
-            if (chained.result.combat) {
-              const c = chained.result.combat;
+            if (attackRes.combat) {
+              const c = attackRes.combat;
               setDiceRoll(buildCombatDiceRoll(c, skill.name));
               const shouldClearTarget = c.enemyDefeated && targetedEnemyId === c.targetEnemyId;
               setTargetedEnemyId((prev) => (shouldClearTarget ? null : prev));
             }
             appendLog(
               "combat",
-              chained.result.message,
+              attackRes.message,
               actorName,
               undefined,
-              chained.result.state.match.round,
+              attackRes.state.match.round,
             );
-            if (chained.autoEndResult) {
-              const nextActive = chained.finalState.match.participants.find(
-                (p) => p.playerId === chained.finalState.match.activePlayerId,
+            if (chainedAutoEndResult) {
+              const nextActive = chainedFinalState.match.participants.find(
+                (p) => p.playerId === chainedFinalState.match.activePlayerId,
               );
               setSelectedCharacterId((prev) => nextActive?.characterId ?? prev);
               appendLog(
                 "system",
-                `Ações esgotadas — turno encerrado automaticamente. ${chained.autoEndResult.message}`,
+                `Ações esgotadas — turno encerrado automaticamente. ${chainedAutoEndResult.message}`,
                 actorName,
                 undefined,
-                chained.finalState.match.round,
+                chainedFinalState.match.round,
               );
             }
             return;
@@ -784,6 +846,7 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
 
       // Sem ataque encadeado: aplica estado da skill (respeitando auto-end-turn se 0 PA e 0 ações livres)
       if (
+        !hasBlockingDialog &&
         shouldAutoEndTurn(skillRes.state.match, settings, getSoloFreeActionOptions(skillRes.state))
       ) {
         const autoEnd = dispatchSoloCommand(skillRes.state, { type: "end_turn" });
@@ -826,6 +889,9 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
       setMovementSeq,
       setSoloState,
       setZombiePhaseNotice,
+      hasBlockingDialog,
+      presentationQueue.length,
+      isTradeModalOpen,
       setDiceRoll,
       setTargetedEnemyId,
       setSelectedCharacterId,
