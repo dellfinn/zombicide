@@ -9,6 +9,7 @@ import {
   type ActivatableSkillInfo,
   type DebugStepSummary,
   type SoloCommand,
+  type SoloDoorAttemptSummary,
   type SoloMatchState,
   type SoloRoundResolution,
 } from "../../../../packages/engine/singleplayer";
@@ -93,21 +94,41 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
     contextualInteraction,
   } = viewModels;
 
-  const enqueueRoundResolutionPresentation = useCallback(
-    (rr: SoloRoundResolution, nextState: SoloMatchState) => {
-      const survivorNamesById = buildSurvivorNamesById(nextState.match);
-      const drawnCards = buildRoundDrawnCardsView(rr, nextState);
+  const buildRoundQueue = useCallback((rr: SoloRoundResolution, nextState: SoloMatchState) => {
+    const survivorNamesById = buildSurvivorNamesById(nextState.match);
+    const drawnCards = buildRoundDrawnCardsView(rr, nextState);
+    const activeNecromancersCount = nextState.match.enemies.filter(
+      (e) => e.health > 0 && e.typeId === "necromancer",
+    ).length;
+    return buildRoundPresentationQueue({
+      enemyAttacks: rr.enemyAttacks,
+      enemyMoves: rr.enemyMoves,
+      survivorNamesById,
+      drawnCards,
+      extraActivations: rr.extraActivations,
+      activeNecromancersCount,
+    });
+  }, []);
+
+  const buildDoorSpawnQueue = useCallback(
+    (doorAttempt: SoloDoorAttemptSummary, nextState: SoloMatchState) => {
+      if (!doorAttempt.opened) return [];
+      const drawnCards = buildRoundDrawnCardsView(doorAttempt, nextState);
+      if (drawnCards.length === 0) return [];
       const activeNecromancersCount = nextState.match.enemies.filter(
         (e) => e.health > 0 && e.typeId === "necromancer",
       ).length;
-      const queue = buildRoundPresentationQueue({
-        enemyAttacks: rr.enemyAttacks,
-        enemyMoves: rr.enemyMoves,
-        survivorNamesById,
+      return buildRoundPresentationQueue({
         drawnCards,
-        extraActivations: rr.extraActivations,
         activeNecromancersCount,
       });
+    },
+    [],
+  );
+
+  const enqueueRoundResolutionPresentation = useCallback(
+    (rr: SoloRoundResolution, nextState: SoloMatchState) => {
+      const queue = buildRoundQueue(rr, nextState);
       if (queue.some((item) => item.kind === "zombie_movement")) {
         setEnemyMovements({});
       }
@@ -115,7 +136,7 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
         setPresentationQueue(queue);
       }
     },
-    [setEnemyMovements, setPresentationQueue],
+    [buildRoundQueue, setEnemyMovements, setPresentationQueue],
   );
 
   const handleDebugApplyStep = useCallback(
@@ -187,10 +208,14 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
       const actorName = match.characterDefinitions[activeCharacterId]?.name ?? activeCharacterId;
       const autoEndResult = dispatchSoloCommand(soloState, { type: "end_turn" });
       if (!autoEndResult.ok) return;
+      const deferAutoEndSpawnAudio =
+        (autoEndResult.roundResolution?.drawnSpawnCards?.length ?? 0) > 0 ||
+        (autoEndResult.roundResolution?.drawnSpawnCardIds?.length ?? 0) > 0;
       for (const event of audioRevisionGate.current(
         soloState.match,
         { type: "end_turn" },
         autoEndResult,
+        { deferSpawnHorde: deferAutoEndSpawnAudio },
       ))
         emitAudio(event);
       const moves = computeEnemyMovements(
@@ -259,13 +284,27 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
         return;
       }
 
-      for (const event of audioRevisionGate.current(soloState.match, command, result))
+      const doorQueue =
+        command.type === "open_door" && result.doorAttempt
+          ? buildDoorSpawnQueue(result.doorAttempt, finalState)
+          : [];
+      const deferCommandSpawnAudio =
+        doorQueue.length > 0 ||
+        (result.roundResolution?.drawnSpawnCards?.length ?? 0) > 0 ||
+        (result.roundResolution?.drawnSpawnCardIds?.length ?? 0) > 0;
+      for (const event of audioRevisionGate.current(soloState.match, command, result, {
+        deferSpawnHorde: deferCommandSpawnAudio,
+      }))
         emitAudio(event);
       if (autoEndResult) {
+        const deferAutoEndSpawnAudio =
+          (autoEndResult.roundResolution?.drawnSpawnCards?.length ?? 0) > 0 ||
+          (autoEndResult.roundResolution?.drawnSpawnCardIds?.length ?? 0) > 0;
         for (const event of audioRevisionGate.current(
           result.state.match,
           { type: "end_turn" },
           autoEndResult,
+          { deferSpawnHorde: deferAutoEndSpawnAudio },
         ))
           emitAudio(event);
       }
@@ -285,9 +324,16 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
       }
 
       const resolvedRound = result.roundResolution ?? autoEndResult?.roundResolution;
+      const roundQueue = resolvedRound ? buildRoundQueue(resolvedRound, finalState) : [];
       if (resolvedRound) {
         setZombiePhaseNotice(hordeNotice(resolvedRound, match));
-        enqueueRoundResolutionPresentation(resolvedRound, finalState);
+      }
+      const combinedQueue = [...doorQueue, ...roundQueue];
+      if (combinedQueue.some((item) => item.kind === "zombie_movement")) {
+        setEnemyMovements({});
+      }
+      if (combinedQueue.length > 0) {
+        setPresentationQueue(combinedQueue);
       }
 
       if (command.type === "move") {
@@ -361,8 +407,10 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
       targetedEnemyId,
       appendLog,
       emitAudio,
-      enqueueRoundResolutionPresentation,
+      buildDoorSpawnQueue,
+      buildRoundQueue,
       audioRevisionGate,
+      setPresentationQueue,
       setDiceRoll,
       setEnemyMovements,
       setMovementSeq,
@@ -471,10 +519,14 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
         const candidate = dispatchSoloCommand(finalState, { type: "end_turn" });
         if (candidate.ok) {
           autoEndResult = candidate;
+          const deferSeqAutoEndSpawnAudio =
+            (candidate.roundResolution?.drawnSpawnCards?.length ?? 0) > 0 ||
+            (candidate.roundResolution?.drawnSpawnCardIds?.length ?? 0) > 0;
           for (const event of audioRevisionGate.current(
             finalState.match,
             { type: "end_turn" },
             candidate,
+            { deferSpawnHorde: deferSeqAutoEndSpawnAudio },
           )) {
             emitAudio(event);
           }
@@ -631,11 +683,15 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
             )) {
               emitAudio(event);
             }
+            const deferChainedSpawnAudio =
+              (chained.autoEndResult?.roundResolution?.drawnSpawnCards?.length ?? 0) > 0 ||
+              (chained.autoEndResult?.roundResolution?.drawnSpawnCardIds?.length ?? 0) > 0;
             const autoEndEvents = chained.autoEndResult
               ? audioRevisionGate.current(
                   chained.result.state.match,
                   { type: "end_turn" },
                   chained.autoEndResult,
+                  { deferSpawnHorde: deferChainedSpawnAudio },
                 )
               : [];
             for (const event of autoEndEvents) {

@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { findShortestPath, type DoorId, type ZoneId } from "../../../../packages/engine/navigation";
 import {
   DEFAULT_ITEM_DEFINITIONS,
@@ -45,6 +45,7 @@ import { useBoardEffects } from "../visual/effects/EventEffects";
 import { darkInteriorZones, darkInteriors } from "../visual/effects/roomLight";
 import type { EnemyVisualInstance } from "../visual/enemies";
 import {
+  SPAWN_REVEAL_DELAY_MS,
   computeHiddenSpawnEnemyIds,
   computePresentationEnemyState,
 } from "../visual/studio/RoundEventPresentation";
@@ -95,6 +96,7 @@ export function useGameTableViewModels(params: {
     match,
     effectiveScenarioNumber,
     scenarioSpec,
+    emitAudio,
     interactionMode,
     activeSkillId,
     enemyMovements,
@@ -156,7 +158,9 @@ export function useGameTableViewModels(params: {
     [boardBounds, vaultZoneBoundsById],
   );
 
-  const { cues, finish } = useBoardEffects(match, zoneBoundsById);
+  const { cues, finish, triggerWaveCue } = useBoardEffects(match, zoneBoundsById, {
+    suppressAutoWave: presentationQueue.length > 0,
+  });
 
   const activeParticipant = useMemo(
     () =>
@@ -384,17 +388,63 @@ export function useGameTableViewModels(params: {
 
   const matchSeed = roomCode ?? `solo-${effectiveScenarioNumber}`;
 
+  const reducedMotion = useReducedMotion();
+  const activePresentationItem = presentationQueue[0] ?? null;
+  const [revealedPresentationItemId, setRevealedPresentationItemId] = useState<string | null>(null);
+  const activeSpawnRevealId =
+    activePresentationItem !== null &&
+    (activePresentationItem.kind === "spawn_card" || activePresentationItem.kind === "necromancer")
+      ? activePresentationItem.id
+      : null;
+  const isHeadSpawnRevealed =
+    activeSpawnRevealId !== null && revealedPresentationItemId === activeSpawnRevealId;
+
+  useEffect(() => {
+    if (activeSpawnRevealId === null) {
+      return () => {
+        /* no-op */
+      };
+    }
+    const delayMs = reducedMotion ? 0 : SPAWN_REVEAL_DELAY_MS;
+    const timer = window.setTimeout(() => {
+      setRevealedPresentationItemId(activeSpawnRevealId);
+    }, delayMs);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [activeSpawnRevealId, reducedMotion]);
+
+  const lastSpawnFeedbackItemIdRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!isHeadSpawnRevealed || activePresentationItem === null) return;
+    if (
+      activePresentationItem.kind !== "spawn_card" &&
+      activePresentationItem.kind !== "necromancer"
+    ) {
+      return;
+    }
+    if (activePresentationItem.revealedEnemyIds.length === 0) return;
+    if (lastSpawnFeedbackItemIdRef.current === activePresentationItem.id) return;
+    lastSpawnFeedbackItemIdRef.current = activePresentationItem.id;
+    triggerWaveCue([activePresentationItem.zoneId]);
+    const revealedIdSet = new Set(activePresentationItem.revealedEnemyIds);
+    const revealedTypes = match.enemies
+      .filter((enemy) => revealedIdSet.has(enemy.id))
+      .map((enemy) => enemy.typeId);
+    if (revealedTypes.length > 0) {
+      emitAudio({ type: "horde", enemies: revealedTypes });
+    }
+  }, [isHeadSpawnRevealed, activePresentationItem, triggerWaveCue, match.enemies, emitAudio]);
+
   const hiddenSpawnEnemyIds = useMemo(
-    () => computeHiddenSpawnEnemyIds(presentationQueue),
-    [presentationQueue],
+    () => computeHiddenSpawnEnemyIds(presentationQueue, { revealHead: isHeadSpawnRevealed }),
+    [presentationQueue, isHeadSpawnRevealed],
   );
 
   const presentationEnemyState = useMemo(
     () => computePresentationEnemyState(presentationQueue),
     [presentationQueue],
   );
-
-  const activePresentationItem = presentationQueue[0] ?? null;
 
   const enemyInstances = useMemo<readonly EnemyVisualInstance[]>(() => {
     const isPresenting = presentationQueue.length > 0;
@@ -504,7 +554,6 @@ export function useGameTableViewModels(params: {
     };
   }, [interactionMode, hoveredZoneId, activeCharacterId, match.navigation, soloState]);
 
-  const reducedMotion = useReducedMotion();
   const activeZoneId = match.navigation.entities[activeCharacterId]?.zoneId ?? null;
   const activeHeroPosition = useMemo(
     () =>

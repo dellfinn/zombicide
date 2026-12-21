@@ -75,6 +75,7 @@ export interface SoloDoorAttemptSummary {
   readonly skippedVaultZones?: readonly ZoneId[];
   readonly spawnedEnemies: readonly SoloSpawnedEnemySummary[];
   readonly drawnSpawnCardIds?: readonly string[];
+  readonly drawnSpawnCards?: readonly SoloDrawnSpawnCardRecord[];
 }
 
 export interface SoloEnemyAttackRecord {

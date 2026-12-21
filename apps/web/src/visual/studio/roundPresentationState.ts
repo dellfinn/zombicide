@@ -26,16 +26,23 @@ export function computePresentationEnemyState(
   return { zoneOverrides, activeMoveFromZones: {}, activeWaveKey: null };
 }
 
+export const SPAWN_REVEAL_DELAY_MS = 420;
+
 export function computeHiddenSpawnEnemyIds(
   queue: readonly RoundPresentationItem[],
+  options?: { readonly revealHead?: boolean },
 ): ReadonlySet<string> {
-  if (queue.length <= 1) return new Set<string>();
+  if (queue.length === 0) return new Set<string>();
+  const revealHead = options?.revealHead ?? true;
   const revealedNow = new Set<string>();
+  const hidden = new Set<string>();
   const head = queue[0];
   if (head.kind === "spawn_card" || head.kind === "necromancer") {
-    for (const id of head.revealedEnemyIds) revealedNow.add(id);
+    for (const id of head.revealedEnemyIds) {
+      if (revealHead) revealedNow.add(id);
+      else hidden.add(id);
+    }
   }
-  const hidden = new Set<string>();
   for (let i = 1; i < queue.length; i++) {
     const item = queue[i];
     if (item.kind === "spawn_card" || item.kind === "necromancer") {

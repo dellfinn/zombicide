@@ -33,6 +33,10 @@ function weaponCue(id: string, category: string | undefined, maxRange: number): 
   return maxRange > 0 ? "ranged" : "melee";
 }
 
+export interface SoloAudioOptions {
+  readonly deferSpawnHorde?: boolean;
+}
+
 export function createAudioRevisionGate() {
   let matchId: string | undefined;
   let lastRevision = -1;
@@ -40,6 +44,7 @@ export function createAudioRevisionGate() {
     before: PlayableMatchState,
     command: SoloCommand,
     result: SoloCommandResult,
+    options?: SoloAudioOptions,
   ): AudioEvent[] => {
     if (
       !result.ok ||
@@ -54,7 +59,7 @@ export function createAudioRevisionGate() {
     }
     if (result.state.match.revision <= lastRevision) return [];
     lastRevision = result.state.match.revision;
-    return audioForSoloResult(before, command, result);
+    return audioForSoloResult(before, command, result, options);
   };
 }
 
@@ -111,6 +116,7 @@ function appendRoundAudio(
   before: PlayableMatchState,
   result: SoloCommandResult,
   events: AudioEvent[],
+  deferSpawnHorde: boolean,
 ): void {
   const round = result.roundResolution;
   if (!round) return;
@@ -126,7 +132,7 @@ function appendRoundAudio(
       if (attack.remainingHealth <= 0) events.push({ type: "survivorDeath" });
     }
   }
-  if (round.spawnedEnemies.length > 0) {
+  if (!deferSpawnHorde && round.spawnedEnemies.length > 0) {
     events.push({
       type: "horde",
       enemies: round.spawnedEnemies.map((enemy) => enemy.typeId),
@@ -138,13 +144,15 @@ export function audioForSoloResult(
   before: PlayableMatchState,
   command: SoloCommand,
   result: SoloCommandResult,
+  options?: SoloAudioOptions,
 ): AudioEvent[] {
   if (!result.ok) return [];
+  const deferSpawnHorde = options?.deferSpawnHorde === true;
   const events: AudioEvent[] = [];
   if (command.type === "move") events.push({ type: "move" });
   if (command.type === "open_door") {
     events.push({ type: "door" });
-    if (result.doorAttempt && result.doorAttempt.spawnedEnemies.length > 0) {
+    if (!deferSpawnHorde && result.doorAttempt && result.doorAttempt.spawnedEnemies.length > 0) {
       events.push({
         type: "horde",
         enemies: result.doorAttempt.spawnedEnemies.map((enemy) => enemy.typeId),
@@ -165,6 +173,6 @@ export function audioForSoloResult(
     events.push({ type: "objective" });
   }
   if (command.type === "attack") appendAttackAudio(before, result, events);
-  appendRoundAudio(before, result, events);
+  appendRoundAudio(before, result, events, deferSpawnHorde);
   return events;
 }

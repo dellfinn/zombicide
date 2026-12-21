@@ -14,6 +14,7 @@ import type {
 } from "./roundPresentationTypes.ts";
 
 export {
+  SPAWN_REVEAL_DELAY_MS,
   computeHiddenSpawnEnemyIds,
   computePresentationEnemyState,
 } from "./roundPresentationState.ts";

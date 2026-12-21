@@ -1,11 +1,20 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createSoloMatch } from "../../../../../../packages/engine/singleplayer/index.ts";
 import {
+  createSoloMatch,
+  dispatchSoloCommand,
+  getAdjacentClosedDoors,
+} from "../../../../../../packages/engine/singleplayer/index.ts";
+import {
+  debugMoveSurvivor,
   debugRunFullRoundEnd,
   formatZombieCardEffect,
+  stackZombieDeckTop,
 } from "../../../../../../packages/engine/singleplayer/debugSimulation.ts";
+import { audioForSoloResult } from "../../../audio/soloEvents.ts";
+import { buildRoundDrawnCardsView } from "../../../gameTable/actionHelpers.ts";
 import {
+  SPAWN_REVEAL_DELAY_MS,
   buildRoundPresentationQueue,
   computeHiddenSpawnEnemyIds,
   computePresentationEnemyState,
@@ -247,4 +256,124 @@ test("debugRunFullRoundEnd registra drawnSpawnCards com zona exata e spawnedEnem
       );
     }
   }
+});
+
+test("computeHiddenSpawnEnemyIds com revealHead:false retém zumbis do spawn atual até a carta virar (inclusive no último passo)", () => {
+  assert.ok(SPAWN_REVEAL_DELAY_MS >= 360, "delay de revelação deve acompanhar o flip da carta");
+  const state = makeBaseState();
+  const z08 = state.zombieDeck.cardsById["Z08"];
+  const z11 = state.zombieDeck.cardsById["Z11"];
+
+  const queue = buildRoundPresentationQueue({
+    drawnCards: [
+      {
+        card: z08,
+        zoneId: "t5:e",
+        dangerLevel: "blue",
+        wrapAroundPass: false,
+        reshuffledBeforeDraw: false,
+        effectSummary: formatZombieCardEffect(z08, "blue"),
+        spawnedCount: 1,
+        spawnedEnemyIds: ["walker-1"],
+      },
+      {
+        card: z11,
+        zoneId: "t4:a",
+        dangerLevel: "blue",
+        wrapAroundPass: false,
+        reshuffledBeforeDraw: false,
+        effectSummary: formatZombieCardEffect(z11, "blue"),
+        spawnedCount: 1,
+        spawnedEnemyIds: ["runner-1"],
+      },
+    ],
+  });
+
+  const hiddenBeforeFlipStep1 = computeHiddenSpawnEnemyIds(queue, { revealHead: false });
+  assert.equal(hiddenBeforeFlipStep1.has("walker-1"), true);
+  assert.equal(hiddenBeforeFlipStep1.has("runner-1"), true);
+
+  const hiddenAfterFlipStep1 = computeHiddenSpawnEnemyIds(queue, { revealHead: true });
+  assert.equal(hiddenAfterFlipStep1.has("walker-1"), false);
+  assert.equal(hiddenAfterFlipStep1.has("runner-1"), true);
+
+  const lastStepQueue = queue.slice(1);
+  assert.equal(lastStepQueue.length, 1);
+  const hiddenBeforeFlipLast = computeHiddenSpawnEnemyIds(lastStepQueue, { revealHead: false });
+  assert.equal(hiddenBeforeFlipLast.has("runner-1"), true);
+
+  const hiddenAfterFlipLast = computeHiddenSpawnEnemyIds(lastStepQueue, { revealHead: true });
+  assert.equal(hiddenAfterFlipLast.size, 0);
+});
+
+test("open_door expõe drawnSpawnCards com spawnedEnemyIds para coreografia de cartas e adia áudio de horda quando deferSpawnHorde=true", () => {
+  const base = createSoloMatch({
+    scenarioId: 1,
+    characterIds: ["clovis"],
+    difficulty: "normal",
+    seed: 2026,
+    skipDifficultyInitialWave: true,
+  });
+  const closedDoor = Object.values(base.match.navigation.graph.doors).find(
+    (d) => d.state === "closed" && d.metadata?.isVaultDoor !== true,
+  );
+  assert.notEqual(closedDoor, undefined);
+  if (!closedDoor) return;
+  const moved = debugMoveSurvivor(base, "clovis", closedDoor.zones[0]);
+  assert.equal(moved.ok, true);
+  const stacked = stackZombieDeckTop(moved.state, ["Z08", "Z09", "Z11", "Z08"]);
+  assert.equal(stacked.ok, true);
+  const adjacentDoors = getAdjacentClosedDoors(stacked.state, "clovis");
+  assert.ok(adjacentDoors.includes(closedDoor.id));
+
+  let currentState = stacked.state;
+  let openRes = dispatchSoloCommand(currentState, { type: "open_door", doorId: closedDoor.id });
+  while (
+    openRes.ok &&
+    openRes.doorAttempt?.opened === false &&
+    currentState.match.characters.clovis.actionsRemaining > 1
+  ) {
+    currentState = openRes.state;
+    openRes = dispatchSoloCommand(currentState, { type: "open_door", doorId: closedDoor.id });
+  }
+  assert.equal(openRes.ok, true);
+  assert.equal(openRes.doorAttempt?.opened, true);
+  assert.ok((openRes.doorAttempt?.drawnSpawnCards?.length ?? 0) > 0);
+  if (openRes.doorAttempt === undefined) return;
+
+  const drawnView = buildRoundDrawnCardsView(openRes.doorAttempt, openRes.state);
+  const doorQueue = buildRoundPresentationQueue({ drawnCards: drawnView });
+  assert.ok(doorQueue.length > 0);
+
+  const allSpawnedIds = openRes.doorAttempt.spawnedEnemies.map((e) => e.id);
+  assert.ok(
+    allSpawnedIds.length > 0,
+    "abertura da porta com Z08/Z09/Z11 empilhadas deve gerar zumbis",
+  );
+  const hiddenAtOpen = computeHiddenSpawnEnemyIds(doorQueue, { revealHead: false });
+  for (const enemyId of allSpawnedIds) {
+    assert.equal(
+      hiddenAtOpen.has(enemyId),
+      true,
+      "zumbis revelados ao abrir porta devem ficar ocultos até a carta de spawn virar",
+    );
+  }
+  const immediateAudio = audioForSoloResult(
+    currentState.match,
+    { type: "open_door", doorId: closedDoor.id },
+    openRes,
+    { deferSpawnHorde: false },
+  );
+  assert.ok(immediateAudio.some((ev) => ev.type === "horde"));
+  const deferredAudio = audioForSoloResult(
+    currentState.match,
+    { type: "open_door", doorId: closedDoor.id },
+    openRes,
+    { deferSpawnHorde: true },
+  );
+  assert.ok(deferredAudio.some((ev) => ev.type === "door"));
+  assert.equal(
+    deferredAudio.some((ev) => ev.type === "horde"),
+    false,
+  );
 });

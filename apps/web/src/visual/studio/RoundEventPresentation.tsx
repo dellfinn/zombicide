@@ -4,6 +4,7 @@ import { CenterModalEvent, SideSpawnReveal } from "./RoundEventModals";
 import type { RoundPresentationItem } from "./roundPresentationQueue";
 
 export {
+  SPAWN_REVEAL_DELAY_MS,
   buildRoundPresentationQueue,
   computeHiddenSpawnEnemyIds,
   computePresentationEnemyState,

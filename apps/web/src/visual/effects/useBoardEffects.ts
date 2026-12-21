@@ -77,14 +77,20 @@ function resolveEventToCue(
   return { id, kind: "hit", points: [point] };
 }
 
+export interface UseBoardEffectsOptions {
+  readonly suppressAutoWave?: boolean;
+}
+
 export function useBoardEffects(
   before: PlayableMatchState,
   bounds: Record<string, ZoneWorldBounds>,
+  options?: UseBoardEffectsOptions,
 ) {
   const [cues, setCues] = useState<EventCue[]>([]);
   const serial = useRef(0);
   const prevMatchRef = useRef<PlayableMatchState | null>(null);
   const handledRevisionRef = useRef<number | null>(null);
+  const suppressAutoWave = options?.suppressAutoWave === true;
 
   const enqueueEvents = useCallback(
     (
@@ -111,17 +117,28 @@ export function useBoardEffects(
     [before, enqueueEvents],
   );
 
+  const triggerWaveCue = useCallback(
+    (zones: readonly string[]) => {
+      if (zones.length === 0) return;
+      enqueueEvents([{ kind: "wave", zones: [...zones] }], before, before);
+    },
+    [before, enqueueEvents],
+  );
+
   useEffect(() => {
     const previous = prevMatchRef.current;
     prevMatchRef.current = before;
     if (!previous || previous === before || handledRevisionRef.current === before.revision) return;
-    const events = diffMatchBoardEvents(previous, before);
+    const rawEvents = diffMatchBoardEvents(previous, before);
+    const events = suppressAutoWave
+      ? rawEvents.filter((event) => event.kind !== "wave")
+      : rawEvents;
     if (events.length > 0) enqueueEvents(events, previous, before);
-  }, [before, enqueueEvents]);
+  }, [before, enqueueEvents, suppressAutoWave]);
 
   const finish = useCallback((id: number) => {
     setCues((prev) => prev.filter((c) => c.id !== id));
   }, []);
 
-  return { showEffects, cues, finish };
+  return { showEffects, triggerWaveCue, cues, finish };
 }

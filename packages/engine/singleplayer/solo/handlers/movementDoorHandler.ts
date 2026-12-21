@@ -48,6 +48,7 @@ function buildOpenedDoorAttempt(params: {
     skippedVaultZones: spawnOut.skippedVaultZones,
     spawnedEnemies: spawnOut.spawnedInRooms,
     drawnSpawnCardIds: spawnOut.drawnSpawnCardIds,
+    drawnSpawnCards: spawnOut.drawnSpawnCards,
   };
 }
 

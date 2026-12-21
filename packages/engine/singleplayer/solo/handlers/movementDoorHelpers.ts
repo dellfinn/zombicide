@@ -7,6 +7,7 @@ import type {
   SoloCommand,
   SoloCommandResult,
   SoloDoorAttemptSummary,
+  SoloDrawnSpawnCardRecord,
   SoloMatchState,
   SoloSpawnedEnemySummary,
 } from "../../types.ts";
@@ -14,6 +15,7 @@ import { collectBuildingComponent } from "../queries.ts";
 import { highestDangerLevel, syncNavigationEntities } from "../stateSync.ts";
 import { getBestDoorOpener, type DoorOpenerCapability } from "../weapons.ts";
 import type { SoloCommandContext } from "./context.ts";
+import { buildDrawnSpawnCards } from "./turnRoundPhaseHelpers.ts";
 
 export type DoorValidationResult =
   | { readonly ok: false; readonly errorCode: string; readonly message: string }
@@ -226,6 +228,7 @@ export function resolveRevealedBuildingSpawns(params: {
       spawnedInRooms: [] as SoloSpawnedEnemySummary[],
       skippedVaultZones: [] as readonly ZoneId[],
       drawnSpawnCardIds: [] as readonly string[],
+      drawnSpawnCards: [] as readonly SoloDrawnSpawnCardRecord[],
     };
   }
   const roomOrder = command.roomOrder;
@@ -254,5 +257,6 @@ export function resolveRevealedBuildingSpawns(params: {
     spawnedInRooms: addedEnemies.map((e) => ({ id: e.id, typeId: e.typeId, zoneId: e.zoneId })),
     skippedVaultZones: bRes.skippedVaultZoneIds,
     drawnSpawnCardIds: bRes.drawnCards.map((c) => c.cardId),
+    drawnSpawnCards: buildDrawnSpawnCards(bRes),
   };
 }

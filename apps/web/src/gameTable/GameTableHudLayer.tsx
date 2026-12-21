@@ -285,7 +285,9 @@ export const GameTableHudLayer = memo(function GameTableHudLayer({
             >
               {modeHint}
             </output>
-            {zombiePhaseNotice !== null && zombiePhaseNotice !== "" ? (
+            {presentationQueue.length === 0 &&
+            zombiePhaseNotice !== null &&
+            zombiePhaseNotice !== "" ? (
               <output
                 style={{
                   padding: "4px 12px",
