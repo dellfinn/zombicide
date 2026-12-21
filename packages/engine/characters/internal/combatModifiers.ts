@@ -1,4 +1,5 @@
-import { getSkillMetadata } from '../skills-registry.ts'
+/* oxlint-disable max-lines, max-lines-per-function -- Agregador puro de modificadores de combate, defesa e hooks pós-ataque */
+import { getSkillMetadata, isKnownSkillId } from "../skills-registry.ts";
 import type {
   AfterAttackHookInput,
   AfterAttackHookResult,
@@ -8,26 +9,26 @@ import type {
   SkillId,
   SurvivorCombatModifiers,
   SurvivorDefenseModifiers,
-} from '../types.ts'
-import { hasSkill, matchesCombatType } from './helpers.ts'
+} from "../types.ts";
+import { hasSkill, matchesCombatType } from "./helpers.ts";
 
 interface CombatModifierAccumulator {
-  extraDice: number
-  diceRollBonus: number
-  damageBonus: number
-  maxRangeBonus: number
-  substituteDiceWithZombieCount: boolean
-  overrideMeleeDamageTo: number | null
-  allowRangeZeroOverride: boolean
-  canChooseTargetsFreely: boolean
-  ignoreFriendlyFire: boolean
-  treatAsDual: boolean
-  reaperExtraKill: boolean
-  explodingSixes: boolean
-  freeReload: boolean
-  canSplitDualTargets: boolean
-  canRerollAllDiceOnce: boolean
-  spellbookActive: boolean
+  extraDice: number;
+  diceRollBonus: number;
+  damageBonus: number;
+  maxRangeBonus: number;
+  substituteDiceWithZombieCount: boolean;
+  overrideMeleeDamageTo: number | null;
+  allowRangeZeroOverride: boolean;
+  canChooseTargetsFreely: boolean;
+  ignoreFriendlyFire: boolean;
+  treatAsDual: boolean;
+  reaperExtraKill: boolean;
+  explodingSixes: boolean;
+  freeReload: boolean;
+  canSplitDualTargets: boolean;
+  canRerollAllDiceOnce: boolean;
+  spellbookActive: boolean;
 }
 
 function applyCombatSkillToAccumulator(
@@ -38,156 +39,160 @@ function applyCombatSkillToAccumulator(
   wounds: number,
   dualMultiplier: number,
 ): void {
-  const meta = getSkillMetadata(rawId)
-  if (!meta) return
+  const meta = getSkillMetadata(rawId);
+  if (!meta) return;
 
-  const { actionType } = context
+  const { actionType } = context;
+  const skillId: string = meta.id;
 
-  switch (meta.id) {
-    case 'plus_1_die_combat':
-    case 'plus_1_die_melee':
-    case 'plus_1_die_ranged':
-    case 'plus_1_die_magic':
+  switch (skillId) {
+    case "plus_1_die_combat":
+    case "plus_1_die_melee":
+    case "plus_1_die_ranged":
+    case "plus_1_die_magic":
       if (matchesCombatType(meta.combatType, actionType)) {
-        acc.extraDice += 1 * dualMultiplier
+        acc.extraDice += 1 * dualMultiplier;
       }
-      break
+      break;
 
-    case 'frenzy_combat':
-    case 'frenzy_melee':
-    case 'frenzy_ranged':
-    case 'frenzy_magic':
+    case "frenzy_combat":
+    case "frenzy_melee":
+    case "frenzy_ranged":
+    case "frenzy_magic":
       if (matchesCombatType(meta.combatType, actionType)) {
-        acc.extraDice += wounds * dualMultiplier
+        acc.extraDice += wounds * dualMultiplier;
       }
-      break
+      break;
 
-    case 'plus_1_to_dice_roll_combat':
-    case 'plus_1_to_dice_roll_melee':
-    case 'plus_1_to_dice_roll_ranged':
-    case 'plus_1_to_dice_roll_magic':
+    case "plus_1_to_dice_roll_combat":
+    case "plus_1_to_dice_roll_melee":
+    case "plus_1_to_dice_roll_ranged":
+    case "plus_1_to_dice_roll_magic":
       if (matchesCombatType(meta.combatType, actionType)) {
-        acc.diceRollBonus += 1
+        acc.diceRollBonus += 1;
       }
-      break
+      break;
 
-    case 'plus_1_damage_combat':
-    case 'plus_1_damage_melee':
-    case 'plus_1_damage_ranged':
-    case 'plus_1_damage_magic':
+    case "plus_1_damage_combat":
+    case "plus_1_damage_melee":
+    case "plus_1_damage_ranged":
+    case "plus_1_damage_magic":
       if (matchesCombatType(meta.combatType, actionType)) {
-        acc.damageBonus += 1
+        acc.damageBonus += 1;
       }
-      break
+      break;
 
-    case 'plus_1_damage_with_equipment': {
-      const targetEquip = survivor.skillParameters?.plus_1_damage_with_equipment
-      if (targetEquip && context.equipmentId === targetEquip) {
-        acc.damageBonus += 1
+    case "plus_1_damage_with_equipment": {
+      const targetEquip = survivor.skillParameters?.plus_1_damage_with_equipment;
+      if (targetEquip !== undefined && targetEquip !== "" && context.equipmentId === targetEquip) {
+        acc.damageBonus += 1;
       }
-      break
+      break;
     }
 
-    case 'super_strength':
-      if (actionType === 'melee') {
-        acc.overrideMeleeDamageTo = 3
+    case "super_strength":
+      if (actionType === "melee") {
+        acc.overrideMeleeDamageTo = 3;
       }
-      break
+      break;
 
-    case 'plus_1_max_range':
-      if (actionType === 'ranged' || actionType === 'magic') {
-        acc.maxRangeBonus += 1
+    case "plus_1_max_range":
+      if (actionType === "ranged" || actionType === "magic") {
+        acc.maxRangeBonus += 1;
       }
-      break
+      break;
 
-    case 'barbarian':
-      if (actionType === 'melee') {
-        acc.substituteDiceWithZombieCount = true
+    case "barbarian":
+      if (actionType === "melee") {
+        acc.substituteDiceWithZombieCount = true;
       }
-      break
+      break;
 
-    case 'iron_rain':
-      if (actionType === 'ranged') {
-        acc.substituteDiceWithZombieCount = true
+    case "iron_rain":
+      if (actionType === "ranged") {
+        acc.substituteDiceWithZombieCount = true;
       }
-      break
+      break;
 
-    case 'mana_rain':
-      if (actionType === 'magic') {
-        acc.substituteDiceWithZombieCount = true
+    case "mana_rain":
+      if (actionType === "magic") {
+        acc.substituteDiceWithZombieCount = true;
       }
-      break
+      break;
 
-    case 'marksman':
-      if (actionType === 'ranged' || actionType === 'magic') {
-        acc.canChooseTargetsFreely = true
-        acc.ignoreFriendlyFire = true
+    case "marksman":
+      if (actionType === "ranged" || actionType === "magic") {
+        acc.canChooseTargetsFreely = true;
+        acc.ignoreFriendlyFire = true;
       }
-      break
+      break;
 
-    case 'point_blank':
-      if (actionType === 'ranged' || actionType === 'magic') {
-        acc.allowRangeZeroOverride = true
+    case "point_blank":
+      if (actionType === "ranged" || actionType === "magic") {
+        acc.allowRangeZeroOverride = true;
         if (context.range === 0) {
-          acc.canChooseTargetsFreely = true
-          acc.ignoreFriendlyFire = true
+          acc.canChooseTargetsFreely = true;
+          acc.ignoreFriendlyFire = true;
         }
       }
-      break
+      break;
 
-    case 'steady_hand':
-      if (actionType === 'ranged' || actionType === 'magic') {
-        acc.ignoreFriendlyFire = true
+    case "steady_hand":
+      if (actionType === "ranged" || actionType === "magic") {
+        acc.ignoreFriendlyFire = true;
       }
-      break
+      break;
 
-    case 'ambidextrous':
-      acc.treatAsDual = true
-      break
+    case "ambidextrous":
+      acc.treatAsDual = true;
+      break;
 
-    case 'swordmaster':
-      if (actionType === 'melee') {
-        acc.treatAsDual = true
+    case "swordmaster":
+      if (actionType === "melee") {
+        acc.treatAsDual = true;
       }
-      break
+      break;
 
-    case 'reaper_combat':
-    case 'reaper_melee':
-    case 'reaper_ranged':
-    case 'reaper_magic':
+    case "reaper_combat":
+    case "reaper_melee":
+    case "reaper_ranged":
+    case "reaper_magic":
       if (matchesCombatType(meta.combatType, actionType)) {
-        acc.reaperExtraKill = true
+        acc.reaperExtraKill = true;
       }
-      break
+      break;
 
-    case 'roll_6_plus_1_die_combat':
-    case 'roll_6_plus_1_die_melee':
-    case 'roll_6_plus_1_die_ranged':
-    case 'roll_6_plus_1_die_magic':
+    case "roll_6_plus_1_die_combat":
+    case "roll_6_plus_1_die_melee":
+    case "roll_6_plus_1_die_ranged":
+    case "roll_6_plus_1_die_magic":
       if (matchesCombatType(meta.combatType, actionType)) {
-        acc.explodingSixes = true
+        acc.explodingSixes = true;
       }
-      break
+      break;
 
-    case 'free_reload':
-      if (actionType === 'ranged') {
-        acc.freeReload = true
+    case "free_reload":
+      if (actionType === "ranged") {
+        acc.freeReload = true;
       }
-      break
+      break;
 
-    case 'trick_shot':
-      if (actionType === 'ranged' || actionType === 'magic') {
-        acc.canSplitDualTargets = true
+    case "trick_shot":
+      if (actionType === "ranged" || actionType === "magic") {
+        acc.canSplitDualTargets = true;
       }
-      break
+      break;
 
-    case 'lucky':
-      acc.canRerollAllDiceOnce = true
-      break
+    case "lucky":
+      acc.canRerollAllDiceOnce = true;
+      break;
 
-    case 'spellbook':
-      acc.spellbookActive = true
-      break
+    case "spellbook":
+      acc.spellbookActive = true;
+      break;
+
+    default:
+      break;
   }
 }
 
@@ -199,9 +204,9 @@ export function getSurvivorCombatModifiers(
   survivor: CharacterState,
   context: CombatModifierContext,
 ): SurvivorCombatModifiers {
-  const { actionType, isDual = false } = context
-  const wounds = Math.max(0, context.wounds ?? survivor.maxHealth - survivor.health)
-  const dualMultiplier = isDual ? 2 : 1
+  const { actionType, isDual = false } = context;
+  const wounds = Math.max(0, context.wounds ?? survivor.maxHealth - survivor.health);
+  const dualMultiplier = isDual ? 2 : 1;
 
   const acc: CombatModifierAccumulator = {
     extraDice: 0,
@@ -211,8 +216,8 @@ export function getSurvivorCombatModifiers(
     substituteDiceWithZombieCount: false,
     overrideMeleeDamageTo: null,
     allowRangeZeroOverride: false,
-    canChooseTargetsFreely: actionType === 'melee',
-    ignoreFriendlyFire: actionType === 'melee',
+    canChooseTargetsFreely: actionType === "melee",
+    ignoreFriendlyFire: actionType === "melee",
     treatAsDual: false,
     reaperExtraKill: false,
     explodingSixes: false,
@@ -220,36 +225,35 @@ export function getSurvivorCombatModifiers(
     canSplitDualTargets: false,
     canRerollAllDiceOnce: false,
     spellbookActive: false,
-  }
+  };
 
   for (const rawId of survivor.unlockedSkillIds) {
-    applyCombatSkillToAccumulator(acc, rawId, survivor, context, wounds, dualMultiplier)
+    applyCombatSkillToAccumulator(acc, rawId, survivor, context, wounds, dualMultiplier);
   }
 
-  let effectiveDice: number | null = null
+  let effectiveDice: number | null = null;
   if (context.baseDice !== undefined) {
     const base =
       acc.substituteDiceWithZombieCount && context.targetZoneZombieCount !== undefined
         ? Math.max(context.baseDice, context.targetZoneZombieCount)
-        : context.baseDice
-    effectiveDice = base + acc.extraDice
+        : context.baseDice;
+    effectiveDice = base + acc.extraDice;
   }
 
-  let effectiveDamage: number | null = null
+  let effectiveDamage: number | null = null;
   if (context.baseDamage !== undefined) {
-    const base =
-      acc.overrideMeleeDamageTo !== null ? acc.overrideMeleeDamageTo : context.baseDamage
-    effectiveDamage = base + acc.damageBonus
+    const base = acc.overrideMeleeDamageTo ?? context.baseDamage;
+    effectiveDamage = base + acc.damageBonus;
   }
 
   const effectiveMaxRange =
-    context.baseMaxRange !== undefined ? context.baseMaxRange + acc.maxRangeBonus : null
+    context.baseMaxRange !== undefined ? context.baseMaxRange + acc.maxRangeBonus : null;
   const effectiveMinRange =
     context.baseMinRange !== undefined
       ? acc.allowRangeZeroOverride
         ? 0
         : context.baseMinRange
-      : null
+      : null;
 
   return {
     extraDice: acc.extraDice,
@@ -273,7 +277,7 @@ export function getSurvivorCombatModifiers(
     canSplitDualTargets: acc.canSplitDualTargets,
     canRerollAllDiceOnce: acc.canRerollAllDiceOnce,
     spellbookActive: acc.spellbookActive,
-  }
+  };
 }
 
 /**
@@ -290,35 +294,38 @@ export function getSurvivorDefenseModifiers(
   survivor: CharacterState,
   context: DefenseModifierContext = {},
 ): SurvivorDefenseModifiers {
-  const hasArmor = context.hasEquippedArmor ?? (context.equippedArmorTarget != null)
-  const armorNegatedBySource = Boolean(context.isAbomination || context.isDragonFire)
-  const hasIronHide = hasSkill(survivor, 'iron_hide')
+  const hasArmor =
+    context.hasEquippedArmor ??
+    (context.equippedArmorTarget !== undefined && context.equippedArmorTarget !== null);
+  const armorNegatedBySource = context.isAbomination === true || context.isDragonFire === true;
+  const hasIronHide = hasSkill(survivor, "iron_hide");
 
-  let baseArmorTarget: number | null = hasArmor ? (context.equippedArmorTarget ?? null) : null
-  let armorRollBonus = 0
+  let baseArmorTarget: number | null = hasArmor ? (context.equippedArmorTarget ?? null) : null;
+  let armorRollBonus = 0;
 
   if (hasIronHide && !armorNegatedBySource) {
     if (!hasArmor) {
-      baseArmorTarget = 5
+      baseArmorTarget = 5;
     } else {
-      armorRollBonus = 1
+      armorRollBonus = 1;
     }
   } else if (armorNegatedBySource) {
-    baseArmorTarget = null
-    armorRollBonus = 0
+    baseArmorTarget = null;
+    armorRollBonus = 0;
   }
 
   const canNegateWoundByDiscardingEquipment =
-    hasSkill(survivor, 'is_that_all_youve_got') && !context.isDragonFire
-  const availableCards = Math.max(0, context.availableDiscardableEquipmentCount ?? 0)
-  const incomingWounds = Math.max(0, context.incomingWounds ?? 0)
+    hasSkill(survivor, "is_that_all_youve_got") && context.isDragonFire !== true;
+  const availableCards = Math.max(0, context.availableDiscardableEquipmentCount ?? 0);
+  const incomingWounds = Math.max(0, context.incomingWounds ?? 0);
   const maxWoundsNegatableByDiscard = canNegateWoundByDiscardingEquipment
     ? Math.min(availableCards, incomingWounds || availableCards)
-    : 0
+    : 0;
 
-  const immuneToZombieTypes: string[] = []
-  if (hasSkill(survivor, 'ironclad') && survivor.skillParameters?.ironclad) {
-    immuneToZombieTypes.push(survivor.skillParameters.ironclad)
+  const immuneToZombieTypes: string[] = [];
+  const ironcladTarget = survivor.skillParameters?.ironclad;
+  if (hasSkill(survivor, "ironclad") && ironcladTarget !== undefined && ironcladTarget !== "") {
+    immuneToZombieTypes.push(ironcladTarget);
   }
 
   return {
@@ -326,16 +333,16 @@ export function getSurvivorDefenseModifiers(
     armorRollBonus,
     maxDieResult: 6,
     armorNegatedBySource,
-    canRerollArmorOnce: hasSkill(survivor, 'lucky') && !armorNegatedBySource,
+    canRerollArmorOnce: hasSkill(survivor, "lucky") && !armorNegatedBySource,
     ignoreFirstWoundThisZombiePhase:
-      hasSkill(survivor, 'tough') && !survivor.toughUsedThisZombiePhase,
-    immuneToFriendlyFire: hasSkill(survivor, 'low_profile') && !context.isDragonFire,
+      hasSkill(survivor, "tough") && survivor.toughUsedThisZombiePhase !== true,
+    immuneToFriendlyFire: hasSkill(survivor, "low_profile") && context.isDragonFire !== true,
     canNegateWoundByDiscardingEquipment,
     maxWoundsNegatableByDiscard,
     immuneToZombieTypes,
-    regeneratesAtEndOfRound: hasSkill(survivor, 'regeneration') && survivor.health > 0,
-    ignoredByZombies: hasSkill(survivor, 'rotten') && Boolean(survivor.rottenActive),
-  }
+    regeneratesAtEndOfRound: hasSkill(survivor, "regeneration") && survivor.health > 0,
+    ignoredByZombies: hasSkill(survivor, "rotten") && Boolean(survivor.rottenActive),
+  };
 }
 
 /**
@@ -349,38 +356,42 @@ export function resolveAfterAttackHook(
   survivor: CharacterState,
   input: AfterAttackHookInput,
 ): AfterAttackHookResult {
-  const triggeredSkills: SkillId[] = []
-  let nextSurvivor = survivor
-  let grantedFreeMoveAction = false
-  let freeMoveIgnoresZombiesOnExit = false
+  const triggeredSkills: SkillId[] = [];
+  let nextSurvivor = survivor;
+  let grantedFreeMoveAction = false;
+  let freeMoveIgnoresZombiesOnExit = false;
 
-  if (input.zombiesKilled >= 1 && hasSkill(survivor, 'hit_and_run')) {
-    triggeredSkills.push('hit_and_run')
-    grantedFreeMoveAction = true
-    freeMoveIgnoresZombiesOnExit = true
+  if (input.zombiesKilled >= 1 && hasSkill(survivor, "hit_and_run")) {
+    triggeredSkills.push("hit_and_run");
+    grantedFreeMoveAction = true;
+    freeMoveIgnoresZombiesOnExit = true;
     nextSurvivor = {
       ...nextSurvivor,
       pendingHitAndRunMoves: (nextSurvivor.pendingHitAndRunMoves ?? 0) + 1,
-    }
+    };
   }
 
-  if (input.killedLastZombieInZone && input.zombiesKilled >= 1 && hasSkill(survivor, 'blitz')) {
-    triggeredSkills.push('blitz')
-    grantedFreeMoveAction = true
+  if (
+    input.killedLastZombieInZone === true &&
+    input.zombiesKilled >= 1 &&
+    hasSkill(survivor, "blitz")
+  ) {
+    triggeredSkills.push("blitz");
+    grantedFreeMoveAction = true;
     nextSurvivor = {
       ...nextSurvivor,
       pendingBlitzMoves: (nextSurvivor.pendingBlitzMoves ?? 0) + 1,
-    }
+    };
   }
 
-  const combatMods = getSurvivorCombatModifiers(survivor, { actionType: input.actionType })
+  const combatMods = getSurvivorCombatModifiers(survivor, { actionType: input.actionType });
   const reaperAvailable =
-    combatMods.reaperExtraKill && (input.hitsScored ?? input.zombiesKilled) >= 1
+    combatMods.reaperExtraKill && (input.hitsScored ?? input.zombiesKilled) >= 1;
   if (reaperAvailable) {
-    const reaperSkill = survivor.unlockedSkillIds.find(id => id.startsWith('reaper_')) as
-      | SkillId
-      | undefined
-    if (reaperSkill) triggeredSkills.push(reaperSkill)
+    const reaperSkill = survivor.unlockedSkillIds.find((id) => id.startsWith("reaper_"));
+    if (reaperSkill !== undefined && isKnownSkillId(reaperSkill)) {
+      triggeredSkills.push(reaperSkill);
+    }
   }
 
   return {
@@ -389,5 +400,5 @@ export function resolveAfterAttackHook(
     grantedFreeMoveAction,
     freeMoveIgnoresZombiesOnExit,
     reaperAvailable,
-  }
+  };
 }

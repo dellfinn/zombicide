@@ -4,19 +4,19 @@ Módulo 100% puro e determinístico (sem DOM, React, Three.js, Socket.IO, I/O ou
 
 ## Cenários incluídos (`SCENARIO_CATALOG`)
 
-| Nº | ID | Peças | Grade | Objetivo | Referência |
-|---|---|---|---|---|---|
-| `0` | `scenario-0-tutorial` | `4V, 9R` | `2×1` | `beacon_and_exit` | Quest 0 · Danse Macabre |
-| `1` | `scenario-1-beacon-exit` | `1V, 2R, 8V, 9V` | `2×2` | `beacon_and_exit` | Quest 1 · Big Game Hunting (`C11`) |
-| `2` | `scenario-2-cart-escort` | `4V, 5R, 7V, 8R` | `2×2` | `escort_cart` | Quest 2 · The Black Book (`C13`) |
-| `3` | `scenario-3-hold-beacons` | `1R, 2R, 3V, 4V, 5R, 9V` | `3×2` | `hold_beacons` | Quest 3 · The Shepherds (`C13`) |
-| `4` | `scenario-4-citadel-siege` | `1R, 2R, 3R, 5R, 6R, 8R` | `3×2` | `beacon_and_exit` | Quest 4 · Famine |
-| `5` | `scenario-5-commandry` | `4R, 5R, 6R, 7R, 8R, 9R` | `2×3` | `beacon_and_exit` | Quest 5 · The Commandry |
-| `6` | `scenario-6-in-caligine-abditus` | `2R, 3R, 5R, 6R, 8R, 9V` | `2×3` | `beacon_and_exit` | Quest 6 · In Caligine Abditus |
-| `7` | `scenario-7-dead-trail` | `1R, 2R, 3V, 4R, 5V, 6V` | `2×3` | `escort_cart` | Quest 7 · Dead Trail |
-| `8` | `scenario-8-evil-temple` | `1V, 2R, 4R, 5R, 8R, 9V` | `3×2` | `hold_beacons` | Quest 8 · The Evil Temple |
-| `9` | `scenario-9-hellhole` | `1V, 2R, 6V, 7R, 8V, 9R` | `3×2` | `hold_beacons` | Quest 9 · The Hellhole |
-| `10` | `scenario-10-trial-by-fire` | `1V, 2R, 3R, 4V, 5R, 6R, 7R, 8V, 9V` | `3×3` | `beacon_and_exit` | Quest 10 · Trial by Fire |
+| Nº   | ID                               | Peças                                | Grade | Objetivo          | Referência                         |
+| ---- | -------------------------------- | ------------------------------------ | ----- | ----------------- | ---------------------------------- |
+| `0`  | `scenario-0-tutorial`            | `4V, 9R`                             | `2×1` | `beacon_and_exit` | Quest 0 · Danse Macabre            |
+| `1`  | `scenario-1-beacon-exit`         | `1V, 2R, 8V, 9V`                     | `2×2` | `beacon_and_exit` | Quest 1 · Big Game Hunting (`C11`) |
+| `2`  | `scenario-2-cart-escort`         | `4V, 5R, 7V, 8R`                     | `2×2` | `escort_cart`     | Quest 2 · The Black Book (`C13`)   |
+| `3`  | `scenario-3-hold-beacons`        | `1R, 2R, 3V, 4V, 5R, 9V`             | `3×2` | `hold_beacons`    | Quest 3 · The Shepherds (`C13`)    |
+| `4`  | `scenario-4-citadel-siege`       | `1R, 2R, 3R, 5R, 6R, 8R`             | `3×2` | `beacon_and_exit` | Quest 4 · Famine                   |
+| `5`  | `scenario-5-commandry`           | `4R, 5R, 6R, 7R, 8R, 9R`             | `2×3` | `beacon_and_exit` | Quest 5 · The Commandry            |
+| `6`  | `scenario-6-in-caligine-abditus` | `2R, 3R, 5R, 6R, 8R, 9V`             | `2×3` | `beacon_and_exit` | Quest 6 · In Caligine Abditus      |
+| `7`  | `scenario-7-dead-trail`          | `1R, 2R, 3V, 4R, 5V, 6V`             | `2×3` | `escort_cart`     | Quest 7 · Dead Trail               |
+| `8`  | `scenario-8-evil-temple`         | `1V, 2R, 4R, 5R, 8R, 9V`             | `3×2` | `hold_beacons`    | Quest 8 · The Evil Temple          |
+| `9`  | `scenario-9-hellhole`            | `1V, 2R, 6V, 7R, 8V, 9R`             | `3×2` | `hold_beacons`    | Quest 9 · The Hellhole             |
+| `10` | `scenario-10-trial-by-fire`      | `1V, 2R, 3R, 4V, 5R, 6R, 7R, 8V, 9V` | `3×3` | `beacon_and_exit` | Quest 10 · Trial by Fire           |
 
 ## API pública (`index.ts`)
 

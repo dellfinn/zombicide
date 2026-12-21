@@ -1,28 +1,37 @@
-import { getZone } from '../../../navigation/index.ts'
+import { getZone } from "../../../navigation/index.ts";
 import type {
   MissionCommand,
   MissionCommandResult,
   MissionDefinition,
   MissionState,
-} from '../../types.ts'
-import { DEFAULT_NECROMANCER_SPAWN_LIMIT } from '../state.ts'
+} from "../../types.ts";
+import { DEFAULT_NECROMANCER_SPAWN_LIMIT } from "../state.ts";
 
 export function handleRecordEnemyKill(
   state: MissionState,
-  command: Extract<MissionCommand, { type: 'RECORD_ENEMY_KILL' }>,
+  command: Extract<MissionCommand, { type: "RECORD_ENEMY_KILL" }>,
 ): MissionCommandResult {
-  const survivor = state.survivors[command.survivorId]
-  if (!survivor || !survivor.alive) {
+  if (!Object.hasOwn(state.survivors, command.survivorId)) {
     return {
       ok: false,
       state,
-      errorCode: 'INVALID_SURVIVOR',
+      errorCode: "INVALID_SURVIVOR",
       errorMessage: `Sobrevivente "${command.survivorId}" inválido.`,
       events: [],
-    }
+    };
   }
-  const xpGained = command.xpGained ?? (command.enemyType === 'abomination' ? 5 : 1)
-  const prevKills = state.killedEnemiesByType ?? {}
+  const survivor = state.survivors[command.survivorId];
+  if (!survivor.alive) {
+    return {
+      ok: false,
+      state,
+      errorCode: "INVALID_SURVIVOR",
+      errorMessage: `Sobrevivente "${command.survivorId}" inválido.`,
+      events: [],
+    };
+  }
+  const xpGained = command.xpGained ?? (command.enemyType === "abomination" ? 5 : 1);
+  const prevKills = state.killedEnemiesByType ?? {};
   return {
     ok: true,
     state: {
@@ -40,22 +49,31 @@ export function handleRecordEnemyKill(
       },
     },
     events: [],
-  }
+  };
 }
 
 export function handleRecordSurvivorXp(
   state: MissionState,
-  command: Extract<MissionCommand, { type: 'RECORD_SURVIVOR_XP' }>,
+  command: Extract<MissionCommand, { type: "RECORD_SURVIVOR_XP" }>,
 ): MissionCommandResult {
-  const survivor = state.survivors[command.survivorId]
-  if (!survivor || !survivor.alive) {
+  if (!Object.hasOwn(state.survivors, command.survivorId)) {
     return {
       ok: false,
       state,
-      errorCode: 'INVALID_SURVIVOR',
+      errorCode: "INVALID_SURVIVOR",
       errorMessage: `Sobrevivente "${command.survivorId}" inválido.`,
       events: [],
-    }
+    };
+  }
+  const survivor = state.survivors[command.survivorId];
+  if (!survivor.alive) {
+    return {
+      ok: false,
+      state,
+      errorCode: "INVALID_SURVIVOR",
+      errorMessage: `Sobrevivente "${command.survivorId}" inválido.`,
+      events: [],
+    };
   }
   return {
     ok: true,
@@ -70,12 +88,12 @@ export function handleRecordSurvivorXp(
       },
     },
     events: [],
-  }
+  };
 }
 
 export function handleUpdateTeamFood(
   state: MissionState,
-  command: Extract<MissionCommand, { type: 'UPDATE_TEAM_FOOD' }>,
+  command: Extract<MissionCommand, { type: "UPDATE_TEAM_FOOD" }>,
 ): MissionCommandResult {
   return {
     ok: true,
@@ -84,50 +102,50 @@ export function handleUpdateTeamFood(
       teamFoodCards: { ...command.foodCounts },
     },
     events: [],
-  }
+  };
 }
 
 export function handleSetZoneZombieCount(
   definition: MissionDefinition,
   state: MissionState,
-  command: Extract<MissionCommand, { type: 'SET_ZONE_ZOMBIE_COUNT' }>,
+  command: Extract<MissionCommand, { type: "SET_ZONE_ZOMBIE_COUNT" }>,
 ): MissionCommandResult {
   if (!getZone(definition.graph, command.zoneId)) {
     return {
       ok: false,
       state,
-      errorCode: 'INVALID_ZONE',
+      errorCode: "INVALID_ZONE",
       errorMessage: `Zona "${command.zoneId}" não existe.`,
       events: [],
-    }
+    };
   }
   return {
     ok: true,
     state: {
       ...state,
       zombieCountByZone: {
-        ...(state.zombieCountByZone ?? {}),
+        ...state.zombieCountByZone,
         [command.zoneId]: Math.max(0, command.count),
       },
     },
     events: [],
-  }
+  };
 }
 
 export function handleConsolidateSpawnZones(
   definition: MissionDefinition,
   state: MissionState,
-  command: Extract<MissionCommand, { type: 'CONSOLIDATE_SPAWN_ZONES' }>,
+  command: Extract<MissionCommand, { type: "CONSOLIDATE_SPAWN_ZONES" }>,
 ): MissionCommandResult {
   for (const z of command.spawnZones) {
     if (!getZone(definition.graph, z)) {
       return {
         ok: false,
         state,
-        errorCode: 'INVALID_ZONE',
+        errorCode: "INVALID_ZONE",
         errorMessage: `Zona de spawn "${z}" não existe no grafo.`,
         events: [],
-      }
+      };
     }
   }
   return {
@@ -138,63 +156,62 @@ export function handleConsolidateSpawnZones(
       activeSpawnTokenCount: command.spawnZones.length,
     },
     events: [],
-  }
+  };
 }
 
 export function handleTriggerDragonFire(
   definition: MissionDefinition,
   state: MissionState,
-  command: Extract<MissionCommand, { type: 'TRIGGER_DRAGON_FIRE' }>,
+  command: Extract<MissionCommand, { type: "TRIGGER_DRAGON_FIRE" }>,
 ): MissionCommandResult {
-  const survivor = state.survivors[command.survivorId]
+  const survivor = Object.hasOwn(state.survivors, command.survivorId)
+    ? state.survivors[command.survivorId]
+    : undefined;
   if (!survivor || !survivor.alive) {
     return {
       ok: false,
       state,
-      errorCode: 'INVALID_SURVIVOR',
+      errorCode: "INVALID_SURVIVOR",
       errorMessage: `Sobrevivente "${command.survivorId}" inválido.`,
       events: [],
-    }
+    };
   }
   if (!getZone(definition.graph, command.zoneId)) {
     return {
       ok: false,
       state,
-      errorCode: 'INVALID_ZONE',
+      errorCode: "INVALID_ZONE",
       errorMessage: `Zona "${command.zoneId}" não existe.`,
       events: [],
-    }
+    };
   }
-  const existing = state.dragonFireZones ?? []
+  const existing = state.dragonFireZones ?? [];
   return {
     ok: true,
     state: {
       ...state,
-      dragonFireZones: existing.includes(command.zoneId)
-        ? existing
-        : [...existing, command.zoneId],
+      dragonFireZones: existing.includes(command.zoneId) ? existing : [...existing, command.zoneId],
     },
     events: [
       {
-        type: 'DRAGON_FIRE_TRIGGERED',
+        type: "DRAGON_FIRE_TRIGGERED",
         survivorId: survivor.id,
         zoneId: command.zoneId,
       },
     ],
-  }
+  };
 }
 
 export function handleRecordNecromancerEscape(
   definition: MissionDefinition,
   state: MissionState,
-  command: Extract<MissionCommand, { type: 'RECORD_NECROMANCER_ESCAPE' }>,
+  command: Extract<MissionCommand, { type: "RECORD_NECROMANCER_ESCAPE" }>,
 ): MissionCommandResult {
-  const totalSpawnTokens =
-    command.totalSpawnTokensOnBoard ?? state.activeSpawnTokenCount ?? 0
+  const totalSpawnTokens = command.totalSpawnTokensOnBoard ?? state.activeSpawnTokenCount ?? 0;
   const spawnLimit =
     state.necromancerEscapeSpawnLimit ??
     definition.necromancerEscapeSpawnLimit ??
-    DEFAULT_NECROMANCER_SPAWN_LIMIT
+    DEFAULT_NECROMANCER_SPAWN_LIMIT;
   return {
     ok: true,
     state: {
@@ -204,28 +221,28 @@ export function handleRecordNecromancerEscape(
     },
     events: [
       {
-        type: 'NECROMANCER_ESCAPED',
+        type: "NECROMANCER_ESCAPED",
         totalSpawnTokensOnBoard: totalSpawnTokens,
         spawnTokenLimit: spawnLimit,
       },
     ],
-  }
+  };
 }
 
 export function handleMarkSurvivorDead(
   state: MissionState,
-  command: Extract<MissionCommand, { type: 'MARK_SURVIVOR_DEAD' }>,
+  command: Extract<MissionCommand, { type: "MARK_SURVIVOR_DEAD" }>,
 ): MissionCommandResult {
-  const survivor = state.survivors[command.survivorId]
-  if (!survivor) {
+  if (!Object.hasOwn(state.survivors, command.survivorId)) {
     return {
       ok: false,
       state,
-      errorCode: 'INVALID_SURVIVOR',
+      errorCode: "INVALID_SURVIVOR",
       errorMessage: `Sobrevivente "${command.survivorId}" inválido.`,
       events: [],
-    }
+    };
   }
+  const survivor = state.survivors[command.survivorId];
   return {
     ok: true,
     state: {
@@ -239,5 +256,5 @@ export function handleMarkSurvivorDead(
       },
     },
     events: [],
-  }
+  };
 }

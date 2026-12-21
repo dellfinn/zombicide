@@ -7,9 +7,9 @@ export {
   findItemLocation,
   getFreeCapacity,
   listAllInventoryItems,
-} from './internal/slots.ts'
+} from "./internal/slots.ts";
 
-export { resolveSearchLoot, searchItem } from './internal/search.ts'
+export { resolveSearchLoot, searchItem } from "./internal/search.ts";
 
 export {
   clearInventoryToDiscard,
@@ -18,8 +18,8 @@ export {
   discardItemFree,
   equipItem,
   unequipItem,
-} from './internal/equip.ts'
+} from "./internal/equip.ts";
 
-export { reorganizeInventory, tradeAndReorganize, tradeItems } from './internal/trade.ts'
+export { reorganizeInventory, tradeAndReorganize, tradeItems } from "./internal/trade.ts";
 
-export { checkInventoryConservation } from './internal/conservation.ts'
+export { checkInventoryConservation } from "./internal/conservation.ts";

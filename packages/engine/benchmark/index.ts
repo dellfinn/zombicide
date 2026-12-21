@@ -2,7 +2,7 @@ export type {
   ScenarioSwitchMetrics,
   SyntheticSpawnCard,
   SyntheticStressDataset,
-} from './synthetic.ts'
+} from "./synthetic.ts";
 
 export {
   generateSyntheticStressDataset,
@@ -11,4 +11,4 @@ export {
   SYNTHETIC_PIECES_COUNT,
   SYNTHETIC_SPAWN_CARDS_COUNT,
   SYNTHETIC_TOTAL_CARDS_COUNT,
-} from './synthetic.ts'
+} from "./synthetic.ts";

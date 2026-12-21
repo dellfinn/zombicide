@@ -1,4 +1,4 @@
-import type { GraphInput } from '../types.ts'
+import type { GraphInput } from "../types.ts";
 
 /**
  * Mapa sintético simples (3 zonas em 2 peças físicas):
@@ -11,45 +11,43 @@ import type { GraphInput } from '../types.ts'
 export function createSimpleMapInput(): GraphInput {
   return {
     zones: [
-      { id: 'A', tileId: 'tile-1', category: 'street' },
-      { id: 'B', tileId: 'tile-1', category: 'street' },
-      { id: 'C', tileId: 'tile-2', category: 'building' },
+      { id: "A", tileId: "tile-1", category: "street" },
+      { id: "B", tileId: "tile-1", category: "street" },
+      { id: "C", tileId: "tile-2", category: "building" },
     ],
-    doors: [
-      { id: 'door-bc', state: 'closed', zones: ['B', 'C'] },
-    ],
+    doors: [{ id: "door-bc", state: "closed", zones: ["B", "C"] }],
     connections: [
       {
-        id: 'conn-ab',
-        from: 'A',
-        to: 'B',
-        kind: 'open',
-        passage: 'open',
-        visibility: 'clear',
+        id: "conn-ab",
+        from: "A",
+        to: "B",
+        kind: "open",
+        passage: "open",
+        visibility: "clear",
         bidirectional: true,
-        direction: 'east',
+        direction: "east",
       },
       {
-        id: 'conn-bc',
-        from: 'B',
-        to: 'C',
-        kind: 'door',
-        passage: 'blocked',
-        visibility: 'blocked',
+        id: "conn-bc",
+        from: "B",
+        to: "C",
+        kind: "door",
+        passage: "blocked",
+        visibility: "blocked",
         bidirectional: true,
-        doorId: 'door-bc',
-        direction: 'east',
+        doorId: "door-bc",
+        direction: "east",
       },
       {
-        id: 'conn-ac',
-        from: 'A',
-        to: 'C',
-        kind: 'wall',
-        passage: 'blocked',
-        visibility: 'blocked',
+        id: "conn-ac",
+        from: "A",
+        to: "C",
+        kind: "wall",
+        passage: "blocked",
+        visibility: "blocked",
         bidirectional: true,
-        direction: 'south',
+        direction: "south",
       },
     ],
-  }
+  };
 }

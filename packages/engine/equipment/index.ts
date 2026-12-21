@@ -9,7 +9,7 @@ export type {
   ItemDefinitionId,
   ItemInstance,
   ItemInstanceId,
-} from './types.ts'
+} from "./types.ts";
 
 export {
   countDeckCards,
@@ -19,4 +19,4 @@ export {
   isAaahhCard,
   isVaultCard,
   shuffleInstances,
-} from './deck.ts'
+} from "./deck.ts";

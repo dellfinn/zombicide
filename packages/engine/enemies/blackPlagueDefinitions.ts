@@ -1,4 +1,4 @@
-import type { EnemyDefinition } from './types.ts'
+import type { EnemyDefinition } from "./types.ts";
 
 /**
  * Definições oficiais dos 5 tipos de Zumbis de Zombicide: Black Plague (Manual p. 18, 23, 34).
@@ -10,8 +10,8 @@ import type { EnemyDefinition } from './types.ts'
  */
 export const BLACK_PLAGUE_ENEMY_DEFINITIONS: Readonly<Record<string, EnemyDefinition>> = {
   walker: {
-    typeId: 'walker',
-    name: 'Lerdo',
+    typeId: "walker",
+    name: "Lerdo",
     actionsPerActivation: 1,
     damage: 1,
     armor: 1,
@@ -21,8 +21,8 @@ export const BLACK_PLAGUE_ENEMY_DEFINITIONS: Readonly<Record<string, EnemyDefini
     canSplit: true,
   },
   fatty: {
-    typeId: 'fatty',
-    name: 'Balofo',
+    typeId: "fatty",
+    name: "Balofo",
     actionsPerActivation: 1,
     damage: 1,
     armor: 2,
@@ -32,8 +32,8 @@ export const BLACK_PLAGUE_ENEMY_DEFINITIONS: Readonly<Record<string, EnemyDefini
     canSplit: true,
   },
   runner: {
-    typeId: 'runner',
-    name: 'Corredor',
+    typeId: "runner",
+    name: "Corredor",
     actionsPerActivation: 2,
     damage: 1,
     armor: 1,
@@ -43,8 +43,8 @@ export const BLACK_PLAGUE_ENEMY_DEFINITIONS: Readonly<Record<string, EnemyDefini
     canSplit: true,
   },
   abomination: {
-    typeId: 'abomination',
-    name: 'Abominação',
+    typeId: "abomination",
+    name: "Abominação",
     actionsPerActivation: 1,
     damage: 1,
     armor: 3,
@@ -54,8 +54,8 @@ export const BLACK_PLAGUE_ENEMY_DEFINITIONS: Readonly<Record<string, EnemyDefini
     canSplit: false,
   },
   necromancer: {
-    typeId: 'necromancer',
-    name: 'Necromante',
+    typeId: "necromancer",
+    name: "Necromante",
     actionsPerActivation: 1,
     damage: 1,
     armor: 1,
@@ -64,38 +64,29 @@ export const BLACK_PLAGUE_ENEMY_DEFINITIONS: Readonly<Record<string, EnemyDefini
     ignoresArmor: false,
     canSplit: false,
   },
-}
+};
 
 /**
  * Em Black Plague (p. 18, 23), todo ataque de zumbi — inclusive Abominação — causa 1 Wound.
  * A Abominação se diferencia por ignorar rolagens de Armadura.
  */
-export function getBlackPlagueZombieDamage(
-  typeId: string,
-  def?: EnemyDefinition,
-): number {
-  if (typeId === 'abomination') {
-    return 1
+export function getBlackPlagueZombieDamage(typeId: string, def?: EnemyDefinition): number {
+  if (typeId === "abomination") {
+    return 1;
   }
-  return Math.max(1, def?.damage ?? 1)
+  return Math.max(1, def?.damage ?? 1);
 }
 
-export function doesZombieIgnoreArmor(
-  typeId: string,
-  def?: EnemyDefinition,
-): boolean {
-  if (typeId === 'abomination') {
-    return true
+export function doesZombieIgnoreArmor(typeId: string, def?: EnemyDefinition): boolean {
+  if (typeId === "abomination") {
+    return true;
   }
-  return def?.ignoresArmor === true
+  return def?.ignoresArmor === true;
 }
 
-export function canZombieTypeSplit(
-  typeId: string,
-  def?: EnemyDefinition,
-): boolean {
-  if (typeId === 'abomination' || typeId === 'necromancer') {
-    return false
+export function canZombieTypeSplit(typeId: string, def?: EnemyDefinition): boolean {
+  if (typeId === "abomination" || typeId === "necromancer") {
+    return false;
   }
-  return def?.canSplit !== false
+  return def?.canSplit !== false;
 }
