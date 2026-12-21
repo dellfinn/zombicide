@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useState, type SyntheticEvent } from "react";
 import {
   Castle,
   Check,
@@ -18,13 +18,13 @@ import {
   Users,
   Wifi,
   WifiOff,
-} from '../icons'
+} from "../icons";
 import {
   DEFAULT_CHARACTER_CATALOG,
   DEFAULT_ITEM_DEFINITIONS,
-} from '../../../../../packages/engine/scenarios'
-import type { SoloDifficulty } from '../../../../../packages/engine/singleplayer'
-import { getSurvivorCardAsset } from '../hud/survivorCardAssets'
+} from "../../../../../packages/engine/scenarios";
+import type { SoloDifficulty } from "../../../../../packages/engine/singleplayer";
+import { getSurvivorCardAsset } from "../hud/survivorCardAssets";
 import {
   DifficultySelector,
   MissionSelector,
@@ -32,7 +32,7 @@ import {
   ScreenBackdrop,
   SurvivorSelectCard,
   screenKitStyles,
-} from '../ui/screenKit'
+} from "../ui/screenKit";
 import {
   DEFAULT_CHARACTERS,
   DEFAULT_SCENARIOS,
@@ -40,46 +40,46 @@ import {
   getCharacterOwnerSeat,
   isCharacterTakenByOther,
   resolveCharacterOptions,
-} from './lobbyRules'
-import { ReconnectBanner } from './ReconnectBanner'
+} from "./lobbyRules";
+import { ReconnectBanner } from "./ReconnectBanner";
 import {
   buildShareableRoomUrl,
   generateRoomCode,
   parseRoomCodeFromSearch,
   validateRoomCode,
-} from './roomCode'
-import styles from './LobbyView.module.css'
-import type { LobbyViewProps } from './types'
+} from "./roomCode";
+import styles from "./LobbyView.module.css";
+import type { LobbyViewProps } from "./types";
 
-type EntryMode = 'create' | 'join'
+type EntryMode = "create" | "join";
 
 interface LocalChatMessage {
-  readonly id: string
-  readonly author: string
-  readonly text: string
+  readonly id: string;
+  readonly author: string;
+  readonly text: string;
 }
 
 function detectInitialRoomCode(explicitCode?: string | null): string | null {
-  if (explicitCode) {
-    const validated = validateRoomCode(explicitCode)
+  if (explicitCode !== undefined && explicitCode !== null && explicitCode !== "") {
+    const validated = validateRoomCode(explicitCode);
     if (validated.valid) {
-      return validated.normalized
+      return validated.normalized;
     }
   }
-  if (typeof window !== 'undefined' && window.location?.search) {
-    return parseRoomCodeFromSearch(window.location.search)
+  if (typeof window !== "undefined" && window.location?.search) {
+    return parseRoomCodeFromSearch(window.location.search);
   }
-  return null
+  return null;
 }
 
 function resolveDefaultShareBaseUrl(explicitBaseUrl?: string): string {
-  if (explicitBaseUrl) {
-    return explicitBaseUrl
+  if (explicitBaseUrl !== undefined && explicitBaseUrl !== "") {
+    return explicitBaseUrl;
   }
-  if (typeof window !== 'undefined' && window.location?.href) {
-    return window.location.href
+  if (typeof window !== "undefined" && window.location?.href) {
+    return window.location.href;
   }
-  return 'http://localhost:5173/'
+  return "http://localhost:5173/";
 }
 
 export function LobbyView({
@@ -94,77 +94,78 @@ export function LobbyView({
   onDismissRejection,
   onPlayOffline,
   initialRoomCode,
-  initialPlayerName = '',
+  initialPlayerName = "",
   shareBaseUrl,
   characters = DEFAULT_CHARACTERS,
   scenarios = DEFAULT_SCENARIOS,
   minPlayers = 1,
   className,
 }: LobbyViewProps) {
-  const detectedCode = useMemo(
-    () => detectInitialRoomCode(initialRoomCode),
-    [initialRoomCode],
-  )
+  const detectedCode = useMemo(() => detectInitialRoomCode(initialRoomCode), [initialRoomCode]);
 
-  const [entryMode, setEntryMode] = useState<EntryMode>(
-    detectedCode ? 'join' : 'create',
-  )
+  const [entryMode, setEntryMode] = useState<EntryMode>(detectedCode !== null ? "join" : "create");
   const [playerName, setPlayerName] = useState(
-    initialPlayerName || snapshot.playerName || '',
-  )
-  const [createCode, setCreateCode] = useState(() => generateRoomCode(6))
-  const [joinCode, setJoinCode] = useState(detectedCode ?? '')
-  const [formError, setFormError] = useState<string | null>(null)
-  const [copiedLink, setCopiedLink] = useState(false)
-  const [lobbyDifficulty, setLobbyDifficulty] = useState<SoloDifficulty>('normal')
-  const [chatInput, setChatInput] = useState('')
+    initialPlayerName !== "" ? initialPlayerName : (snapshot.playerName ?? ""),
+  );
+  const [createCode, setCreateCode] = useState(() => generateRoomCode(6));
+  const [joinCode, setJoinCode] = useState(detectedCode ?? "");
+  const [formError, setFormError] = useState<string | null>(null);
+  const [copiedLink, setCopiedLink] = useState(false);
+  const [lobbyDifficulty, setLobbyDifficulty] = useState<SoloDifficulty>("normal");
+  const [chatInput, setChatInput] = useState("");
   const [chatMessages, setChatMessages] = useState<readonly LocalChatMessage[]>([
     {
-      id: 'sys-welcome',
-      author: 'Vigília',
-      text: 'Escolha seu sobrevivente e marque Pronto para iniciar a expedição.',
+      id: "sys-welcome",
+      author: "Vigília",
+      text: "Escolha seu sobrevivente e marque Pronto para iniciar a expedição.",
     },
-  ])
+  ]);
 
   useEffect(() => {
     if (!copiedLink) {
-      return
+      return () => {
+        // no-op
+      };
     }
-    const timer = setTimeout(() => setCopiedLink(false), 2400)
-    return () => clearTimeout(timer)
-  }, [copiedLink])
+    const timer = setTimeout(() => {
+      setCopiedLink(false);
+    }, 2400);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [copiedLink]);
 
-  const activeCodeInput = entryMode === 'create' ? createCode : joinCode
-  const codeValidation = useMemo(
-    () => validateRoomCode(activeCodeInput),
-    [activeCodeInput],
-  )
+  const activeCodeInput = entryMode === "create" ? createCode : joinCode;
+  const codeValidation = useMemo(() => validateRoomCode(activeCodeInput), [activeCodeInput]);
 
-  const lobby = snapshot.lobby
+  const lobby = snapshot.lobby;
   const currentSeat = useMemo(() => {
-    if (!lobby || !snapshot.playerId) {
-      return null
+    if (!lobby || snapshot.playerId === null || snapshot.playerId === "") {
+      return null;
     }
-    return lobby.seats.find(seat => seat.playerId === snapshot.playerId) ?? null
-  }, [lobby, snapshot.playerId])
+    return lobby.seats.find((seat) => seat.playerId === snapshot.playerId) ?? null;
+  }, [lobby, snapshot.playerId]);
 
   const isHost = Boolean(
-    lobby && snapshot.playerId && lobby.hostPlayerId === snapshot.playerId,
-  )
+    lobby &&
+    snapshot.playerId !== null &&
+    snapshot.playerId !== "" &&
+    lobby.hostPlayerId === snapshot.playerId,
+  );
 
   const characterOptions = useMemo(
     () => resolveCharacterOptions(lobby?.availableCharacters ?? [], characters),
     [lobby?.availableCharacters, characters],
-  )
+  );
 
   const catalogById = useMemo(() => {
-    const map = new Map(DEFAULT_CHARACTER_CATALOG.map(c => [c.id, c]))
-    return map
-  }, [])
+    const map = new Map(DEFAULT_CHARACTER_CATALOG.map((c) => [c.id, c]));
+    return map;
+  }, []);
 
   const missionOptions = useMemo(
     () =>
-      scenarios.map(s => ({
+      scenarios.map((s) => ({
         id: s.id,
         number: s.index,
         name: s.name,
@@ -172,7 +173,7 @@ export function LobbyView({
         description: s.summary,
       })),
     [scenarios],
-  )
+  );
 
   const startEligibility = useMemo(
     () =>
@@ -181,63 +182,68 @@ export function LobbyView({
         starting: snapshot.startRequested,
       }),
     [lobby, snapshot.playerId, minPlayers, snapshot.startRequested],
-  )
+  );
 
   const shareableUrl = useMemo(() => {
-    const code = lobby?.roomCode ?? snapshot.roomCode
-    if (!code) {
-      return null
+    const code = lobby?.roomCode ?? snapshot.roomCode;
+    if (code === null || code === "") {
+      return null;
     }
     try {
-      return buildShareableRoomUrl(resolveDefaultShareBaseUrl(shareBaseUrl), code)
+      return buildShareableRoomUrl(resolveDefaultShareBaseUrl(shareBaseUrl), code);
     } catch {
-      return null
+      return null;
     }
-  }, [lobby?.roomCode, snapshot.roomCode, shareBaseUrl])
+  }, [lobby?.roomCode, snapshot.roomCode, shareBaseUrl]);
 
-  function handleEntrySubmit(event: FormEvent<HTMLFormElement>): void {
-    event.preventDefault()
-    const trimmedName = playerName.trim()
+  function handleEntrySubmit(event: SyntheticEvent<HTMLFormElement>): void {
+    event.preventDefault();
+    const trimmedName = playerName.trim();
     if (!trimmedName) {
-      setFormError('Informe seu nome para entrar na vigília.')
-      return
+      setFormError("Informe seu nome para entrar na vigília.");
+      return;
     }
     if (!codeValidation.valid) {
-      setFormError(codeValidation.error ?? 'Código de sala inválido.')
-      return
+      setFormError(codeValidation.error ?? "Código de sala inválido.");
+      return;
     }
 
-    setFormError(null)
+    setFormError(null);
     onJoin({
       roomCode: codeValidation.normalized,
       playerName: trimmedName,
-    })
+    });
   }
 
   async function handleCopyShareLink(): Promise<void> {
-    if (!shareableUrl) {
-      return
+    if (shareableUrl === null || shareableUrl === "") {
+      return;
     }
     try {
-      if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(shareableUrl)
-        setCopiedLink(true)
+      if (
+        typeof navigator !== "undefined" &&
+        typeof navigator.clipboard?.writeText === "function"
+      ) {
+        await navigator.clipboard.writeText(shareableUrl);
+        setCopiedLink(true);
       }
     } catch {
-      setCopiedLink(false)
+      setCopiedLink(false);
     }
   }
 
-  function handleSendChat(event: FormEvent<HTMLFormElement>): void {
-    event.preventDefault()
-    const text = chatInput.trim()
-    if (!text) return
-    const author = currentSeat?.playerName || snapshot.playerName || 'Você'
-    setChatMessages(prev => [
-      ...prev.slice(-19),
-      { id: `msg-${Date.now()}`, author, text },
-    ])
-    setChatInput('')
+  function handleSendChat(event: SyntheticEvent<HTMLFormElement>): void {
+    event.preventDefault();
+    const text = chatInput.trim();
+    if (!text) return;
+    const author =
+      (currentSeat?.playerName !== undefined && currentSeat.playerName !== ""
+        ? currentSeat.playerName
+        : null) ??
+      (snapshot.playerName !== null && snapshot.playerName !== "" ? snapshot.playerName : null) ??
+      "Você";
+    setChatMessages((prev) => [...prev.slice(-19), { id: `msg-${Date.now()}`, author, text }]);
+    setChatInput("");
   }
 
   // Tela 3 — Entrada Multiplayer (Criar ou Entrar em Sala)
@@ -285,19 +291,19 @@ export function LobbyView({
                 fullWidth
                 ariaLabel="Modo de entrada"
                 activeId={entryMode}
-                onChange={next => {
-                  setEntryMode(next)
-                  setFormError(null)
+                onChange={(next) => {
+                  setEntryMode(next);
+                  setFormError(null);
                 }}
                 tabs={[
                   {
-                    id: 'create',
-                    label: 'Criar sala privada',
+                    id: "create",
+                    label: "Criar sala privada",
                     icon: <Crown size={15} aria-hidden="true" />,
                   },
                   {
-                    id: 'join',
-                    label: 'Entrar por código',
+                    id: "join",
+                    label: "Entrar por código",
                     icon: <Users size={15} aria-hidden="true" />,
                   },
                 ]}
@@ -315,9 +321,9 @@ export function LobbyView({
                     value={playerName}
                     maxLength={32}
                     placeholder="Ex.: Kaique"
-                    onChange={event => {
-                      setPlayerName(event.target.value)
-                      if (formError) setFormError(null)
+                    onChange={(event) => {
+                      setPlayerName(event.target.value);
+                      if (formError !== null) setFormError(null);
                     }}
                   />
                   <p className={styles.fieldHint}>
@@ -327,7 +333,7 @@ export function LobbyView({
 
                 <div className={styles.field}>
                   <label className={styles.label} htmlFor="lobby-room-code">
-                    {entryMode === 'create' ? 'Código da nova sala' : 'Código da sala'}
+                    {entryMode === "create" ? "Código da nova sala" : "Código da sala"}
                   </label>
                   <div className={styles.inputRow}>
                     <input
@@ -337,21 +343,23 @@ export function LobbyView({
                       value={activeCodeInput}
                       maxLength={16}
                       placeholder="EX: CINZAS"
-                      onChange={event => {
-                        const nextValue = event.target.value
-                        if (entryMode === 'create') {
-                          setCreateCode(nextValue)
+                      onChange={(event) => {
+                        const nextValue = event.target.value;
+                        if (entryMode === "create") {
+                          setCreateCode(nextValue);
                         } else {
-                          setJoinCode(nextValue)
+                          setJoinCode(nextValue);
                         }
-                        if (formError) setFormError(null)
+                        if (formError !== null) setFormError(null);
                       }}
                     />
-                    {entryMode === 'create' ? (
+                    {entryMode === "create" ? (
                       <button
                         type="button"
                         className={screenKitStyles.btnSecondary}
-                        onClick={() => setCreateCode(generateRoomCode(6))}
+                        onClick={() => {
+                          setCreateCode(generateRoomCode(6));
+                        }}
                         title="Gerar outro código"
                         aria-label="Gerar novo código de sala"
                       >
@@ -364,14 +372,15 @@ export function LobbyView({
                   {activeCodeInput.trim().length > 0 && !codeValidation.valid ? (
                     <p className={styles.fieldError}>{codeValidation.error}</p>
                   ) : (
-                    <p className={styles.fieldHint}>
-                      3 a 16 caracteres alfanuméricos.
-                    </p>
+                    <p className={styles.fieldHint}>3 a 16 caracteres alfanuméricos.</p>
                   )}
                 </div>
               </div>
 
-              {snapshot.roomCode && snapshot.sessionToken ? (
+              {snapshot.roomCode !== null &&
+              snapshot.roomCode !== "" &&
+              snapshot.sessionToken !== null &&
+              snapshot.sessionToken !== "" ? (
                 <div className={styles.recentSessionCard}>
                   <span>
                     Sessão recente disponível · Sala <strong>{snapshot.roomCode}</strong>
@@ -379,13 +388,19 @@ export function LobbyView({
                   <button
                     type="button"
                     className={screenKitStyles.btnSecondary}
-                    onClick={() =>
+                    onClick={() => {
+                      const trimmed = playerName.trim();
                       onJoin({
                         roomCode: snapshot.roomCode!,
-                        playerName: playerName.trim() || snapshot.playerName || 'Jogador',
+                        playerName:
+                          trimmed !== ""
+                            ? trimmed
+                            : snapshot.playerName !== null && snapshot.playerName !== ""
+                              ? snapshot.playerName
+                              : "Jogador",
                         sessionToken: snapshot.sessionToken ?? undefined,
-                      })
-                    }
+                      });
+                    }}
                   >
                     <RefreshCw size={13} aria-hidden="true" />
                     Reconectar
@@ -393,7 +408,7 @@ export function LobbyView({
                 </div>
               ) : null}
 
-              {formError ? (
+              {formError !== null && formError !== "" ? (
                 <p className={styles.fieldError} role="alert">
                   {formError}
                 </p>
@@ -401,34 +416,34 @@ export function LobbyView({
 
               <div className={styles.entryFooter}>
                 <p className={styles.fieldHint}>
-                  {detectedCode
+                  {detectedCode !== null
                     ? `Código ${detectedCode} detectado no link da sala.`
-                    : `Convite direto via link ?sala=${codeValidation.valid ? codeValidation.normalized : 'CINZAS'}`}
+                    : `Convite direto via link ?sala=${codeValidation.valid ? codeValidation.normalized : "CINZAS"}`}
                 </p>
 
                 <button
                   type="submit"
                   className={screenKitStyles.btnGold}
-                  disabled={snapshot.status === 'connecting'}
+                  disabled={snapshot.status === "connecting"}
                 >
                   <Play size={15} aria-hidden="true" />
-                  {snapshot.status === 'connecting'
-                    ? 'Conectando...'
-                    : entryMode === 'create'
-                      ? 'Criar e entrar na sala'
-                      : 'Entrar na sala'}
+                  {snapshot.status === "connecting"
+                    ? "Conectando..."
+                    : entryMode === "create"
+                      ? "Criar e entrar na sala"
+                      : "Entrar na sala"}
                 </button>
               </div>
             </form>
           </section>
         </div>
       </ScreenBackdrop>
-    )
+    );
   }
 
   // Tela 4 — Sala de Espera Multiplayer (Preparação da Companhia)
-  const connectedCount = lobby.seats.filter(seat => seat.connected).length
-  const readyCount = lobby.seats.filter(seat => seat.connected && seat.ready).length
+  const connectedCount = lobby.seats.filter((seat) => seat.connected).length;
+  const readyCount = lobby.seats.filter((seat) => seat.connected && seat.ready).length;
 
   return (
     <ScreenBackdrop
@@ -438,44 +453,41 @@ export function LobbyView({
       headerRight={
         <>
           <div className={styles.roomTopBadges}>
-            <span
-              className={styles.roomCodeBadge}
-              aria-label={`Código da sala ${lobby.roomCode}`}
-            >
+            <span className={styles.roomCodeBadge} aria-label={`Código da sala ${lobby.roomCode}`}>
               Sala: {lobby.roomCode}
             </span>
             <span
               className={`${styles.statusPill} ${
-                snapshot.status === 'connected'
-                  ? styles.statusOnline
-                  : styles.statusWarn
+                snapshot.status === "connected" ? styles.statusOnline : styles.statusWarn
               }`}
             >
-              {snapshot.status === 'connected' ? (
+              {snapshot.status === "connected" ? (
                 <Wifi size={12} aria-hidden="true" />
               ) : (
                 <WifiOff size={12} aria-hidden="true" />
               )}
-              {snapshot.status === 'connected'
-                ? 'Conectado'
-                : snapshot.status === 'reconnecting'
-                  ? 'Reconectando'
-                  : 'Desconectado'}
+              {snapshot.status === "connected"
+                ? "Conectado"
+                : snapshot.status === "reconnecting"
+                  ? "Reconectando"
+                  : "Desconectado"}
             </span>
           </div>
 
-          {shareableUrl ? (
+          {shareableUrl !== null ? (
             <button
               type="button"
               className={screenKitStyles.btnSecondary}
-              onClick={handleCopyShareLink}
+              onClick={() => {
+                void handleCopyShareLink();
+              }}
             >
               {copiedLink ? (
                 <Check size={14} aria-hidden="true" />
               ) : (
                 <Copy size={14} aria-hidden="true" />
               )}
-              {copiedLink ? 'Link copiado' : 'Copiar link'}
+              {copiedLink ? "Link copiado" : "Copiar link"}
             </button>
           ) : null}
 
@@ -492,11 +504,7 @@ export function LobbyView({
           ) : null}
 
           {onLeave ? (
-            <button
-              type="button"
-              className={screenKitStyles.btnDanger}
-              onClick={onLeave}
-            >
+            <button type="button" className={screenKitStyles.btnDanger} onClick={onLeave}>
               <LogOut size={14} aria-hidden="true" />
               Sair
             </button>
@@ -526,25 +534,27 @@ export function LobbyView({
 
             <ul className={styles.seatList}>
               {lobby.seats.map((seat, idx) => {
-                const isSeatHost = seat.playerId === lobby.hostPlayerId
-                const isSeatSelf = seat.playerId === snapshot.playerId
-                const chosenCharacter = seat.characterId
-                  ? characterOptions.find(item => item.id === seat.characterId)
-                  : null
-                const seatAsset = seat.characterId
-                  ? getSurvivorCardAsset(seat.characterId, idx)
-                  : null
+                const isSeatHost = seat.playerId === lobby.hostPlayerId;
+                const isSeatSelf = seat.playerId === snapshot.playerId;
+                const chosenCharacter =
+                  seat.characterId !== null && seat.characterId !== ""
+                    ? characterOptions.find((item) => item.id === seat.characterId)
+                    : null;
+                const seatAsset =
+                  seat.characterId !== null && seat.characterId !== ""
+                    ? getSurvivorCardAsset(seat.characterId, idx)
+                    : null;
 
                 return (
                   <li
                     key={seat.playerId}
                     className={[
                       styles.seatItem,
-                      isSeatSelf ? styles.seatItemSelf : '',
-                      !seat.connected ? styles.seatItemDisconnected : '',
+                      isSeatSelf ? styles.seatItemSelf : "",
+                      !seat.connected ? styles.seatItemDisconnected : "",
                     ]
                       .filter(Boolean)
-                      .join(' ')}
+                      .join(" ")}
                   >
                     {seatAsset ? (
                       <img
@@ -567,12 +577,10 @@ export function LobbyView({
                             Host
                           </span>
                         ) : null}
-                        {isSeatSelf ? (
-                          <span className={styles.miniBadge}>Você</span>
-                        ) : null}
+                        {isSeatSelf ? <span className={styles.miniBadge}>Você</span> : null}
                       </div>
                       <span className={styles.seatCharName}>
-                        {chosenCharacter?.name ?? seat.characterId ?? 'A escolher sobrevivente'}
+                        {chosenCharacter?.name ?? seat.characterId ?? "A escolher sobrevivente"}
                       </span>
                     </div>
 
@@ -593,7 +601,7 @@ export function LobbyView({
                       </span>
                     )}
                   </li>
-                )
+                );
               })}
             </ul>
           </section>
@@ -605,7 +613,7 @@ export function LobbyView({
             </div>
 
             <div className={styles.chatMessages} aria-live="polite">
-              {chatMessages.map(msg => (
+              {chatMessages.map((msg) => (
                 <div key={msg.id}>
                   <span className={styles.chatAuthor}>{msg.author}:</span>
                   <span>{msg.text}</span>
@@ -620,7 +628,9 @@ export function LobbyView({
                 placeholder="Digite uma mensagem..."
                 value={chatInput}
                 maxLength={140}
-                onChange={e => setChatInput(e.target.value)}
+                onChange={(e) => {
+                  setChatInput(e.target.value);
+                }}
               />
               <button type="submit" className={screenKitStyles.btnSecondary}>
                 Enviar
@@ -641,22 +651,20 @@ export function LobbyView({
 
             <div className={styles.characterGrid}>
               {characterOptions.map((character, idx) => {
-                const ownerSeat = getCharacterOwnerSeat(lobby.seats, character.id)
-                const isSelectedByMe = currentSeat?.characterId === character.id
+                const ownerSeat = getCharacterOwnerSeat(lobby.seats, character.id);
+                const isSelectedByMe = currentSeat?.characterId === character.id;
                 const isTakenByOther = isCharacterTakenByOther(
                   lobby.seats,
                   character.id,
                   snapshot.playerId,
-                )
-                const catalogEntry = catalogById.get(character.id)
+                );
+                const catalogEntry = catalogById.get(character.id);
                 const startingWeapons = catalogEntry
                   ? catalogEntry.startingItemIds
-                      .map(id => DEFAULT_ITEM_DEFINITIONS[id]?.name ?? id)
-                      .join(', ')
-                  : undefined
-                const blueSkill = catalogEntry?.skills.find(
-                  s => s.unlockAt === 'blue',
-                )?.name
+                      .map((id) => DEFAULT_ITEM_DEFINITIONS[id]?.name ?? id)
+                      .join(", ")
+                  : undefined;
+                const blueSkill = catalogEntry?.skills.find((s) => s.unlockAt === "blue")?.name;
 
                 return (
                   <SurvivorSelectCard
@@ -675,13 +683,15 @@ export function LobbyView({
                     ownerLabel={
                       ownerSeat
                         ? isSelectedByMe
-                          ? 'Selecionado por você'
+                          ? "Selecionado por você"
                           : `Escolhido por ${ownerSeat.playerName}`
-                        : 'Disponível'
+                        : "Disponível"
                     }
-                    onClick={() => onSelectCharacter(character.id)}
+                    onClick={() => {
+                      onSelectCharacter(character.id);
+                    }}
                   />
-                )
+                );
               })}
             </div>
           </section>
@@ -694,7 +704,7 @@ export function LobbyView({
                   Cenário da Missão (0 a 10)
                 </h2>
                 <span className={screenKitStyles.panelMeta}>
-                  {isHost ? 'Controle do host' : 'Definido pelo host'}
+                  {isHost ? "Controle do host" : "Definido pelo host"}
                 </span>
               </div>
 
@@ -702,7 +712,9 @@ export function LobbyView({
                 options={missionOptions}
                 selectedId={lobby.scenarioId}
                 disabled={!isHost || lobby.started}
-                onSelect={opt => onSelectScenario(opt.id)}
+                onSelect={(opt) => {
+                  onSelectScenario(opt.id);
+                }}
               />
             </section>
 
@@ -713,7 +725,7 @@ export function LobbyView({
                   Dificuldade
                 </h2>
                 <span className={screenKitStyles.panelMeta}>
-                  {isHost ? 'Ajuste do host' : 'Visualização'}
+                  {isHost ? "Ajuste do host" : "Visualização"}
                 </span>
               </div>
 
@@ -731,17 +743,13 @@ export function LobbyView({
       <footer className={screenKitStyles.footerBar}>
         <p className={screenKitStyles.footerSummary}>
           {startEligibility.canStart
-            ? 'Companhia pronta. Você pode iniciar a partida.'
+            ? "Companhia pronta. Você pode iniciar a partida."
             : startEligibility.primaryMessage}
         </p>
 
         <div className={screenKitStyles.footerActions}>
           {onPlayOffline ? (
-            <button
-              type="button"
-              className={screenKitStyles.btnSecondary}
-              onClick={onPlayOffline}
-            >
+            <button type="button" className={screenKitStyles.btnSecondary} onClick={onPlayOffline}>
               Modo offline
             </button>
           ) : null}
@@ -750,15 +758,15 @@ export function LobbyView({
             <button
               type="button"
               className={
-                currentSeat.ready
-                  ? screenKitStyles.btnReady
-                  : screenKitStyles.btnSecondary
+                currentSeat.ready ? screenKitStyles.btnReady : screenKitStyles.btnSecondary
               }
-              disabled={!currentSeat.characterId}
-              onClick={() => onSetReady(!currentSeat.ready)}
+              disabled={currentSeat.characterId === null || currentSeat.characterId === ""}
+              onClick={() => {
+                onSetReady(!currentSeat.ready);
+              }}
             >
               <CheckCircle2 size={15} aria-hidden="true" />
-              {currentSeat.ready ? 'Pronto (cancelar)' : 'Marcar como pronto'}
+              {currentSeat.ready ? "Pronto (cancelar)" : "Marcar como pronto"}
             </button>
           ) : null}
 
@@ -770,13 +778,13 @@ export function LobbyView({
           >
             <Play size={15} aria-hidden="true" />
             {snapshot.startRequested
-              ? 'Iniciando...'
+              ? "Iniciando..."
               : lobby.started
-                ? 'Partida iniciada'
-                : 'Iniciar Partida'}
+                ? "Partida iniciada"
+                : "Iniciar Partida"}
           </button>
         </div>
       </footer>
     </ScreenBackdrop>
-  )
+  );
 }

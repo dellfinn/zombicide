@@ -1,44 +1,49 @@
-import { Flame, ScrollText, Skull, Trophy } from '../icons'
-import {
-  DANGER_META,
-  resolveDangerLevelFromXp,
-} from '../ui'
-import activeChevronUrl from '../ui/assets/top/active-turn-chevron.svg'
-import lowerFiligreeUrl from '../ui/assets/top/initiative-lower-filigree.svg'
-import sideWingUrl from '../ui/assets/top/initiative-side-wing.svg'
-import topCrestUrl from '../ui/assets/top/initiative-top-crest.svg'
-import zombieSkullPortrait from '../ui/assets/top/zombie-skull-portrait.webp'
-import { formatMissionStatus } from './formatters'
-import { getSurvivorCardAsset } from './survivorCardAssets'
-import styles from './MissionStatusHud.module.css'
-import type { MissionStatusHudProps, MissionStatusView } from './types'
+import { Flame, ScrollText, Skull, Trophy } from "../icons";
+import { DANGER_META, resolveDangerLevelFromXp } from "../ui";
+import activeChevronUrl from "../ui/assets/top/active-turn-chevron.svg";
+import lowerFiligreeUrl from "../ui/assets/top/initiative-lower-filigree.svg";
+import sideWingUrl from "../ui/assets/top/initiative-side-wing.svg";
+import topCrestUrl from "../ui/assets/top/initiative-top-crest.svg";
+import zombieSkullPortrait from "../ui/assets/top/zombie-skull-portrait.webp";
+import { formatMissionStatus } from "./formatters";
+import { getSurvivorCardAsset } from "./survivorCardAssets";
+import styles from "./MissionStatusHud.module.css";
+import type { CharacterSheetViewModel, MissionStatusHudProps, MissionStatusView } from "./types";
+
+const EMPTY_SHEETS: readonly CharacterSheetViewModel[] = [];
 
 export function MissionStatusHud({
   mission,
-  sheets = [],
+  sheets = EMPTY_SHEETS,
   selectedCharacterId,
   onSelectCharacter,
   onAcknowledgeOutcome,
   leadingControl,
   className,
 }: MissionStatusHudProps) {
-  const view = formatMissionStatus(mission)
+  const view = formatMissionStatus(mission);
 
   // Perigo da mesa no Black Plague = maior XP entre sobreviventes vivos
   const highestLivingXp = sheets.reduce((max, s) => {
-    if (s.health <= 0) return max
-    return Math.max(max, s.xp)
-  }, 0)
-  const tableDanger = resolveDangerLevelFromXp(highestLivingXp)
-  const dangerMeta = DANGER_META[tableDanger]
+    if (s.health <= 0) return max;
+    return Math.max(max, s.xp);
+  }, 0);
+  const tableDanger = resolveDangerLevelFromXp(highestLivingXp);
+  const dangerMeta = DANGER_META[tableDanger];
 
   return (
     <section
-      className={className ? `${styles.wrapper} ${className}` : styles.wrapper}
+      className={
+        className !== undefined && className !== ""
+          ? `${styles.wrapper} ${className}`
+          : styles.wrapper
+      }
       aria-label="Iniciativa e perigo da mesa"
     >
       <div className={styles.row}>
-        {leadingControl ? <div className={styles.leading}>{leadingControl}</div> : null}
+        {leadingControl !== undefined && leadingControl !== null ? (
+          <div className={styles.leading}>{leadingControl}</div>
+        ) : null}
 
         <div
           className={styles.heraldicDock}
@@ -68,74 +73,79 @@ export function MissionStatusHud({
             />
 
             {sheets.length > 0 ? (
-              <div className={styles.initiativeStrip} role="list" aria-label="Ordem de iniciativa">
+              <ul
+                className={styles.initiativeStrip}
+                aria-label="Ordem de iniciativa"
+                style={{ listStyle: "none", margin: 0, padding: 0 }}
+              >
                 {sheets.map((sheet, idx) => {
-                  const asset = getSurvivorCardAsset(sheet.characterId, idx)
-                  const isDefeated = sheet.health <= 0
-                  const isSelected = sheet.characterId === selectedCharacterId
-                  const safeMaxHealth = Math.max(1, sheet.maxHealth)
+                  const asset = getSurvivorCardAsset(sheet.characterId, idx);
+                  const isDefeated = sheet.health <= 0;
+                  const isSelected = sheet.characterId === selectedCharacterId;
+                  const safeMaxHealth = Math.max(1, sheet.maxHealth);
                   const healthPct = Math.max(
                     0,
                     Math.min(100, Math.round((sheet.health / safeMaxHealth) * 100)),
-                  )
+                  );
                   const itemClass = [
                     styles.initTile,
-                    sheet.isActiveTurn ? styles.initTileActive : '',
-                    isSelected ? styles.initTileSelected : '',
-                    isDefeated ? styles.initTileDead : '',
+                    sheet.isActiveTurn ? styles.initTileActive : "",
+                    isSelected ? styles.initTileSelected : "",
+                    isDefeated ? styles.initTileDead : "",
                   ]
                     .filter(Boolean)
-                    .join(' ')
+                    .join(" ");
 
                   return (
-                    <button
-                      key={sheet.characterId}
-                      type="button"
-                      role="listitem"
-                      className={itemClass}
-                      onClick={() => onSelectCharacter?.(sheet.characterId)}
-                      title={`${sheet.name} (${sheet.health}/${sheet.maxHealth} PV · ${sheet.actionsRemaining} PA)`}
-                      aria-label={`${sheet.name}${sheet.isActiveTurn ? ' — Turno ativo' : ''}`}
-                    >
-                      <span className={styles.initPortraitClip}>
-                        {asset ? (
+                    <li key={sheet.characterId} style={{ display: "contents" }}>
+                      <button
+                        type="button"
+                        className={itemClass}
+                        onClick={() => {
+                          onSelectCharacter?.(sheet.characterId);
+                        }}
+                        title={`${sheet.name} (${sheet.health}/${sheet.maxHealth} PV · ${sheet.actionsRemaining} PA)`}
+                        aria-label={`${sheet.name}${sheet.isActiveTurn ? " — Turno ativo" : ""}`}
+                      >
+                        <span className={styles.initPortraitClip}>
+                          {asset ? (
+                            <img
+                              src={asset.portraitUrl}
+                              alt={sheet.name}
+                              className={styles.initPortrait}
+                              data-character={sheet.characterId.toLowerCase()}
+                              draggable={false}
+                            />
+                          ) : (
+                            <span className={styles.initInitial}>
+                              {sheet.name.slice(0, 1).toUpperCase()}
+                            </span>
+                          )}
+                          <span className={styles.initPortraitVignette} aria-hidden="true" />
+                          <span className={styles.initHealthTrack} aria-hidden="true">
+                            <span
+                              className={styles.initHealthFill}
+                              style={{ width: `${healthPct}%` }}
+                            />
+                          </span>
+                        </span>
+
+                        {sheet.isActiveTurn ? (
                           <img
-                            src={asset.portraitUrl}
-                            alt={sheet.name}
-                            className={styles.initPortrait}
-                            data-character={sheet.characterId.toLowerCase()}
+                            src={activeChevronUrl}
+                            alt=""
+                            aria-hidden="true"
+                            className={styles.activeChevron}
                             draggable={false}
                           />
-                        ) : (
-                          <span className={styles.initInitial}>
-                            {sheet.name.slice(0, 1).toUpperCase()}
-                          </span>
-                        )}
-                        <span className={styles.initPortraitVignette} aria-hidden="true" />
-                        <span className={styles.initHealthTrack} aria-hidden="true">
-                          <span
-                            className={styles.initHealthFill}
-                            style={{ width: `${healthPct}%` }}
-                          />
-                        </span>
-                      </span>
-
-                      {sheet.isActiveTurn ? (
-                        <img
-                          src={activeChevronUrl}
-                          alt=""
-                          aria-hidden="true"
-                          className={styles.activeChevron}
-                          draggable={false}
-                        />
-                      ) : null}
-                    </button>
-                  )
+                        ) : null}
+                      </button>
+                    </li>
+                  );
                 })}
 
-                <div
+                <li
                   className={`${styles.initTile} ${styles.initTileZombie}`}
-                  role="listitem"
                   title="Fase dos Zumbis (Ativação e Spawn)"
                   aria-label="Turno dos Zumbis"
                 >
@@ -148,11 +158,11 @@ export function MissionStatusHud({
                       draggable={false}
                     />
                     <span className={styles.initHealthTrack} aria-hidden="true">
-                      <span className={styles.initHealthFill} style={{ width: '100%' }} />
+                      <span className={styles.initHealthFill} style={{ width: "100%" }} />
                     </span>
                   </span>
-                </div>
-              </div>
+                </li>
+              </ul>
             ) : null}
           </div>
 
@@ -177,63 +187,55 @@ export function MissionStatusHud({
                 aria-label={`Perigo da mesa: ${dangerMeta.label}, ${view.roundLabel}, nível de pressão ${view.pressureLevel}`}
               >
                 <span className={styles.dangerLabel}>PERIGO DA MESA:</span>
-                <span
-                  className={styles.dangerValue}
-                  style={{ color: dangerMeta.colorHex }}
-                >
+                <span className={styles.dangerValue} style={{ color: dangerMeta.colorHex }}>
                   {dangerMeta.label.toUpperCase()}
                 </span>
-                <span className={styles.sep} aria-hidden="true">•</span>
-                <span className={styles.roundText}>
-                  RODADA {mission.round}
+                <span className={styles.sep} aria-hidden="true">
+                  •
                 </span>
+                <span className={styles.roundText}>RODADA {mission.round}</span>
               </div>
             </div>
           </div>
         </div>
       </div>
 
-      {view.outcomeTitle ? (
-        <div
+      {view.outcomeTitle !== null && view.outcomeTitle.length > 0 ? (
+        <output
           className={`${styles.outcomeBanner} ${
-            view.status === 'victory' ? styles.victory : styles.defeat
+            view.status === "victory" ? styles.victory : styles.defeat
           }`}
-          role="status"
           aria-live="assertive"
         >
           <div className={styles.outcomeHeader}>
-            {view.status === 'victory' ? (
+            {view.status === "victory" ? (
               <Trophy size={26} color="#f5d484" aria-hidden="true" />
             ) : (
               <Skull size={26} color="#f28c7d" aria-hidden="true" />
             )}
             <div>
               <h3 className={styles.outcomeTitle}>{view.outcomeTitle}</h3>
-              {view.outcomeDescription ? (
+              {view.outcomeDescription !== null && view.outcomeDescription.length > 0 ? (
                 <p className={styles.outcomeReason}>{view.outcomeDescription}</p>
               ) : null}
             </div>
           </div>
 
           {onAcknowledgeOutcome ? (
-            <button
-              type="button"
-              className={styles.outcomeAction}
-              onClick={onAcknowledgeOutcome}
-            >
+            <button type="button" className={styles.outcomeAction} onClick={onAcknowledgeOutcome}>
               Revisar resumo
             </button>
           ) : null}
-        </div>
+        </output>
       ) : null}
     </section>
-  )
+  );
 }
 
 export interface ObjectiveTrackerHudProps {
-  readonly mission: MissionStatusView
-  readonly isSheetOpen?: boolean
-  readonly onToggleSheet?: () => void
+  readonly mission: MissionStatusView;
+  readonly isSheetOpen?: boolean;
+  readonly onToggleSheet?: () => void;
 }
 
 export function ObjectiveTrackerHud({
@@ -241,13 +243,15 @@ export function ObjectiveTrackerHud({
   isSheetOpen = false,
   onToggleSheet,
 }: ObjectiveTrackerHudProps) {
-  const view = formatMissionStatus(mission)
+  const view = formatMissionStatus(mission);
 
   return (
     <aside className={styles.objectiveWrap} aria-label="Objetivo da missão">
       <div className={styles.objectiveBand}>
         <div className={styles.objectiveHeader}>
-          <span className={styles.objectiveBang} aria-hidden="true">!</span>
+          <span className={styles.objectiveBang} aria-hidden="true">
+            !
+          </span>
           <div className={styles.objectiveTitles}>
             <span className={styles.objectiveEyebrow}>OBJETIVO:</span>
             <strong className={styles.objectiveName}>{view.objectiveTitle}</strong>
@@ -257,11 +261,11 @@ export function ObjectiveTrackerHud({
         <div className={styles.objectiveChecklist}>
           <span
             className={`${styles.objectiveCheck} ${
-              view.status === 'victory' ? styles.objectiveCheckDone : ''
+              view.status === "victory" ? styles.objectiveCheckDone : ""
             }`}
             aria-hidden="true"
           >
-            {view.status === 'victory' ? '✓' : ''}
+            {view.status === "victory" ? "✓" : ""}
           </span>
           <span className={styles.objectiveText}>{view.objectiveProgressText}</span>
         </div>
@@ -270,22 +274,20 @@ export function ObjectiveTrackerHud({
       <div className={styles.objectiveFooter}>
         <span className={styles.beaconPill}>
           <Flame size={11} color="#e8b255" aria-hidden="true" />
-          {view.counterLabel ?? 'Faróis'} {view.beaconsCountText}
+          {view.counterLabel ?? "Faróis"} {view.beaconsCountText}
         </span>
         {onToggleSheet ? (
           <button
             type="button"
-            className={`${styles.sheetToggleBtn} ${
-              isSheetOpen ? styles.sheetToggleBtnActive : ''
-            }`}
+            className={`${styles.sheetToggleBtn} ${isSheetOpen ? styles.sheetToggleBtnActive : ""}`}
             onClick={onToggleSheet}
             aria-pressed={isSheetOpen}
           >
             <ScrollText size={11} aria-hidden="true" />
-            <span>{isSheetOpen ? 'Ocultar Ficha' : 'Ficha'}</span>
+            <span>{isSheetOpen ? "Ocultar Ficha" : "Ficha"}</span>
           </button>
         ) : null}
       </div>
     </aside>
-  )
+  );
 }

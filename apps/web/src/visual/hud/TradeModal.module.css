@@ -18,7 +18,9 @@
   font-weight: 700;
   letter-spacing: 0.03em;
   cursor: pointer;
-  transition: border-color 140ms ease, background 140ms ease;
+  transition:
+    border-color 140ms ease,
+    background 140ms ease;
 }
 
 .allyTab:hover {
@@ -146,7 +148,10 @@
   color: #f0dfc0;
   text-align: center;
   cursor: pointer;
-  transition: border-color 140ms ease, transform 120ms ease, background 140ms ease;
+  transition:
+    border-color 140ms ease,
+    transform 120ms ease,
+    background 140ms ease;
 }
 
 .itemCard:hover {

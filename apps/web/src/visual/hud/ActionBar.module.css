@@ -120,7 +120,10 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: transform 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
+  transition:
+    transform 0.12s ease,
+    border-color 0.12s ease,
+    box-shadow 0.12s ease;
 }
 
 .backpackItemBtn:hover {
@@ -232,8 +235,12 @@
   align-items: stretch;
   height: 108px;
   padding: 8px 16px 8px 10px;
-  background:
-    linear-gradient(180deg, rgba(31, 25, 20, 0.98) 0%, rgba(16, 13, 12, 0.99) 55%, rgba(10, 8, 8, 1) 100%);
+  background: linear-gradient(
+    180deg,
+    rgba(31, 25, 20, 0.98) 0%,
+    rgba(16, 13, 12, 0.99) 55%,
+    rgba(10, 8, 8, 1) 100%
+  );
   border: 2px solid #8a6a38;
   border-right: none;
   border-radius: 3px 0 0 3px;
@@ -244,7 +251,7 @@
 }
 
 .chassisMain::before {
-  content: '';
+  content: "";
   position: absolute;
   inset: 2px;
   border: 1px solid rgba(206, 164, 92, 0.28);
@@ -286,12 +293,13 @@
   justify-content: center;
   background: linear-gradient(180deg, #271f17 0%, #15110e 100%);
   clip-path: polygon(10px 0%, calc(100% - 10px) 0%, 100% 100%, 0% 100%);
-  filter: drop-shadow(0 -1.5px 0 #b38c49) drop-shadow(1.5px 0 0 #8a6a38) drop-shadow(-1.5px 0 0 #8a6a38);
+  filter: drop-shadow(0 -1.5px 0 #b38c49) drop-shadow(1.5px 0 0 #8a6a38)
+    drop-shadow(-1.5px 0 0 #8a6a38);
   pointer-events: none;
 }
 
 .elevatedTab::after {
-  content: '';
+  content: "";
   position: absolute;
   inset: 0;
   border-top: 1.5px solid #c9a157;
@@ -315,7 +323,7 @@
 }
 
 .slotDivider::before {
-  content: '';
+  content: "";
   position: absolute;
   top: -10px;
   left: 50%;
@@ -344,7 +352,10 @@
   flex-direction: column;
   overflow: hidden;
   cursor: pointer;
-  transition: border-color 0.14s ease, transform 0.14s ease, box-shadow 0.14s ease;
+  transition:
+    border-color 0.14s ease,
+    transform 0.14s ease,
+    box-shadow 0.14s ease;
 }
 
 .equipCardPrimary {
@@ -431,7 +442,9 @@
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: #f8eed9;
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95), 0 0 6px rgba(0, 0, 0, 0.85);
+  text-shadow:
+    0 1px 4px rgba(0, 0, 0, 0.95),
+    0 0 6px rgba(0, 0, 0, 0.85);
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -510,7 +523,7 @@
 }
 
 .sectionDivider::before {
-  content: '';
+  content: "";
   position: absolute;
   top: -8px;
   bottom: -8px;
@@ -518,7 +531,9 @@
   transform: translateX(-50%);
   width: 2px;
   background: linear-gradient(180deg, #b8914d 0%, #6f5328 50%, #3d2c14 100%);
-  box-shadow: 1px 0 0 rgba(0, 0, 0, 0.8), -1px 0 0 rgba(0, 0, 0, 0.8);
+  box-shadow:
+    1px 0 0 rgba(0, 0, 0, 0.8),
+    -1px 0 0 rgba(0, 0, 0, 0.8);
 }
 
 .sectionDividerCrest {
@@ -618,7 +633,9 @@
   white-space: nowrap;
   padding: 0 6px;
   filter: brightness(0.84);
-  transition: filter 0.2s ease, box-shadow 0.2s ease;
+  transition:
+    filter 0.2s ease,
+    box-shadow 0.2s ease;
 }
 
 .dangerSeg:last-child {
@@ -675,7 +692,9 @@
   align-items: center;
   gap: 5px;
   min-width: 56px;
-  transition: transform 0.12s ease, opacity 0.14s ease;
+  transition:
+    transform 0.12s ease,
+    opacity 0.14s ease;
 }
 
 .actionBtn:hover:not(:disabled) {
@@ -706,8 +725,12 @@
   height: 52px;
   border-radius: 4px;
   border: 1.5px solid #8c6d3b;
-  background:
-    radial-gradient(circle at 50% 35%, rgba(56, 42, 26, 0.94) 0%, rgba(23, 18, 13, 0.98) 72%, rgba(14, 11, 8, 1) 100%);
+  background: radial-gradient(
+    circle at 50% 35%,
+    rgba(56, 42, 26, 0.94) 0%,
+    rgba(23, 18, 13, 0.98) 72%,
+    rgba(14, 11, 8, 1) 100%
+  );
   box-shadow:
     inset 0 1px 0 rgba(246, 212, 138, 0.24),
     inset 0 -2px 6px rgba(0, 0, 0, 0.78),
@@ -715,11 +738,13 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: border-color 0.13s ease, box-shadow 0.13s ease;
+  transition:
+    border-color 0.13s ease,
+    box-shadow 0.13s ease;
 }
 
 .actionSquare::after {
-  content: '';
+  content: "";
   position: absolute;
   inset: 2px;
   border: 1px solid rgba(214, 168, 83, 0.18);
@@ -729,8 +754,12 @@
 
 .actionBtnPrimary .actionSquare {
   border-color: #c8a056;
-  background:
-    radial-gradient(circle at 50% 35%, rgba(78, 53, 24, 0.95) 0%, rgba(30, 21, 13, 0.98) 76%, rgba(16, 12, 8, 1) 100%);
+  background: radial-gradient(
+    circle at 50% 35%,
+    rgba(78, 53, 24, 0.95) 0%,
+    rgba(30, 21, 13, 0.98) 76%,
+    rgba(16, 12, 8, 1) 100%
+  );
 }
 
 .actionBtnActive .actionSquare {
@@ -814,24 +843,27 @@
 
 .endTurnMedallion:hover:not(:disabled) {
   transform: scale(1.04);
-  filter: brightness(1.12) drop-shadow(0 0 18px rgba(245, 200, 96, 0.55)) drop-shadow(0 8px 18px rgba(0, 0, 0, 0.82)) !important;
+  filter: brightness(1.12) drop-shadow(0 0 18px rgba(245, 200, 96, 0.55))
+    drop-shadow(0 8px 18px rgba(0, 0, 0, 0.82)) !important;
 }
 
 .endTurnMedallion:active:not(:disabled) {
   transform: scale(0.98);
 }
 
-.endTurnMedallion[data-end-turn-pulse='true'] {
+.endTurnMedallion[data-end-turn-pulse="true"] {
   animation: endTurnGlowPulse 2.1s ease-in-out infinite;
 }
 
 @keyframes endTurnGlowPulse {
   0%,
   100% {
-    filter: brightness(1) drop-shadow(0 0 10px rgba(242, 190, 82, 0.42)) drop-shadow(0 8px 18px rgba(0, 0, 0, 0.82));
+    filter: brightness(1) drop-shadow(0 0 10px rgba(242, 190, 82, 0.42))
+      drop-shadow(0 8px 18px rgba(0, 0, 0, 0.82));
   }
   50% {
-    filter: brightness(1.16) drop-shadow(0 0 24px rgba(255, 212, 108, 0.78)) drop-shadow(0 8px 18px rgba(0, 0, 0, 0.82));
+    filter: brightness(1.16) drop-shadow(0 0 24px rgba(255, 212, 108, 0.78))
+      drop-shadow(0 8px 18px rgba(0, 0, 0, 0.82));
   }
 }
 

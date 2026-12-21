@@ -1,19 +1,19 @@
-import { Search } from '../../icons'
-import styles from '../GrimoireScreen.module.css'
+import { Search } from "../../icons";
+import styles from "../GrimoireScreen.module.css";
 
 export interface GrimoireFilterOption<T extends string> {
-  readonly id: T
-  readonly label: string
+  readonly id: T;
+  readonly label: string;
 }
 
 export interface GrimoireSearchBarProps<T extends string> {
-  readonly query: string
-  readonly onQueryChange: (next: string) => void
-  readonly placeholder: string
-  readonly filters: readonly GrimoireFilterOption<T>[]
-  readonly activeFilter: T
-  readonly onFilterChange: (next: T) => void
-  readonly filterAriaLabel: string
+  readonly query: string;
+  readonly onQueryChange: (next: string) => void;
+  readonly placeholder: string;
+  readonly filters: readonly GrimoireFilterOption<T>[];
+  readonly activeFilter: T;
+  readonly onFilterChange: (next: T) => void;
+  readonly filterAriaLabel: string;
 }
 
 export function GrimoireSearchBar<T extends string>({
@@ -34,24 +34,32 @@ export function GrimoireSearchBar<T extends string>({
           className={styles.searchInput}
           placeholder={placeholder}
           value={query}
-          onChange={e => onQueryChange(e.target.value)}
+          onChange={(e) => {
+            onQueryChange(e.target.value);
+          }}
         />
       </div>
 
-      <div className={styles.filterPills} role="group" aria-label={filterAriaLabel}>
-        {filters.map(f => (
+      <fieldset
+        className={styles.filterPills}
+        aria-label={filterAriaLabel}
+        style={{ border: 0, margin: 0, padding: 0 }}
+      >
+        {filters.map((f) => (
           <button
             key={f.id}
             type="button"
             className={`${styles.filterPill} ${
-              activeFilter === f.id ? styles.filterPillActive : ''
+              activeFilter === f.id ? styles.filterPillActive : ""
             }`}
-            onClick={() => onFilterChange(f.id)}
+            onClick={() => {
+              onFilterChange(f.id);
+            }}
           >
             {f.label}
           </button>
         ))}
-      </div>
+      </fieldset>
     </div>
-  )
+  );
 }

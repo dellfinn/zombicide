@@ -1,84 +1,84 @@
-import { normalizeRoomCode } from './roomCode.ts'
-import type { SessionStorageAdapter } from './types'
+import { normalizeRoomCode } from "./roomCode.ts";
+import type { SessionStorageAdapter } from "./types";
 
-const SESSION_KEY_PREFIX = 'vigilia:lobby:session:'
+const SESSION_KEY_PREFIX = "vigilia:lobby:session:";
 
 export function getSessionTokenStorageKey(roomCode: string): string {
-  return `${SESSION_KEY_PREFIX}${normalizeRoomCode(roomCode)}`
+  return `${SESSION_KEY_PREFIX}${normalizeRoomCode(roomCode)}`;
 }
 
 export function createMemorySessionStorage(
   initial?: Readonly<Record<string, string>>,
 ): SessionStorageAdapter {
-  const store = new Map<string, string>()
+  const store = new Map<string, string>();
   if (initial) {
     for (const [key, value] of Object.entries(initial)) {
-      store.set(key, value)
+      store.set(key, value);
     }
   }
   return {
     getItem(key: string): string | null {
-      return store.get(key) ?? null
+      return store.get(key) ?? null;
     },
     setItem(key: string, value: string): void {
-      store.set(key, value)
+      store.set(key, value);
     },
     removeItem(key: string): void {
-      store.delete(key)
+      store.delete(key);
     },
-  }
+  };
 }
 
 export function createBrowserSessionStorage(
-  target?: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> | null,
+  target?: Pick<Storage, "getItem" | "setItem" | "removeItem"> | null,
 ): SessionStorageAdapter {
-  const fallback = createMemorySessionStorage()
+  const fallback = createMemorySessionStorage();
   const resolvedTarget =
     target !== undefined
       ? target
-      : typeof globalThis !== 'undefined' && 'localStorage' in globalThis
+      : typeof globalThis !== "undefined" && "localStorage" in globalThis
         ? globalThis.localStorage
-        : null
+        : null;
 
   if (!resolvedTarget) {
-    return fallback
+    return fallback;
   }
 
   return {
     getItem(key: string): string | null {
       try {
-        return resolvedTarget.getItem(key)
+        return resolvedTarget.getItem(key);
       } catch {
-        return fallback.getItem(key)
+        return fallback.getItem(key);
       }
     },
     setItem(key: string, value: string): void {
       try {
-        resolvedTarget.setItem(key, value)
+        resolvedTarget.setItem(key, value);
       } catch {
-        fallback.setItem(key, value)
+        fallback.setItem(key, value);
       }
     },
     removeItem(key: string): void {
       try {
-        resolvedTarget.removeItem(key)
+        resolvedTarget.removeItem(key);
       } catch {
-        fallback.removeItem(key)
+        fallback.removeItem(key);
       }
     },
-  }
+  };
 }
 
 export function readStoredSessionToken(
   storage: SessionStorageAdapter,
   roomCode: string,
 ): string | null {
-  const key = getSessionTokenStorageKey(roomCode)
-  const value = storage.getItem(key)
-  if (!value || !value.trim()) {
-    return null
+  const key = getSessionTokenStorageKey(roomCode);
+  const value = storage.getItem(key);
+  if (value === null || value.trim() === "") {
+    return null;
   }
-  return value.trim()
+  return value.trim();
 }
 
 export function writeStoredSessionToken(
@@ -86,16 +86,13 @@ export function writeStoredSessionToken(
   roomCode: string,
   sessionToken: string,
 ): void {
-  const normalizedToken = sessionToken.trim()
+  const normalizedToken = sessionToken.trim();
   if (!normalizedToken) {
-    return
+    return;
   }
-  storage.setItem(getSessionTokenStorageKey(roomCode), normalizedToken)
+  storage.setItem(getSessionTokenStorageKey(roomCode), normalizedToken);
 }
 
-export function clearStoredSessionToken(
-  storage: SessionStorageAdapter,
-  roomCode: string,
-): void {
-  storage.removeItem(getSessionTokenStorageKey(roomCode))
+export function clearStoredSessionToken(storage: SessionStorageAdapter, roomCode: string): void {
+  storage.removeItem(getSessionTokenStorageKey(roomCode));
 }

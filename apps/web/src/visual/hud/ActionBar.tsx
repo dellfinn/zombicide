@@ -1,13 +1,13 @@
-import { useCallback, useEffect, useMemo, useState, type DragEvent } from 'react'
-import { DEFAULT_ITEM_DEFINITIONS } from '../../../../../packages/engine/scenarios'
-import { EndTurnButton } from '../ui'
-import { resolveDangerLevelFromXp } from '../ui/uiKitHelpers'
-import wingLeftUrl from '../ui/assets/bottom/wing-left.svg'
-import wingRightUrl from '../ui/assets/bottom/wing-right.svg'
-import { ItemDetailCard } from './ItemDetailCard'
-import { BackpackPopover } from './actionBar/BackpackPopover'
-import { EquipmentSlotsSection } from './actionBar/EquipmentSlotsSection'
-import { TacticalActionsSection } from './actionBar/TacticalActionsSection'
+import { useCallback, useMemo, useState, type DragEvent } from "react";
+import { DEFAULT_ITEM_DEFINITIONS } from "../../../../../packages/engine/scenarios";
+import { EndTurnButton } from "../ui";
+import { resolveDangerLevelFromXp } from "../ui/uiKitHelpers";
+import wingLeftUrl from "../ui/assets/bottom/wing-left.svg";
+import wingRightUrl from "../ui/assets/bottom/wing-right.svg";
+import { ItemDetailCard } from "./ItemDetailCard";
+import { BackpackPopover } from "./actionBar/BackpackPopover";
+import { EquipmentSlotsSection } from "./actionBar/EquipmentSlotsSection";
+import { TacticalActionsSection } from "./actionBar/TacticalActionsSection";
 import {
   buildInventoryActionPayload,
   buildTacticalActionSlots,
@@ -16,9 +16,9 @@ import {
   resolveInspectedEntry,
   type HoveredItemEntry,
   type InspectedItemRef,
-} from './actionBar/helpers'
-import { useActionBarShortcuts } from './actionBar/useActionBarShortcuts'
-import { createHudActionIntent, formatCharacterSheet, mapActionBarItems } from './formatters'
+} from "./actionBar/helpers";
+import { useActionBarShortcuts } from "./actionBar/useActionBarShortcuts";
+import { createHudActionIntent, formatCharacterSheet, mapActionBarItems } from "./formatters";
 import {
   computeItemActions,
   resolveInventoryDropAction,
@@ -27,9 +27,19 @@ import {
   type InventoryDragSource,
   type InventoryDropTarget,
   type ItemSlotLocation,
-} from './itemDetails'
-import styles from './ActionBar.module.css'
-import type { ActionBarProps, EquippedItemView, HudActionKind, HudInventoryAction } from './types'
+} from "./itemDetails";
+import styles from "./ActionBar.module.css";
+import type {
+  ActionBarProps,
+  ActivatableSkillView,
+  EquippedItemView,
+  HudActionKind,
+  HudInventoryAction,
+} from "./types";
+
+const EMPTY_STRING_LIST: readonly string[] = [];
+const EMPTY_ACTIVATABLE_SKILLS: readonly ActivatableSkillView[] = [];
+const EMPTY_BACKPACK_SLOTS: ReturnType<typeof formatCharacterSheet>["backpackSlots"] = [];
 
 export function ActionBar({
   sheet,
@@ -37,46 +47,48 @@ export function ActionBar({
   onSelectItem,
   onInventoryAction,
   freeReorganizeAllowed = false,
-  castEnchantmentCopyIdsThisTurn = [],
-  activatableSkills = [],
+  castEnchantmentCopyIdsThisTurn = EMPTY_STRING_LIST,
+  activatableSkills = EMPTY_ACTIVATABLE_SKILLS,
   onActivateSkill,
   extraAvailability,
   pendingAction = null,
   activeMode = null,
   className,
 }: ActionBarProps) {
-  const [isBackpackOpen, setIsBackpackOpen] = useState(false)
-  const [hoveredItem, setHoveredItem] = useState<HoveredItemEntry | null>(null)
-  const [inspectedItem, setInspectedItem] = useState<InspectedItemRef | null>(null)
-  const [dragSource, setDragSource] = useState<InventoryDragSource | null>(null)
-  const [dragOverSlotKey, setDragOverSlotKey] = useState<string | null>(null)
+  const [isBackpackOpen, setIsBackpackOpen] = useState(false);
+  const [hoveredItem, setHoveredItem] = useState<HoveredItemEntry | null>(null);
+  const [inspectedItem, setInspectedItem] = useState<InspectedItemRef | null>(null);
+  const [dragSource, setDragSource] = useState<InventoryDragSource | null>(null);
+  const [dragOverSlotKey, setDragOverSlotKey] = useState<string | null>(null);
+  const [prevCharacterId, setPrevCharacterId] = useState(sheet?.characterId);
 
-  useEffect(() => {
-    setInspectedItem(null)
-    setHoveredItem(null)
-    setDragSource(null)
-    setDragOverSlotKey(null)
-  }, [sheet?.characterId])
+  if (prevCharacterId !== sheet?.characterId) {
+    setPrevCharacterId(sheet?.characterId);
+    setInspectedItem(null);
+    setHoveredItem(null);
+    setDragSource(null);
+    setDragOverSlotKey(null);
+  }
 
   const buttons = useMemo(
     () => mapActionBarItems(sheet, extraAvailability),
     [sheet, extraAvailability],
-  )
-  const byKind = useMemo(() => new Map(buttons.map(btn => [btn.kind, btn])), [buttons])
-  const equipBtn = byKind.get('equip')
-  const endTurnBtn = byKind.get('end_turn')
+  );
+  const byKind = useMemo(() => new Map(buttons.map((btn) => [btn.kind, btn])), [buttons]);
+  const equipBtn = byKind.get("equip");
+  const endTurnBtn = byKind.get("end_turn");
 
-  const formattedSheet = useMemo(() => (sheet ? formatCharacterSheet(sheet) : null), [sheet])
-  const leftHand = formattedSheet?.handSlots[0]?.item ?? null
-  const rightHand = formattedSheet?.handSlots[1]?.item ?? null
-  const bodyArmor = formattedSheet?.armor ?? null
-  const backpackSlots = formattedSheet?.backpackSlots ?? []
-  const backpackUsed = backpackSlots.filter(s => s.item !== null).length
-  const backpackMax = Math.max(3, backpackSlots.length)
+  const formattedSheet = useMemo(() => (sheet ? formatCharacterSheet(sheet) : null), [sheet]);
+  const leftHand = formattedSheet?.handSlots[0]?.item ?? null;
+  const rightHand = formattedSheet?.handSlots[1]?.item ?? null;
+  const bodyArmor = formattedSheet?.armor ?? null;
+  const backpackSlots = formattedSheet?.backpackSlots ?? EMPTY_BACKPACK_SLOTS;
+  const backpackUsed = backpackSlots.filter((s) => s.item !== null).length;
+  const backpackMax = Math.max(3, backpackSlots.length);
 
-  const xp = sheet?.xp ?? 0
-  const dangerLevel = resolveDangerLevelFromXp(xp)
-  const xpMarkerPercent = computeSegmentedXpPercent(xp)
+  const xp = sheet?.xp ?? 0;
+  const dangerLevel = resolveDangerLevelFromXp(xp);
+  const xpMarkerPercent = computeSegmentedXpPercent(xp);
 
   const inspectedEntry = useMemo(
     () =>
@@ -84,11 +96,17 @@ export function ActionBar({
         ? resolveInspectedEntry(inspectedItem, leftHand, rightHand, bodyArmor, backpackSlots)
         : null,
     [sheet, inspectedItem, leftHand, rightHand, bodyArmor, backpackSlots],
-  )
+  );
 
-  const handleCloseInspector = useCallback(() => setInspectedItem(null), [])
-  const handleCloseBackpack = useCallback(() => setIsBackpackOpen(false), [])
-  const handleToggleBackpack = useCallback(() => setIsBackpackOpen(prev => !prev), [])
+  const handleCloseInspector = useCallback(() => {
+    setInspectedItem(null);
+  }, []);
+  const handleCloseBackpack = useCallback(() => {
+    setIsBackpackOpen(false);
+  }, []);
+  const handleToggleBackpack = useCallback(() => {
+    setIsBackpackOpen((prev) => !prev);
+  }, []);
 
   useActionBarShortcuts({
     sheet,
@@ -101,149 +119,149 @@ export function ActionBar({
     onCloseBackpack: handleCloseBackpack,
     onIntent,
     byKind,
-  })
+  });
 
   const trigger = useCallback(
     (kind: HudActionKind | undefined, enabled: boolean | undefined) => {
-      if (!sheet || !kind || !enabled || pendingAction !== null) return
-      onIntent(createHudActionIntent(kind, sheet.characterId))
+      if (!sheet || !kind || enabled !== true || pendingAction !== null) return;
+      onIntent(createHudActionIntent(kind, sheet.characterId));
     },
     [sheet, pendingAction, onIntent],
-  )
+  );
 
   const actionSlots = useMemo(
     () => buildTacticalActionSlots(byKind, pendingAction),
     [byKind, pendingAction],
-  )
+  );
 
-  const endDisabled = !endTurnBtn?.enabled || pendingAction !== null
+  const endDisabled = endTurnBtn?.enabled !== true || pendingAction !== null;
   const shouldPulseEnd =
-    !endDisabled && Boolean(sheet && sheet.isActiveTurn && sheet.actionsRemaining <= 0)
+    !endDisabled && Boolean(sheet && sheet.isActiveTurn && sheet.actionsRemaining <= 0);
 
   const handleItemClick = useCallback(
     (item: EquippedItemView | null, slotLocation: ItemSlotLocation) => {
-      if (!sheet || !item) return
+      if (!sheet || !item) return;
       if (onInventoryAction) {
-        setHoveredItem(null)
-        setInspectedItem(prev =>
+        setHoveredItem(null);
+        setInspectedItem((prev) =>
           prev && prev.instanceId === item.instanceId && prev.slotLocation === slotLocation
             ? null
             : { instanceId: item.instanceId, slotLocation },
-        )
-        return
+        );
+        return;
       }
       if (onSelectItem) {
-        onSelectItem(sheet.characterId, item)
-      } else if (equipBtn?.enabled) {
-        onIntent({ type: 'equip', characterId: sheet.characterId, itemInstanceId: item.instanceId })
+        onSelectItem(sheet.characterId, item);
+      } else if (equipBtn?.enabled === true) {
+        onIntent({
+          type: "equip",
+          characterId: sheet.characterId,
+          itemInstanceId: item.instanceId,
+        });
       }
     },
     [sheet, onInventoryAction, onSelectItem, equipBtn?.enabled, onIntent],
-  )
+  );
 
   const handleHoverLeave = useCallback((instanceId: string | undefined) => {
-    setHoveredItem(prev => (prev?.item.instanceId === instanceId ? null : prev))
-  }, [])
+    setHoveredItem((prev) => (prev?.item.instanceId === instanceId ? null : prev));
+  }, []);
 
   const handleExecuteInventoryAction = useCallback(
     (option: InventoryActionOption) => {
-      if (!sheet || !inspectedEntry || !onInventoryAction || !option.enabled) return
+      if (!sheet || !inspectedEntry || !onInventoryAction || !option.enabled) return;
       onInventoryAction(
         buildInventoryActionPayload(sheet.characterId, inspectedEntry.item.instanceId, option),
-      )
-      setInspectedItem(null)
+      );
+      setInspectedItem(null);
     },
     [sheet, inspectedEntry, onInventoryAction],
-  )
+  );
 
   const canDragItems = Boolean(
     sheet &&
-      onInventoryAction &&
-      sheet.isActiveTurn &&
-      (freeReorganizeAllowed || sheet.actionsRemaining >= 1),
-  )
+    onInventoryAction &&
+    sheet.isActiveTurn &&
+    (freeReorganizeAllowed || sheet.actionsRemaining >= 1),
+  );
 
   const getDropActionForTarget = useCallback(
     (target: InventoryDropTarget): HudInventoryAction | null => {
-      if (!dragSource || !sheet) return null
+      if (!dragSource || !sheet) return null;
       return resolveInventoryDropAction(dragSource, target, sheet, DEFAULT_ITEM_DEFINITIONS, {
         freeReorganizeAllowed,
-      })
+      });
     },
     [dragSource, sheet, freeReorganizeAllowed],
-  )
+  );
 
   const handleDragStart = useCallback(
-    (
-      e: DragEvent<HTMLElement>,
-      item: EquippedItemView | null,
-      slotLocation: ItemSlotLocation,
-    ) => {
+    (e: DragEvent<HTMLElement>, item: EquippedItemView | null, slotLocation: ItemSlotLocation) => {
       if (!item || !canDragItems) {
-        e.preventDefault()
-        return
+        e.preventDefault();
+        return;
       }
-      e.dataTransfer.effectAllowed = 'move'
-      e.dataTransfer.setData('text/plain', item.instanceId)
-      setDragSource({ instanceId: item.instanceId, item, slotLocation })
-      setHoveredItem(null)
-      setInspectedItem(null)
+      e.dataTransfer.effectAllowed = "move";
+      e.dataTransfer.setData("text/plain", item.instanceId);
+      setDragSource({ instanceId: item.instanceId, item, slotLocation });
+      setHoveredItem(null);
+      setInspectedItem(null);
     },
     [canDragItems],
-  )
+  );
 
   const handleDragEnd = useCallback(() => {
-    setDragSource(null)
-    setDragOverSlotKey(null)
-  }, [])
+    setDragSource(null);
+    setDragOverSlotKey(null);
+  }, []);
 
   const handleDragOverSlot = useCallback(
     (e: DragEvent<HTMLElement>, slotKey: string, target: InventoryDropTarget) => {
-      if (!dragSource) return
-      e.preventDefault()
-      const action = getDropActionForTarget(target)
-      e.dataTransfer.dropEffect = action ? 'move' : 'none'
-      setDragOverSlotKey(prev => (prev === slotKey ? prev : slotKey))
+      if (!dragSource) return;
+      e.preventDefault();
+      const action = getDropActionForTarget(target);
+      e.dataTransfer.dropEffect = action ? "move" : "none";
+      setDragOverSlotKey((prev) => (prev === slotKey ? prev : slotKey));
     },
     [dragSource, getDropActionForTarget],
-  )
+  );
 
   const handleDragLeaveSlot = useCallback((e: DragEvent<HTMLElement>, slotKey: string) => {
-    if (e.currentTarget.contains(e.relatedTarget as Node | null)) return
-    setDragOverSlotKey(prev => (prev === slotKey ? null : prev))
-  }, [])
+    if (e.relatedTarget instanceof Node && e.currentTarget.contains(e.relatedTarget)) return;
+    setDragOverSlotKey((prev) => (prev === slotKey ? null : prev));
+  }, []);
 
   const handleDropOnSlot = useCallback(
     (e: DragEvent<HTMLElement>, target: InventoryDropTarget) => {
-      e.preventDefault()
-      const action = getDropActionForTarget(target)
-      setDragSource(null)
-      setDragOverSlotKey(null)
+      e.preventDefault();
+      const action = getDropActionForTarget(target);
+      setDragSource(null);
+      setDragOverSlotKey(null);
       if (action && onInventoryAction) {
-        onInventoryAction(action)
+        onInventoryAction(action);
       }
     },
     [getDropActionForTarget, onInventoryAction],
-  )
+  );
 
   const getSlotDragClass = useCallback(
     (slotKey: string, target: InventoryDropTarget): string => {
-      if (!dragSource) return ''
+      if (!dragSource) return "";
       if (target.existingItem && dragSource.instanceId === target.existingItem.instanceId) {
-        return styles.draggingSource
+        return styles.draggingSource;
       }
-      const action = getDropActionForTarget(target)
+      const action = getDropActionForTarget(target);
       if (dragOverSlotKey === slotKey) {
-        return action ? styles.dropTargetValid : styles.dropTargetInvalid
+        return action ? styles.dropTargetValid : styles.dropTargetInvalid;
       }
-      return action ? styles.dropTargetHint : ''
+      return action ? styles.dropTargetHint : "";
     },
     [dragSource, dragOverSlotKey, getDropActionForTarget],
-  )
+  );
 
   const hoveredDetails = hoveredItem
     ? resolveItemDetails(hoveredItem.item, DEFAULT_ITEM_DEFINITIONS)
-    : null
+    : null;
 
   const inspectedActionModel =
     inspectedEntry && sheet
@@ -254,22 +272,24 @@ export function ActionBar({
           DEFAULT_ITEM_DEFINITIONS,
           { freeReorganizeAllowed, castEnchantmentCopyIdsThisTurn },
         )
-      : null
+      : null;
 
   const isSlotInspected = useCallback(
     (item: EquippedItemView | null, slotLocation: ItemSlotLocation) =>
       Boolean(
         item &&
-          inspectedEntry &&
-          inspectedEntry.item.instanceId === item.instanceId &&
-          inspectedEntry.slotLocation === slotLocation,
+        inspectedEntry &&
+        inspectedEntry.item.instanceId === item.instanceId &&
+        inspectedEntry.slotLocation === slotLocation,
       ),
     [inspectedEntry],
-  )
+  );
 
   return (
     <nav
-      className={className ? `${styles.dock} ${className}` : styles.dock}
+      className={
+        className !== undefined && className !== "" ? `${styles.dock} ${className}` : styles.dock
+      }
       aria-label="Barra tática do sobrevivente"
     >
       {hoveredItem && hoveredDetails && !inspectedEntry && !dragSource && sheet ? (
@@ -279,9 +299,7 @@ export function ActionBar({
             details={hoveredDetails}
             slotLabel={getSlotShortLabel(hoveredItem.slotLocation)}
             footerHint={
-              onInventoryAction
-                ? 'Arraste para equipar/substituir ou clique para ações'
-                : undefined
+              onInventoryAction ? "Arraste para equipar/substituir ou clique para ações" : undefined
             }
           />
         </div>
@@ -324,7 +342,13 @@ export function ActionBar({
       ) : null}
 
       <div className={styles.chassisOuter}>
-        <img src={wingLeftUrl} alt="" aria-hidden="true" className={styles.wingLeft} draggable={false} />
+        <img
+          src={wingLeftUrl}
+          alt=""
+          aria-hidden="true"
+          className={styles.wingLeft}
+          draggable={false}
+        />
 
         <div className={styles.chassisMain}>
           <EquipmentSlotsSection
@@ -373,12 +397,14 @@ export function ActionBar({
 
         <div className={styles.endTurnWrap}>
           <EndTurnButton
-            label={pendingAction === 'end_turn' ? 'AGUARDE' : 'ENCERRAR TURNO'}
+            label={pendingAction === "end_turn" ? "AGUARDE" : "ENCERRAR TURNO"}
             shortcutHint="Enter"
             disabled={endDisabled}
             pulse={shouldPulseEnd}
             className={styles.endTurnMedallion}
-            onClick={() => trigger('end_turn', endTurnBtn?.enabled)}
+            onClick={() => {
+              trigger("end_turn", endTurnBtn?.enabled);
+            }}
           />
           <img
             src={wingRightUrl}
@@ -390,5 +416,5 @@ export function ActionBar({
         </div>
       </div>
     </nav>
-  )
+  );
 }

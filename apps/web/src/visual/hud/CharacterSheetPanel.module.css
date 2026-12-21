@@ -64,11 +64,13 @@
   border: 1px solid rgba(195, 163, 114, 0.35);
   background: rgba(24, 19, 15, 0.9);
   color: #dcd0b8;
-  font-family: Georgia, 'Times New Roman', serif;
+  font-family: Georgia, "Times New Roman", serif;
   font-size: 0.76rem;
   font-weight: 700;
   cursor: pointer;
-  transition: border-color 0.14s ease, background 0.14s ease;
+  transition:
+    border-color 0.14s ease,
+    background 0.14s ease;
 }
 
 .switcherTab:hover {
@@ -272,7 +274,12 @@
 .pegPyramid {
   border-radius: 3px;
   background:
-    linear-gradient(135deg, rgba(255, 255, 255, 0.58) 0%, transparent 46%, rgba(0, 0, 0, 0.45) 100%),
+    linear-gradient(
+      135deg,
+      rgba(255, 255, 255, 0.58) 0%,
+      transparent 46%,
+      rgba(0, 0, 0, 0.45) 100%
+    ),
     linear-gradient(225deg, rgba(255, 255, 255, 0.24) 0%, var(--peg-color) 50%, #090d16 100%);
   border: 1px solid rgba(255, 255, 255, 0.55);
   box-shadow:
@@ -395,15 +402,16 @@
   border-radius: 6px;
   overflow: hidden;
   border: 1.5px solid #2b1d11;
-  background:
-    radial-gradient(circle at 25% 15%, #f4ebd4 0%, #dcd0b2 55%, #bfa982 100%);
+  background: radial-gradient(circle at 25% 15%, #f4ebd4 0%, #dcd0b2 55%, #bfa982 100%);
   box-shadow:
     inset 0 1px 0 rgba(255, 250, 236, 0.68),
     inset 0 -2px 4px rgba(38, 24, 12, 0.35),
     2px 5px 12px rgba(0, 0, 0, 0.64),
     0 1px 2px rgba(0, 0, 0, 0.8);
   cursor: pointer;
-  transition: transform 0.14s ease, box-shadow 0.14s ease;
+  transition:
+    transform 0.14s ease,
+    box-shadow 0.14s ease;
   text-align: center;
   filter: url(#bp-parchment-grain);
 }
@@ -426,14 +434,13 @@
   inset: 0;
   pointer-events: none;
   z-index: 3;
-  background:
-    linear-gradient(
-      132deg,
-      rgba(255, 246, 220, 0.26) 0%,
-      rgba(255, 244, 214, 0.06) 36%,
-      rgba(0, 0, 0, 0) 56%,
-      rgba(18, 10, 4, 0.34) 100%
-    );
+  background: linear-gradient(
+    132deg,
+    rgba(255, 246, 220, 0.26) 0%,
+    rgba(255, 244, 214, 0.06) 36%,
+    rgba(0, 0, 0, 0) 56%,
+    rgba(18, 10, 4, 0.34) 100%
+  );
 }
 
 /* Craquelado sutil de pergaminho envelhecido nas bordas */
@@ -453,8 +460,7 @@
   justify-content: space-between;
   gap: 3px;
   padding: 4px 5px;
-  background:
-    linear-gradient(180deg, #efe4ca 0%, #d4c19a 62%, #baa378 100%);
+  background: linear-gradient(180deg, #efe4ca 0%, #d4c19a 62%, #baa378 100%);
   border-bottom: 1.5px solid #42301d;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.32);
 }
@@ -478,7 +484,7 @@
 }
 
 .equipName {
-  font-family: Georgia, 'Times New Roman', serif;
+  font-family: Georgia, "Times New Roman", serif;
   font-size: 0.68rem;
   font-weight: 800;
   color: #211409;
@@ -498,7 +504,12 @@
   justify-content: center;
   padding: 6px;
   background:
-    radial-gradient(circle at 44% 38%, rgba(206, 62, 46, 0.82) 0%, rgba(128, 22, 18, 0.92) 55%, rgba(46, 10, 9, 0.98) 100%),
+    radial-gradient(
+      circle at 44% 38%,
+      rgba(206, 62, 46, 0.82) 0%,
+      rgba(128, 22, 18, 0.92) 55%,
+      rgba(46, 10, 9, 0.98) 100%
+    ),
     repeating-linear-gradient(
       45deg,
       rgba(0, 0, 0, 0.14) 0px,
@@ -595,8 +606,7 @@
   flex: 1;
   min-height: 142px;
   border-radius: 6px;
-  background:
-    linear-gradient(155deg, rgba(38, 26, 15, 0.44), rgba(66, 48, 30, 0.25));
+  background: linear-gradient(155deg, rgba(38, 26, 15, 0.44), rgba(66, 48, 30, 0.25));
   border: 1.5px dashed rgba(52, 37, 22, 0.55);
   box-shadow:
     inset 2px 3px 9px rgba(20, 12, 6, 0.55),

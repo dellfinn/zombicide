@@ -109,7 +109,10 @@
   box-shadow:
     inset 0 0 0 1px rgba(0, 0, 0, 0.7),
     0 2px 6px rgba(0, 0, 0, 0.65);
-  transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+  transition:
+    transform 0.14s ease,
+    border-color 0.14s ease,
+    box-shadow 0.14s ease;
 }
 
 .initTile:hover {
@@ -171,7 +174,7 @@
   display: block;
 }
 
-.initPortrait[data-character='nelly'] {
+.initPortrait[data-character="nelly"] {
   object-position: 34% 12%;
   transform: scale(1.32);
   transform-origin: 34% 14%;
@@ -203,7 +206,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-family: Georgia, 'Times New Roman', serif;
+  font-family: Georgia, "Times New Roman", serif;
   font-size: 16px;
   font-weight: 700;
   color: #f5d996;
@@ -285,7 +288,7 @@
   padding: 4px 16px 5px;
   background: linear-gradient(180deg, #16110c 0%, #0d0a07 100%);
   clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 100%, 10px 100%);
-  font-family: Georgia, 'Times New Roman', serif;
+  font-family: Georgia, "Times New Roman", serif;
   font-size: 10.5px;
   letter-spacing: 0.065em;
   color: #d4bc8e;
@@ -346,7 +349,7 @@
 
 .objectiveBand::before,
 .objectiveBand::after {
-  content: '';
+  content: "";
   position: absolute;
   left: 0;
   right: 0;
@@ -375,7 +378,7 @@
 }
 
 .objectiveBang {
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   font-size: 31px;
   font-weight: 800;
   line-height: 0.94;
@@ -403,7 +406,7 @@
 }
 
 .objectiveName {
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   font-size: 14px;
   font-weight: 700;
   letter-spacing: 0.03em;
@@ -477,11 +480,14 @@
   border: 1px solid rgba(196, 158, 86, 0.38);
   background: rgba(14, 11, 8, 0.62);
   color: #dfd0b3;
-  font-family: Georgia, 'Times New Roman', serif;
+  font-family: Georgia, "Times New Roman", serif;
   font-size: 11px;
   letter-spacing: 0.04em;
   cursor: pointer;
-  transition: border-color 0.14s ease, color 0.14s ease, background-color 0.14s ease;
+  transition:
+    border-color 0.14s ease,
+    color 0.14s ease,
+    background-color 0.14s ease;
 }
 
 .sheetToggleBtn:hover,
@@ -527,7 +533,7 @@
 
 .outcomeTitle {
   margin: 0;
-  font-family: Georgia, 'Times New Roman', serif;
+  font-family: Georgia, "Times New Roman", serif;
   font-size: 19px;
   color: #faf0d7;
 }
@@ -547,7 +553,7 @@
   border: 1px solid #d6b475;
   background: #2b2317;
   color: #f6e7c6;
-  font-family: Georgia, 'Times New Roman', serif;
+  font-family: Georgia, "Times New Roman", serif;
   font-size: 14px;
 }
 

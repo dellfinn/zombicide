@@ -55,14 +55,10 @@ Módulo encapsulado responsável pela entrada em salas privadas, preparação co
 ## Exemplo de Uso
 
 ```tsx
-import {
-  LobbyView,
-  ReconnectBanner,
-  useLobbyRoom,
-} from './visual/lobby'
+import { LobbyView, ReconnectBanner, useLobbyRoom } from "./visual/lobby";
 
 export function LobbyScreen({ onPlayOffline }: { onPlayOffline: () => void }) {
-  const { adapter, snapshot } = useLobbyRoom()
+  const { adapter, snapshot } = useLobbyRoom();
 
   if (snapshot.match) {
     return (
@@ -78,23 +74,23 @@ export function LobbyScreen({ onPlayOffline }: { onPlayOffline: () => void }) {
         />
         {/* Renderizar mesa 3D/HUD com snapshot.match */}
       </>
-    )
+    );
   }
 
   return (
     <LobbyView
       snapshot={snapshot}
-      onJoin={input => adapter.join(input)}
-      onSelectCharacter={id => adapter.selectCharacter(id)}
-      onSelectScenario={id => adapter.selectScenario(id)}
-      onSetReady={ready => adapter.setReady(ready)}
+      onJoin={(input) => adapter.join(input)}
+      onSelectCharacter={(id) => adapter.selectCharacter(id)}
+      onSelectScenario={(id) => adapter.selectScenario(id)}
+      onSetReady={(ready) => adapter.setReady(ready)}
       onStartMatch={() => adapter.startMatch()}
       onLeave={() => adapter.leave()}
       onRequestSync={() => adapter.requestSync()}
       onDismissRejection={() => adapter.clearRejection()}
       onPlayOffline={onPlayOffline}
     />
-  )
+  );
 }
 ```
 

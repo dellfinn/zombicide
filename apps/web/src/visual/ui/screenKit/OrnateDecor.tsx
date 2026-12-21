@@ -1,29 +1,21 @@
-import type { ButtonHTMLAttributes, ReactNode } from 'react'
-import shieldBadgeImg from '../assets/screenKit/shield-badge-gold.webp'
-import styles from './screenKit.module.css'
+import type { ButtonHTMLAttributes, ReactNode } from "react";
+import shieldBadgeImg from "../assets/screenKit/shield-badge-gold.webp";
+import styles from "./screenKit.module.css";
 
 export interface FiligreeCornersProps {
-  readonly size?: 'sm' | 'md' | 'lg'
-  readonly active?: boolean
-  readonly className?: string
+  readonly size?: "sm" | "md" | "lg";
+  readonly active?: boolean;
+  readonly className?: string;
 }
 
 /**
  * Quatro cantos ornamentais barrocos/medievais em filigrana dourada,
  * espelhados automaticamente nos 4 cantos do container pai (`position: relative`).
  */
-export function FiligreeCorners({
-  size = 'md',
-  active = false,
-  className,
-}: FiligreeCornersProps) {
-  const dim = size === 'sm' ? 18 : size === 'lg' ? 30 : 24
+export function FiligreeCorners({ size = "md", active = false, className }: FiligreeCornersProps) {
+  const dim = size === "sm" ? 18 : size === "lg" ? 30 : 24;
   const sizeClass =
-    size === 'sm'
-      ? styles.filigreeSm
-      : size === 'lg'
-        ? styles.filigreeLg
-        : styles.filigreeMd
+    size === "sm" ? styles.filigreeSm : size === "lg" ? styles.filigreeLg : styles.filigreeMd;
 
   const svg = (
     <svg
@@ -59,13 +51,9 @@ export function FiligreeCorners({
         strokeWidth="1.15"
         strokeLinecap="round"
       />
-      <path
-        d="M5.2 2.4L8 5.2L5.2 8L2.4 5.2Z"
-        fill="currentColor"
-        opacity="0.92"
-      />
+      <path d="M5.2 2.4L8 5.2L5.2 8L2.4 5.2Z" fill="currentColor" opacity="0.92" />
     </svg>
-  )
+  );
 
   return (
     <span
@@ -73,23 +61,23 @@ export function FiligreeCorners({
       className={[
         styles.filigreeLayer,
         sizeClass,
-        active ? styles.filigreeActive : '',
-        className ?? '',
+        active ? styles.filigreeActive : "",
+        className ?? "",
       ]
         .filter(Boolean)
-        .join(' ')}
+        .join(" ")}
     >
       <span className={`${styles.filigreeCorner} ${styles.filigreeTL}`}>{svg}</span>
       <span className={`${styles.filigreeCorner} ${styles.filigreeTR}`}>{svg}</span>
       <span className={`${styles.filigreeCorner} ${styles.filigreeBL}`}>{svg}</span>
       <span className={`${styles.filigreeCorner} ${styles.filigreeBR}`}>{svg}</span>
     </span>
-  )
+  );
 }
 
 export interface HeraldicShieldBadgeProps {
-  readonly number: number
-  readonly title?: string
+  readonly number: number;
+  readonly title?: string;
 }
 
 /**
@@ -99,40 +87,28 @@ export interface HeraldicShieldBadgeProps {
 export function HeraldicShieldBadge({ number, title }: HeraldicShieldBadgeProps) {
   return (
     <span className={styles.orderShieldWrap} title={title ?? `Turno #${number}`}>
-      <img
-        src={shieldBadgeImg}
-        alt=""
-        aria-hidden="true"
-        className={styles.orderShieldImg}
-      />
+      <img src={shieldBadgeImg} alt="" aria-hidden="true" className={styles.orderShieldImg} />
       <span className={styles.orderShieldNumber}>{number}</span>
     </span>
-  )
+  );
 }
 
 export interface OrnatePanelProps {
-  readonly title: ReactNode
-  readonly meta?: ReactNode
-  readonly ariaLabel?: string
-  readonly className?: string
-  readonly children: ReactNode
+  readonly title: ReactNode;
+  readonly meta?: ReactNode;
+  readonly ariaLabel?: string;
+  readonly className?: string;
+  readonly children: ReactNode;
 }
 
 /**
  * Painel escuro-ardósia com moldura dupla em ouro envelhecido, 4 cantos em filigrana
  * e placa de título barroca esculpida (`panel-crest-plate.webp`) cavalgando a borda superior.
  */
-export function OrnatePanel({
-  title,
-  meta,
-  ariaLabel,
-  className,
-  children,
-}: OrnatePanelProps) {
+export function OrnatePanel({ title, meta, ariaLabel, className, children }: OrnatePanelProps) {
   return (
-    <div
-      role="region"
-      className={[styles.ornatePanel, className ?? ''].filter(Boolean).join(' ')}
+    <section
+      className={[styles.ornatePanel, className ?? ""].filter(Boolean).join(" ")}
       aria-label={ariaLabel}
     >
       <FiligreeCorners size="lg" />
@@ -143,16 +119,18 @@ export function OrnatePanel({
         </div>
       </div>
 
-      {meta ? <div className={styles.ornatePanelSubMeta}>{meta}</div> : null}
+      {meta !== undefined && meta !== null && meta !== false ? (
+        <div className={styles.ornatePanelSubMeta}>{meta}</div>
+      ) : null}
 
       <div className={styles.ornatePanelBody}>{children}</div>
-    </div>
-  )
+    </section>
+  );
 }
 
 export interface OrnateButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-  readonly variant?: 'secondary' | 'cta' | 'danger' | 'ready'
-  readonly children: ReactNode
+  readonly variant?: "secondary" | "cta" | "danger" | "ready";
+  readonly children: ReactNode;
 }
 
 /**
@@ -160,38 +138,38 @@ export interface OrnateButtonProps extends ButtonHTMLAttributes<HTMLButtonElemen
  * (`btn-cta-gold.webp` / `btn-secondary-bronze.webp`).
  */
 export function OrnateButton({
-  variant = 'secondary',
+  variant = "secondary",
   className,
   children,
-  type = 'button',
+  type = "button",
   ...rest
 }: OrnateButtonProps) {
-  if (variant === 'cta') {
+  if (variant === "cta") {
     return (
       <button
         type={type}
-        className={[styles.btnCtaOrnate, className ?? ''].filter(Boolean).join(' ')}
+        className={[styles.btnCtaOrnate, className ?? ""].filter(Boolean).join(" ")}
         {...rest}
       >
         <span className={styles.ctaLabelInner}>{children}</span>
       </button>
-    )
+    );
   }
 
   const variantClass =
-    variant === 'danger'
+    variant === "danger"
       ? styles.btnDanger
-      : variant === 'ready'
+      : variant === "ready"
         ? styles.btnReady
-        : styles.btnSecondary
+        : styles.btnSecondary;
 
   return (
     <button
       type={type}
-      className={[variantClass, className ?? ''].filter(Boolean).join(' ')}
+      className={[variantClass, className ?? ""].filter(Boolean).join(" ")}
       {...rest}
     >
       <span className={styles.btnContent}>{children}</span>
     </button>
-  )
+  );
 }

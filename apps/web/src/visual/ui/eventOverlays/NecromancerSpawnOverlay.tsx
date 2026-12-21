@@ -1,9 +1,9 @@
-import { Skull, Sparkles } from '../../icons'
-import { OrnateButton } from '../OrnateButton'
-import { OrnateFrame } from '../OrnateFrame'
-import necromancerCardArt from '../assets/overlays/necromancer-card-art.webp'
-import styles from '../uiKit.module.css'
-import type { NecromancerSpawnOverlayProps } from './types'
+import { Skull, Sparkles } from "../../icons";
+import { OrnateButton } from "../OrnateButton";
+import { OrnateFrame } from "../OrnateFrame";
+import necromancerCardArt from "../assets/overlays/necromancer-card-art.webp";
+import styles from "../uiKit.module.css";
+import type { NecromancerSpawnOverlayProps } from "./types";
 
 export function NecromancerSpawnOverlay({
   zoneLabel,
@@ -39,8 +39,8 @@ export function NecromancerSpawnOverlay({
             />
             <div className={styles.necromancerArtCaption}>
               {activeNecromancersCount > 1
-                ? 'Necromantes ativos ganham ativação extra!'
-                : 'Elimine-o antes que fuja para fechar 1 Zona de Spawn.'}
+                ? "Necromantes ativos ganham ativação extra!"
+                : "Elimine-o antes que fuja para fechar 1 Zona de Spawn."}
             </div>
           </div>
         </OrnateFrame>
@@ -49,7 +49,7 @@ export function NecromancerSpawnOverlay({
           variant="arcane"
           padding="sm"
           className={`${styles.cardFlipIn} ${styles.necromancerBonusCard}`}
-          style={{ animationDelay: '140ms' }}
+          style={{ animationDelay: "140ms" }}
         >
           <div className={styles.necromancerBonusBadge}>+1 SPAWN BÔNUS</div>
           <div className={styles.necromancerBonusBody}>
@@ -68,5 +68,5 @@ export function NecromancerSpawnOverlay({
         </OrnateButton>
       ) : null}
     </div>
-  )
+  );
 }

@@ -3,56 +3,56 @@ import type {
   GrimoireExpansionBundle,
   GrimoireFullSurvivorEntry,
   GrimoireSurvivorEntry,
-} from './types.ts'
+} from "./types.ts";
 
-const enemyCache = new Map<string, readonly GrimoireEnemyEntry[]>()
-const enemyInFlight = new Map<string, Promise<readonly GrimoireEnemyEntry[]>>()
+const enemyCache = new Map<string, readonly GrimoireEnemyEntry[]>();
+const enemyInFlight = new Map<string, Promise<readonly GrimoireEnemyEntry[]>>();
 
-const survivorCache = new Map<string, readonly GrimoireFullSurvivorEntry[]>()
-const survivorInFlight = new Map<string, Promise<readonly GrimoireFullSurvivorEntry[]>>()
+const survivorCache = new Map<string, readonly GrimoireFullSurvivorEntry[]>();
+const survivorInFlight = new Map<string, Promise<readonly GrimoireFullSurvivorEntry[]>>();
 
-let expansionCache: GrimoireExpansionBundle | null = null
-let expansionInFlight: Promise<GrimoireExpansionBundle> | null = null
+let expansionCache: GrimoireExpansionBundle | null = null;
+let expansionInFlight: Promise<GrimoireExpansionBundle> | null = null;
 
 function buildSurvivorCacheKey(baseUrl: string, hasPlayableOverlay: boolean): string {
-  return `${baseUrl}::${hasPlayableOverlay ? 'playable' : 'raw'}`
+  return `${baseUrl}::${hasPlayableOverlay ? "playable" : "raw"}`;
 }
 
-export function getCachedEnemyCatalog(baseUrl = '/'): readonly GrimoireEnemyEntry[] | null {
-  return enemyCache.get(baseUrl) ?? null
+export function getCachedEnemyCatalog(baseUrl = "/"): readonly GrimoireEnemyEntry[] | null {
+  return enemyCache.get(baseUrl) ?? null;
 }
 
 export function getCachedSurvivorCatalog(
-  baseUrl = '/',
+  baseUrl = "/",
   hasPlayableOverlay = false,
 ): readonly GrimoireFullSurvivorEntry[] | null {
-  return survivorCache.get(buildSurvivorCacheKey(baseUrl, hasPlayableOverlay)) ?? null
+  return survivorCache.get(buildSurvivorCacheKey(baseUrl, hasPlayableOverlay)) ?? null;
 }
 
 export function getCachedExpansionCatalog(): GrimoireExpansionBundle | null {
-  return expansionCache
+  return expansionCache;
 }
 
 export function clearGrimoireCatalogCache(): void {
-  enemyCache.clear()
-  enemyInFlight.clear()
-  survivorCache.clear()
-  survivorInFlight.clear()
-  expansionCache = null
-  expansionInFlight = null
+  enemyCache.clear();
+  enemyInFlight.clear();
+  survivorCache.clear();
+  survivorInFlight.clear();
+  expansionCache = null;
+  expansionInFlight = null;
 }
 
-export async function loadEnemyCatalog(baseUrl = '/'): Promise<readonly GrimoireEnemyEntry[]> {
-  const cached = enemyCache.get(baseUrl)
-  if (cached) return cached
+export function loadEnemyCatalog(baseUrl = "/"): Promise<readonly GrimoireEnemyEntry[]> {
+  const cached = enemyCache.get(baseUrl);
+  if (cached) return Promise.resolve(cached);
 
-  const pending = enemyInFlight.get(baseUrl)
-  if (pending) return pending
+  const pending = enemyInFlight.get(baseUrl);
+  if (pending) return pending;
 
-  const promise = import('./enemyCardCatalog.ts')
+  const promise = import("./enemyCardCatalog.ts")
     .then(({ ENEMY_CARD_CATALOG, ENEMY_CATEGORY_LABELS, resolveEnemyCardImageUrl }) => {
-      const entries: readonly GrimoireEnemyEntry[] = ENEMY_CARD_CATALOG.map(entry => {
-        const imageUrl = resolveEnemyCardImageUrl(entry, baseUrl)
+      const entries: readonly GrimoireEnemyEntry[] = ENEMY_CARD_CATALOG.map((entry) => {
+        const imageUrl = resolveEnemyCardImageUrl(entry, baseUrl);
         return {
           id: entry.id,
           slug: entry.slug,
@@ -67,45 +67,49 @@ export async function loadEnemyCatalog(baseUrl = '/'): Promise<readonly Grimoire
           rulesEn: entry.rulesEn,
           imageUrl,
           hasArt: imageUrl !== null,
-        }
-      })
-      enemyCache.set(baseUrl, entries)
-      enemyInFlight.delete(baseUrl)
-      return entries
+        };
+      });
+      enemyCache.set(baseUrl, entries);
+      enemyInFlight.delete(baseUrl);
+      return entries;
     })
-    .catch(err => {
-      enemyInFlight.delete(baseUrl)
-      throw err
-    })
+    .catch((err) => {
+      enemyInFlight.delete(baseUrl);
+      throw err;
+    });
 
-  enemyInFlight.set(baseUrl, promise)
-  return promise
+  enemyInFlight.set(baseUrl, promise);
+  return promise;
 }
 
-export async function loadSurvivorCatalog(
-  baseUrl = '/',
+export function loadSurvivorCatalog(
+  baseUrl = "/",
   playableSurvivors: readonly GrimoireSurvivorEntry[] = [],
 ): Promise<readonly GrimoireFullSurvivorEntry[]> {
-  const key = buildSurvivorCacheKey(baseUrl, playableSurvivors.length > 0)
-  const cached = survivorCache.get(key)
-  if (cached) return cached
+  const key = buildSurvivorCacheKey(baseUrl, playableSurvivors.length > 0);
+  const cached = survivorCache.get(key);
+  if (cached) return Promise.resolve(cached);
 
-  const pending = survivorInFlight.get(key)
-  if (pending) return pending
+  const pending = survivorInFlight.get(key);
+  if (pending) return pending;
 
-  const playableById = new Map(playableSurvivors.map(s => [s.id, s]))
+  const playableById = new Map(playableSurvivors.map((s) => [s.id, s]));
 
-  const promise = import('./survivorCardCatalog.ts')
+  const promise = import("./survivorCardCatalog.ts")
     .then(({ SURVIVOR_CARD_CATALOG, formatSurvivorSkillId, resolveSurvivorCardImageUrl }) => {
-      const entries: readonly GrimoireFullSurvivorEntry[] = SURVIVOR_CARD_CATALOG.map(entry => {
-        const playable = entry.isBlackPlagueCore ? playableById.get(entry.id) : undefined
-        const catalogUrl = resolveSurvivorCardImageUrl(entry, baseUrl)
-        const imageUrl = catalogUrl ?? (playable?.portraitUrl || null)
+      const entries: readonly GrimoireFullSurvivorEntry[] = SURVIVOR_CARD_CATALOG.map((entry) => {
+        const playable = entry.isBlackPlagueCore ? playableById.get(entry.id) : undefined;
+        const catalogUrl = resolveSurvivorCardImageUrl(entry, baseUrl);
+        const playablePortrait =
+          playable?.portraitUrl !== undefined && playable.portraitUrl !== ""
+            ? playable.portraitUrl
+            : null;
+        const imageUrl = catalogUrl ?? playablePortrait;
         const rawRole =
-          playable?.role ?? (entry.role ? entry.role.replace(/;/g, ' · ') : 'Sobrevivente')
+          playable?.role ?? (entry.role ? entry.role.replaceAll(";", " · ") : "Sobrevivente");
         const bodySpec =
           playable?.bodySpecialization ??
-          (entry.body ? formatSurvivorSkillId(entry.body) : 'Armadura')
+          (entry.body ? formatSurvivorSkillId(entry.body) : "Armadura");
 
         return {
           id: entry.id,
@@ -129,26 +133,26 @@ export async function loadSurvivorCatalog(
             red: entry.skills.red.map(formatSurvivorSkillId),
           },
           playableSkills: playable?.skills ?? [],
-        }
-      })
-      survivorCache.set(key, entries)
-      survivorInFlight.delete(key)
-      return entries
+        };
+      });
+      survivorCache.set(key, entries);
+      survivorInFlight.delete(key);
+      return entries;
     })
-    .catch(err => {
-      survivorInFlight.delete(key)
-      throw err
-    })
+    .catch((err) => {
+      survivorInFlight.delete(key);
+      throw err;
+    });
 
-  survivorInFlight.set(key, promise)
-  return promise
+  survivorInFlight.set(key, promise);
+  return promise;
 }
 
-export async function loadExpansionCatalog(): Promise<GrimoireExpansionBundle> {
-  if (expansionCache) return expansionCache
-  if (expansionInFlight) return expansionInFlight
+export function loadExpansionCatalog(): Promise<GrimoireExpansionBundle> {
+  if (expansionCache) return Promise.resolve(expansionCache);
+  if (expansionInFlight) return expansionInFlight;
 
-  const promise = import('./unifiedExpansionCatalog.ts')
+  const promise = import("./unifiedExpansionCatalog.ts")
     .then(
       ({
         UNIFIED_BOX_CATEGORY_LABELS,
@@ -163,17 +167,17 @@ export async function loadExpansionCatalog(): Promise<GrimoireExpansionBundle> {
             manualKindLabels: UNIFIED_MANUAL_KIND_LABELS,
             summary: UNIFIED_CATALOG_SUMMARY,
           },
-        }
-        expansionCache = bundle
-        expansionInFlight = null
-        return bundle
+        };
+        expansionCache = bundle;
+        expansionInFlight = null;
+        return bundle;
       },
     )
-    .catch(err => {
-      expansionInFlight = null
-      throw err
-    })
+    .catch((err) => {
+      expansionInFlight = null;
+      throw err;
+    });
 
-  expansionInFlight = promise
-  return promise
+  expansionInFlight = promise;
+  return promise;
 }

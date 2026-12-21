@@ -13,4 +13,4 @@ export {
   type SpawnCardData,
   type SpawnCardOverlayProps,
   type SpawnCardSilhouetteKind,
-} from './eventOverlays/index'
+} from "./eventOverlays/index";

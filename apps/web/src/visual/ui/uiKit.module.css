@@ -1,10 +1,10 @@
 /* Dark-Medieval UI Kit — Vigília de Cinzas (modularized into ./styles/* preserving cascade order) */
 
-@import './styles/tokens.css';
-@import './styles/frames.css';
-@import './styles/buttons.css';
-@import './styles/modals.css';
-@import './styles/pips-and-track.css';
-@import './styles/event-overlays-spawn.css';
-@import './styles/event-overlays-search-combat.css';
-@import './styles/legacy-and-keyframes.css';
+@import "./styles/tokens.css";
+@import "./styles/frames.css";
+@import "./styles/buttons.css";
+@import "./styles/modals.css";
+@import "./styles/pips-and-track.css";
+@import "./styles/event-overlays-spawn.css";
+@import "./styles/event-overlays-search-combat.css";
+@import "./styles/legacy-and-keyframes.css";

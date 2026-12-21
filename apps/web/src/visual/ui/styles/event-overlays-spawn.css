@@ -38,7 +38,12 @@
   overflow: hidden;
   border: 1.5px solid rgba(255, 250, 240, 0.34);
   background:
-    radial-gradient(110% 38% at 50% 0%, rgba(246, 244, 240, 0.96) 0%, rgba(214, 210, 203, 0.88) 54%, transparent 100%),
+    radial-gradient(
+      110% 38% at 50% 0%,
+      rgba(246, 244, 240, 0.96) 0%,
+      rgba(214, 210, 203, 0.88) 54%,
+      transparent 100%
+    ),
     radial-gradient(95% 45% at 15% 48%, rgba(72, 66, 62, 0.42), transparent 68%),
     radial-gradient(95% 48% at 88% 52%, rgba(78, 68, 62, 0.38), transparent 66%),
     linear-gradient(
@@ -99,7 +104,7 @@
   top: 7px;
   right: 10px;
   z-index: 2;
-  font-family: Impact, 'Arial Narrow', 'Franklin Gothic Condensed', sans-serif;
+  font-family: Impact, "Arial Narrow", "Franklin Gothic Condensed", sans-serif;
   font-size: 1.5rem;
   font-weight: 900;
   line-height: 1;
@@ -127,7 +132,7 @@
 }
 
 .zombicideCardTitle {
-  font-family: Impact, 'Arial Narrow', 'Franklin Gothic Condensed', system-ui, sans-serif;
+  font-family: Impact, "Arial Narrow", "Franklin Gothic Condensed", system-ui, sans-serif;
   font-size: 1.16rem;
   font-weight: 900;
   line-height: 1.06;
@@ -174,7 +179,10 @@
   border-radius: 2px;
   overflow: hidden;
   box-shadow: -3px 3px 0 rgba(12, 6, 5, 0.68);
-  transition: transform 160ms ease, box-shadow 160ms ease, opacity 160ms ease;
+  transition:
+    transform 160ms ease,
+    box-shadow 160ms ease,
+    opacity 160ms ease;
 }
 
 .zombicideCardCompact .zombicideBand {
@@ -211,7 +219,7 @@
 }
 
 .zombicideBandValue {
-  font-family: Impact, 'Arial Narrow', 'Franklin Gothic Condensed', system-ui, sans-serif;
+  font-family: Impact, "Arial Narrow", "Franklin Gothic Condensed", system-ui, sans-serif;
   font-size: 0.96rem;
   font-weight: 900;
   line-height: 1.08;
@@ -291,7 +299,7 @@
 }
 
 .doubleSpawnTitle {
-  font-family: Impact, 'Arial Narrow', 'Franklin Gothic Condensed', system-ui, sans-serif;
+  font-family: Impact, "Arial Narrow", "Franklin Gothic Condensed", system-ui, sans-serif;
   font-size: 1.06rem;
   font-weight: 900;
   line-height: 1.05;
@@ -337,7 +345,7 @@
   border-radius: 2px;
   background: #f5f3ee;
   box-shadow: -3px 3px 0 rgba(12, 6, 5, 0.65);
-  font-family: Impact, 'Arial Narrow', 'Franklin Gothic Condensed', system-ui, sans-serif;
+  font-family: Impact, "Arial Narrow", "Franklin Gothic Condensed", system-ui, sans-serif;
   font-size: 0.82rem;
   font-weight: 900;
   letter-spacing: 0.04em;
@@ -454,8 +462,12 @@
   gap: 14px;
   padding: 15px 24px 15px 30px;
   min-width: min(440px, 80vw);
-  background:
-    linear-gradient(180deg, rgba(72, 15, 17, 0.96) 0%, rgba(36, 9, 11, 0.98) 55%, rgba(22, 6, 8, 0.98) 100%);
+  background: linear-gradient(
+    180deg,
+    rgba(72, 15, 17, 0.96) 0%,
+    rgba(36, 9, 11, 0.98) 55%,
+    rgba(22, 6, 8, 0.98) 100%
+  );
   border-top: 2px solid #b84b3c;
   border-bottom: 2px solid #b84b3c;
   border-right: 2px solid #b84b3c;
@@ -474,12 +486,14 @@
 }
 
 .extraActivationHeadline {
-  font-family: Georgia, 'Times New Roman', serif;
+  font-family: Georgia, "Times New Roman", serif;
   font-size: 1.08rem;
   font-weight: 800;
   letter-spacing: 0.07em;
   color: #fff0e0;
-  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.95), 0 0 14px rgba(239, 68, 68, 0.55);
+  text-shadow:
+    0 2px 8px rgba(0, 0, 0, 0.95),
+    0 0 14px rgba(239, 68, 68, 0.55);
 }
 
 .extraActivationSub {
@@ -503,7 +517,14 @@
   color: #f5e2ba;
   background: linear-gradient(180deg, #271a33 0%, #150d1e 100%);
   border: 1.5px solid #b58c47;
-  clip-path: polygon(12px 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 12px 100%, 0 50%);
+  clip-path: polygon(
+    12px 0,
+    calc(100% - 12px) 0,
+    100% 50%,
+    calc(100% - 12px) 100%,
+    12px 100%,
+    0 50%
+  );
   box-shadow:
     0 10px 26px rgba(0, 0, 0, 0.78),
     0 0 24px rgba(168, 85, 247, 0.45);

@@ -1,4 +1,4 @@
-import type { GrimoireCatalogCounts } from './types.ts'
+import type { GrimoireCatalogCounts } from "./types.ts";
 
 /**
  * Contagens conhecidas dos catálogos pesados do Grimório para exibir badges
@@ -13,4 +13,4 @@ export const GRIMOIRE_CATALOG_COUNTS: GrimoireCatalogCounts = {
   expansions: 71,
   uniquePdfFiles: 11,
   boxesWithPtBrGuide: 29,
-} as const
+} as const;

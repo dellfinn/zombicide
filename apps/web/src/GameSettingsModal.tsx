@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState } from "react";
 import {
   Castle,
   Menu,
@@ -8,43 +8,48 @@ import {
   Sparkles,
   User,
   Users,
-} from './visual/icons'
-import type { ScenarioNumber } from '../../../packages/engine/scenarios'
-import type { GameSettings, GraphicsQuality } from './gameSettings'
-import { screenKitStyles } from './visual/ui/screenKit'
-import styles from './GameSettingsModal.module.css'
+} from "./visual/icons";
+import type { ScenarioNumber } from "../../../packages/engine/scenarios";
+import type { GameSettings, GraphicsQuality } from "./gameSettings";
+import { parseScenarioNumber } from "./navigation";
+import { screenKitStyles } from "./visual/ui/screenKit";
+import styles from "./GameSettingsModal.module.css";
 
-export type SettingsModalTab = 'menu' | 'settings'
+function isGraphicsQuality(value: string): value is GraphicsQuality {
+  return value === "low" || value === "medium" || value === "high";
+}
+
+export type SettingsModalTab = "menu" | "settings";
 
 export interface ScenarioQuickOption {
-  readonly id: string
-  readonly number: ScenarioNumber
-  readonly name: string
-  readonly tileCount: number
+  readonly id: string;
+  readonly number: ScenarioNumber;
+  readonly name: string;
+  readonly tileCount: number;
 }
 
 export interface GameSettingsModalProps {
-  readonly isOpen: boolean
-  readonly initialTab?: SettingsModalTab
-  readonly showTableMenu?: boolean
-  readonly settings: GameSettings
-  readonly scenarios?: readonly ScenarioQuickOption[]
-  readonly activeScenarioNumber?: ScenarioNumber
-  readonly isMultiplayerRoom?: boolean
-  readonly onScenarioChange?: (scenario: ScenarioNumber) => void
-  readonly onRestartSolo?: () => void
-  readonly onGoHome?: () => void
-  readonly onGoSoloSetup?: () => void
-  readonly onGoMultiplayer?: () => void
-  readonly onGoGrimoire?: () => void
-  readonly onGoDebugStudio?: () => void
-  readonly onUpdateSettings: (patch: Partial<GameSettings>) => void
-  readonly onClose: () => void
+  readonly isOpen: boolean;
+  readonly initialTab?: SettingsModalTab;
+  readonly showTableMenu?: boolean;
+  readonly settings: GameSettings;
+  readonly scenarios?: readonly ScenarioQuickOption[];
+  readonly activeScenarioNumber?: ScenarioNumber;
+  readonly isMultiplayerRoom?: boolean;
+  readonly onScenarioChange?: (scenario: ScenarioNumber) => void;
+  readonly onRestartSolo?: () => void;
+  readonly onGoHome?: () => void;
+  readonly onGoSoloSetup?: () => void;
+  readonly onGoMultiplayer?: () => void;
+  readonly onGoGrimoire?: () => void;
+  readonly onGoDebugStudio?: () => void;
+  readonly onUpdateSettings: (patch: Partial<GameSettings>) => void;
+  readonly onClose: () => void;
 }
 
 export function GameSettingsModal({
   isOpen,
-  initialTab = 'settings',
+  initialTab = "settings",
   showTableMenu = false,
   settings,
   scenarios,
@@ -61,53 +66,59 @@ export function GameSettingsModal({
   onClose,
 }: GameSettingsModalProps) {
   const [activeTab, setActiveTab] = useState<SettingsModalTab>(
-    showTableMenu ? initialTab : 'settings',
-  )
+    showTableMenu ? initialTab : "settings",
+  );
+  const [prevOpen, setPrevOpen] = useState(isOpen);
+  if (isOpen && !prevOpen) {
+    setPrevOpen(true);
+    setActiveTab(showTableMenu ? initialTab : "settings");
+  } else if (!isOpen && prevOpen) {
+    setPrevOpen(false);
+  }
 
   useEffect(() => {
-    if (isOpen) {
-      setActiveTab(showTableMenu ? initialTab : 'settings')
+    if (!isOpen) {
+      return () => {
+        /* no-op */
+      };
     }
-  }, [isOpen, initialTab, showTableMenu])
-
-  useEffect(() => {
-    if (!isOpen) return
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        onClose()
+      if (event.key === "Escape") {
+        onClose();
       }
-    }
-    window.addEventListener('keydown', handleKeyDown)
-    return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [isOpen, onClose])
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isOpen, onClose]);
 
-  if (!isOpen) return null
+  if (!isOpen) return null;
 
-  const isAutoEndEnabled = settings.autoEndTurnWhenOutOfActions
+  const isAutoEndEnabled = settings.autoEndTurnWhenOutOfActions;
 
   return (
     <div
       className={styles.backdrop}
       role="presentation"
-      onClick={event => {
+      onClick={(event) => {
         if (event.target === event.currentTarget) {
-          onClose()
+          onClose();
         }
       }}
     >
-      <section
+      <dialog
+        open
         className={styles.dialog}
-        role="dialog"
         aria-modal="true"
         aria-labelledby="game-settings-title"
+        style={{ margin: 0, color: "inherit" }}
       >
         <div className={styles.header}>
           <div className={styles.headerCenter}>
             <Castle size={20} color="#f1cc83" aria-hidden="true" />
             <h2 id="game-settings-title" className={styles.title}>
-              {showTableMenu
-                ? 'Menu da Mesa e Configurações'
-                : 'Configurações do Jogo'}
+              {showTableMenu ? "Menu da Mesa e Configurações" : "Configurações do Jogo"}
             </h2>
           </div>
 
@@ -117,7 +128,12 @@ export function GameSettingsModal({
             aria-label="Fechar configurações"
             onClick={onClose}
           >
-            <span aria-hidden="true" style={{ fontSize: 16, lineHeight: 1, fontWeight: 700, color: '#f3d598' }}>✕</span>
+            <span
+              aria-hidden="true"
+              style={{ fontSize: 16, lineHeight: 1, fontWeight: 700, color: "#f3d598" }}
+            >
+              ✕
+            </span>
           </button>
         </div>
 
@@ -127,11 +143,11 @@ export function GameSettingsModal({
               <button
                 type="button"
                 role="tab"
-                aria-selected={activeTab === 'menu'}
-                className={`${styles.sideTab} ${
-                  activeTab === 'menu' ? styles.sideTabActive : ''
-                }`}
-                onClick={() => setActiveTab('menu')}
+                aria-selected={activeTab === "menu"}
+                className={`${styles.sideTab} ${activeTab === "menu" ? styles.sideTabActive : ""}`}
+                onClick={() => {
+                  setActiveTab("menu");
+                }}
               >
                 <Menu size={15} aria-hidden="true" />
                 Menu da Mesa
@@ -140,11 +156,13 @@ export function GameSettingsModal({
               <button
                 type="button"
                 role="tab"
-                aria-selected={activeTab === 'settings'}
+                aria-selected={activeTab === "settings"}
                 className={`${styles.sideTab} ${
-                  activeTab === 'settings' ? styles.sideTabActive : ''
+                  activeTab === "settings" ? styles.sideTabActive : ""
                 }`}
-                onClick={() => setActiveTab('settings')}
+                onClick={() => {
+                  setActiveTab("settings");
+                }}
               >
                 <Settings size={15} aria-hidden="true" />
                 Configurações
@@ -153,7 +171,7 @@ export function GameSettingsModal({
           ) : null}
 
           <div className={styles.contentPane}>
-            {activeTab === 'menu' && showTableMenu ? (
+            {activeTab === "menu" && showTableMenu ? (
               <>
                 {scenarios && onScenarioChange && activeScenarioNumber !== undefined ? (
                   <div className={styles.sectionBox}>
@@ -162,12 +180,15 @@ export function GameSettingsModal({
                       id="menu-scenario-select"
                       className={styles.selectControl}
                       value={activeScenarioNumber}
-                      onChange={e => {
-                        onScenarioChange(Number(e.target.value) as ScenarioNumber)
-                        onClose()
+                      onChange={(e) => {
+                        const parsed = parseScenarioNumber(e.target.value);
+                        if (parsed !== null) {
+                          onScenarioChange(parsed);
+                        }
+                        onClose();
                       }}
                     >
-                      {scenarios.map(s => (
+                      {scenarios.map((s) => (
                         <option key={s.id} value={s.number}>
                           Missão {s.number} · {s.name} ({s.tileCount} peças)
                         </option>
@@ -184,8 +205,8 @@ export function GameSettingsModal({
                         type="button"
                         className={styles.menuRowBtn}
                         onClick={() => {
-                          onRestartSolo()
-                          onClose()
+                          onRestartSolo();
+                          onClose();
                         }}
                       >
                         <RotateCcw size={15} color="#f1cc83" aria-hidden="true" />
@@ -198,8 +219,8 @@ export function GameSettingsModal({
                         type="button"
                         className={styles.menuRowBtn}
                         onClick={() => {
-                          onClose()
-                          onGoSoloSetup()
+                          onClose();
+                          onGoSoloSetup();
                         }}
                       >
                         <User size={15} color="#f1cc83" aria-hidden="true" />
@@ -212,8 +233,8 @@ export function GameSettingsModal({
                         type="button"
                         className={styles.menuRowBtn}
                         onClick={() => {
-                          onClose()
-                          onGoMultiplayer()
+                          onClose();
+                          onGoMultiplayer();
                         }}
                       >
                         <Users size={15} color="#f1cc83" aria-hidden="true" />
@@ -226,8 +247,8 @@ export function GameSettingsModal({
                         type="button"
                         className={styles.menuRowBtn}
                         onClick={() => {
-                          onClose()
-                          onGoGrimoire()
+                          onClose();
+                          onGoGrimoire();
                         }}
                       >
                         <ScrollText size={15} color="#f1cc83" aria-hidden="true" />
@@ -240,8 +261,8 @@ export function GameSettingsModal({
                         type="button"
                         className={styles.menuRowBtn}
                         onClick={() => {
-                          onClose()
-                          onGoDebugStudio()
+                          onClose();
+                          onGoDebugStudio();
                         }}
                       >
                         <Sparkles size={15} color="#f1cc83" aria-hidden="true" />
@@ -270,18 +291,18 @@ export function GameSettingsModal({
                       role="switch"
                       aria-checked={isAutoEndEnabled}
                       className={`${styles.switchBtn} ${
-                        isAutoEndEnabled ? styles.switchBtnChecked : ''
+                        isAutoEndEnabled ? styles.switchBtnChecked : ""
                       }`}
-                      onClick={() =>
+                      onClick={() => {
                         onUpdateSettings({
                           autoEndTurnWhenOutOfActions: !isAutoEndEnabled,
-                        })
-                      }
+                        });
+                      }}
                     >
                       <span className={styles.switchTrack} aria-hidden="true">
                         <span className={styles.switchThumb} />
                       </span>
-                      <span>{isAutoEndEnabled ? 'Ativado' : 'Desativado'}</span>
+                      <span>{isAutoEndEnabled ? "Ativado" : "Desativado"}</span>
                     </button>
                   </div>
                 </div>
@@ -296,9 +317,9 @@ export function GameSettingsModal({
                       max={100}
                       value={settings.masterVolume}
                       className={styles.sliderInput}
-                      onChange={e =>
-                        onUpdateSettings({ masterVolume: Number(e.target.value) })
-                      }
+                      onChange={(e) => {
+                        onUpdateSettings({ masterVolume: Number(e.target.value) });
+                      }}
                     />
                     <span className={styles.sliderValue}>{settings.masterVolume}%</span>
                   </label>
@@ -311,9 +332,9 @@ export function GameSettingsModal({
                       max={100}
                       value={settings.musicVolume}
                       className={styles.sliderInput}
-                      onChange={e =>
-                        onUpdateSettings({ musicVolume: Number(e.target.value) })
-                      }
+                      onChange={(e) => {
+                        onUpdateSettings({ musicVolume: Number(e.target.value) });
+                      }}
                     />
                     <span className={styles.sliderValue}>{settings.musicVolume}%</span>
                   </label>
@@ -326,9 +347,9 @@ export function GameSettingsModal({
                       max={100}
                       value={settings.sfxVolume}
                       className={styles.sliderInput}
-                      onChange={e =>
-                        onUpdateSettings({ sfxVolume: Number(e.target.value) })
-                      }
+                      onChange={(e) => {
+                        onUpdateSettings({ sfxVolume: Number(e.target.value) });
+                      }}
                     />
                     <span className={styles.sliderValue}>{settings.sfxVolume}%</span>
                   </label>
@@ -342,11 +363,13 @@ export function GameSettingsModal({
                       <select
                         className={styles.selectControl}
                         value={settings.graphicsQuality}
-                        onChange={e =>
-                          onUpdateSettings({
-                            graphicsQuality: e.target.value as GraphicsQuality,
-                          })
-                        }
+                        onChange={(e) => {
+                          if (isGraphicsQuality(e.target.value)) {
+                            onUpdateSettings({
+                              graphicsQuality: e.target.value,
+                            });
+                          }
+                        }}
                       >
                         <option value="low">Baixa</option>
                         <option value="medium">Média</option>
@@ -358,12 +381,12 @@ export function GameSettingsModal({
                       <span className={styles.settingLabel}>Sombras 3D</span>
                       <select
                         className={styles.selectControl}
-                        value={settings.shadowsEnabled ? 'on' : 'off'}
-                        onChange={e =>
+                        value={settings.shadowsEnabled ? "on" : "off"}
+                        onChange={(e) => {
                           onUpdateSettings({
-                            shadowsEnabled: e.target.value === 'on',
-                          })
-                        }
+                            shadowsEnabled: e.target.value === "on",
+                          });
+                        }}
                       >
                         <option value="on">Ativadas</option>
                         <option value="off">Desativadas</option>
@@ -372,7 +395,8 @@ export function GameSettingsModal({
                   </div>
 
                   <div className={styles.hotkeysHint}>
-                    Câmera: Arrastar (Pan) · Botão direito (Girar) · Scroll (Zoom) · R (Reset) · F (Enquadrar)
+                    Câmera: Arrastar (Pan) · Botão direito (Girar) · Scroll (Zoom) · R (Reset) · F
+                    (Enquadrar)
                   </div>
                 </div>
               </>
@@ -387,8 +411,8 @@ export function GameSettingsModal({
                 type="button"
                 className={screenKitStyles.btnSecondary}
                 onClick={() => {
-                  onRestartSolo()
-                  onClose()
+                  onRestartSolo();
+                  onClose();
                 }}
               >
                 Reiniciar Partida
@@ -400,28 +424,24 @@ export function GameSettingsModal({
                 type="button"
                 className={screenKitStyles.btnSecondary}
                 onClick={() => {
-                  onClose()
-                  onGoHome()
+                  onClose();
+                  onGoHome();
                 }}
               >
                 Voltar à Home
               </button>
             ) : (
-              <span style={{ fontSize: 12, color: '#a99b84' }}>
+              <span style={{ fontSize: 12, color: "#a99b84" }}>
                 Preferências salvas automaticamente neste navegador.
               </span>
             )}
           </div>
 
-          <button
-            type="button"
-            className={screenKitStyles.btnGold}
-            onClick={onClose}
-          >
-            {showTableMenu ? 'Retomar Partida' : 'Concluir'}
+          <button type="button" className={screenKitStyles.btnGold} onClick={onClose}>
+            {showTableMenu ? "Retomar Partida" : "Concluir"}
           </button>
         </footer>
-      </section>
+      </dialog>
     </div>
-  )
+  );
 }

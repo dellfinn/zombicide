@@ -1,36 +1,36 @@
-import { useEffect, useMemo, useState } from 'react'
-import { ArrowDownUp } from '../icons'
-import { OrnateButton, OrnateDialog } from '../ui'
-import { EquipmentCardArt } from './EquipmentCardArt'
-import { computeTradePreview } from './tradeHelpers'
-import styles from './TradeModal.module.css'
-import type { CharacterSheetViewModel, EquippedItemView } from './types'
+import { useMemo, useState } from "react";
+import { ArrowDownUp } from "../icons";
+import { OrnateButton, OrnateDialog } from "../ui";
+import { EquipmentCardArt } from "./EquipmentCardArt";
+import { computeTradePreview } from "./tradeHelpers";
+import styles from "./TradeModal.module.css";
+import type { CharacterSheetViewModel, EquippedItemView } from "./types";
 
 export interface TradeConfirmPayload {
-  readonly targetCharacterId: string
-  readonly giveToTarget: readonly string[]
-  readonly giveToActor: readonly string[]
+  readonly targetCharacterId: string;
+  readonly giveToTarget: readonly string[];
+  readonly giveToActor: readonly string[];
 }
 
 export interface TradeModalProps {
-  readonly isOpen: boolean
-  readonly actorSheet: CharacterSheetViewModel | null
-  readonly allySheets: readonly CharacterSheetViewModel[]
-  readonly onConfirm: (payload: TradeConfirmPayload) => void
-  readonly onClose: () => void
+  readonly isOpen: boolean;
+  readonly actorSheet: CharacterSheetViewModel | null;
+  readonly allySheets: readonly CharacterSheetViewModel[];
+  readonly onConfirm: (payload: TradeConfirmPayload) => void;
+  readonly onClose: () => void;
 }
 
 interface SlotGroup {
-  readonly label: string
-  readonly items: readonly EquippedItemView[]
+  readonly label: string;
+  readonly items: readonly EquippedItemView[];
 }
 
 function groupSheetItems(sheet: CharacterSheetViewModel): readonly SlotGroup[] {
   return [
-    { label: 'Mãos', items: sheet.hands },
-    { label: 'Armadura', items: sheet.armor ? [sheet.armor] : [] },
-    { label: 'Mochila', items: sheet.backpack },
-  ]
+    { label: "Mãos", items: sheet.hands },
+    { label: "Armadura", items: sheet.armor ? [sheet.armor] : [] },
+    { label: "Mochila", items: sheet.backpack },
+  ];
 }
 
 export function TradeModal({
@@ -41,59 +41,62 @@ export function TradeModal({
   onClose,
 }: TradeModalProps) {
   const [selectedAllyId, setSelectedAllyId] = useState<string>(
-    () => allySheets[0]?.characterId ?? '',
-  )
-  const [selectedFromActor, setSelectedFromActor] = useState<readonly string[]>([])
-  const [selectedFromAlly, setSelectedFromAlly] = useState<readonly string[]>([])
+    () => allySheets[0]?.characterId ?? "",
+  );
+  const [selectedFromActor, setSelectedFromActor] = useState<readonly string[]>([]);
+  const [selectedFromAlly, setSelectedFromAlly] = useState<readonly string[]>([]);
+  const [prevOpen, setPrevOpen] = useState(isOpen);
 
-  // Mantém um aliado válido selecionado e limpa seleções ao abrir ou trocar de alvo
-  useEffect(() => {
-    if (!isOpen) return
-    const stillValid = allySheets.some(s => s.characterId === selectedAllyId)
-    if (!stillValid) {
-      setSelectedAllyId(allySheets[0]?.characterId ?? '')
+  const effectiveAllyId = allySheets.some((s) => s.characterId === selectedAllyId)
+    ? selectedAllyId
+    : (allySheets[0]?.characterId ?? "");
+
+  if (prevOpen !== isOpen) {
+    setPrevOpen(isOpen);
+    if (isOpen) {
+      setSelectedAllyId(effectiveAllyId);
+      setSelectedFromActor([]);
+      setSelectedFromAlly([]);
     }
-    setSelectedFromActor([])
-    setSelectedFromAlly([])
-  }, [isOpen, allySheets, selectedAllyId])
+  }
 
   const selectedAlly = useMemo(
-    () => allySheets.find(s => s.characterId === selectedAllyId) ?? allySheets[0] ?? null,
-    [allySheets, selectedAllyId],
-  )
+    () => allySheets.find((s) => s.characterId === effectiveAllyId) ?? allySheets[0] ?? null,
+    [allySheets, effectiveAllyId],
+  );
 
   const preview = useMemo(
     () => computeTradePreview(actorSheet, selectedAlly, selectedFromActor, selectedFromAlly),
     [actorSheet, selectedAlly, selectedFromActor, selectedFromAlly],
-  )
+  );
 
   const toggleActorItem = (instanceId: string) => {
-    setSelectedFromActor(prev =>
-      prev.includes(instanceId) ? prev.filter(id => id !== instanceId) : [...prev, instanceId],
-    )
-  }
+    setSelectedFromActor((prev) =>
+      prev.includes(instanceId) ? prev.filter((id) => id !== instanceId) : [...prev, instanceId],
+    );
+  };
 
   const toggleAllyItem = (instanceId: string) => {
-    setSelectedFromAlly(prev =>
-      prev.includes(instanceId) ? prev.filter(id => id !== instanceId) : [...prev, instanceId],
-    )
-  }
+    setSelectedFromAlly((prev) =>
+      prev.includes(instanceId) ? prev.filter((id) => id !== instanceId) : [...prev, instanceId],
+    );
+  };
 
   const handleSelectAlly = (allyId: string) => {
-    setSelectedAllyId(allyId)
-    setSelectedFromAlly([])
-  }
+    setSelectedAllyId(allyId);
+    setSelectedFromAlly([]);
+  };
 
   const handleConfirm = () => {
-    if (!selectedAlly || !preview.canConfirm) return
+    if (selectedAlly === null || !preview.canConfirm) return;
     onConfirm({
       targetCharacterId: selectedAlly.characterId,
       giveToTarget: selectedFromActor,
       giveToActor: selectedFromAlly,
-    })
-  }
+    });
+  };
 
-  if (!isOpen || !actorSheet) return null
+  if (!isOpen || !actorSheet) return null;
 
   return (
     <OrnateDialog
@@ -105,14 +108,13 @@ export function TradeModal({
       onClose={onClose}
       footer={
         <div className={styles.footerRow}>
-          <span
+          <output
             className={preview.canConfirm ? styles.statusReady : styles.statusBlocked}
-            role="status"
             aria-live="polite"
           >
             {preview.blockReason ??
               `Entregar ${selectedFromActor.length} · Receber ${selectedFromAlly.length}`}
-          </span>
+          </output>
           <div className={styles.footerButtons}>
             <OrnateButton variant="ghost" size="sm" onClick={onClose}>
               Cancelar
@@ -131,29 +133,36 @@ export function TradeModal({
       }
     >
       {allySheets.length > 1 ? (
-        <div className={styles.allyPicker} role="tablist" aria-label="Escolher aliado na mesma zona">
-          {allySheets.map(ally => {
-            const active = ally.characterId === selectedAlly?.characterId
+        <div
+          className={styles.allyPicker}
+          role="tablist"
+          aria-label="Escolher aliado na mesma zona"
+        >
+          {allySheets.map((ally) => {
+            const active = ally.characterId === selectedAlly?.characterId;
             return (
               <button
                 key={ally.characterId}
                 type="button"
                 role="tab"
                 aria-selected={active}
-                className={`${styles.allyTab} ${active ? styles.allyTabActive : ''}`}
-                onClick={() => handleSelectAlly(ally.characterId)}
+                className={`${styles.allyTab} ${active ? styles.allyTabActive : ""}`}
+                onClick={() => {
+                  handleSelectAlly(ally.characterId);
+                }}
               >
                 <span>{ally.name}</span>
                 <span className={styles.allyTabCap}>
-                  {ally.hands.length + ally.backpack.length}/{ally.handCapacity + ally.backpackCapacity}
+                  {ally.hands.length + ally.backpack.length}/
+                  {ally.handCapacity + ally.backpackCapacity}
                 </span>
               </button>
-            )
+            );
           })}
         </div>
       ) : null}
 
-      {selectedAlly ? (
+      {selectedAlly !== null ? (
         <div className={styles.columns}>
           {/* Coluna do sobrevivente ativo */}
           <section className={styles.column} aria-label={`Inventário de ${actorSheet.name}`}>
@@ -164,29 +173,31 @@ export function TradeModal({
               </div>
               <span
                 className={`${styles.capacityBadge} ${
-                  preview.actorUsedAfter > preview.actorCapacity ? styles.capacityOverflow : ''
+                  preview.actorUsedAfter > preview.actorCapacity ? styles.capacityOverflow : ""
                 }`}
               >
                 {preview.actorUsedBefore} → {preview.actorUsedAfter}/{preview.actorCapacity}
               </span>
             </header>
 
-            {groupSheetItems(actorSheet).map(group => (
+            {groupSheetItems(actorSheet).map((group) => (
               <div key={group.label} className={styles.slotGroup}>
                 <span className={styles.groupLabel}>{group.label}</span>
                 {group.items.length === 0 ? (
                   <p className={styles.emptyText}>Vazio</p>
                 ) : (
                   <div className={styles.itemGrid}>
-                    {group.items.map(item => {
-                      const selected = selectedFromActor.includes(item.instanceId)
+                    {group.items.map((item) => {
+                      const selected = selectedFromActor.includes(item.instanceId);
                       return (
                         <button
                           key={item.instanceId}
                           type="button"
-                          className={`${styles.itemCard} ${selected ? styles.itemCardSend : ''}`}
+                          className={`${styles.itemCard} ${selected ? styles.itemCardSend : ""}`}
                           aria-pressed={selected}
-                          onClick={() => toggleActorItem(item.instanceId)}
+                          onClick={() => {
+                            toggleActorItem(item.instanceId);
+                          }}
                         >
                           <span className={styles.itemArt}>
                             <EquipmentCardArt item={item} />
@@ -196,7 +207,7 @@ export function TradeModal({
                             <span className={styles.itemBadgeSend}>ENTREGAR →</span>
                           ) : null}
                         </button>
-                      )
+                      );
                     })}
                   </div>
                 )}
@@ -213,29 +224,31 @@ export function TradeModal({
               </div>
               <span
                 className={`${styles.capacityBadge} ${
-                  preview.allyUsedAfter > preview.allyCapacity ? styles.capacityOverflow : ''
+                  preview.allyUsedAfter > preview.allyCapacity ? styles.capacityOverflow : ""
                 }`}
               >
                 {preview.allyUsedBefore} → {preview.allyUsedAfter}/{preview.allyCapacity}
               </span>
             </header>
 
-            {groupSheetItems(selectedAlly).map(group => (
+            {groupSheetItems(selectedAlly).map((group) => (
               <div key={group.label} className={styles.slotGroup}>
                 <span className={styles.groupLabel}>{group.label}</span>
                 {group.items.length === 0 ? (
                   <p className={styles.emptyText}>Vazio</p>
                 ) : (
                   <div className={styles.itemGrid}>
-                    {group.items.map(item => {
-                      const selected = selectedFromAlly.includes(item.instanceId)
+                    {group.items.map((item) => {
+                      const selected = selectedFromAlly.includes(item.instanceId);
                       return (
                         <button
                           key={item.instanceId}
                           type="button"
-                          className={`${styles.itemCard} ${selected ? styles.itemCardReceive : ''}`}
+                          className={`${styles.itemCard} ${selected ? styles.itemCardReceive : ""}`}
                           aria-pressed={selected}
-                          onClick={() => toggleAllyItem(item.instanceId)}
+                          onClick={() => {
+                            toggleAllyItem(item.instanceId);
+                          }}
                         >
                           <span className={styles.itemArt}>
                             <EquipmentCardArt item={item} />
@@ -245,7 +258,7 @@ export function TradeModal({
                             <span className={styles.itemBadgeReceive}>← RECEBER</span>
                           ) : null}
                         </button>
-                      )
+                      );
                     })}
                   </div>
                 )}
@@ -257,5 +270,5 @@ export function TradeModal({
         <p className={styles.emptyText}>Nenhum aliado vivo na mesma zona.</p>
       )}
     </OrnateDialog>
-  )
+  );
 }
