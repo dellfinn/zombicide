@@ -1,0 +1,160 @@
+{
+  "capturedAt": "2026-12-21T11:43:44.433Z",
+  "phase": "after_tier_c_refactor",
+  "gameTable3DLoc": 161,
+  "engineBenchmarkFile": "benchmarks/tier-c-engine-after.json",
+  "screenRenders": {
+    "home_initial": {
+      "HomeScreen": 1
+    },
+    "solo_setup": {
+      "SinglePlayerSetup": 1
+    },
+    "table3d_mount": {
+      "GameTable3D": 4,
+      "GameTableHudTree": 4,
+      "GameBoardCanvasTree": 2
+    },
+    "table3d_hud_only_10_interactions": {
+      "GameTableHudTree": 5,
+      "GameBoardCanvasTree": 1
+    },
+    "table3d_gameplay_round_3_turns": {
+      "GameTable3D": 7,
+      "GameTableHudTree": 4,
+      "GameBoardCanvasTree": 4
+    }
+  },
+  "frameBenchmarks": {
+    "camera_active_pan_zoom_2s": {
+      "durationMs": 2010.9,
+      "frameCount": 98,
+      "fps": 48.73,
+      "frameTimeMs": {
+        "mean": 20.58,
+        "p50": 16.7,
+        "p95": 33.4,
+        "p99": 50,
+        "max": 50
+      },
+      "jankFramesOver16ms": 32,
+      "jankFramesOver50ms": 0
+    },
+    "hud_only_interactions_1_4s": {
+      "durationMs": 1417.6,
+      "frameCount": 62,
+      "fps": 43.74,
+      "frameTimeMs": {
+        "mean": 23.12,
+        "p50": 16.7,
+        "p95": 33.4,
+        "p99": 100,
+        "max": 100
+      },
+      "jankFramesOver16ms": 34,
+      "jankFramesOver50ms": 2
+    },
+    "gameplay_round_3_turns_1_8s": {
+      "durationMs": 1808.2,
+      "frameCount": 77,
+      "fps": 42.58,
+      "frameTimeMs": {
+        "mean": 23.48,
+        "p50": 16.7,
+        "p95": 50,
+        "p99": 66.7,
+        "max": 66.7
+      },
+      "jankFramesOver16ms": 50,
+      "jankFramesOver50ms": 1
+    }
+  },
+  "resources": {
+    "home_initial": {
+      "capturedAt": "2026-12-21T11:43:35.131Z",
+      "jsHeap": {
+        "supported": true,
+        "usedMB": 34.04,
+        "totalMB": 40.33,
+        "limitMB": 4192
+      },
+      "webgl": {
+        "available": false,
+        "geometries": 0,
+        "textures": 0,
+        "programs": 0,
+        "drawCalls": 0,
+        "triangles": 0,
+        "lines": 0,
+        "points": 0
+      }
+    },
+    "table3d_mount": {
+      "capturedAt": "2026-12-21T11:43:38.284Z",
+      "jsHeap": {
+        "supported": true,
+        "usedMB": 215.39,
+        "totalMB": 272.85,
+        "limitMB": 4192
+      },
+      "webgl": {
+        "available": true,
+        "geometries": 428,
+        "textures": 228,
+        "programs": 72,
+        "drawCalls": 1,
+        "triangles": 1,
+        "lines": 0,
+        "points": 0
+      }
+    },
+    "after_hud_interactions": {
+      "capturedAt": "2026-12-21T11:43:42.602Z",
+      "jsHeap": {
+        "supported": true,
+        "usedMB": 252.31,
+        "totalMB": 298.1,
+        "limitMB": 4192
+      },
+      "webgl": {
+        "available": true,
+        "geometries": 435,
+        "textures": 228,
+        "programs": 72,
+        "drawCalls": 1,
+        "triangles": 1,
+        "lines": 0,
+        "points": 0
+      }
+    },
+    "after_gameplay_round": {
+      "capturedAt": "2026-12-21T11:43:44.428Z",
+      "jsHeap": {
+        "supported": true,
+        "usedMB": 169.8,
+        "totalMB": 262.65,
+        "limitMB": 4192
+      },
+      "webgl": {
+        "available": true,
+        "geometries": 440,
+        "textures": 232,
+        "programs": 73,
+        "drawCalls": 1,
+        "triangles": 1,
+        "lines": 0,
+        "points": 0
+      }
+    }
+  },
+  "diagnostics": {
+    "shaderWarmup": {
+      "proceduralCompiled": true,
+      "gltfModelsPreloaded": 12,
+      "gltfModelsCompiled": 12,
+      "durationMs": 1043.5
+    },
+    "pointLightsAfterHud": 20,
+    "pointLightsAfterRound": 20
+  }
+}

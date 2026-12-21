@@ -12,31 +12,13 @@ import { useCamera } from "../camera/CameraContext";
 import { useReducedMotion } from "./Atmosphere";
 import { resolveCombatVfxPreset } from "./boardEvents";
 import { CombatQuarksEffects } from "./CombatQuarksEffects";
+import { EVENT_TRAIL_FRAGMENT_SHADER, EVENT_TRAIL_VERTEX_SHADER } from "./eventTrailShaders";
 import { useBoardEffects, type EventCue } from "./useBoardEffects";
 import styles from "./EventEffects.module.css";
 
-export { useBoardEffects };
+export { EVENT_TRAIL_FRAGMENT_SHADER, EVENT_TRAIL_VERTEX_SHADER, useBoardEffects };
 
-const trailVertex = `
-  varying float along;
-  varying float face;
-  void main() {
-    along = uv.x;
-    face = abs((normalMatrix*normal).z);
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.);
-  }`;
-const trailFragment = `
-  uniform float head;
-  varying float along;
-  varying float face;
-  void main() {
-    float d = head-along;
-    float alpha = smoothstep(-.04,.03,d)*(1.-smoothstep(.12,1.,d));
-    float core = pow(face,24.);
-    float spark = exp(-abs(d)*32.);
-    vec3 light = vec3(1.85,.28,.09)*pow(face,3.)*.72 + vec3(2.4,1.55,.68)*(core+spark);
-    gl_FragColor = vec4(light*alpha,1.);
-  }`;
+export const EVENT_LIGHT_POOL_SIZE = 2;
 
 interface ArcItem {
   readonly id: string;
@@ -84,8 +66,8 @@ function Arc({
         toneMapped={false}
         blending={AdditiveBlending}
         uniforms={uniforms}
-        vertexShader={trailVertex}
-        fragmentShader={trailFragment}
+        vertexShader={EVENT_TRAIL_VERTEX_SHADER}
+        fragmentShader={EVENT_TRAIL_FRAGMENT_SHADER}
       />
     </mesh>
   );
@@ -102,7 +84,7 @@ function updateCueFrame(params: {
   readonly arcs: readonly ArcItem[];
   readonly preset: ReturnType<typeof resolveCombatVfxPreset>;
   readonly hasXp: boolean;
-  readonly light: PointLight;
+  readonly light: PointLight | null;
   readonly label: HTMLSpanElement | null;
   readonly elapsed: { current: number };
   readonly delta: number;
@@ -118,6 +100,7 @@ function updateCueFrame(params: {
         ? 2.15
         : Math.max(1.05, preset.durationSec + 0.15);
   if (t >= duration) {
+    if (light) light.intensity = 0;
     finish(cue.id);
     return;
   }
@@ -125,14 +108,26 @@ function updateCueFrame(params: {
     label.style.opacity = String(Math.min(1, (duration - t) * 2));
     label.style.transform = `translateY(-${t * 25}px)`;
   }
-  const travel = Math.max(0, t - 0.32) / 1.12;
-  const index = Math.floor(travel);
-  const lastPoint = cue.points.at(-1);
-  if (index >= 0 && index < arcs.length) arcs[index].curve.getPoint(travel - index, light.position);
-  else if (lastPoint) light.position.set(lastPoint[0], lastPoint[1], lastPoint[2]);
-  light.position.y += 0.55;
-  light.intensity = Math.min(1, (duration - t) * 1.5) * preset.lightIntensity;
+  if (light) {
+    const travel = Math.max(0, t - 0.32) / 1.12;
+    const index = Math.floor(travel);
+    const lastPoint = cue.points.at(-1);
+    if (index >= 0 && index < arcs.length)
+      arcs[index].curve.getPoint(travel - index, light.position);
+    else if (lastPoint) light.position.set(lastPoint[0], lastPoint[1], lastPoint[2]);
+    light.position.y += 0.55;
+    light.intensity = Math.min(1, (duration - t) * 1.5) * preset.lightIntensity;
+  }
   invalidate();
+}
+
+function configurePointLight(light: PointLight, color: string, distance: number): void {
+  light.color.set(color);
+  light.distance = distance;
+}
+
+function resetPointLight(light: PointLight): void {
+  light.intensity = 0;
 }
 
 function useEventCueLifecycle(params: {
@@ -141,7 +136,7 @@ function useEventCueLifecycle(params: {
   readonly preset: ReturnType<typeof resolveCombatVfxPreset>;
   readonly hasXp: boolean;
   readonly reduced: boolean;
-  readonly light: React.RefObject<PointLight | null>;
+  readonly light: React.RefObject<PointLight | null> | null;
   readonly label: React.RefObject<HTMLSpanElement | null>;
   readonly elapsed: { current: number };
   readonly finish: (id: number) => void;
@@ -149,6 +144,15 @@ function useEventCueLifecycle(params: {
   const { cue, arcs, preset, hasXp, reduced, light, label, elapsed, finish } = params;
   const cameraContext = useCamera();
   const invalidate = useThree((state) => state.invalidate);
+
+  useEffect(() => {
+    const targetLight = light?.current;
+    if (!targetLight) return () => {};
+    configurePointLight(targetLight, preset.lightColor, preset.lightDistance);
+    return () => {
+      resetPointLight(targetLight);
+    };
+  }, [light, preset.lightColor, preset.lightDistance]);
 
   useEffect(() => {
     if (reduced) return;
@@ -170,13 +174,13 @@ function useEventCueLifecycle(params: {
   }, [cue.id, finish, hasXp, reduced]);
 
   useFrame((_, delta) => {
-    if (reduced || !light.current) return;
+    if (reduced) return;
     updateCueFrame({
       cue,
       arcs,
       preset,
       hasXp,
-      light: light.current,
+      light: light?.current ?? null,
       label: label.current,
       elapsed,
       delta,
@@ -189,11 +193,14 @@ function useEventCueLifecycle(params: {
 export function EventEffects({
   cue,
   finish,
+  pooledLightRef,
 }: {
   readonly cue: EventCue;
   readonly finish: (id: number) => void;
+  readonly pooledLightRef?: React.RefObject<PointLight | null> | null;
 }) {
-  const light = useRef<PointLight>(null);
+  const ownLight = useRef<PointLight>(null);
+  const activeLightRef = pooledLightRef === undefined ? ownLight : pooledLightRef;
   const elapsed = useRef(0);
   const label = useRef<HTMLSpanElement>(null);
   const reduced = useReducedMotion();
@@ -201,16 +208,28 @@ export function EventEffects({
   const arcs = useMemo(() => buildCueArcs(cue), [cue]);
   const hasXp = cue.xp !== undefined && cue.xp > 0;
 
-  useEventCueLifecycle({ cue, arcs, preset, hasXp, reduced, light, label, elapsed, finish });
+  useEventCueLifecycle({
+    cue,
+    arcs,
+    preset,
+    hasXp,
+    reduced,
+    light: activeLightRef,
+    label,
+    elapsed,
+    finish,
+  });
 
   return (
     <group name={resolveGroupName(cue)}>
-      <pointLight
-        ref={light}
-        color={preset.lightColor}
-        distance={preset.lightDistance}
-        intensity={0}
-      />
+      {pooledLightRef === undefined && (
+        <pointLight
+          ref={ownLight}
+          color={preset.lightColor}
+          distance={preset.lightDistance}
+          intensity={0}
+        />
+      )}
       {!reduced &&
         arcs.map((arc) => (
           <Arc key={arc.id} curve={arc.curve} elapsed={elapsed} start={arc.start} />
@@ -228,6 +247,33 @@ export function EventEffects({
           </span>
         </Html>
       )}
+    </group>
+  );
+}
+
+export function EventEffectsLayer({
+  cues,
+  finish,
+}: {
+  readonly cues: readonly EventCue[];
+  readonly finish: (id: number) => void;
+}) {
+  const lightSlot0 = useRef<PointLight>(null);
+  const lightSlot1 = useRef<PointLight>(null);
+  const poolRefs = useMemo(() => [lightSlot0, lightSlot1] as const, []);
+
+  return (
+    <group name="event-effects-layer">
+      <pointLight ref={lightSlot0} color="#ff9340" distance={1} intensity={0} />
+      <pointLight ref={lightSlot1} color="#ff9340" distance={1} intensity={0} />
+      {cues.map((cue, index) => (
+        <EventEffects
+          key={cue.id}
+          cue={cue}
+          finish={finish}
+          pooledLightRef={index < EVENT_LIGHT_POOL_SIZE ? poolRefs[index] : null}
+        />
+      ))}
     </group>
   );
 }

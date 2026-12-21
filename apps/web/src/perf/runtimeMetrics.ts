@@ -61,7 +61,22 @@ interface PerformanceWithMemory extends Performance {
   };
 }
 
+interface WebGlSceneLike {
+  traverse(
+    callback: (object: { readonly type?: string; readonly visible?: boolean }) => void,
+  ): void;
+}
+
+export interface ShaderWarmupStats {
+  readonly proceduralCompiled: boolean;
+  readonly gltfModelsPreloaded: number;
+  readonly gltfModelsCompiled: number;
+  readonly durationMs: number;
+}
+
 let activeWebGlRenderer: WebGlRendererLike | null = null;
+let activeWebGlScene: WebGlSceneLike | null = null;
+let lastShaderWarmupStats: ShaderWarmupStats | null = null;
 
 function round2(n: number): number {
   return Math.round(n * 100) / 100;
@@ -77,8 +92,33 @@ function percentile(sorted: readonly number[], p: number): number {
   return round2(sorted[idx]);
 }
 
-export function registerWebGlRendererForPerf(renderer: WebGlRendererLike | null): void {
+export function registerWebGlRendererForPerf(
+  renderer: WebGlRendererLike | null,
+  scene?: WebGlSceneLike | null,
+): void {
   activeWebGlRenderer = renderer;
+  if (scene !== undefined) {
+    activeWebGlScene = scene;
+  }
+}
+
+export function recordShaderWarmupStats(stats: ShaderWarmupStats | null): void {
+  lastShaderWarmupStats = stats;
+}
+
+export function getShaderWarmupStats(): ShaderWarmupStats | null {
+  return lastShaderWarmupStats;
+}
+
+export function sampleActivePointLights(): number {
+  if (!activeWebGlScene) return 0;
+  let count = 0;
+  activeWebGlScene.traverse((obj) => {
+    if (obj.type === "PointLight" && obj.visible !== false) {
+      count += 1;
+    }
+  });
+  return count;
 }
 
 export function sampleJsHeapMemory(): JsHeapMemoryReport {

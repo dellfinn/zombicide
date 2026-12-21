@@ -190,6 +190,7 @@ async function runBenchmark() {
       frameBenchmarks.hud_only_interactions_1_4s = await hudFramePromise;
       screenRenders.table3d_hud_only_10_interactions = counts();
       resources.after_hud_interactions = perf()?.sampleResources() ?? null;
+      const pointLightsAfterHud = perf()?.getPointLightCount?.() ?? null;
 
       // Gameplay 3 turns (rodada completa + fase zumbi)
       perf()?.reset();
@@ -201,8 +202,13 @@ async function runBenchmark() {
       frameBenchmarks.gameplay_round_3_turns_1_8s = await roundFramePromise;
       screenRenders.table3d_gameplay_round_3_turns = counts();
       resources.after_gameplay_round = perf()?.sampleResources() ?? null;
+      const diagnostics = {
+        shaderWarmup: perf()?.getShaderWarmup?.() ?? null,
+        pointLightsAfterHud,
+        pointLightsAfterRound: perf()?.getPointLightCount?.() ?? null,
+      };
 
-      return { screenRenders, frameBenchmarks, resources };
+      return { screenRenders, frameBenchmarks, resources, diagnostics };
     }`);
 
     const report = {

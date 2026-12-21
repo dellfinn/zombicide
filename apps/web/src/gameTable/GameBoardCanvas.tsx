@@ -1,5 +1,5 @@
-import { memo, useCallback, useMemo, type Dispatch, type SetStateAction } from "react";
-import { Canvas } from "@react-three/fiber";
+import { memo, useCallback, useEffect, useMemo, type Dispatch, type SetStateAction } from "react";
+import { Canvas, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import type { DoorId, ZoneId } from "../../../../packages/engine/navigation";
 import type { PlayableMatchState } from "../../../../packages/engine/scenarios";
@@ -10,7 +10,8 @@ import {
 import type { GraphicsQuality } from "../gameSettings";
 import styles from "../GameApp.module.css";
 import { RenderCounterProbe } from "../perf/renderProfiler";
-import { registerWebGlRendererForPerf } from "../perf/runtimeMetrics";
+import { recordShaderWarmupStats, registerWebGlRendererForPerf } from "../perf/runtimeMetrics";
+import { warmupBoardShaders } from "../perf/shaderWarmup";
 import {
   BoardRenderer,
   DEFAULT_TILE_SIZE,
@@ -27,7 +28,7 @@ import {
 import { ActiveHeroLight } from "../visual/effects/ActiveHeroLight";
 import { Atmosphere } from "../visual/effects/Atmosphere";
 import { BoardDecalsLayer } from "../visual/effects/BoardDecalsLayer";
-import { EventEffects } from "../visual/effects/EventEffects";
+import { EventEffectsLayer } from "../visual/effects/EventEffects";
 import { RoomShadows } from "../visual/effects/RoomShadows";
 import { SceneEnvironmentAndPost } from "../visual/effects/SceneEnvironmentAndPost";
 import { Scenery } from "../visual/effects/Scenery";
@@ -43,6 +44,35 @@ import type { GameTableViewModels } from "./useGameTableViewModels";
 const CAMERA_SETTINGS = { position: [8, 22, 16] as [number, number, number], near: 0.1, far: 150 };
 const BOARD_LIGHTING = { preset: "twilight" as const };
 const BACKGROUND_ARGS: [string] = ["#0c0a09"];
+
+function BoardShaderWarmup() {
+  const gl = useThree((state) => state.gl);
+  const scene = useThree((state) => state.scene);
+  const camera = useThree((state) => state.camera);
+
+  useEffect(() => {
+    let cancelled = false;
+    const rafId = requestAnimationFrame(() => {
+      if (cancelled) return;
+      const runWarmup = async () => {
+        const t0 = performance.now();
+        const res = await warmupBoardShaders(gl, scene, camera, { isCancelled: () => cancelled });
+        if (cancelled) return;
+        recordShaderWarmupStats({
+          ...res,
+          durationMs: Math.round((performance.now() - t0) * 100) / 100,
+        });
+      };
+      void runWarmup();
+    });
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(rafId);
+    };
+  }, [gl, scene, camera]);
+
+  return null;
+}
 
 export interface GameBoardCanvasProps {
   readonly soloState: SoloMatchState;
@@ -175,8 +205,8 @@ export const GameBoardCanvas = memo(function GameBoardCanvas({
   );
 
   const handleCreated = useCallback(
-    (state: { readonly gl: THREE.WebGLRenderer }) => {
-      registerWebGlRendererForPerf(state.gl);
+    (state: { readonly gl: THREE.WebGLRenderer; readonly scene: THREE.Scene }) => {
+      registerWebGlRendererForPerf(state.gl, state.scene);
       requestAnimationFrame(() => {
         setIsSceneReady(true);
       });
@@ -257,9 +287,8 @@ export const GameBoardCanvas = memo(function GameBoardCanvas({
               darkZones={darkZones}
               tileSize={DEFAULT_TILE_SIZE}
             />
-            {cues.map((cue) => (
-              <EventEffects key={cue.id} cue={cue} finish={finish} />
-            ))}
+            <BoardShaderWarmup />
+            <EventEffectsLayer cues={cues} finish={finish} />
             {doorPlacements.slice(0, 4).map((door) => (
               <pointLight
                 key={door.doorId}

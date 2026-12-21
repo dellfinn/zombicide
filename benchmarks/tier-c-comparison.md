@@ -38,7 +38,23 @@ Fonte: `benchmarks/tier-c-baseline.json` (antes) vs. `benchmarks/tier-c-after.js
 | `hud_only_interactions_1_4s`  |   **48,21** |        16,7 ms |        33,4 ms |        33,4 ms |            35 |       **0** |
 | `gameplay_round_3_turns_1_8s` |   **40,80** |        16,7 ms |        33,4 ms |       233,3 ms |            41 |       **1** |
 
-_Insight acionável:_ o único spike acima de 50 ms (`233,3 ms`) ocorreu durante o primeiro spawn de zumbis na rodada zumbi, coincidindo com a compilação de +23 shader programs WebGL (`61 → 84`). Pré-compilar materiais/shaders dos modelos de inimigos na inicialização tende a eliminar esse travamento pontual.
+_Insight acionável:_ o único spike acima de 50 ms (`233,3 ms`) ocorreu durante o primeiro spawn de zumbis na rodada zumbi, coincidindo com a compilação de +23 shader programs WebGL (`61 → 84`).
+
+### 3.1 Resultado após Pré-compilação de Shaders + Pool Fixo de `PointLight` (`EventEffectsLayer` + `BoardShaderWarmup`)
+
+Fonte: `benchmarks/tier-c-after.json` (antes) vs. `benchmarks/tier-c-after-shader-warmup.json` (depois).
+
+- **Pool persistente de `PointLight` (`EventEffectsLayer`):** mantém `EVENT_LIGHT_POOL_SIZE = 2` luzes sempre montadas com `intensity = 0`, impedindo alteração de `NUM_POINT_LIGHTS` na cena durante ondas/combates (`pointLightsAfterHud = 20` → `pointLightsAfterRound = 20`, variação `0`).
+- **Warm-up de shaders no carregamento (`BoardShaderWarmup` + `warmupBoardShaders`):** pré-compila materiais procedurais de inimigos, shaders de trilha/partículas VFX e os **12 modelos GLB** do `ENEMY_MANIFEST` + animações contra a cena e câmera reais (`durationMs = 1043,5 ms` em background após o mount).
+
+| Métrica no primeiro spawn (`gameplay_round_3_turns_1_8s`) |   Antes (`e0de0d0`) | Depois (Warm-up + Pool) |   Variação |
+| --------------------------------------------------------- | ------------------: | ----------------------: | ---------: |
+| Novos shader programs WebGL compilados na rodada          | **+23** (`61 → 84`) |      **+1** (`72 → 73`) | **−95,7%** |
+| Pior frame (`p99` / `max`)                                |        **233,3 ms** |             **66,7 ms** | **−71,4%** |
+| Frame-time médio                                          |            24,51 ms |            **23,48 ms** |      −4,2% |
+| FPS efetivo na rodada                                     |           40,80 FPS |           **42,58 FPS** |  **+4,4%** |
+| `PointLight`s na cena (HUD → Pós-rodada)                  |   Dinâmico (+1/cue) | **20 → 20** (constante) |      **0** |
+| JS Heap pós-rodada (após GC)                              |           147,48 MB |               169,80 MB |    Estável |
 
 ## 4. Consumo de RAM (JS Heap) e Recursos WebGL (Browser)
 
