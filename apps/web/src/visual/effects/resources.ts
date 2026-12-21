@@ -1,41 +1,41 @@
-import { createContext, useContext, useEffect, useMemo } from 'react'
-import * as THREE from 'three'
+import { createContext, useContext, useEffect, useMemo } from "react";
+import * as THREE from "three";
 
 export interface EffectsGeometrySet {
-  readonly doorPost: THREE.BoxGeometry
-  readonly doorLintel: THREE.BoxGeometry
-  readonly doorThreshold: THREE.BoxGeometry
-  readonly doorLeaf: THREE.BoxGeometry
-  readonly doorHardware: THREE.BoxGeometry
-  readonly doorPadlockBody: THREE.BoxGeometry
-  readonly doorPadlockShackle: THREE.TorusGeometry
-  readonly doorHitbox: THREE.BoxGeometry
-  readonly beaconPedestal: THREE.CylinderGeometry
-  readonly beaconBowl: THREE.CylinderGeometry
-  readonly beaconFlame: THREE.OctahedronGeometry
-  readonly beaconInnerFlame: THREE.ConeGeometry
-  readonly beaconCrest: THREE.TorusGeometry
-  readonly cartBody: THREE.BoxGeometry
-  readonly cartCanopy: THREE.CylinderGeometry
-  readonly cartWheel: THREE.CylinderGeometry
-  readonly exitPillar: THREE.BoxGeometry
-  readonly exitBanner: THREE.BoxGeometry
-  readonly exitPad: THREE.CylinderGeometry
-  readonly noiseDisc: THREE.CylinderGeometry
-  readonly noiseWaveInner: THREE.TorusGeometry
-  readonly noiseWaveOuter: THREE.TorusGeometry
-  readonly noiseCenterPip: THREE.CylinderGeometry
-  readonly spawnBase: THREE.CylinderGeometry
-  readonly spawnOuterRing: THREE.TorusGeometry
-  readonly spawnInnerRing: THREE.TorusGeometry
-  readonly spawnSpike: THREE.ConeGeometry
+  readonly doorPost: THREE.BoxGeometry;
+  readonly doorLintel: THREE.BoxGeometry;
+  readonly doorThreshold: THREE.BoxGeometry;
+  readonly doorLeaf: THREE.BoxGeometry;
+  readonly doorHardware: THREE.BoxGeometry;
+  readonly doorPadlockBody: THREE.BoxGeometry;
+  readonly doorPadlockShackle: THREE.TorusGeometry;
+  readonly doorHitbox: THREE.BoxGeometry;
+  readonly beaconPedestal: THREE.CylinderGeometry;
+  readonly beaconBowl: THREE.CylinderGeometry;
+  readonly beaconFlame: THREE.OctahedronGeometry;
+  readonly beaconInnerFlame: THREE.ConeGeometry;
+  readonly beaconCrest: THREE.TorusGeometry;
+  readonly cartBody: THREE.BoxGeometry;
+  readonly cartCanopy: THREE.CylinderGeometry;
+  readonly cartWheel: THREE.CylinderGeometry;
+  readonly exitPillar: THREE.BoxGeometry;
+  readonly exitBanner: THREE.BoxGeometry;
+  readonly exitPad: THREE.CylinderGeometry;
+  readonly noiseDisc: THREE.CylinderGeometry;
+  readonly noiseWaveInner: THREE.TorusGeometry;
+  readonly noiseWaveOuter: THREE.TorusGeometry;
+  readonly noiseCenterPip: THREE.CylinderGeometry;
+  readonly spawnBase: THREE.CylinderGeometry;
+  readonly spawnOuterRing: THREE.TorusGeometry;
+  readonly spawnInnerRing: THREE.TorusGeometry;
+  readonly spawnSpike: THREE.ConeGeometry;
 }
 
 export interface EffectsResourcePool {
-  readonly geometries: EffectsGeometrySet
-  readonly hitboxMaterial: THREE.MeshBasicMaterial
-  readonly materials: Map<string, THREE.MeshStandardMaterial>
-  disposed: boolean
+  readonly geometries: EffectsGeometrySet;
+  readonly hitboxMaterial: THREE.MeshBasicMaterial;
+  readonly materials: Map<string, THREE.MeshStandardMaterial>;
+  disposed: boolean;
 }
 
 export function createEffectsResourcePool(): EffectsResourcePool {
@@ -72,45 +72,45 @@ export function createEffectsResourcePool(): EffectsResourcePool {
     spawnOuterRing: new THREE.TorusGeometry(0.46, 0.036, 8, 24),
     spawnInnerRing: new THREE.TorusGeometry(0.26, 0.026, 8, 16),
     spawnSpike: new THREE.ConeGeometry(0.08, 0.22, 4),
-  }
+  };
 
   const hitboxMaterial = new THREE.MeshBasicMaterial({
     transparent: true,
     opacity: 0,
     depthWrite: false,
-  })
+  });
 
   return {
     geometries,
     hitboxMaterial,
     materials: new Map<string, THREE.MeshStandardMaterial>(),
     disposed: false,
-  }
+  };
 }
 
 export interface StandardMaterialKey {
-  readonly color: string
-  readonly emissive?: string
-  readonly emissiveIntensity?: number
-  readonly roughness?: number
-  readonly metalness?: number
-  readonly polygonOffset?: boolean
+  readonly color: string;
+  readonly emissive?: string;
+  readonly emissiveIntensity?: number;
+  readonly roughness?: number;
+  readonly metalness?: number;
+  readonly polygonOffset?: boolean;
 }
 
 export function getOrCreateStandardMaterial(
   pool: EffectsResourcePool,
   spec: StandardMaterialKey,
 ): THREE.MeshStandardMaterial {
-  const emissive = spec.emissive ?? '#000000'
-  const emissiveIntensity = spec.emissiveIntensity ?? 0
-  const roughness = spec.roughness ?? 0.65
-  const metalness = spec.metalness ?? 0.22
-  const polygonOffset = spec.polygonOffset === true
+  const emissive = spec.emissive ?? "#000000";
+  const emissiveIntensity = spec.emissiveIntensity ?? 0;
+  const roughness = spec.roughness ?? 0.65;
+  const metalness = spec.metalness ?? 0.22;
+  const polygonOffset = spec.polygonOffset === true;
 
-  const key = `${spec.color}|${emissive}|${emissiveIntensity.toFixed(2)}|${roughness.toFixed(2)}|${metalness.toFixed(2)}|${polygonOffset ? '1' : '0'}`
-  const cached = pool.materials.get(key)
+  const key = `${spec.color}|${emissive}|${emissiveIntensity.toFixed(2)}|${roughness.toFixed(2)}|${metalness.toFixed(2)}|${polygonOffset ? "1" : "0"}`;
+  const cached = pool.materials.get(key);
   if (cached) {
-    return cached
+    return cached;
   }
 
   const material = new THREE.MeshStandardMaterial({
@@ -123,44 +123,42 @@ export function getOrCreateStandardMaterial(
     polygonOffset,
     polygonOffsetFactor: polygonOffset ? -1 : 0,
     polygonOffsetUnits: polygonOffset ? -1 : 0,
-  })
-  pool.materials.set(key, material)
-  return material
+  });
+  pool.materials.set(key, material);
+  return material;
 }
 
 export function disposeEffectsResourcePool(pool: EffectsResourcePool): void {
   if (pool.disposed) {
-    return
+    return;
   }
-  const geometryValues = Object.values(pool.geometries) as THREE.BufferGeometry[]
-  for (const geometry of geometryValues) {
-    geometry.dispose()
+  for (const geometry of Object.values(pool.geometries)) {
+    if (geometry instanceof THREE.BufferGeometry) {
+      geometry.dispose();
+    }
   }
-  pool.hitboxMaterial.dispose()
+  pool.hitboxMaterial.dispose();
   for (const material of pool.materials.values()) {
-    material.dispose()
+    material.dispose();
   }
-  pool.materials.clear()
-  pool.disposed = true
+  pool.materials.clear();
+  pool.disposed = true;
 }
 
-export const EffectsResourceContext = createContext<EffectsResourcePool | null>(null)
+export const EffectsResourceContext = createContext<EffectsResourcePool | null>(null);
 
 export function useEffectsResourcePool(): EffectsResourcePool {
-  const sharedPool = useContext(EffectsResourceContext)
-  const localPool = useMemo(
-    () => (sharedPool ? null : createEffectsResourcePool()),
-    [sharedPool],
-  )
+  const sharedPool = useContext(EffectsResourceContext);
+  const localPool = useMemo(() => (sharedPool ? null : createEffectsResourcePool()), [sharedPool]);
 
   useEffect(() => {
     if (!localPool) {
-      return
+      return () => {};
     }
     return () => {
-      disposeEffectsResourcePool(localPool)
-    }
-  }, [localPool])
+      disposeEffectsResourcePool(localPool);
+    };
+  }, [localPool]);
 
-  return sharedPool ?? localPool!
+  return sharedPool ?? localPool!;
 }

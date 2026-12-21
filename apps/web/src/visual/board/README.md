@@ -17,6 +17,7 @@ Renderizador tridimensional modular do tabuleiro em React Three Fiber (`three` 0
 ## Contratos Públicos (`index.ts`)
 
 ### Constantes do Contrato 3D
+
 - `DEFAULT_TILE_SIZE = 5`
 - `DEFAULT_TILE_THICKNESS = 0.16`
 - `BOARD_SURFACE_Y = 0`
@@ -25,6 +26,7 @@ Renderizador tridimensional modular do tabuleiro em React Three Fiber (`three` 0
 - `MINIATURE_BASE_Y = 0`
 
 ### Tipos principais
+
 - `WorldVec3`, `ZoneWorldBounds`, `BoardBounds`, `BoardGridMetrics`
 - `QuarterTurn`, `PlacedTile`, `TileDefinition`, `AssembledZoneLayout` (reexportados de `packages/engine/board/types`)
 - `BoardTileData` (`id`, `face`, `coord`, `orientation`, `textureRef`, `size`/`dimension`, `loadingState`, `gridSize`, `isPartialReference`)
@@ -33,6 +35,7 @@ Renderizador tridimensional modular do tabuleiro em React Three Fiber (`three` 0
 - `BoardTileInteractionEvent`, `BoardTileLoadingChangeEvent`
 
 ### Funções puras
+
 - `quarterTurnToRadians`, `normalizeQuarterTurn`, `resolveTileSize`
 - `computeBoardGridMetrics`, `computeBoardBounds`
 - `tileCoordToWorldCenter`, `worldToTileCoord`
@@ -41,12 +44,14 @@ Renderizador tridimensional modular do tabuleiro em React Three Fiber (`three` 0
 - `computeTextureSurfaceLayout`
 
 ### Cache, Assets e Fixtures
+
 - `createBoardTextureCache`, `createThreeTextureLoader`, `createThreeBoardTextureCache`
 - `createPlaceholderTextureStore`
 - `DEFAULT_REFERENCE_TEXTURES`, `resolveReferenceTextures`
 - `REFERENCE_FACES_METADATA`, `createBoardFixture2x2`, `createBoardFixture2x3`, `createBoardFixture3x3`, `createBoardTilesFromPlacements`
 
 ### Componentes R3F
+
 - `BoardRenderer` (aceita `children` para acoplar câmera, miniaturas, overlays e efeitos no mesmo `<Canvas>`)
 - `BoardTile`
 - `BoardLighting`
@@ -60,30 +65,26 @@ Renderizador tridimensional modular do tabuleiro em React Three Fiber (`three` 0
 ## Exemplo de Uso
 
 ```tsx
-import { Canvas } from '@react-three/fiber'
-import {
-  BoardRenderer,
-  DEFAULT_REFERENCE_TEXTURES,
-  createBoardFixture2x3,
-} from './visual/board'
+import { Canvas } from "@react-three/fiber";
+import { BoardRenderer, DEFAULT_REFERENCE_TEXTURES, createBoardFixture2x3 } from "./visual/board";
 
 export function ScenePreview() {
-  const tiles = createBoardFixture2x3(DEFAULT_REFERENCE_TEXTURES)
+  const tiles = createBoardFixture2x3(DEFAULT_REFERENCE_TEXTURES);
 
   return (
     <Canvas frameloop="demand" shadows camera={{ position: [0, 18, 12], fov: 40 }}>
       <BoardRenderer
         tiles={tiles}
-        lighting={{ preset: 'medieval-warm', castShadows: true }}
-        onBoundsChange={bounds => {
+        lighting={{ preset: "medieval-warm", castShadows: true }}
+        onBoundsChange={(bounds) => {
           // Consumido diretamente pelo CameraController
-          console.debug('BoardBounds:', bounds)
+          console.debug("BoardBounds:", bounds);
         }}
       >
         {/* Filhos de outros módulos (Agente 03 Miniaturas, Agente 05 Navegação, etc.) */}
       </BoardRenderer>
     </Canvas>
-  )
+  );
 }
 ```
 
@@ -107,6 +108,7 @@ O `BoardRenderer` suporta dois modos no mesmo espaço coordenado (`BoardBounds`,
 - **`'modular-pbr'`** (padrão automático quando `floorPlan` é fornecido, ou explícito via `renderMode="modular-pbr"`): delega a superfície para `ModularFloorRenderer` (3 camadas verticais: piso PBR em `Y = 0`, decalques em `Y = 0.004` e transições arquitetônicas em `Y ∈ [0, 0.016]`, estritamente abaixo de `NAVIGATION_OVERLAY_MIN_Y = 0.02`).
 
 Props opcionais adicionadas ao `BoardRenderer`:
+
 - `renderMode?: FloorRenderMode` (`'modular-pbr' | 'reference-scan'`)
 - `floorPlan?: BoardFloorPlan` (produzido por `resolveBoardFloorPlan`)
 - `floorManifest?: FloorTextureManifest` (manifesto carregado de `/textures/floor/manifest.json`)

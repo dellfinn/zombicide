@@ -158,15 +158,15 @@ Viewport Playwright: `1600×900` (Vite dedicado em `http://127.0.0.1:5187/`)
 
 ## Resumo da Evolução (`iter_01` → `iter_10`)
 
-| Iteração | Foco Principal | `mean_luma` (Ref `0.1211`) | `luma_delta` | `sat_delta` | `rgb_distance` | Status |
-| :--- | :--- | :---: | :---: | :---: | :---: | :---: |
-| `iter_01` | Remoção de `timber()`, solo escuro base + névoa grafite | `0.1555` | `+0.0344` | `-0.0137` | `0.0595` | `PASS` |
-| `iter_02` | Paralelepípedos procedurais irregulares (`cobblestone`) | `0.1578` | `+0.0367` | `-0.0135` | `0.0630` | `PASS` |
-| `iter_03` | Mistura orgânica com terra batida (`darkEarth` + `fbm2`) e `key={mist}` | `0.1569` | `+0.0358` | `-0.0159` | `0.0616` | `PASS` |
-| `iter_04` | Poças d'água com reflexo frio de luar + Vite apontado ao worktree | `0.1271` | `+0.0060` | `+0.0211` | `0.0170` | `PASS` |
-| `iter_05` | Escala fina de pedras + névoa em camadas (`driftA`/`driftB` + `lowMist`) | `0.1271` | `+0.0060` | `+0.0213` | `0.0169` | `PASS` |
-| `iter_06` | Sombra de contato (`boardAO`) + vinheta radial/retangular externa | `0.1271` | `+0.0060` | `+0.0212` | `0.0170` | `PASS` |
-| `iter_07` | `outskirtsLayout.ts`, `OutskirtsRing.tsx` e 4 luzes âmbar `#ff8b38` | `0.1315` | `+0.0104` | `+0.0002` | `0.0271` | `PASS` |
-| `iter_08` | Calibração RGB frio-ardósia + foco concentrado nos halos de tocha | `0.1219` | `+0.0008` | `+0.0584` | `0.0126` | `PASS` |
-| `iter_09` | Brasas/cinzas refinadas + raymarch 6 passos + ajuste de saturação | `0.1222` | `+0.0011` | `+0.0162` | `0.0178` | `PASS` |
-| `iter_10` | Polimento final, testes unitários e validação completa de build | `0.1221` | `+0.0010` | `+0.0234` | `0.0169` | `PASS` |
+| Iteração  | Foco Principal                                                           | `mean_luma` (Ref `0.1211`) | `luma_delta` | `sat_delta` | `rgb_distance` | Status |
+| :-------- | :----------------------------------------------------------------------- | :------------------------: | :----------: | :---------: | :------------: | :----: |
+| `iter_01` | Remoção de `timber()`, solo escuro base + névoa grafite                  |          `0.1555`          |  `+0.0344`   |  `-0.0137`  |    `0.0595`    | `PASS` |
+| `iter_02` | Paralelepípedos procedurais irregulares (`cobblestone`)                  |          `0.1578`          |  `+0.0367`   |  `-0.0135`  |    `0.0630`    | `PASS` |
+| `iter_03` | Mistura orgânica com terra batida (`darkEarth` + `fbm2`) e `key={mist}`  |          `0.1569`          |  `+0.0358`   |  `-0.0159`  |    `0.0616`    | `PASS` |
+| `iter_04` | Poças d'água com reflexo frio de luar + Vite apontado ao worktree        |          `0.1271`          |  `+0.0060`   |  `+0.0211`  |    `0.0170`    | `PASS` |
+| `iter_05` | Escala fina de pedras + névoa em camadas (`driftA`/`driftB` + `lowMist`) |          `0.1271`          |  `+0.0060`   |  `+0.0213`  |    `0.0169`    | `PASS` |
+| `iter_06` | Sombra de contato (`boardAO`) + vinheta radial/retangular externa        |          `0.1271`          |  `+0.0060`   |  `+0.0212`  |    `0.0170`    | `PASS` |
+| `iter_07` | `outskirtsLayout.ts`, `OutskirtsRing.tsx` e 4 luzes âmbar `#ff8b38`      |          `0.1315`          |  `+0.0104`   |  `+0.0002`  |    `0.0271`    | `PASS` |
+| `iter_08` | Calibração RGB frio-ardósia + foco concentrado nos halos de tocha        |          `0.1219`          |  `+0.0008`   |  `+0.0584`  |    `0.0126`    | `PASS` |
+| `iter_09` | Brasas/cinzas refinadas + raymarch 6 passos + ajuste de saturação        |          `0.1222`          |  `+0.0011`   |  `+0.0162`  |    `0.0178`    | `PASS` |
+| `iter_10` | Polimento final, testes unitários e validação completa de build          |          `0.1221`          |  `+0.0010`   |  `+0.0234`  |    `0.0169`    | `PASS` |

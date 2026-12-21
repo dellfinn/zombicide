@@ -25,7 +25,7 @@
   width: 100%;
   min-width: 340px;
   color: #f4e6cc;
-  font-family: 'Georgia', 'Times New Roman', serif;
+  font-family: "Georgia", "Times New Roman", serif;
 }
 
 .trayWithRibbon {
@@ -95,7 +95,10 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease;
 }
 
 .closeButton:hover,
@@ -113,8 +116,7 @@
   padding: 0.5rem;
   border-radius: 8px;
   border: 1px solid rgba(145, 102, 49, 0.42);
-  background:
-    radial-gradient(circle at 50% 40%, rgba(56, 36, 24, 0.85), rgba(20, 14, 10, 0.96));
+  background: radial-gradient(circle at 50% 40%, rgba(56, 36, 24, 0.85), rgba(20, 14, 10, 0.96));
   box-shadow: inset 0 3px 12px rgba(0, 0, 0, 0.7);
 }
 
@@ -166,7 +168,9 @@
   background: linear-gradient(180deg, #b88836 0%, #6e4b15 100%);
   border: 1px solid #fde68a;
   color: #fff7d6;
-  box-shadow: 0 0 10px rgba(245, 196, 81, 0.45), 0 1px 4px rgba(0, 0, 0, 0.65);
+  box-shadow:
+    0 0 10px rgba(245, 196, 81, 0.45),
+    0 1px 4px rgba(0, 0, 0, 0.65);
 }
 
 .outcomePillMiss {
@@ -195,7 +199,11 @@
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.6),
     0 5px 10px rgba(0, 0, 0, 0.45);
-  transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease, opacity 180ms ease;
+  transition:
+    transform 180ms ease,
+    border-color 180ms ease,
+    box-shadow 180ms ease,
+    opacity 180ms ease;
 }
 
 .dieRolling {
@@ -309,7 +317,14 @@
   background: linear-gradient(180deg, #4b3822 0%, #2b1f13 58%, #1d140c 100%);
   border-top: 1.5px solid #c69a4b;
   border-bottom: 1.5px solid #8c6327;
-  clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 10px 100%, 0 50%);
+  clip-path: polygon(
+    10px 0,
+    calc(100% - 10px) 0,
+    100% 50%,
+    calc(100% - 10px) 100%,
+    10px 100%,
+    0 50%
+  );
   box-shadow: 0 12px 26px rgba(0, 0, 0, 0.84);
   font-family: system-ui, -apple-system, sans-serif;
 }

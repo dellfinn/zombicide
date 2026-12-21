@@ -1,42 +1,42 @@
-import * as THREE from 'three'
-import type { LoadedTextureAsset } from './types'
+import * as THREE from "three";
+import type { LoadedTextureAsset } from "./types";
 import {
   createBoardTextureCache,
   type BoardTextureCache,
   type TextureLoaderFn,
-} from './textureCache'
+} from "./textureCache";
 
 export interface ThreeTextureLoaderOptions {
-  readonly anisotropy?: number
-  readonly crossOrigin?: string
+  readonly anisotropy?: number;
+  readonly crossOrigin?: string;
 }
 
 function extractImageDimensions(image: unknown): {
-  readonly width: number
-  readonly height: number
+  readonly width: number;
+  readonly height: number;
 } {
-  if (typeof image === 'object' && image !== null) {
+  if (typeof image === "object" && image !== null) {
     const candidate = image as {
-      naturalWidth?: unknown
-      naturalHeight?: unknown
-      width?: unknown
-      height?: unknown
-    }
+      naturalWidth?: unknown;
+      naturalHeight?: unknown;
+      width?: unknown;
+      height?: unknown;
+    };
     const w =
-      typeof candidate.naturalWidth === 'number' && candidate.naturalWidth > 0
+      typeof candidate.naturalWidth === "number" && candidate.naturalWidth > 0
         ? candidate.naturalWidth
-        : typeof candidate.width === 'number' && candidate.width > 0
+        : typeof candidate.width === "number" && candidate.width > 0
           ? candidate.width
-          : 1
+          : 1;
     const h =
-      typeof candidate.naturalHeight === 'number' && candidate.naturalHeight > 0
+      typeof candidate.naturalHeight === "number" && candidate.naturalHeight > 0
         ? candidate.naturalHeight
-        : typeof candidate.height === 'number' && candidate.height > 0
+        : typeof candidate.height === "number" && candidate.height > 0
           ? candidate.height
-          : 1
-    return { width: w, height: h }
+          : 1;
+    return { width: w, height: h };
   }
-  return { width: 1, height: 1 }
+  return { width: 1, height: 1 };
 }
 
 /**
@@ -46,42 +46,40 @@ function extractImageDimensions(image: unknown): {
 export function createThreeTextureLoader(
   options?: ThreeTextureLoaderOptions,
 ): TextureLoaderFn<THREE.Texture> {
-  const anisotropy = options?.anisotropy ?? 8
-  const crossOrigin = options?.crossOrigin ?? 'anonymous'
+  const anisotropy = options?.anisotropy ?? 8;
+  const crossOrigin = options?.crossOrigin ?? "anonymous";
 
   return (textureRef: string): Promise<LoadedTextureAsset<THREE.Texture>> =>
     new Promise((resolve, reject) => {
-      const loader = new THREE.TextureLoader()
-      loader.setCrossOrigin(crossOrigin)
+      const loader = new THREE.TextureLoader();
+      loader.setCrossOrigin(crossOrigin);
       loader.load(
         textureRef,
-        texture => {
-          texture.colorSpace = THREE.SRGBColorSpace
-          texture.wrapS = THREE.ClampToEdgeWrapping
-          texture.wrapT = THREE.ClampToEdgeWrapping
-          texture.minFilter = THREE.LinearMipmapLinearFilter
-          texture.magFilter = THREE.LinearFilter
-          texture.anisotropy = anisotropy
-          texture.generateMipmaps = true
-          texture.needsUpdate = true
+        (texture) => {
+          texture.colorSpace = THREE.SRGBColorSpace;
+          texture.wrapS = THREE.ClampToEdgeWrapping;
+          texture.wrapT = THREE.ClampToEdgeWrapping;
+          texture.minFilter = THREE.LinearMipmapLinearFilter;
+          texture.magFilter = THREE.LinearFilter;
+          texture.anisotropy = anisotropy;
+          texture.generateMipmaps = true;
+          texture.needsUpdate = true;
 
-          const { width, height } = extractImageDimensions(texture.image)
+          const { width, height } = extractImageDimensions(texture.image);
           resolve({
             texture,
             naturalWidth: width,
             naturalHeight: height,
-          })
+          });
         },
         undefined,
-        err => {
+        (err) => {
           const message =
-            err instanceof Error
-              ? err.message
-              : `Falha ao carregar textura: ${textureRef}`
-          reject(new Error(message))
+            err instanceof Error ? err.message : `Falha ao carregar textura: ${textureRef}`;
+          reject(new Error(message));
         },
-      )
-    })
+      );
+    });
 }
 
 /**
@@ -92,5 +90,5 @@ export function createThreeBoardTextureCache(
 ): BoardTextureCache<THREE.Texture> {
   return createBoardTextureCache<THREE.Texture>({
     loader: createThreeTextureLoader(options),
-  })
+  });
 }

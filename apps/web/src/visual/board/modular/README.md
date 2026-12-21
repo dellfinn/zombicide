@@ -4,12 +4,12 @@ Renderizador tridimensional modular em React Three Fiber (`three` 0.180, `@react
 
 ## Contrato Vertical 3D
 
-| Camada | Componente | Cota Vertical (`Y`) | Responsabilidade |
-|---|---|---|---|
-| Corpo físico das peças | `ModularFloorRenderer` | `Y ∈ [-tileThickness, -0.002]` | Base escura das peças modulares (idêntica a `BoardTile`) |
-| **Camada 1** — Superfície PBR | `ModularZoneMesh` | `Y = 0` (`FLOOR_SURFACE_Y`) | Zonas PBR com simetria D4 (UVs pré-transformadas) e faixa suave de `seamless-blend` |
-| **Camada 2** — Decalques | `FloorDecalLayer` | `Y = 0.004` (`FLOOR_DECAL_Y`) | Overlays alpha (`transparent`, `depthWrite: false`, `polygonOffset`) sem Z-fighting |
-| **Camada 3** — Transições | `EdgeTransitionLayer` | `Y ∈ [0, 0.016]` (`<= FLOOR_TRANSITION_MAX_Y`) | Soleiras, degraus, pilastras, rodapés e frisos externos estritamente abaixo de `NAVIGATION_OVERLAY_MIN_Y = 0.02` |
+| Camada                        | Componente             | Cota Vertical (`Y`)                            | Responsabilidade                                                                                                 |
+| ----------------------------- | ---------------------- | ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Corpo físico das peças        | `ModularFloorRenderer` | `Y ∈ [-tileThickness, -0.002]`                 | Base escura das peças modulares (idêntica a `BoardTile`)                                                         |
+| **Camada 1** — Superfície PBR | `ModularZoneMesh`      | `Y = 0` (`FLOOR_SURFACE_Y`)                    | Zonas PBR com simetria D4 (UVs pré-transformadas) e faixa suave de `seamless-blend`                              |
+| **Camada 2** — Decalques      | `FloorDecalLayer`      | `Y = 0.004` (`FLOOR_DECAL_Y`)                  | Overlays alpha (`transparent`, `depthWrite: false`, `polygonOffset`) sem Z-fighting                              |
+| **Camada 3** — Transições     | `EdgeTransitionLayer`  | `Y ∈ [0, 0.016]` (`<= FLOOR_TRANSITION_MAX_Y`) | Soleiras, degraus, pilastras, rodapés e frisos externos estritamente abaixo de `NAVIGATION_OVERLAY_MIN_Y = 0.02` |
 
 ## Arquivos do Módulo
 
@@ -26,30 +26,25 @@ Renderizador tridimensional modular em React Three Fiber (`three` 0.180, `@react
 ## Exemplo de Uso
 
 ```tsx
-import { Canvas } from '@react-three/fiber'
-import { ModularFloorRenderer } from './visual/board/modular'
-import type { BoardFloorPlan, FloorTextureManifest } from './visual/board/modular'
-import type { BoardTileData } from './visual/board/types'
+import { Canvas } from "@react-three/fiber";
+import { ModularFloorRenderer } from "./visual/board/modular";
+import type { BoardFloorPlan, FloorTextureManifest } from "./visual/board/modular";
+import type { BoardTileData } from "./visual/board/types";
 
 export function ModularFloorPreview({
   plan,
   tiles,
   manifest,
 }: {
-  plan: BoardFloorPlan
-  tiles: readonly BoardTileData[]
-  manifest?: FloorTextureManifest
+  plan: BoardFloorPlan;
+  tiles: readonly BoardTileData[];
+  manifest?: FloorTextureManifest;
 }) {
   return (
     <Canvas frameloop="demand" shadows camera={{ position: [0, 18, 12], fov: 40 }}>
-      <ModularFloorRenderer
-        plan={plan}
-        tiles={tiles}
-        manifest={manifest}
-        receiveShadow
-      />
+      <ModularFloorRenderer plan={plan} tiles={tiles} manifest={manifest} receiveShadow />
     </Canvas>
-  )
+  );
 }
 ```
 

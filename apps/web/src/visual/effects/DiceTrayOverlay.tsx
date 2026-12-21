@@ -1,238 +1,228 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { Dices, Shield, Skull, Sparkles, Swords, Target, X } from '../icons'
-import { OrnateButton } from '../ui/OrnateButton'
-import { OrnateFrame } from '../ui/OrnateFrame'
-import { Dice3DCanvas } from './Dice3DCanvas'
-import styles from './DiceTrayOverlay.module.css'
+import { useEffect, useMemo, useRef } from "react";
+import { Dices, Swords, X } from "../icons";
+import { OrnateButton } from "../ui/OrnateButton";
+import { OrnateFrame } from "../ui/OrnateFrame";
+import { Dice3DCanvas } from "./Dice3DCanvas";
+import { CombatSummaryRibbon, DiceFallback2DGrid, DiceOutcomeRow } from "./DiceTrayParts";
+import styles from "./DiceTrayOverlay.module.css";
 import {
   classifyDiceRolls,
   formatDiceTraySummary,
-  getDeterministicSpinFace,
-} from './stateMapping'
-import type { DiceTrayOverlayProps } from './types'
+  type DiceRollClassification,
+  type DiceTraySummary,
+} from "./stateMapping";
+import type { DiceTrayCombatSummary, DiceTrayOverlayProps } from "./types";
+import { prefersReducedMotion, useDiceRollAnimation } from "./useDiceRollAnimation";
 
-const D6_PIP_COORDS: Readonly<Record<number, readonly (readonly [number, number])[]>> = {
-  1: [[18, 18]],
-  2: [
-    [10, 10],
-    [26, 26],
-  ],
-  3: [
-    [10, 10],
-    [18, 18],
-    [26, 26],
-  ],
-  4: [
-    [10, 10],
-    [26, 10],
-    [10, 26],
-    [26, 26],
-  ],
-  5: [
-    [10, 10],
-    [26, 10],
-    [18, 18],
-    [10, 26],
-    [26, 26],
-  ],
-  6: [
-    [10, 9],
-    [26, 9],
-    [10, 18],
-    [26, 18],
-    [10, 27],
-    [26, 27],
-  ],
+function useEscapeClose(visible: boolean, onClose?: () => void) {
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
+
+  useEffect(() => {
+    if (!visible) return () => {};
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && onCloseRef.current) {
+        event.preventDefault();
+        onCloseRef.current();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [visible]);
 }
 
-function DieFaceSvg({ value, sides }: { readonly value: number; readonly sides: number }) {
-  const pips = sides === 6 ? D6_PIP_COORDS[value] : undefined
-
-  if (pips) {
-    return (
-      <svg className={styles.dieSvg} viewBox="0 0 36 36" aria-hidden="true">
-        {pips.map(([cx, cy], idx) => (
-          <circle key={idx} cx={cx} cy={cy} r={3.2} fill="currentColor" />
-        ))}
-      </svg>
-    )
-  }
-
+function DiceTrayHeader(props: {
+  readonly title: string;
+  readonly subtitle?: string;
+  readonly hasCombatSummary: boolean;
+  readonly onClose?: () => void;
+}) {
+  const hasSubtitle = props.subtitle !== undefined && props.subtitle !== "";
   return (
-    <svg className={styles.dieSvg} viewBox="0 0 36 36" aria-hidden="true">
-      <text
-        x="18"
-        y="23"
-        textAnchor="middle"
-        fontSize="16"
-        fontWeight="800"
-        fill="currentColor"
-        fontFamily="system-ui, -apple-system, sans-serif"
-      >
-        {value}
-      </text>
-    </svg>
-  )
+    <header className={styles.header}>
+      <div className={styles.titleRow}>
+        {props.hasCombatSummary ? (
+          <Swords size={16} color="#f5d996" className={styles.titleIcon} aria-hidden="true" />
+        ) : (
+          <Dices size={16} color="#f5d996" className={styles.titleIcon} aria-hidden="true" />
+        )}
+        <div className={styles.titleGroup}>
+          <h3 className={styles.title}>{props.title}</h3>
+          {hasSubtitle && <p className={styles.subtitle}>{props.subtitle}</p>}
+        </div>
+      </div>
+      {props.onClose && (
+        <button
+          type="button"
+          className={styles.closeButton}
+          onClick={props.onClose}
+          aria-label="Fechar bandeja de dados (Esc)"
+          title="Fechar (Esc)"
+        >
+          <X size={13} aria-hidden="true" />
+        </button>
+      )}
+    </header>
+  );
 }
 
-function prefersReducedMotion(): boolean {
-  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
-    return false
-  }
-  return window.matchMedia('(prefers-reduced-motion: reduce)').matches
+interface DiceTrayBodyProps {
+  readonly rolls: readonly number[];
+  readonly threshold: number;
+  readonly sides: number;
+  readonly animate: boolean;
+  readonly animationDurationMs: number;
+  readonly skipSignal: number;
+  readonly classification: DiceRollClassification;
+  readonly rollsSignature: string;
+  readonly isRolling: boolean;
+  readonly spinStep: number;
+  readonly combatSummary?: DiceTrayCombatSummary;
+  readonly summary: DiceTraySummary;
 }
 
-export function DiceTrayOverlay({
-  rolls,
-  threshold,
-  hits,
-  effectiveRolls,
-  sides = 6,
-  rollId,
-  title = 'Rolagem de Combate',
-  subtitle,
-  combatSummary,
-  animate = true,
-  animationDurationMs = 650,
-  visible = true,
-  onClose,
-  onAnimationComplete,
-  className,
-}: DiceTrayOverlayProps) {
+function DiceTrayBody(props: DiceTrayBodyProps) {
+  const use3DStage = props.sides === 6;
+  const fallback2DGrid = (
+    <DiceFallback2DGrid
+      classification={props.classification}
+      rollsSignature={props.rollsSignature}
+      isRolling={props.isRolling}
+      spinStep={props.spinStep}
+    />
+  );
+  return (
+    <>
+      <div className={styles.stageBox}>
+        {props.classification.totalDice === 0 ? (
+          <p className={styles.emptyState}>Nenhum dado rolado.</p>
+        ) : (
+          <>
+            {use3DStage ? (
+              <Dice3DCanvas
+                rolls={props.rolls}
+                threshold={props.threshold}
+                animate={props.animate && !prefersReducedMotion()}
+                durationMs={props.animationDurationMs}
+                skipSignal={props.skipSignal}
+                heightPx={110}
+                fallback={fallback2DGrid}
+              />
+            ) : (
+              fallback2DGrid
+            )}
+            <DiceOutcomeRow
+              classification={props.classification}
+              rollsSignature={props.rollsSignature}
+              isRolling={props.isRolling}
+            />
+          </>
+        )}
+      </div>
+      {!props.combatSummary && (
+        <footer className={styles.footer}>
+          <span className={styles.thresholdTag}>Acerto: {props.summary.thresholdLabel}</span>
+          <span className={styles.summary}>
+            <span>Acertos:</span>
+            <strong className={styles.hitsCount}>
+              {props.isRolling ? "—" : props.classification.serverHits}
+            </strong>
+            <span>/ {props.classification.totalDice}</span>
+          </span>
+        </footer>
+      )}
+    </>
+  );
+}
+
+function DiceTrayActions(props: {
+  readonly isRolling: boolean;
+  readonly handleSkip: () => void;
+  readonly onClose?: () => void;
+}) {
+  if (!props.isRolling && props.onClose === undefined) return null;
+  return (
+    <div className={styles.bottomActions}>
+      {props.isRolling && (
+        <OrnateButton
+          variant="ghost"
+          size="sm"
+          onClick={props.handleSkip}
+          aria-label="Pular animação dos dados"
+        >
+          Pular
+        </OrnateButton>
+      )}
+      {props.onClose && (
+        <OrnateButton
+          variant={props.isRolling ? "default" : "primary"}
+          size="sm"
+          shortcut="Esc"
+          onClick={props.onClose}
+        >
+          Fechar
+        </OrnateButton>
+      )}
+    </div>
+  );
+}
+
+const DIALOG_RESET_STYLE = {
+  padding: 0,
+  border: "none",
+  background: "transparent",
+  color: "inherit",
+  margin: 0,
+} as const;
+
+export function DiceTrayOverlay(props: DiceTrayOverlayProps) {
+  const { rolls, threshold, hits, effectiveRolls, rollId, subtitle, combatSummary, onClose } =
+    props;
+  const sides = props.sides ?? 6;
+  const title = props.title ?? "Rolagem de Combate";
+  const animate = props.animate ?? true;
+  const animationDurationMs = props.animationDurationMs ?? 650;
+  const visible = props.visible ?? true;
+
   const classification = useMemo(
     () => classifyDiceRolls(rolls, threshold, hits, effectiveRolls, sides),
     [rolls, threshold, hits, effectiveRolls, sides],
-  )
-
+  );
   const rollsSignature = useMemo(
-    () => `${rollId ?? ''}|${threshold}|${hits}|${rolls.join(',')}`,
+    () => `${rollId ?? ""}|${threshold}|${hits}|${rolls.join(",")}`,
     [rollId, threshold, hits, rolls],
-  )
-
-  const [spinStep, setSpinStep] = useState<number>(0)
-  const [isRolling, setIsRolling] = useState<boolean>(false)
-  const [skipSignal, setSkipSignal] = useState<number>(0)
-  const onCompleteRef = useRef(onAnimationComplete)
-  onCompleteRef.current = onAnimationComplete
-
-  const onCloseRef = useRef(onClose)
-  onCloseRef.current = onClose
-
-  useEffect(() => {
-    if (!visible || !onCloseRef.current) return
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.preventDefault()
-        onCloseRef.current?.()
-      }
-    }
-    window.addEventListener('keydown', handleKeyDown)
-    return () => {
-      window.removeEventListener('keydown', handleKeyDown)
-    }
-  }, [visible])
-
-  useEffect(() => {
-    setSkipSignal(0)
-    if (!visible || classification.totalDice === 0) {
-      setIsRolling(false)
-      return
-    }
-
-    if (!animate || animationDurationMs <= 0 || prefersReducedMotion()) {
-      setIsRolling(false)
-      onCompleteRef.current?.(classification)
-      return
-    }
-
-    setIsRolling(true)
-    setSpinStep(1)
-
-    const tickMs = 80
-    const totalSteps = Math.max(1, Math.floor(animationDurationMs / tickMs))
-    let currentStep = 1
-
-    const intervalId = window.setInterval(() => {
-      currentStep += 1
-      if (currentStep > totalSteps) {
-        window.clearInterval(intervalId)
-        setIsRolling(false)
-        setSpinStep(0)
-        onCompleteRef.current?.(classification)
-        return
-      }
-      setSpinStep(currentStep)
-    }, tickMs)
-
-    return () => {
-      window.clearInterval(intervalId)
-    }
-  }, [visible, animate, animationDurationMs, rollsSignature, classification])
-
+  );
+  const { isRolling, spinStep, skipSignal, handleSkip } = useDiceRollAnimation({
+    visible,
+    animate,
+    animationDurationMs,
+    rollsSignature,
+    classification,
+    onAnimationComplete: props.onAnimationComplete,
+  });
+  useEscapeClose(visible, onClose);
   const summary = useMemo(
     () => formatDiceTraySummary(classification, combatSummary, isRolling),
     [classification, combatSummary, isRolling],
-  )
+  );
+  if (!visible) return null;
 
-  const handleSkip = () => {
-    setSkipSignal((prev) => prev + 1)
-    setIsRolling(false)
-    setSpinStep(0)
-    onCompleteRef.current?.(classification)
-  }
-
-  if (!visible) {
-    return null
-  }
-
-  const use3DStage = sides === 6 && classification.totalDice > 0
-
-  const fallback2DGrid = (
-    <div className={styles.felt2D}>
-      {classification.dice.map((die) => {
-        const shownValue = isRolling
-          ? getDeterministicSpinFace(die.index, spinStep, die.value, classification.sides)
-          : die.value
-
-        const dieClasses = [styles.die]
-        if (isRolling) {
-          dieClasses.push(styles.dieRolling)
-        } else if (die.isHit) {
-          dieClasses.push(styles.dieHit)
-          if (die.isMaxFace) {
-            dieClasses.push(styles.dieCritical)
-          }
-        } else {
-          dieClasses.push(styles.dieMiss)
-        }
-
-        return (
-          <div
-            key={`${rollsSignature}-${die.index}`}
-            className={styles.dieSlot}
-            data-die-index={die.index}
-            data-die-value={die.value}
-            data-die-outcome={die.outcome}
-          >
-            <div
-              className={dieClasses.join(' ')}
-              aria-label={`Dado ${die.index + 1}: ${die.value} (${die.isHit ? 'acerto' : 'erro'})`}
-            >
-              <DieFaceSvg value={shownValue} sides={classification.sides} />
-            </div>
-          </div>
-        )
-      })}
-    </div>
-  )
-
+  const shellClass =
+    props.className !== undefined && props.className !== ""
+      ? `${styles.shell} ${props.className}`
+      : styles.shell;
   return (
-    <section
-      className={className ? `${styles.shell} ${className}` : styles.shell}
-      role="dialog"
+    <dialog
+      open
+      className={shellClass}
       aria-label={title}
       aria-live="polite"
-      data-rolling={isRolling ? 'true' : 'false'}
+      data-rolling={isRolling ? "true" : "false"}
+      style={DIALOG_RESET_STYLE}
     >
       <OrnateFrame
         variant={summary.frameVariant}
@@ -240,170 +230,35 @@ export function DiceTrayOverlay({
         glow={summary.showGlow}
         className={combatSummary ? `${styles.tray} ${styles.trayWithRibbon}` : styles.tray}
       >
-        <header className={styles.header}>
-          <div className={styles.titleRow}>
-            {combatSummary ? (
-              <Swords size={16} color="#f5d996" className={styles.titleIcon} aria-hidden="true" />
-            ) : (
-              <Dices size={16} color="#f5d996" className={styles.titleIcon} aria-hidden="true" />
-            )}
-            <div className={styles.titleGroup}>
-              <h3 className={styles.title}>{title}</h3>
-              {subtitle && <p className={styles.subtitle}>{subtitle}</p>}
-            </div>
-          </div>
-          {onClose && (
-            <button
-              type="button"
-              className={styles.closeButton}
-              onClick={onClose}
-              aria-label="Fechar bandeja de dados (Esc)"
-              title="Fechar (Esc)"
-            >
-              <X size={13} aria-hidden="true" />
-            </button>
-          )}
-        </header>
-
-        <div className={styles.stageBox}>
-          {classification.totalDice === 0 ? (
-            <p className={styles.emptyState}>Nenhum dado rolado.</p>
-          ) : (
-            <>
-              {use3DStage ? (
-                <Dice3DCanvas
-                  rolls={rolls}
-                  threshold={threshold}
-                  animate={animate && !prefersReducedMotion()}
-                  durationMs={animationDurationMs}
-                  skipSignal={skipSignal}
-                  heightPx={110}
-                  fallback={fallback2DGrid}
-                />
-              ) : (
-                fallback2DGrid
-              )}
-
-              <div className={styles.outcomeRow} aria-label="Resultado dos dados">
-                {classification.dice.map((die) => (
-                  <div
-                    key={`${rollsSignature}-chip-${die.index}`}
-                    className={styles.outcomeChip}
-                    data-die-index={die.index}
-                    data-die-value={die.value}
-                    data-die-outcome={die.outcome}
-                    aria-label={`Dado ${die.index + 1}: ${die.value} (${die.isHit ? 'acerto' : 'erro'})`}
-                  >
-                    <span
-                      className={
-                        isRolling
-                          ? `${styles.outcomePill} ${styles.outcomePillRolling}`
-                          : die.isHit
-                            ? `${styles.outcomePill} ${styles.outcomePillHit}`
-                            : `${styles.outcomePill} ${styles.outcomePillMiss}`
-                      }
-                    >
-                      {isRolling ? 'ROLANDO' : die.isHit ? 'ACERTO' : 'ERRO'}
-                    </span>
-                    <span
-                      className={`${styles.dieBadge} ${
-                        isRolling
-                          ? styles.dieBadgeRolling
-                          : die.isHit
-                            ? styles.dieBadgeHit
-                            : styles.dieBadgeMiss
-                      }`}
-                    >
-                      {isRolling ? '…' : die.isHit ? `✓ ${die.value}` : `✕ ${die.value}`}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </>
-          )}
-        </div>
-
-        {!combatSummary && (
-          <footer className={styles.footer}>
-            <span className={styles.thresholdTag}>Acerto: {summary.thresholdLabel}</span>
-            <span className={styles.summary}>
-              <span>Acertos:</span>
-              <strong className={styles.hitsCount}>
-                {isRolling ? '—' : classification.serverHits}
-              </strong>
-              <span>/ {classification.totalDice}</span>
-            </span>
-          </footer>
-        )}
+        <DiceTrayHeader
+          title={title}
+          subtitle={subtitle}
+          hasCombatSummary={combatSummary !== undefined}
+          onClose={onClose}
+        />
+        <DiceTrayBody
+          rolls={rolls}
+          threshold={threshold}
+          sides={sides}
+          animate={animate}
+          animationDurationMs={animationDurationMs}
+          skipSignal={skipSignal}
+          classification={classification}
+          rollsSignature={rollsSignature}
+          isRolling={isRolling}
+          spinStep={spinStep}
+          combatSummary={combatSummary}
+          summary={summary}
+        />
       </OrnateFrame>
-
       {combatSummary && (
-        <div className={styles.summaryRibbon} aria-label="Resumo do combate">
-          <span className={styles.ribbonPrimary}>
-            {combatSummary.weaponName.toUpperCase()} ({summary.thresholdLabel})
-          </span>
-          <span className={styles.ribbonDot}>·</span>
-          {isRolling ? (
-            <span className={styles.statBadge}>Rolando dados…</span>
-          ) : (
-            <>
-              <span className={styles.statBadge}>
-                <Target size={11} color="#fde68a" aria-hidden="true" />
-                {summary.hitsLabel}
-              </span>
-              {summary.damageLabel && (
-                <span
-                  className={
-                    summary.armorBlocked
-                      ? `${styles.statBadge} ${styles.armorBadge}`
-                      : styles.statBadge
-                  }
-                >
-                  <Shield size={11} aria-hidden="true" />
-                  {summary.damageLabel}
-                </span>
-              )}
-              {summary.eliminatedLabel && (
-                <span className={`${styles.statBadge} ${styles.eliminatedBadge}`}>
-                  <Skull size={11} aria-hidden="true" />
-                  {summary.eliminatedLabel}
-                </span>
-              )}
-              {summary.xpLabel && (
-                <span className={`${styles.statBadge} ${styles.xpBadge}`}>
-                  <Sparkles size={11} aria-hidden="true" />
-                  {summary.xpLabel}
-                </span>
-              )}
-            </>
-          )}
-        </div>
+        <CombatSummaryRibbon
+          combatSummary={combatSummary}
+          summary={summary}
+          isRolling={isRolling}
+        />
       )}
-
-      {(isRolling || onClose) && (
-        <div className={styles.bottomActions}>
-          {isRolling && (
-            <OrnateButton
-              variant="ghost"
-              size="sm"
-              onClick={handleSkip}
-              aria-label="Pular animação dos dados"
-            >
-              Pular
-            </OrnateButton>
-          )}
-          {onClose && (
-            <OrnateButton
-              variant={isRolling ? 'default' : 'primary'}
-              size="sm"
-              shortcut="Esc"
-              onClick={onClose}
-            >
-              Fechar
-            </OrnateButton>
-          )}
-        </div>
-      )}
-    </section>
-  )
+      <DiceTrayActions isRolling={isRolling} handleSkip={handleSkip} onClose={onClose} />
+    </dialog>
+  );
 }

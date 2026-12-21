@@ -33,19 +33,26 @@ Camada visual e interativa de navegação 3D em React Three Fiber para o tabulei
 ## Exemplo de Uso
 
 ```tsx
-import { useMemo, useState } from 'react'
-import { Canvas } from '@react-three/fiber'
+import { useMemo, useState } from "react";
+import { Canvas } from "@react-three/fiber";
 import {
   ConfirmedEntityMover,
   createNavigationIntentController,
   NavigationFeedbackOverlay,
   NavigationLayer,
   type ZoneId,
-} from './visual/navigation'
+} from "./visual/navigation";
 
 // Dentro da cena integrada:
-function NavigationScene({ boardView, zoneBounds, pathPreview, lineOfSight, socketEmitter, explainCommandRejection }) {
-  const [hoveredZoneId, setHoveredZoneId] = useState<ZoneId | null>(null)
+function NavigationScene({
+  boardView,
+  zoneBounds,
+  pathPreview,
+  lineOfSight,
+  socketEmitter,
+  explainCommandRejection,
+}) {
+  const [hoveredZoneId, setHoveredZoneId] = useState<ZoneId | null>(null);
 
   const intentController = useMemo(
     () =>
@@ -54,7 +61,7 @@ function NavigationScene({ boardView, zoneBounds, pathPreview, lineOfSight, sock
         explainRejection: explainCommandRejection,
       }),
     [socketEmitter, explainCommandRejection],
-  )
+  );
 
   return (
     <>
@@ -66,11 +73,11 @@ function NavigationScene({ boardView, zoneBounds, pathPreview, lineOfSight, sock
           pathPreview={pathPreview}
           lineOfSight={lineOfSight}
           onHoverZone={setHoveredZoneId}
-          onRequestMove={targetZoneId =>
-            intentController.requestMove('hero-1', targetZoneId, 'player-1')
+          onRequestMove={(targetZoneId) =>
+            intentController.requestMove("hero-1", targetZoneId, "player-1")
           }
-          onRequestOpenDoor={doorId =>
-            intentController.requestOpenDoor('hero-1', doorId, 'player-1')
+          onRequestOpenDoor={(doorId) =>
+            intentController.requestOpenDoor("hero-1", doorId, "player-1")
           }
         />
         <ConfirmedEntityMover
@@ -87,7 +94,7 @@ function NavigationScene({ boardView, zoneBounds, pathPreview, lineOfSight, sock
         onDismissRejection={() => intentController.clearLastRejection()}
       />
     </>
-  )
+  );
 }
 ```
 

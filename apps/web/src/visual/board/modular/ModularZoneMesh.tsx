@@ -1,37 +1,34 @@
-import { useEffect, useMemo } from 'react'
-import * as THREE from 'three'
+import { useEffect, useMemo } from "react";
+import * as THREE from "three";
 import type {
   BoardGridMetrics,
   EdgeTransitionSpec,
   QuarterTurn,
   ZoneFloorSpec,
-} from './contractTypes.ts'
+} from "./contractTypes.ts";
 import {
   applyZoneUvTransformToPoint,
   computeEdgeTransitionTransform,
   computeZoneUvTransform,
   computeZoneWorldTransform,
-} from './layoutMath.ts'
-import type { PbrResourcePool } from './pbrMaterialPool.ts'
+} from "./layoutMath.ts";
+import type { PbrResourcePool } from "./pbrMaterialPool.ts";
 
 export interface ModularZoneMeshProps {
-  readonly zones: readonly ZoneFloorSpec[]
-  readonly seamlessTransitions?: readonly EdgeTransitionSpec[]
-  readonly boardMetrics: BoardGridMetrics
-  readonly gridSize: number
-  readonly materialPool: PbrResourcePool<THREE.MeshStandardMaterial>
-  readonly sharedUnitPlane: THREE.PlaneGeometry
-  readonly receiveShadow?: boolean
+  readonly zones: readonly ZoneFloorSpec[];
+  readonly seamlessTransitions?: readonly EdgeTransitionSpec[];
+  readonly boardMetrics: BoardGridMetrics;
+  readonly gridSize: number;
+  readonly materialPool: PbrResourcePool<THREE.MeshStandardMaterial>;
+  readonly sharedUnitPlane: THREE.PlaneGeometry;
+  readonly receiveShadow?: boolean;
 }
 
-const SEAM_BLEND_Y = 0.001
+const SEAM_BLEND_Y = 0.001;
+const EMPTY_TRANSITIONS: readonly EdgeTransitionSpec[] = [];
 
-function makeD4Key(
-  rotationDeg: QuarterTurn,
-  flipX: boolean,
-  flipY: boolean,
-): string {
-  return `${rotationDeg}:${flipX ? 1 : 0}:${flipY ? 1 : 0}`
+function makeD4Key(rotationDeg: QuarterTurn, flipX: boolean, flipY: boolean): string {
+  return `${rotationDeg}:${flipX ? 1 : 0}:${flipY ? 1 : 0}`;
 }
 
 function createD4PlaneGeometry(
@@ -39,60 +36,41 @@ function createD4PlaneGeometry(
   flipX: boolean,
   flipY: boolean,
 ): THREE.PlaneGeometry {
-  const geometry = new THREE.PlaneGeometry(1, 1)
-  const uv = geometry.attributes.uv
-  const transform = computeZoneUvTransform(rotationDeg, flipX, flipY)
+  const geometry = new THREE.PlaneGeometry(1, 1);
+  const uv = geometry.attributes.uv;
+  const transform = computeZoneUvTransform(rotationDeg, flipX, flipY);
 
   for (let i = 0; i < uv.count; i++) {
-    const u = uv.getX(i)
-    const v = uv.getY(i)
-    const [tu, tv] = applyZoneUvTransformToPoint(u, v, transform)
-    uv.setXY(i, tu, tv)
+    const [tu, tv] = applyZoneUvTransformToPoint(uv.getX(i), uv.getY(i), transform);
+    uv.setXY(i, tu, tv);
   }
-  uv.needsUpdate = true
-  return geometry
+  uv.needsUpdate = true;
+  return geometry;
 }
 
-/**
- * Camada 1 — Superfície PBR das zonas exatamente em `Y = 0`.
- * - Reutiliza geometrias unitárias compartilhadas por chave de simetria D4 (máximo 16).
- * - Preserva winding FrontSide (+Y) para recepção correta de sombras e normal maps.
- * - Aplica faixa sutil de suavização de emenda em transições `seamless-blend` entre ruas.
- */
-export function ModularZoneMesh({
-  zones,
-  seamlessTransitions = [],
-  boardMetrics,
-  gridSize,
-  materialPool,
-  sharedUnitPlane,
-  receiveShadow = true,
-}: ModularZoneMeshProps) {
-  // Pool enxuto de geometrias unitárias com UVs D4 pré-transformadas
+function useModularZoneResources(zones: readonly ZoneFloorSpec[]) {
   const d4Geometries = useMemo(() => {
-    const map = new Map<string, THREE.PlaneGeometry>()
+    const map = new Map<string, THREE.PlaneGeometry>();
     for (const zone of zones) {
-      const key = makeD4Key(zone.rotationDeg, zone.flipX, zone.flipY)
+      const key = makeD4Key(zone.rotationDeg, zone.flipX, zone.flipY);
       if (!map.has(key)) {
-        map.set(key, createD4PlaneGeometry(zone.rotationDeg, zone.flipX, zone.flipY))
+        map.set(key, createD4PlaneGeometry(zone.rotationDeg, zone.flipX, zone.flipY));
       }
     }
-    return map
-  }, [zones])
+    return map;
+  }, [zones]);
 
-  useEffect(() => {
-    return () => {
-      for (const geom of d4Geometries.values()) {
-        geom.dispose()
-      }
-    }
-  }, [d4Geometries])
+  useEffect(
+    () => () => {
+      for (const geom of d4Geometries.values()) geom.dispose();
+    },
+    [d4Geometries],
+  );
 
-  // Material suave para disfarçar emendas entre ruas adjacentes (seamless-blend)
   const seamBlendMaterial = useMemo(
     () =>
       new THREE.MeshStandardMaterial({
-        color: '#3f3b35',
+        color: "#3f3b35",
         transparent: true,
         opacity: 0.14,
         depthWrite: false,
@@ -103,44 +81,96 @@ export function ModularZoneMesh({
         metalness: 0.02,
       }),
     [],
-  )
+  );
 
-  useEffect(() => {
-    return () => {
-      seamBlendMaterial.dispose()
-    }
-  }, [seamBlendMaterial])
+  useEffect(
+    () => () => {
+      seamBlendMaterial.dispose();
+    },
+    [seamBlendMaterial],
+  );
+  return { d4Geometries, seamBlendMaterial };
+}
 
-  const renderedZones = useMemo(
+function SeamlessBlendGroup({
+  seamStrips,
+  sharedUnitPlane,
+  seamBlendMaterial,
+  receiveShadow,
+}: {
+  readonly seamStrips: readonly ReturnType<typeof computeEdgeTransitionTransform>[];
+  readonly sharedUnitPlane: THREE.PlaneGeometry;
+  readonly seamBlendMaterial: THREE.MeshStandardMaterial;
+  readonly receiveShadow: boolean;
+}) {
+  if (seamStrips.length === 0) return null;
+  return (
+    <group name="modular-floor-seamless-blends">
+      {seamStrips.map((strip) => (
+        <mesh
+          key={strip.edgeKey}
+          geometry={sharedUnitPlane}
+          material={seamBlendMaterial}
+          position={[strip.position[0], SEAM_BLEND_Y, strip.position[2]]}
+          rotation={[-Math.PI / 2, 0, strip.rotationY]}
+          scale={[strip.length, strip.width, 1]}
+          receiveShadow={receiveShadow}
+        />
+      ))}
+    </group>
+  );
+}
+
+function useRenderedZones(
+  zones: readonly ZoneFloorSpec[],
+  boardMetrics: BoardGridMetrics,
+  gridSize: number,
+  d4Geometries: ReadonlyMap<string, THREE.PlaneGeometry>,
+  sharedUnitPlane: THREE.PlaneGeometry,
+  materialPool: PbrResourcePool<THREE.MeshStandardMaterial>,
+) {
+  return useMemo(
     () =>
-      zones.map(zone => {
-        const transform = computeZoneWorldTransform(zone, boardMetrics, gridSize)
-        const d4Key = makeD4Key(zone.rotationDeg, zone.flipX, zone.flipY)
-        const geometry = d4Geometries.get(d4Key) ?? sharedUnitPlane
-        const material = materialPool.getVariantMaterial(
+      zones.map((zone) => ({
+        zone,
+        transform: computeZoneWorldTransform(zone, boardMetrics, gridSize),
+        geometry:
+          d4Geometries.get(makeD4Key(zone.rotationDeg, zone.flipX, zone.flipY)) ?? sharedUnitPlane,
+        material: materialPool.getVariantMaterial(
           zone.variantId,
           zone.category,
           zone.materialFamily,
-        )
-        return {
-          zone,
-          transform,
-          geometry,
-          material,
-        }
-      }),
+        ),
+      })),
     [zones, boardMetrics, gridSize, d4Geometries, sharedUnitPlane, materialPool],
-  )
+  );
+}
 
+export function ModularZoneMesh({
+  zones,
+  seamlessTransitions = EMPTY_TRANSITIONS,
+  boardMetrics,
+  gridSize,
+  materialPool,
+  sharedUnitPlane,
+  receiveShadow = true,
+}: ModularZoneMeshProps) {
+  const { d4Geometries, seamBlendMaterial } = useModularZoneResources(zones);
+  const renderedZones = useRenderedZones(
+    zones,
+    boardMetrics,
+    gridSize,
+    d4Geometries,
+    sharedUnitPlane,
+    materialPool,
+  );
   const seamStrips = useMemo(
     () =>
       seamlessTransitions
-        .filter(t => t.kind === 'seamless-blend')
-        .map(transition =>
-          computeEdgeTransitionTransform(transition, boardMetrics, gridSize),
-        ),
+        .filter((t) => t.kind === "seamless-blend")
+        .map((transition) => computeEdgeTransitionTransform(transition, boardMetrics, gridSize)),
     [seamlessTransitions, boardMetrics, gridSize],
-  )
+  );
 
   return (
     <group name="modular-floor-layer-1-zones">
@@ -156,22 +186,12 @@ export function ModularZoneMesh({
           receiveShadow={receiveShadow}
         />
       ))}
-
-      {seamStrips.length > 0 ? (
-        <group name="modular-floor-seamless-blends">
-          {seamStrips.map(strip => (
-            <mesh
-              key={strip.edgeKey}
-              geometry={sharedUnitPlane}
-              material={seamBlendMaterial}
-              position={[strip.position[0], SEAM_BLEND_Y, strip.position[2]]}
-              rotation={[-Math.PI / 2, 0, strip.rotationY]}
-              scale={[strip.length, strip.width, 1]}
-              receiveShadow={receiveShadow}
-            />
-          ))}
-        </group>
-      ) : null}
+      <SeamlessBlendGroup
+        seamStrips={seamStrips}
+        sharedUnitPlane={sharedUnitPlane}
+        seamBlendMaterial={seamBlendMaterial}
+        receiveShadow={receiveShadow}
+      />
     </group>
-  )
+  );
 }

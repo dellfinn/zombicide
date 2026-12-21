@@ -1,81 +1,85 @@
-import { Html } from '../HtmlOverlay'
-import { useThree, type ThreeEvent } from '@react-three/fiber'
-import { useEffect, useMemo } from 'react'
-import { getPieceAsset } from '../assets'
-import { GltfPieceModel } from './GltfPieceModel'
-import { computeMarkerOffset } from './positioning'
-import { getOrCreateStandardMaterial, useEffectsResourcePool } from './resources'
-import { getNoiseTokenVisualState } from './stateMapping'
-import { FLAT_TOKEN_BASE_Y, FLAT_TOKEN_HEIGHT, type NoiseToken3DProps } from './types'
+import { Html } from "../HtmlOverlay";
+import { useThree, type ThreeEvent } from "@react-three/fiber";
+import { useEffect, useMemo } from "react";
+import { getPieceAsset } from "../assets";
+import { GltfPieceModel } from "./GltfPieceModel";
+import { computeMarkerOffset } from "./positioning";
+import { getOrCreateStandardMaterial, useEffectsResourcePool } from "./resources";
+import { getNoiseTokenVisualState } from "./stateMapping";
+import { FLAT_TOKEN_BASE_Y, FLAT_TOKEN_HEIGHT, type NoiseToken3DProps } from "./types";
 
-export function NoiseToken3D({
-  zone,
+function NoiseTokenBadge({
   count,
-  slot = 'southeast',
-  offsetOptions,
-  showZero = false,
-  showBadge = true,
-  onSelect,
-}: NoiseToken3DProps) {
-  const pool = useEffectsResourcePool()
-  const invalidate = useThree((store) => store.invalidate)
+  badgeText,
+  accentColor,
+}: {
+  readonly count: number;
+  readonly badgeText: string;
+  readonly accentColor: string;
+}) {
+  return (
+    <Html position={[0, 0.32, 0]} center zIndexRange={[20, 0]} style={{ pointerEvents: "none" }}>
+      <div
+        aria-label={`Ruído: ${count}`}
+        style={{
+          minWidth: "22px",
+          height: "22px",
+          padding: "0 6px",
+          borderRadius: "999px",
+          display: "inline-flex",
+          alignItems: "center",
+          justifyContent: "center",
+          background: "rgba(22, 16, 12, 0.92)",
+          border: `1.5px solid ${accentColor}`,
+          color: "#fdf3de",
+          fontSize: "11px",
+          fontWeight: 800,
+          boxShadow: "0 2px 6px rgba(0, 0, 0, 0.5)",
+        }}
+      >
+        {badgeText}
+      </div>
+    </Html>
+  );
+}
 
-  const visual = useMemo(() => getNoiseTokenVisualState(count), [count])
-  const noiseAsset = useMemo(() => getPieceAsset('barulho'), [])
-  const position = useMemo(
-    () =>
-      computeMarkerOffset(zone, slot, {
-        ...offsetOptions,
-        elevationY: offsetOptions?.elevationY ?? FLAT_TOKEN_BASE_Y,
-      }),
-    [zone, slot, offsetOptions],
-  )
-
+function NoiseProceduralFallback({
+  baseColor,
+  ringColor,
+  emissiveIntensity,
+}: {
+  readonly baseColor: string;
+  readonly ringColor: string;
+  readonly emissiveIntensity: number;
+}) {
+  const pool = useEffectsResourcePool();
   const baseMaterial = useMemo(
     () =>
       getOrCreateStandardMaterial(pool, {
-        color: visual.baseColor,
+        color: baseColor,
         roughness: 0.72,
         metalness: 0.35,
         polygonOffset: true,
       }),
-    [pool, visual.baseColor],
-  )
-
+    [pool, baseColor],
+  );
   const ringMaterial = useMemo(
     () =>
       getOrCreateStandardMaterial(pool, {
-        color: visual.ringColor,
-        emissive: visual.ringColor,
-        emissiveIntensity: visual.emissiveIntensity,
+        color: ringColor,
+        emissive: ringColor,
+        emissiveIntensity,
         roughness: 0.38,
         metalness: 0.55,
       }),
-    [pool, visual.ringColor, visual.emissiveIntensity],
-  )
-
-  useEffect(() => {
-    invalidate()
-  }, [visual.count, showZero, invalidate])
-
-  if (!visual.visible && !showZero) {
-    return null
-  }
-
-  const handleClick = (event: ThreeEvent<MouseEvent>) => {
-    event.stopPropagation()
-    if (event.delta < 5 && onSelect) {
-      onSelect(zone.zoneId)
-    }
-  }
-
-  const halfHeight = FLAT_TOKEN_HEIGHT / 2
-  const proceduralFallback = (
+    [pool, ringColor, emissiveIntensity],
+  );
+  return (
     <group>
       <mesh
         geometry={pool.geometries.noiseDisc}
         material={baseMaterial}
-        position={[0, halfHeight, 0]}
+        position={[0, FLAT_TOKEN_HEIGHT / 2, 0]}
         castShadow
         receiveShadow
       />
@@ -86,7 +90,43 @@ export function NoiseToken3D({
         rotation={[Math.PI / 2, 0, 0]}
       />
     </group>
-  )
+  );
+}
+
+export function NoiseToken3D(props: NoiseToken3DProps) {
+  const { zone, count, offsetOptions, onSelect } = props;
+  const slot = props.slot ?? "southeast";
+  const showZero = props.showZero ?? false;
+  const showBadge = props.showBadge ?? true;
+
+  const invalidate = useThree((store) => store.invalidate);
+  const visual = useMemo(() => getNoiseTokenVisualState(count), [count]);
+  const noiseAsset = useMemo(() => getPieceAsset("barulho"), []);
+  const position = useMemo(
+    () =>
+      computeMarkerOffset(zone, slot, {
+        ...offsetOptions,
+        elevationY: offsetOptions?.elevationY ?? FLAT_TOKEN_BASE_Y,
+      }),
+    [zone, slot, offsetOptions],
+  );
+
+  useEffect(() => {
+    invalidate();
+  });
+  if (!visual.visible && !showZero) return null;
+
+  const handleClick = (event: ThreeEvent<MouseEvent>) => {
+    event.stopPropagation();
+    if (event.delta < 5 && onSelect) onSelect(zone.zoneId);
+  };
+  const fallback = (
+    <NoiseProceduralFallback
+      baseColor={visual.baseColor}
+      ringColor={visual.ringColor}
+      emissiveIntensity={visual.emissiveIntensity}
+    />
+  );
 
   return (
     <group
@@ -99,36 +139,18 @@ export function NoiseToken3D({
           previewPath={noiseAsset.path}
           scale={noiseAsset.scale}
           yOffset={noiseAsset.yOffset}
-          fallback={proceduralFallback}
+          fallback={fallback}
         />
       ) : (
-        proceduralFallback
+        fallback
       )}
-
       {showBadge && (
-        <Html position={[0, 0.32, 0]} center zIndexRange={[20, 0]} style={{ pointerEvents: 'none' }}>
-          <div
-            aria-label={`Ruído: ${visual.count}`}
-            style={{
-              minWidth: '22px',
-              height: '22px',
-              padding: '0 6px',
-              borderRadius: '999px',
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              background: 'rgba(22, 16, 12, 0.92)',
-              border: `1.5px solid ${visual.accentColor}`,
-              color: '#fdf3de',
-              fontSize: '11px',
-              fontWeight: 800,
-              boxShadow: '0 2px 6px rgba(0, 0, 0, 0.5)',
-            }}
-          >
-            {visual.badgeText}
-          </div>
-        </Html>
+        <NoiseTokenBadge
+          count={visual.count}
+          badgeText={visual.badgeText}
+          accentColor={visual.accentColor}
+        />
       )}
     </group>
-  )
+  );
 }
