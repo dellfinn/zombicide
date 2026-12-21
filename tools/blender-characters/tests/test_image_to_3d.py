@@ -198,6 +198,74 @@ class OptimizeForWebTests(unittest.TestCase):
             self.assertTrue(report["draco"])
             self.assertLess(report["after_bytes"], report["before_bytes"])
 
+    def test_blender_headless_sobel_normal_map_generation(self) -> None:
+        if not os.path.isfile(BLENDER_BIN):
+            self.skipTest(f"Blender not installed at {BLENDER_BIN}")
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            raw_glb = os.path.join(tmpdir, "textured_raw.glb")
+            opt_glb = os.path.join(tmpdir, "textured_norm.glb")
+            report_json = os.path.join(tmpdir, "norm_report.json")
+
+            create_textured_expr = (
+                "import bpy, numpy as np; "
+                "bpy.ops.wm.read_factory_settings(use_empty=True); "
+                "bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=12, radius=0.8, location=(0,0,0.8)); "
+                "obj = bpy.context.active_object; "
+                "img = bpy.data.images.new('TestAlbedo', width=32, height=32, alpha=False); "
+                "yy, xx = np.mgrid[0:32, 0:32].astype(np.float32); "
+                "pat = 0.5 + 0.4 * np.sin(xx * 0.6) * np.cos(yy * 0.6); "
+                "rgba = np.ones((32, 32, 4), dtype=np.float32); "
+                "rgba[..., 0] = pat; rgba[..., 1] = pat * 0.8; rgba[..., 2] = pat * 0.6; "
+                "img.pixels.foreach_set(rgba.ravel()); img.pack(); "
+                "mat = bpy.data.materials.new('TexMat'); mat.use_nodes = True; "
+                "bsdf = next(n for n in mat.node_tree.nodes if n.type == 'BSDF_PRINCIPLED'); "
+                "tex = mat.node_tree.nodes.new('ShaderNodeTexImage'); tex.image = img; "
+                "mat.node_tree.links.new(tex.outputs['Color'], bsdf.inputs['Base Color']); "
+                "obj.data.materials.append(mat); "
+                f"bpy.ops.export_scene.gltf(filepath={raw_glb!r}, export_format='GLB', export_draco_mesh_compression_enable=False)"
+            )
+            subprocess.check_call(
+                [BLENDER_BIN, "--background", "--python-expr", create_textured_expr],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
+
+            opt_script = os.path.join(TOOLS_DIR, "optimize_for_web.py")
+            completed = subprocess.run(
+                [
+                    sys.executable,
+                    opt_script,
+                    "--input",
+                    raw_glb,
+                    "--output",
+                    opt_glb,
+                    "--archetype",
+                    "humanoid_hero",
+                    "--normal-map-strength",
+                    "0.55",
+                    "--report",
+                    report_json,
+                ],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(
+                completed.returncode,
+                0,
+                msg=f"optimize_for_web.py failed:\nSTDOUT:\n{completed.stdout}\nSTDERR:\n{completed.stderr}",
+            )
+            with open(report_json, "r", encoding="utf-8") as f:
+                report = json.load(f)
+            self.assertEqual(report["generated_normal_maps"], 1)
+            self.assertAlmostEqual(report["normal_map_strength"], 0.55, places=3)
+
+            glb_json = read_glb_json_chunk(opt_glb)
+            materials = glb_json.get("materials", [])
+            self.assertTrue(materials, "Exported GLB must contain at least one material")
+            self.assertIn("normalTexture", materials[0], "Material must contain generated normalTexture")
+
 
 class AutoRigCharacterTests(unittest.TestCase):
     def test_inverse_distance_weights_normalized_and_capped(self) -> None:
@@ -283,6 +351,7 @@ class ColabPipelineTests(unittest.TestCase):
         self.assertEqual(nb["nbformat"], 4)
         self.assertGreaterEqual(len(nb["cells"]), 6)
 
+        all_code_sources = []
         for idx, cell in enumerate(nb["cells"]):
             if cell["cell_type"] != "code":
                 continue
@@ -294,26 +363,56 @@ class ColabPipelineTests(unittest.TestCase):
                 else:
                     lines.append(line)
             source = "".join(lines)
+            all_code_sources.append(source)
             try:
                 ast.parse(source)
             except SyntaxError as exc:
                 self.fail(f"Erro de sintaxe na célula {idx} do notebook: {exc}")
+
+        combined = "\n".join(all_code_sources)
+        for token in (
+            "AUTO_BY_ARCHETYPE",
+            "BALANCED_L4",
+            "HERO_HIGH",
+            "MAX_A100",
+            "octree_resolution",
+            "num_inference_steps",
+            "OutOfMemoryError",
+            "_textured.obj",
+        ):
+            self.assertIn(token, combined, f"Token esperado ausente no notebook Colab: {token}")
 
     def test_resolve_character_profile_maps_bp_cast(self) -> None:
         samson = resolve_character_profile("samson_front.png")
         self.assertEqual(samson["id"], "samson")
         self.assertEqual(samson["archetype"], "humanoid_hero")
         self.assertEqual(samson["templateRig"], "previews/herois/samson.glb")
+        self.assertEqual(samson["qualityTier"], "high")
+        self.assertEqual(samson["recommendedMaxTris"], 28000)
 
         abom = resolve_character_profile("abominacao_3d_ref.png")
         self.assertEqual(abom["id"], "abominacao")
         self.assertEqual(abom["archetype"], "humanoid_brute")
         self.assertEqual(abom["templateRig"], "previews/inimigos/abominacao.glb")
+        self.assertEqual(abom["qualityTier"], "high")
+        self.assertEqual(abom["recommendedMaxTris"], 28000)
 
         necro = resolve_character_profile("necromante_raw.glb")
         self.assertEqual(necro["id"], "necromante")
         self.assertEqual(necro["archetype"], "humanoid_zombie")
         self.assertEqual(necro["templateRig"], "previews/inimigos/necromante.glb")
+        self.assertEqual(necro["qualityTier"], "high")
+        self.assertEqual(necro["recommendedMaxTris"], 28000)
+
+        lerdo = resolve_character_profile("lerdo_raw.glb")
+        self.assertEqual(lerdo["id"], "lerdo")
+        self.assertEqual(lerdo["qualityTier"], "balanced")
+        self.assertEqual(lerdo["recommendedMaxTris"], 16000)
+
+        corredor = resolve_character_profile("corredor_front.png")
+        self.assertEqual(corredor["id"], "corredor")
+        self.assertEqual(corredor["qualityTier"], "balanced")
+        self.assertEqual(corredor["recommendedMaxTris"], 16000)
 
         baldric = resolve_character_profile("baldric.png")
         self.assertEqual(baldric["id"], "baldric")
@@ -322,6 +421,8 @@ class ColabPipelineTests(unittest.TestCase):
         custom = resolve_character_profile("custom_boss_raw.glb")
         self.assertEqual(custom["id"], "custom_boss")
         self.assertIsNone(custom["templateRig"])
+        self.assertEqual(custom["qualityTier"], "high")
+        self.assertEqual(custom["recommendedMaxTris"], 28000)
 
     def test_colab_pack_and_import_end_to_end_blender(self) -> None:
         import zipfile
@@ -352,6 +453,12 @@ class ColabPipelineTests(unittest.TestCase):
                 self.assertIn("samson_front.png", names)
                 self.assertIn("abominacao_3d_ref.png", names)
                 self.assertNotIn("samson_back.png", names)
+                manifest = json.loads(zf.read("batch_manifest.json").decode("utf-8"))
+                self.assertEqual(manifest["schemaVersion"], "1.1.0")
+                self.assertTrue(manifest["items"])
+                for item in manifest["items"]:
+                    self.assertIn("qualityTier", item)
+                    self.assertIn(item["qualityTier"], ("high", "balanced"))
 
             # 2. Test `import` with a synthetic GLB inside a Colab output ZIP
             raw_glb = os.path.join(tmpdir, "abominacao_raw.glb")

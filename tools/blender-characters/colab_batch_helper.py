@@ -39,68 +39,85 @@ AUTORIG_SCRIPT = os.path.join(SCRIPT_DIR, "autorig_character.py")
 BLENDER_BIN = "/Applications/Blender.app/Contents/MacOS/Blender"
 IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp"}
 
-# Canonical Zombicide: Black Plague registry mapping character keys -> archetype + template rig
+# Canonical Zombicide: Black Plague registry mapping character keys -> archetype, template rig & quality tier
 CHARACTER_REGISTRY: dict[str, dict[str, str]] = {
     "ann": {
         "archetype": "humanoid_hero",
         "template_rig": "previews/herois/ann.glb",
         "anim_glb": "previews/animacoes/ann.glb",
+        "quality_tier": "high",
     },
     "baldric": {
         "archetype": "humanoid_hero",
         "template_rig": "previews/herois/baldric.glb",
         "anim_glb": "previews/animacoes/baldric.glb",
+        "quality_tier": "high",
     },
     "clovis": {
         "archetype": "humanoid_hero",
         "template_rig": "previews/herois/clovis.glb",
         "anim_glb": "previews/animacoes/clovis.glb",
+        "quality_tier": "high",
     },
     "nelly": {
         "archetype": "humanoid_hero",
         "template_rig": "previews/herois/nelly.glb",
         "anim_glb": "previews/animacoes/nelly.glb",
+        "quality_tier": "high",
     },
     "samson": {
         "archetype": "humanoid_hero",
         "template_rig": "previews/herois/samson.glb",
         "anim_glb": "previews/animacoes/samson.glb",
+        "quality_tier": "high",
     },
     "silas": {
         "archetype": "humanoid_hero",
         "template_rig": "previews/herois/silas.glb",
         "anim_glb": "previews/animacoes/silas.glb",
+        "quality_tier": "high",
     },
     "abominacao": {
         "archetype": "humanoid_brute",
         "template_rig": "previews/inimigos/abominacao.glb",
         "anim_glb": "previews/animacoes/abominacao.glb",
+        "quality_tier": "high",
     },
     "aberracao": {
         "archetype": "humanoid_brute",
         "template_rig": "previews/inimigos/aberracao.glb",
         "anim_glb": "previews/animacoes/aberracao.glb",
+        "quality_tier": "high",
     },
     "balofo": {
         "archetype": "humanoid_brute",
         "template_rig": "previews/inimigos/balofo.glb",
         "anim_glb": "previews/animacoes/balofo.glb",
+        "quality_tier": "high",
     },
     "corredor": {
         "archetype": "humanoid_zombie",
         "template_rig": "previews/inimigos/corredor.glb",
         "anim_glb": "previews/animacoes/corredor.glb",
+        "quality_tier": "balanced",
     },
     "lerdo": {
         "archetype": "humanoid_zombie",
         "template_rig": "previews/inimigos/lerdo.glb",
         "anim_glb": "previews/animacoes/lerdo.glb",
+        "quality_tier": "balanced",
     },
     "necromante": {
         "archetype": "humanoid_zombie",
         "template_rig": "previews/inimigos/necromante.glb",
         "anim_glb": "previews/animacoes/necromante.glb",
+        "quality_tier": "high",
     },
+}
+
+TIER_MAX_TRIS: dict[str, int] = {
+    "high": 28000,
+    "balanced": 16000,
 }
 
 _STRIP_SUFFIXES = (
@@ -140,12 +157,15 @@ def resolve_character_profile(filename: str) -> dict[str, Any]:
 
     if matched_key is not None:
         entry = CHARACTER_REGISTRY[matched_key]
+        tier = entry["quality_tier"]
         return {
             "id": clean_id,
             "canonicalKey": matched_key,
             "archetype": entry["archetype"],
             "templateRig": entry["template_rig"],
             "animGlb": entry["anim_glb"],
+            "qualityTier": tier,
+            "recommendedMaxTris": TIER_MAX_TRIS[tier],
         }
 
     return {
@@ -154,6 +174,8 @@ def resolve_character_profile(filename: str) -> dict[str, Any]:
         "archetype": "humanoid_hero",
         "templateRig": None,
         "animGlb": None,
+        "qualityTier": "high",
+        "recommendedMaxTris": TIER_MAX_TRIS["high"],
     }
 
 
@@ -183,16 +205,22 @@ def cmd_pack(args: argparse.Namespace) -> int:
         print("ERRO: nenhuma imagem selecionada para empacotar.", file=sys.stderr)
         return 2
 
+    items = [
+        {
+            "filename": p.name,
+            **resolve_character_profile(p.name),
+        }
+        for p in selected
+    ]
+    tier_counts: dict[str, int] = {}
+    for item in items:
+        tier = str(item["qualityTier"])
+        tier_counts[tier] = tier_counts.get(tier, 0) + 1
+
     manifest = {
-        "schemaVersion": "1.0.0",
+        "schemaVersion": "1.1.0",
         "generatedAt": datetime.datetime.now(datetime.timezone.utc).isoformat(),
-        "items": [
-            {
-                "filename": p.name,
-                **resolve_character_profile(p.name),
-            }
-            for p in selected
-        ],
+        "items": items,
     }
 
     out_zip.parent.mkdir(parents=True, exist_ok=True)
@@ -205,6 +233,7 @@ def cmd_pack(args: argparse.Namespace) -> int:
         "zip": str(out_zip),
         "count": len(selected),
         "bytes": out_zip.stat().st_size,
+        "tierCounts": tier_counts,
         "files": [p.name for p in selected],
     }
     print(f"COLAB_PACK_DONE:{json.dumps(payload, ensure_ascii=False)}")
@@ -287,6 +316,13 @@ def cmd_import(args: argparse.Namespace) -> int:
             rig_report = out_dir / f"{cid}_colab_rig_report.json"
             turntable_png = out_dir / f"{cid}_colab_turntable.png"
 
+            max_tris_used = (
+                int(args.max_tris)
+                if args.max_tris is not None
+                else int(profile["recommendedMaxTris"])
+            )
+            normal_strength_used = 0.0 if args.no_normal_map else float(args.normal_map_strength)
+
             entry: dict[str, Any] = {
                 **profile,
                 "sourceGlb": glb.name,
@@ -294,6 +330,8 @@ def cmd_import(args: argparse.Namespace) -> int:
                 "hqGlb": str(hq_dst),
                 "riggedGlb": None,
                 "turntablePng": None,
+                "maxTrisUsed": max_tris_used,
+                "normalMapStrength": normal_strength_used,
             }
 
             if args.dry_run:
@@ -311,11 +349,13 @@ def cmd_import(args: argparse.Namespace) -> int:
                 "--archetype",
                 profile["archetype"],
                 "--max-tris",
-                str(args.max_tris),
+                str(max_tris_used),
                 "--max-texture-size",
                 str(args.max_texture_size),
                 "--rotate-y",
                 str(args.rotate_y),
+                "--normal-map-strength",
+                str(normal_strength_used),
                 "--report",
                 str(hq_report),
             ]
@@ -388,8 +428,24 @@ def build_parser() -> argparse.ArgumentParser:
     src.add_argument("--zip", help="Caminho do zombicide_outputs_batch.zip baixado do Colab.")
     src.add_argument("--dir", help="Pasta local com arquivos .glb brutos.")
     p_imp.add_argument("--out-dir", default=DEFAULT_OUT_DIR)
-    p_imp.add_argument("--max-tris", type=int, default=28000)
+    p_imp.add_argument(
+        "--max-tris",
+        type=int,
+        default=None,
+        help="Sobrescreve o orçamento automático por tier (padrão: 28000 high / 16000 balanced).",
+    )
     p_imp.add_argument("--max-texture-size", type=int, default=2048)
+    p_imp.add_argument(
+        "--normal-map-strength",
+        type=float,
+        default=0.55,
+        help="Força do Normal Map Sobel automático gerado quando ausente (padrão: 0.55).",
+    )
+    p_imp.add_argument(
+        "--no-normal-map",
+        action="store_true",
+        help="Desativa geração automática de Normal Map Sobel na importação.",
+    )
     p_imp.add_argument("--rotate-y", type=float, default=0.0)
     p_imp.add_argument("--skip-rig", action="store_true")
     p_imp.add_argument("--skip-render", action="store_true")

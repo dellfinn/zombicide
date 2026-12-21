@@ -39,9 +39,10 @@ npm run 3d:rig -- \
   --archetype humanoid_brute \
   --max-texture-size 2048
 
-# Batch generation via Google Colab L4/A100 (ideal for Google AI Pro subscribers)
+# Batch generation via Google Colab L4/A100 (default: AUTO_BY_ARCHETYPE on L4, ~3.0-3.5 units / 18 chars)
 npm run 3d:colab-pack
 # -> Upload previews/pipeline/colab_export/zombicide_inputs_batch.zip to tools/blender-characters/colab/zombicide_batch_3d_colab.ipynb
+# Import applies per-tier tris (28k high / 16k balanced), auto Sobel normal map (0.55), auto-rig & turntable
 npm run 3d:colab-import -- --zip ~/Downloads/zombicide_outputs_batch.zip
 
 # Optional local Blender 5.3 face/eye/teeth/normal-map polish

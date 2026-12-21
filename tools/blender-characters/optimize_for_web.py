@@ -151,6 +151,12 @@ def build_parser() -> argparse.ArgumentParser:
         help="Desativa limpeza bmesh (merge-by-distance e recálculo de normais) antes da decimação.",
     )
     parser.add_argument(
+        "--normal-map-strength",
+        type=float,
+        default=0.0,
+        help="Força do Normal Map Sobel gerado automaticamente a partir do albedo quando o material ainda não possui Normal Map (ex.: 0.55; 0 desativa).",
+    )
+    parser.add_argument(
         "--report",
         default=None,
         help="Caminho opcional para salvar o relatório JSON de otimização.",
@@ -383,6 +389,82 @@ def _run_in_blender(args: argparse.Namespace) -> int:
                     pass
                 resized_textures += 1
 
+    def _find_base_color_image(sock: Any, hops: int = 2) -> Any:
+        if sock is None or not sock.is_linked or hops < 0:
+            return None
+        from_node = sock.links[0].from_node
+        if from_node.type == "TEX_IMAGE" and from_node.image is not None:
+            return from_node.image
+        if from_node.type in ("MIX", "MIX_RGB", "HUE_SAT", "BRIGHTCONTRAST"):
+            for inp in from_node.inputs:
+                if inp.is_linked and inp.type == "RGBA":
+                    found = _find_base_color_image(inp, hops - 1)
+                    if found is not None:
+                        return found
+        return None
+
+    def _generate_sobel_normal_maps(strength: float) -> int:
+        import numpy as np  # type: ignore[import-not-found]
+
+        created_count = 0
+        for mat in bpy.data.materials:
+            if not (mat.use_nodes and mat.node_tree):
+                continue
+            nodes = mat.node_tree.nodes
+            links = mat.node_tree.links
+            bsdf = next((n for n in nodes if n.type == "BSDF_PRINCIPLED"), None)
+            if bsdf is None:
+                continue
+            normal_input = bsdf.inputs.get("Normal")
+            base_input = bsdf.inputs.get("Base Color")
+            if normal_input is None or base_input is None or normal_input.is_linked:
+                continue
+            src_img = _find_base_color_image(base_input)
+            if src_img is None or src_img.name in ("Render Result", "Viewer Node"):
+                continue
+            w, h = int(src_img.size[0]), int(src_img.size[1])
+            if w <= 1 or h <= 1:
+                continue
+
+            px = np.array(src_img.pixels[:], dtype=np.float32).reshape((h, w, 4))
+            rgb = px[..., :3]
+            luma = 0.299 * rgb[..., 0] + 0.587 * rgb[..., 1] + 0.114 * rgb[..., 2]
+
+            gx = (np.roll(luma, -1, axis=1) - np.roll(luma, 1, axis=1)) * 2.5
+            gy = (np.roll(luma, -1, axis=0) - np.roll(luma, 1, axis=0)) * 2.5
+            nx = -gx * 2.2
+            ny = -gy * 2.2
+            nz = np.ones_like(luma)
+            length = np.sqrt(nx * nx + ny * ny + nz * nz) + 1e-6
+
+            norm_rgba = np.ones((h, w, 4), dtype=np.float32)
+            norm_rgba[..., 0] = np.clip((nx / length) * 0.5 + 0.5, 0.0, 1.0)
+            norm_rgba[..., 1] = np.clip((ny / length) * 0.5 + 0.5, 0.0, 1.0)
+            norm_rgba[..., 2] = np.clip((nz / length) * 0.5 + 0.5, 0.0, 1.0)
+
+            nrm_img_name = f"_SobelNorm_{created_count}"
+            nrm_img = bpy.data.images.new(nrm_img_name, width=w, height=h, alpha=False)
+            nrm_img.colorspace_settings.name = "Non-Color"
+            nrm_img.pixels.foreach_set(norm_rgba.ravel())
+            nrm_img.pack()
+
+            tex_node = nodes.new(type="ShaderNodeTexImage")
+            tex_node.name = f"_SobelNormTex_{created_count}"
+            tex_node.image = nrm_img
+            nrm_node = nodes.new(type="ShaderNodeNormalMap")
+            nrm_node.name = f"_SobelNormMap_{created_count}"
+            nrm_node.inputs["Strength"].default_value = float(strength)
+
+            links.new(tex_node.outputs["Color"], nrm_node.inputs["Color"])
+            links.new(nrm_node.outputs["Normal"], normal_input)
+            created_count += 1
+        return created_count
+
+    normal_map_strength = float(args.normal_map_strength)
+    generated_normal_maps = (
+        _generate_sobel_normal_maps(normal_map_strength) if normal_map_strength > 0.0 else 0
+    )
+
     # Recompute final stats in Blender Z-up space (mapped to glTF Y-up).
     after_tris = count_tris(mesh_objs)
     final_min, final_max = compute_world_bounds(mesh_objs)
@@ -427,6 +509,8 @@ def _run_in_blender(args: argparse.Namespace) -> int:
         "image_quality": int(args.image_quality),
         "preserve_head_detail": preserve_head_detail,
         "clean_mesh": clean_mesh,
+        "generated_normal_maps": generated_normal_maps,
+        "normal_map_strength": normal_map_strength,
     }
 
     if args.report:
