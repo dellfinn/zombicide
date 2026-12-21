@@ -19,3 +19,7 @@ __pycache__/
 
 # Offline development references (unlicensed for redistribution)
 /references/map/local-official/
+
+# Local QA visual renders, contact sheets, and temporary pipeline exports
+/previews/qa-visual/
+/previews/pipeline/colab_export/

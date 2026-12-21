@@ -26,6 +26,7 @@ from generate_image_to_3d import (
 )
 from optimize_for_web import BLENDER_BIN, resolve_archetype_targets
 from autorig_character import compute_inverse_distance_weights
+from colab_batch_helper import resolve_character_profile
 
 
 def read_glb_json_chunk(glb_path: str) -> dict:
@@ -268,6 +269,138 @@ class AutoRigCharacterTests(unittest.TestCase):
             self.assertEqual(report["missing_canonical_bones"], [])
             self.assertEqual(report["unweighted_after"], 0)
             self.assertLessEqual(report["max_influences_observed"], 4)
+
+
+class ColabPipelineTests(unittest.TestCase):
+    def test_colab_notebook_is_valid_json_and_python_syntax(self) -> None:
+        import ast
+
+        nb_path = os.path.join(TOOLS_DIR, "colab", "zombicide_batch_3d_colab.ipynb")
+        self.assertTrue(os.path.isfile(nb_path), f"Notebook ausente: {nb_path}")
+        with open(nb_path, "r", encoding="utf-8") as f:
+            nb = json.load(f)
+
+        self.assertEqual(nb["nbformat"], 4)
+        self.assertGreaterEqual(len(nb["cells"]), 6)
+
+        for idx, cell in enumerate(nb["cells"]):
+            if cell["cell_type"] != "code":
+                continue
+            lines = []
+            for line in cell["source"]:
+                stripped = line.lstrip()
+                if stripped.startswith(("!", "%")):
+                    lines.append("\n")
+                else:
+                    lines.append(line)
+            source = "".join(lines)
+            try:
+                ast.parse(source)
+            except SyntaxError as exc:
+                self.fail(f"Erro de sintaxe na célula {idx} do notebook: {exc}")
+
+    def test_resolve_character_profile_maps_bp_cast(self) -> None:
+        samson = resolve_character_profile("samson_front.png")
+        self.assertEqual(samson["id"], "samson")
+        self.assertEqual(samson["archetype"], "humanoid_hero")
+        self.assertEqual(samson["templateRig"], "previews/herois/samson.glb")
+
+        abom = resolve_character_profile("abominacao_3d_ref.png")
+        self.assertEqual(abom["id"], "abominacao")
+        self.assertEqual(abom["archetype"], "humanoid_brute")
+        self.assertEqual(abom["templateRig"], "previews/inimigos/abominacao.glb")
+
+        necro = resolve_character_profile("necromante_raw.glb")
+        self.assertEqual(necro["id"], "necromante")
+        self.assertEqual(necro["archetype"], "humanoid_zombie")
+        self.assertEqual(necro["templateRig"], "previews/inimigos/necromante.glb")
+
+        baldric = resolve_character_profile("baldric.png")
+        self.assertEqual(baldric["id"], "baldric")
+        self.assertEqual(baldric["templateRig"], "previews/herois/baldric.glb")
+
+        custom = resolve_character_profile("custom_boss_raw.glb")
+        self.assertEqual(custom["id"], "custom_boss")
+        self.assertIsNone(custom["templateRig"])
+
+    def test_colab_pack_and_import_end_to_end_blender(self) -> None:
+        import zipfile
+
+        template_rig = os.path.join(REPO_ROOT, "previews", "inimigos", "abominacao.glb")
+        if not os.path.isfile(BLENDER_BIN) or not os.path.isfile(template_rig):
+            self.skipTest("Blender or canonical template rig not available")
+
+        helper_script = os.path.join(TOOLS_DIR, "colab_batch_helper.py")
+        with tempfile.TemporaryDirectory() as tmpdir:
+            # 1. Test `pack`
+            in_dir = os.path.join(tmpdir, "inputs")
+            os.makedirs(in_dir)
+            for name in ("samson_front.png", "samson_back.png", "abominacao_3d_ref.png"):
+                with open(os.path.join(in_dir, name), "wb") as f:
+                    f.write(b"fake-png-bytes")
+            pack_zip = os.path.join(tmpdir, "inputs.zip")
+            res_pack = subprocess.run(
+                [sys.executable, helper_script, "pack", "--inputs-dir", in_dir, "--out-zip", pack_zip],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(res_pack.returncode, 0, msg=res_pack.stderr)
+            with zipfile.ZipFile(pack_zip, "r") as zf:
+                names = set(zf.namelist())
+                self.assertIn("batch_manifest.json", names)
+                self.assertIn("samson_front.png", names)
+                self.assertIn("abominacao_3d_ref.png", names)
+                self.assertNotIn("samson_back.png", names)
+
+            # 2. Test `import` with a synthetic GLB inside a Colab output ZIP
+            raw_glb = os.path.join(tmpdir, "abominacao_raw.glb")
+            create_expr = (
+                "import bpy; "
+                "bpy.ops.wm.read_factory_settings(use_empty=True); "
+                "bpy.ops.mesh.primitive_uv_sphere_add(segments=12, ring_count=10, radius=0.8, location=(0,0,1)); "
+                "bpy.context.active_object.scale = (0.7, 0.45, 1.5); "
+                "bpy.ops.object.transform_apply(scale=True); "
+                f"bpy.ops.export_scene.gltf(filepath={raw_glb!r}, export_format='GLB', export_draco_mesh_compression_enable=False)"
+            )
+            subprocess.check_call(
+                [BLENDER_BIN, "--background", "--python-expr", create_expr],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
+            out_zip = os.path.join(tmpdir, "outputs.zip")
+            with zipfile.ZipFile(out_zip, "w") as zf:
+                zf.write(raw_glb, arcname="abominacao_raw.glb")
+                # Also write a _shape.glb that should be skipped when _raw.glb exists
+                zf.write(raw_glb, arcname="abominacao_shape.glb")
+
+            imp_dir = os.path.join(tmpdir, "imported")
+            res_imp = subprocess.run(
+                [
+                    sys.executable,
+                    helper_script,
+                    "import",
+                    "--zip",
+                    out_zip,
+                    "--out-dir",
+                    imp_dir,
+                    "--skip-render",
+                ],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(res_imp.returncode, 0, msg=f"STDOUT:\n{res_imp.stdout}\nSTDERR:\n{res_imp.stderr}")
+            hq_path = os.path.join(imp_dir, "abominacao_colab_hq.glb")
+            rig_path = os.path.join(imp_dir, "abominacao_colab_rigged.glb")
+            sum_path = os.path.join(imp_dir, "colab_import_summary.json")
+            self.assertTrue(os.path.isfile(hq_path))
+            self.assertTrue(os.path.isfile(rig_path))
+            self.assertTrue(os.path.isfile(sum_path))
+
+            glb_json = read_glb_json_chunk(rig_path)
+            self.assertIn("KHR_draco_mesh_compression", glb_json.get("extensionsUsed", []))
+            self.assertTrue(glb_json.get("skins"))
 
 
 if __name__ == "__main__":

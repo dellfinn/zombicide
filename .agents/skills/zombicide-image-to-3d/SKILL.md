@@ -39,12 +39,22 @@ npm run 3d:rig -- \
   --archetype humanoid_brute \
   --max-texture-size 2048
 
+# Batch generation via Google Colab L4/A100 (ideal for Google AI Pro subscribers)
+npm run 3d:colab-pack
+# -> Upload previews/pipeline/colab_export/zombicide_inputs_batch.zip to tools/blender-characters/colab/zombicide_batch_3d_colab.ipynb
+npm run 3d:colab-import -- --zip ~/Downloads/zombicide_outputs_batch.zip
+
+# Optional local Blender 5.3 face/eye/teeth/normal-map polish
+npm run 3d:refine-face -- \
+  --input previews/pipeline/generated/<id>_rigged.glb \
+  --output previews/pipeline/generated/<id>_refined_rigged.glb
+
 # Full end-to-end pipeline (writes to previews/pipeline/generated/ by default)
 npm run 3d:pipeline -- --id <id> --archetype <archetype> --fallback \
   --image <path/to/clean-concept.webp>
 ```
 
-See [PROMPTS_IMAGE_TO_3D.md](../../../tools/blender-characters/PROMPTS_IMAGE_TO_3D.md) for copy-paste-ready Nano Banana prompts, anti-artifact checklist (eye/face preservation, smooth shading, lighting), and the complete 5-step execution playbook.
+See [PROMPTS_IMAGE_TO_3D.md](../../../tools/blender-characters/PROMPTS_IMAGE_TO_3D.md) for copy-paste-ready Nano Banana prompts and anti-artifact checklist, and [colab/README.md](../../../tools/blender-characters/colab/README.md) for the Google Colab batch workflow.
 
 ## Best Practices
 

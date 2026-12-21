@@ -324,7 +324,10 @@ describe('visual/equipment skeleton attachment', () => {
 
     const greatSwordHeavy = resolveEquipmentAttachment('clovis', 'espada-longa', 0, 'heavy_2h')
     assert.equal(greatSwordHeavy.boneName, 'RightHand')
-    assert.deepEqual(greatSwordHeavy.rotationOffset, [1.45, -0.68, 1.12])
+    assert.deepEqual(
+      greatSwordHeavy.rotationOffset,
+      STANCE_ATTACHMENT_OVERRIDES.heavy_2h?.['espada-longa']?.rotationOffset,
+    )
 
     const spellScrollBase = DEFAULT_EQUIPMENT_ATTACHMENTS['pergaminho-feitico']
     const enchantScrollBase = DEFAULT_EQUIPMENT_ATTACHMENTS['pergaminho-encantamento']

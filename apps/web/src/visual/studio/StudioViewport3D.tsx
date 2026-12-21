@@ -169,13 +169,26 @@ function CameraRig({
   presetId,
   resetVersion,
   autoRotate,
+  controlsRefExternal,
 }: {
   readonly presetId: StudioCameraPresetId
   readonly resetVersion: number
   readonly autoRotate: boolean
+  readonly controlsRefExternal?: { current: ComponentRef<typeof OrbitControls> | null }
 }) {
   const { camera } = useThree()
   const controlsRef = useRef<ComponentRef<typeof OrbitControls>>(null)
+
+  useEffect(() => {
+    if (controlsRefExternal) {
+      controlsRefExternal.current = controlsRef.current
+    }
+    return () => {
+      if (controlsRefExternal) {
+        controlsRefExternal.current = null
+      }
+    }
+  }, [controlsRefExternal])
 
   useEffect(() => {
     const preset =
@@ -196,9 +209,9 @@ function CameraRig({
       makeDefault
       enableDamping
       dampingFactor={0.08}
-      minDistance={0.8}
+      minDistance={0.12}
       maxDistance={9}
-      maxPolarAngle={Math.PI * 0.54}
+      maxPolarAngle={Math.PI * 0.65}
       autoRotate={autoRotate}
       autoRotateSpeed={2.2}
     />
@@ -224,10 +237,14 @@ function StudioCharacterStage({
   onTelemetryChange,
   onPlaybackProgress,
   onClipEnded,
+  controlsRefExternal,
 }: Omit<
   StudioViewport3DProps,
   'showGrid' | 'autoRotate' | 'lightingPreset' | 'cameraPreset' | 'cameraResetVersion'
->) {
+> & {
+  readonly controlsRefExternal?: { current: ComponentRef<typeof OrbitControls> | null }
+}) {
+  const { camera } = useThree()
   const [loadedRoot, setLoadedRoot] = useState<THREE.Group | null>(null)
   const [skeletonHelper, setSkeletonHelper] = useState<THREE.SkeletonHelper | null>(null)
   const [boxHelper, setBoxHelper] = useState<THREE.BoxHelper | null>(null)
@@ -573,6 +590,103 @@ function StudioCharacterStage({
     }
   })
 
+  // 8. Ponte de QA multi-ângulo (somente leitura + câmera de close-up) para validação automatizada
+  useEffect(() => {
+    const win = window as unknown as {
+      __STUDIO_QA__?: {
+        modelId: string
+        getInfo: () => {
+          modelId: string
+          clip: string | null
+          time: number
+          duration: number
+          bones: string[]
+        }
+        seekFraction: (frac: number) => boolean
+        focusHand: (
+          side: 'Right' | 'Left',
+          angle: 'front' | 'back' | 'left' | 'right' | 'top' | 'iso',
+          dist?: number,
+        ) => { ok: boolean; target?: number[]; pos?: number[]; bone?: string }
+      }
+    }
+
+    win.__STUDIO_QA__ = {
+      modelId: model.id,
+      getInfo: () => {
+        const scene = sceneRef.current
+        const action = activeActionRef.current
+        const bones: string[] = []
+        scene?.traverse((n) => {
+          if (n.name && /Hand|Finger|Thumb|Socket/.test(n.name)) bones.push(n.name)
+        })
+        return {
+          modelId: model.id,
+          clip: action?.getClip().name ?? null,
+          time: action ? Number(action.time.toFixed(3)) : 0,
+          duration: action ? Number(action.getClip().duration.toFixed(3)) : 0,
+          bones: [...new Set(bones)].sort(),
+        }
+      },
+      seekFraction: (frac: number) => {
+        const mixer = mixerRef.current
+        const action = activeActionRef.current
+        if (!mixer || !action) return false
+        const dur = action.getClip().duration
+        const clamped = Math.max(0, Math.min(frac * dur, dur))
+        const wasPaused = action.paused
+        action.paused = false
+        action.time = clamped
+        mixer.update(0)
+        action.paused = wasPaused
+        onProgressRef.current(clamped, dur)
+        return true
+      },
+      focusHand: (side, angle, dist = 0.42) => {
+        const scene = sceneRef.current
+        if (!scene) return { ok: false }
+        scene.updateMatrixWorld(true)
+        const bone =
+          scene.getObjectByName(`${side}HandSocket`) ??
+          scene.getObjectByName(`${side}Hand`)
+        if (!bone) return { ok: false }
+        const target = new THREE.Vector3()
+        bone.getWorldPosition(target)
+        const dirs: Record<string, [number, number, number]> = {
+          front: [0, 0.04, 1],
+          back: [0, 0.04, -1],
+          left: [-1, 0.03, 0],
+          right: [1, 0.03, 0],
+          top: [0, 1, 0.15],
+          iso: [side === 'Left' ? 0.72 : -0.72, 0.45, 0.72],
+        }
+        const d = dirs[angle] ?? dirs.front
+        const offset = new THREE.Vector3(d[0], d[1], d[2]).normalize().multiplyScalar(dist)
+        const camPos = target.clone().add(offset)
+        camera.position.copy(camPos)
+        const controls = controlsRefExternal?.current
+        if (controls) {
+          controls.target.copy(target)
+          controls.update()
+        } else {
+          camera.lookAt(target)
+        }
+        return {
+          ok: true,
+          bone: bone.name,
+          target: target.toArray().map((v) => Number(v.toFixed(3))),
+          pos: camPos.toArray().map((v) => Number(v.toFixed(3))),
+        }
+      },
+    }
+
+    return () => {
+      if (win.__STUDIO_QA__?.modelId === model.id) {
+        delete win.__STUDIO_QA__
+      }
+    }
+  }, [loadedRoot, model.id, camera, controlsRefExternal])
+
   return (
     <group position={[0, 0, 0]}>
       {showBase ? (
@@ -627,6 +741,7 @@ class StudioCanvasErrorBoundary extends Component<
 }
 
 export function StudioViewport3D(props: StudioViewport3DProps) {
+  const controlsRefExternal = useRef<ComponentRef<typeof OrbitControls> | null>(null)
   return (
     <StudioCanvasErrorBoundary>
       <Canvas
@@ -678,12 +793,14 @@ export function StudioViewport3D(props: StudioViewport3DProps) {
           onTelemetryChange={props.onTelemetryChange}
           onPlaybackProgress={props.onPlaybackProgress}
           onClipEnded={props.onClipEnded}
+          controlsRefExternal={controlsRefExternal}
         />
 
         <CameraRig
           presetId={props.cameraPreset}
           resetVersion={props.cameraResetVersion}
           autoRotate={props.autoRotate}
+          controlsRefExternal={controlsRefExternal}
         />
       </Canvas>
     </StudioCanvasErrorBoundary>

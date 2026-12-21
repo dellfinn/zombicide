@@ -85,4 +85,4 @@ docker compose -p vigilia up --no-build --wait
 
 ## Desenvolvimento em equipe
 
-[Prompt mestre para colaboradores e agentes](docs/MASTER_PROMPT.md)
+[Prompt mestre para colaboradores e agentes](docs/MASTER_PROMPT.md) · [Pipeline 3D Image-to-3D & Prompts](tools/blender-characters/PROMPTS_IMAGE_TO_3D.md) · [Geração 3D em Lote no Google Colab (L4/A100)](tools/blender-characters/colab/README.md)

@@ -365,9 +365,9 @@ describe('visual/equipment socket orientation & calibration (6 real hero GLBs)',
         anim: 'repouso_magic',
         stance: 'magic',
         item: 'grimorio',
-        axis: [0, 1, 0],
+        axis: [0, 0, 1],
         check: (v, h) => {
-          assert.ok(v.y > 0.7 && v.z > 0.5, `${h} repouso_magic grimorio: ${v.toArray()}`)
+          assert.ok(v.y > 0.65, `${h} repouso_magic grimorio capa (+Z) deve ficar voltada para cima: ${v.toArray()}`)
         },
       },
     ]

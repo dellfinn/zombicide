@@ -19,6 +19,9 @@
     "3d:generate": "uv run tools/blender-characters/generate_image_to_3d.py",
     "3d:optimize": "python3 tools/blender-characters/optimize_for_web.py",
     "3d:rig": "python3 tools/blender-characters/autorig_character.py",
+    "3d:refine-face": "python3 tools/blender-characters/refine_character_face.py",
+    "3d:colab-pack": "python3 tools/blender-characters/colab_batch_helper.py pack",
+    "3d:colab-import": "python3 tools/blender-characters/colab_batch_helper.py import",
     "3d:pipeline": "python3 tools/blender-characters/image_to_3d_pipeline.py"
   },
   "devDependencies": {

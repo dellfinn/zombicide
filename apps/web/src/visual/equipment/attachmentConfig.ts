@@ -340,10 +340,10 @@ export const STANCE_ATTACHMENT_OVERRIDES: Readonly<
   >
 > = {
   sword_1h: {
-    espada: { positionOffset: [0.005, 0.025, 0.005], rotationOffset: [1.18, -0.58, 1.66] },
-    'espada-curta': { positionOffset: [0.005, 0.025, 0.005], rotationOffset: [1.18, -0.58, 1.66] },
-    adaga: { positionOffset: [0.005, 0.022, 0.005], rotationOffset: [1.18, -0.58, 1.66] },
-    machado: { positionOffset: [0.005, 0.025, 0.005], rotationOffset: [1.18, -0.58, 1.66] },
+    espada: { positionOffset: [0.0291, -0.0081, -0.0174], rotationOffset: [-2.4477, 0.7528, 1.0742] },
+    'espada-curta': { positionOffset: [0.0291, -0.0081, -0.0174], rotationOffset: [-2.4477, 0.7528, 1.0742] },
+    adaga: { positionOffset: [-0.04, -0.02, 0.02], rotationOffset: [-2.3455, 0.6772, 0.9457] },
+    machado: { positionOffset: [0.0291, -0.0081, -0.0174], rotationOffset: [-2.4477, 0.7528, 1.0742] },
   },
   sword_shield: {
     espada: { positionOffset: [0.005, 0.025, 0.005], rotationOffset: [0.84, -0.39, 1.84] },
@@ -353,13 +353,13 @@ export const STANCE_ATTACHMENT_OVERRIDES: Readonly<
     escudo: { positionOffset: [-0.012, 0.028, 0.02], rotationOffset: [-0.639, -0.567, -1.577] },
   },
   heavy_2h: {
-    'espada-longa': { positionOffset: [0, 0.028, 0.006], rotationOffset: [1.45, -0.68, 1.12] },
-    martelo: { positionOffset: [0, 0.028, 0.006], rotationOffset: [1.45, -0.68, 1.12] },
-    'machado-duplo': { positionOffset: [0, 0.028, 0.006], rotationOffset: [1.45, -0.68, 1.12] },
+    'espada-longa': { positionOffset: [-0.04, -0.02, -0.04], rotationOffset: [-2.1012, 0.6053, 0.9737] },
+    martelo: { positionOffset: [-0.04, -0.02, -0.04], rotationOffset: [-2.1012, 0.6053, 0.9737] },
+    'machado-duplo': { positionOffset: [-0.04, -0.02, -0.04], rotationOffset: [-2.1012, 0.6053, 0.9737] },
   },
   bow: {
-    'arco-curto': { boneName: 'LeftHand', positionOffset: [0, 0.03, 0.008], rotationOffset: [2.58, -0.18, -0.96] },
-    'arco-longo': { boneName: 'LeftHand', positionOffset: [0, 0.03, 0.008], rotationOffset: [2.58, -0.18, -0.96] },
+    'arco-curto': { boneName: 'LeftHand', positionOffset: [0.008, -0.032, 0.034], rotationOffset: [-2.5757, -0.6445, -1.087] },
+    'arco-longo': { boneName: 'LeftHand', positionOffset: [0.008, -0.032, 0.034], rotationOffset: [-2.5757, -0.6445, -1.087] },
   },
   crossbow: {
     besta: { positionOffset: [0, 0.025, 0.008], rotationOffset: [-0.334, -1.019, -0.842] },
@@ -368,8 +368,8 @@ export const STANCE_ATTACHMENT_OVERRIDES: Readonly<
     'besta-orc': { positionOffset: [0, 0.025, 0.008], rotationOffset: [-0.334, -1.019, -0.842] },
   },
   magic: {
-    grimorio: { positionOffset: [0, 0.035, 0.015], rotationOffset: [-1.613, -0.364, -1.438] },
-    'grimorio-azul': { positionOffset: [0, 0.035, 0.015], rotationOffset: [-1.613, -0.364, -1.438] },
+    grimorio: { positionOffset: [0.3947, -0.4679, 0.3638], rotationOffset: [3.046, -0.5805, 3.12], scale: 0.85 },
+    'grimorio-azul': { positionOffset: [0.3947, -0.4679, 0.3638], rotationOffset: [3.046, -0.5805, 3.12], scale: 0.85 },
     pergaminho: { positionOffset: [0, 0.03, 0.012], rotationOffset: [-1.613, -0.364, -1.438] },
     'pergaminho-feitico': { positionOffset: [0, 0.03, 0.012], rotationOffset: [-1.613, -0.364, -1.438] },
     'pergaminho-encantamento': { positionOffset: [0, 0.03, 0.012], rotationOffset: [-1.613, -0.364, -1.438] },

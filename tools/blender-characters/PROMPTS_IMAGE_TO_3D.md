@@ -129,9 +129,10 @@ Generate a single clean, ultra-detailed 3D-sculpted painted game-character studi
 
 ---
 
-## Cota Gratuita Hugging Face ZeroGPU (Resumo Prático)
+## Cota Gratuita Hugging Face ZeroGPU & Lotes no Google Colab (Resumo Prático)
 
-- **Conta gratuita (com `HF_TOKEN` no `.env`):** **300 s (5 min) por janela rolante de 24 h**.
+- **Google Colab (melhor opção para lotes — incluído no Google AI Pro):** 200 unidades/mês com GPUs **L4 (24 GB)** e **A100 (40–80 GB)**! Empacote as imagens com `npm run 3d:colab-pack`, rode [colab/zombicide_batch_3d_colab.ipynb](colab/zombicide_batch_3d_colab.ipynb) e importe tudo (otimizado + rigado + turntable) com `npm run 3d:colab-import -- --zip ~/Downloads/zombicide_outputs_batch.zip`. Passo a passo completo em [colab/README.md](colab/README.md).
+- **Conta gratuita Hugging Face (com `HF_TOKEN` no `.env`):** **300 s (5 min) por janela rolante de 24 h**.
 - **1 personagem com textura PBR completa (`hunyuan3d-2.1`):** reserva `270 s` e costuma consumir **~120–140 s reais** (sobra tempo para ~1 `--shape-only` rápido no mesmo dia, ou espere renovar 24 h para o próximo PBR completo).
 - **Lotes maiores sem pagar:** use um notebook gratuito no **Kaggle** (30 h/semana de GPU grátis) ou **Google Colab** para gerar vários `.glb` texturizados e passe todos localmente por `npm run 3d:optimize` + `npm run 3d:rig`.
 - **Adobe Mixamo:** não precisa criar conta nem usar Mixamo para atualizar personagens existentes (o `npm run 3d:rig` reaproveita os esqueletos canônicos do repositório). Use o Mixamo apenas se quiser baixar **animações inéditas** que ainda não existem em `previews/animacoes/`.

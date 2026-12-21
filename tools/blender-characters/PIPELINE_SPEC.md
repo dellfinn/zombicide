@@ -94,6 +94,8 @@ npm run 3d:pipeline -- --id abominacao_v2 --archetype humanoid_brute --fallback 
 ```
 
 - **Prompts prontos e guia anti-artefato:** veja [PROMPTS_IMAGE_TO_3D.md](PROMPTS_IMAGE_TO_3D.md) (templates Nano Banana, preservação de olhos/rosto, cota ZeroGPU e fluxo completo para qualquer IA).
+- **Lotes rápidos no Google Colab (L4/A100 — ideal com Google AI Pro):** veja [colab/README.md](colab/README.md) e o notebook [colab/zombicide_batch_3d_colab.ipynb](colab/zombicide_batch_3d_colab.ipynb) com os comandos `npm run 3d:colab-pack` e `npm run 3d:colab-import`.
+- **Refino facial local (olhos emissivos, dentes 3D, Normal Map 2048px):** `npm run 3d:refine-face -- --input <rigged.glb> --output <refined.glb>`.
 - **Cota ZeroGPU:** `generate_image_to_3d.py` carrega `HF_TOKEN` automaticamente do arquivo `.env` na raiz do projeto (permissão `600`, ignorado pelo Git). Contas gratuitas têm **300 s/dia** (janela rolante de 24 h).
 - **Carregamento Draco no Three.js:** `apps/web/src/visual/assets/assetLoader.ts` configura `DRACOLoader` apontando para `/draco/`, e o plugin `vigilia-draco-decoders` em `apps/web/vite.config.ts` serve/copia `draco_decoder.js`, `draco_decoder.wasm` e `draco_wasm_wrapper.js` localmente (sem CDN externo).
 - **Segurança dos assets ativos:** a saída padrão vai para `previews/pipeline/generated/`, preservando os 106 GLBs ativos em `previews/`.
