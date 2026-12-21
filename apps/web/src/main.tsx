@@ -49,6 +49,34 @@ const DebugStudio = lazy(() =>
 
 installDevBrowserLogging();
 
+function clearAllVigiliaLocalStateFromQuery(): void {
+  if (typeof window === "undefined") return;
+  const url = new URL(window.location.href);
+  const resetParam = url.searchParams.get("reset");
+  if (resetParam !== "1" && resetParam !== "all" && resetParam !== "true") return;
+
+  try {
+    const keysToRemove: string[] = [];
+    for (let i = 0; i < window.localStorage.length; i += 1) {
+      const key = window.localStorage.key(i);
+      if (key !== null && key.startsWith("vigilia:")) {
+        keysToRemove.push(key);
+      }
+    }
+    for (const key of keysToRemove) {
+      window.localStorage.removeItem(key);
+    }
+    console.info(`[vigilia] Estado local resetado (${keysToRemove.length} chave(s) removida(s)).`);
+  } catch {
+    // ignora falha caso o storage esteja bloqueado
+  }
+
+  url.searchParams.delete("reset");
+  window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
+}
+
+clearAllVigiliaLocalStateFromQuery();
+
 function App() {
   const scenarios = useMemo(() => listScenarioSummaries(), []);
   const [mode, setMode] = useState<ViewMode>(() => detectInitialMode());
