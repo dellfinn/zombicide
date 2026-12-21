@@ -45,6 +45,9 @@ export function getEffectiveSlotRestriction(
   if (def?.metadata?.inBackpack === true || KNOWN_BACKPACK_ONLY_IDS.has(defId)) {
     return "backpack";
   }
+  if (def?.metadata?.shieldReroll === true) {
+    return "hand";
+  }
   if (def?.category === "armor" || def?.equippableInArmorSlot === true) {
     return "body";
   }
@@ -59,23 +62,21 @@ export function canEquipInBodySlot(
   card: ItemDefinition | ItemInstance,
   context: BodySlotContext = {},
 ): boolean {
-  const def = resolveCardDefinition(card, context.definitions);
   const defId = resolveCardDefinitionId(card);
+  const restriction = getEffectiveSlotRestriction(card, context.definitions);
 
   // Cartas exclusivas de mochila nunca podem ir no slot Body
-  if (getEffectiveSlotRestriction(card, context.definitions) === "backpack") {
+  if (restriction === "backpack") {
     return false;
   }
 
-  if (
-    def &&
-    (def.category === "armor" ||
-      def.equippableInArmorSlot === true ||
-      def.slotRestriction === "body")
-  ) {
+  // Cartas com símbolo Body (armaduras vestíveis) vão no slot Body
+  if (restriction === "body") {
     return true;
   }
 
+  // Cartas com símbolo Hand (armas, feitiços, escudo) só podem ir no slot Body
+  // pela regra "Three Hands" quando correspondem ao equipamento especial do sobrevivente.
   if (
     context.characterSpecialBodyItemId !== undefined &&
     context.characterSpecialBodyItemId === defId

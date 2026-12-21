@@ -229,13 +229,16 @@ export function resolveItemDetails(
     typeof meta.ammoReroll === "string" ||
     BACKPACK_ONLY_IDS.has(item.definitionId);
 
+  const isHandRestricted = def?.slotRestriction === "hand" || meta.shieldReroll === true;
+
   const canEquipInArmor =
     !isBackpackPassive &&
+    !isHandRestricted &&
     (def?.category === "armor" ||
       def?.equippableInArmorSlot === true ||
       def?.slotRestriction === "body");
 
-  // Armaduras puras (handsRequired === 0) vão apenas no slot de Armadura; Escudo tem handsRequired === 1 e pode ir em Mão ou Armadura
+  // Armaduras vestíveis vão apenas no slot de Corpo/Armadura; Escudo tem símbolo Hand e equipa nas Mãos
   const isPureArmor = canEquipInArmor && (def?.handsRequired ?? 0) === 0;
   const canEquipInHands = !isBackpackPassive && !isPureArmor;
 

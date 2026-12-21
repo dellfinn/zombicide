@@ -98,8 +98,9 @@ test("resolveItemDetails descreve armas, magias, provisões, tocha, armaduras e 
 
   const shield = resolveItemDetails(makeItem("i7", "shield"), DEFAULT_ITEM_DEFINITIONS);
   assert.equal(shield.categoryLabel, "Escudo");
-  assert.equal(shield.canEquipInArmor, true);
+  assert.equal(shield.canEquipInArmor, false);
   assert.equal(shield.canEquipInHands, true);
+  assert.equal(shield.slotHint, "Equipa na Mão");
 
   const arrows = resolveItemDetails(makeItem("i8", "plenty-of-arrows"), DEFAULT_ITEM_DEFINITIONS);
   assert.equal(arrows.categoryLabel, "Munição");

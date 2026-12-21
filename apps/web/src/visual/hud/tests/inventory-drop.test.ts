@@ -61,7 +61,8 @@ test("canItemFitSlot valida compatibilidade entre armas, armadura pura, escudo e
   assert.equal(canItemFitSlot(chainmail, "backpack"), true);
 
   assert.equal(canItemFitSlot(shield, "leftHand"), true);
-  assert.equal(canItemFitSlot(shield, "armor"), true);
+  assert.equal(canItemFitSlot(shield, "rightHand"), true);
+  assert.equal(canItemFitSlot(shield, "armor"), false);
   assert.equal(canItemFitSlot(shield, "backpack"), true);
 
   assert.equal(canItemFitSlot(arrows, "leftHand"), false);
@@ -72,6 +73,7 @@ test("canItemFitSlot valida compatibilidade entre armas, armadura pura, escudo e
 test("resolveInventoryDropAction rejeita no-ops, mochila cheia e turno inativo, e permite swap de armadura", () => {
   const sword = makeItem("h1", "short-sword");
   const chainmail = makeItem("a1", "chainmail-armor");
+  const plate = makeItem("bp-plate", "plate-armor");
   const shield = makeItem("bp-shield", "shield");
   const bow = makeItem("bp-bow", "short-bow");
 
@@ -87,7 +89,7 @@ test("resolveInventoryDropAction rejeita no-ops, mochila cheia e turno inativo, 
   const sheet = makeSheet({
     hands: [sword],
     armor: chainmail,
-    backpack: [shield, bow],
+    backpack: [shield, plate, bow],
   });
   assert.equal(
     resolveInventoryDropAction(
@@ -110,10 +112,37 @@ test("resolveInventoryDropAction rejeita no-ops, mochila cheia e turno inativo, 
     null,
   );
 
-  // Escudo na mochila sobre Armadura ocupada -> swap atômico válido
+  // Escudo na mochila -> Mão Direita vazia: equipa na mão (manual Black Plague pp. 17, 23)
   assert.deepEqual(
     resolveInventoryDropAction(
       { instanceId: shield.instanceId, item: shield, slotLocation: "backpack" },
+      { slotLocation: "rightHand", existingItem: null },
+      sheet,
+      DEFAULT_ITEM_DEFINITIONS,
+    ),
+    {
+      type: "equip",
+      characterId: "clovis",
+      instanceId: "bp-shield",
+      targetSlot: "rightHand",
+    },
+  );
+
+  // Escudo na mochila sobre Armadura ocupada -> rejeitado (Escudo é de Mão, não de Corpo)
+  assert.equal(
+    resolveInventoryDropAction(
+      { instanceId: shield.instanceId, item: shield, slotLocation: "backpack" },
+      { slotLocation: "armor", existingItem: chainmail },
+      sheet,
+      DEFAULT_ITEM_DEFINITIONS,
+    ),
+    null,
+  );
+
+  // Armadura de Placas na mochila sobre Cota de Malha ocupada -> swap atômico válido
+  assert.deepEqual(
+    resolveInventoryDropAction(
+      { instanceId: plate.instanceId, item: plate, slotLocation: "backpack" },
       { slotLocation: "armor", existingItem: chainmail },
       sheet,
       DEFAULT_ITEM_DEFINITIONS,
@@ -121,7 +150,7 @@ test("resolveInventoryDropAction rejeita no-ops, mochila cheia e turno inativo, 
     {
       type: "swap",
       characterId: "clovis",
-      instanceIdA: "bp-shield",
+      instanceIdA: "bp-plate",
       instanceIdB: "a1",
     },
   );

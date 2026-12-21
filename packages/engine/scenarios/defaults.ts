@@ -422,7 +422,7 @@ export const DEFAULT_ITEM_DEFINITIONS: Readonly<Record<string, ItemDefinition>> 
     name: "Escudo",
     category: "armor",
     handsRequired: 1,
-    equippableInArmorSlot: true,
+    slotRestriction: "hand",
     metadata: {
       armorRoll: 4,
       shieldReroll: true,
@@ -518,7 +518,7 @@ export const DEFAULT_ITEM_DEFINITIONS: Readonly<Record<string, ItemDefinition>> 
     name: "Escudo",
     category: "armor",
     handsRequired: 1,
-    equippableInArmorSlot: true,
+    slotRestriction: "hand",
     metadata: { armorRoll: 4, shieldReroll: true },
   },
   chainmail: {

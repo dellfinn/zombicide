@@ -1314,13 +1314,24 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
       const inv = match.inventories[characterId];
       const isInBackpack = inv.backpack.some((i) => i.instanceId === item.instanceId);
       if (isInBackpack) {
-        const targetSlot = item.category === "armor" ? "armor" : "hands";
+        const def =
+          match.equipmentDeck.definitions[item.definitionId] ??
+          DEFAULT_ITEM_DEFINITIONS[item.definitionId];
+        const isHandRestricted =
+          def?.slotRestriction === "hand" || def?.metadata?.shieldReroll === true;
+        const targetSlot =
+          !isHandRestricted &&
+          (def?.equippableInArmorSlot === true ||
+            def?.slotRestriction === "body" ||
+            item.category === "armor")
+            ? "armor"
+            : "hands";
         executeCommand({ type: "equip", instanceId: item.instanceId, targetSlot });
       } else {
         executeCommand({ type: "unequip", instanceId: item.instanceId });
       }
     },
-    [activeCharacterId, match.inventories, executeCommand],
+    [activeCharacterId, match.inventories, match.equipmentDeck.definitions, executeCommand],
   );
 
   const handleInventoryAction = useCallback(

@@ -2,6 +2,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import type { ItemDefinition, ItemInstance } from "../../equipment/index.ts";
+import { DEFAULT_ITEM_DEFINITIONS } from "../../scenarios/defaults.ts";
+import { getEffectiveSlotRestriction } from "../internal/slots.ts";
 import {
   canEquipInBodySlot,
   canUseCardEffectInSlot,
@@ -392,4 +394,59 @@ void test("resolveSearchLoot: acomoda item novo quando inventário está cheio (
   assert.equal(findItemLocation(replaceExisting.inventory, "apples#1"), undefined);
   assert.equal(findItemLocation(replaceExisting.inventory, "longbow#1")?.slot, "backpack");
   assert.equal(listAllInventoryItems(replaceExisting.inventory).length, 8);
+});
+
+void test("regressão Escudo (manual Black Plague pp. 17, 23): equipa apenas na Mão e combina com Armadura no Corpo", () => {
+  const shieldDef = DEFAULT_ITEM_DEFINITIONS.shield;
+  const bucklerDef = DEFAULT_ITEM_DEFINITIONS.buckler;
+
+  assert.equal(getEffectiveSlotRestriction(shieldDef), "hand");
+  assert.equal(getEffectiveSlotRestriction(bucklerDef), "hand");
+  assert.equal(canEquipInBodySlot(shieldDef, { definitions: DEFAULT_ITEM_DEFINITIONS }), false);
+  assert.equal(canEquipInBodySlot(bucklerDef, { definitions: DEFAULT_ITEM_DEFINITIONS }), false);
+  assert.equal(canUseCardEffectInSlot(shieldDef, "rightHand"), true);
+  assert.equal(canUseCardEffectInSlot(shieldDef, "leftHand"), true);
+  assert.equal(canUseCardEffectInSlot(shieldDef, "body"), false);
+  assert.equal(canUseCardEffectInSlot(shieldDef, "backpack"), false);
+
+  // Sobrevivente com Cota de Malha no Corpo e Martelo na mão esquerda equipa Escudo na mão direita
+  const samsonInv = createInventory("samson", undefined, {
+    hands: [inst("hammer", 1)],
+    armor: inst("chainmail-armor", 1),
+    backpack: [inst("shield", 2)],
+  });
+
+  const reorgToHand = reorganizeInventory(
+    samsonInv,
+    [{ type: "move", instanceId: "shield#2", to: "rightHand" }],
+    { definitions: DEFAULT_ITEM_DEFINITIONS, free: true },
+  );
+  assert.equal(reorgToHand.ok, true, reorgToHand.errorMessage);
+  assert.equal(reorgToHand.inventory.armor?.definitionId, "chainmail-armor");
+  assert.deepEqual(
+    reorgToHand.inventory.hands.map((i) => i.definitionId),
+    ["hammer", "shield"],
+  );
+
+  // equipItem também permite equipar Escudo nas mãos e bloqueia no slot de armadura
+  const equipToHand = equipItem(samsonInv, "shield#2", "hands", DEFAULT_ITEM_DEFINITIONS);
+  assert.equal(equipToHand.ok, true, equipToHand.errorMessage);
+  assert.ok(equipToHand.inventory.hands.some((i) => i.instanceId === "shield#2"));
+
+  const emptyBodyInv = createInventory("samson", undefined, {
+    hands: [inst("hammer", 1)],
+    armor: null,
+    backpack: [inst("shield", 2)],
+  });
+  const equipToBody = equipItem(emptyBodyInv, "shield#2", "body", DEFAULT_ITEM_DEFINITIONS);
+  assert.equal(equipToBody.ok, false);
+  assert.equal(equipToBody.errorCode, INVENTORY_ERROR_CODES.INVALID_SLOT);
+
+  const reorgToBody = reorganizeInventory(
+    emptyBodyInv,
+    [{ type: "move", instanceId: "shield#2", to: "body" }],
+    { definitions: DEFAULT_ITEM_DEFINITIONS },
+  );
+  assert.equal(reorgToBody.ok, false);
+  assert.equal(reorgToBody.errorCode, INVENTORY_ERROR_CODES.INVALID_SLOT);
 });
