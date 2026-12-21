@@ -1,49 +1,30 @@
 import { RoomShadows } from "./visual/effects/RoomShadows";
-import { darkInteriors, darkInteriorZones } from "./visual/effects/roomLight";
 import { Scenery } from "./visual/effects/Scenery";
-import { EventEffects, useBoardEffects } from "./visual/effects/EventEffects";
-import { equippedModels } from "./visual/assets/assetRegistry";
-import { Atmosphere, useReducedMotion } from "./visual/effects/Atmosphere";
+import { EventEffects } from "./visual/effects/EventEffects";
+import { Atmosphere } from "./visual/effects/Atmosphere";
 import { ActiveHeroLight } from "./visual/effects/ActiveHeroLight";
 import { BoardDecalsLayer } from "./visual/effects/BoardDecalsLayer";
 import { SceneEnvironmentAndPost } from "./visual/effects/SceneEnvironmentAndPost";
 import { Canvas } from "@react-three/fiber";
 import * as THREE from "three";
 import { Menu, Volume2 } from "./visual/icons";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   BoardRenderer,
   DEFAULT_GAME_FLOOR_RENDER_MODE,
-  DEFAULT_REFERENCE_TEXTURES,
   DEFAULT_TILE_SIZE,
-  DEFAULT_TILE_THICKNESS,
   getTileScaleRatio,
-  buildBoardZonesWorldBounds,
-  computeBoardBounds,
-  createBoardTilesFromPlacements,
-  resolveMatchFloorPlan,
-  type BoardBounds,
   type FloorRenderMode,
-  type ZoneWorldBounds,
 } from "./visual/board";
 import { CameraController, CameraProvider } from "./visual/camera";
-import { resolveEnemyVariantAsset, resolveEntryUrls } from "./visual/assets";
 import {
   BoardToken3D,
-  computeEdgeMidpoint,
   DiceTrayOverlay,
   DoorMarker3D,
   ObjectiveBeacon3D,
-  resolveBoardDoorPlacement,
   SpawnZoneMarker3D,
-  TILE_ZONE_REGIONS_BY_FACE,
-  type EdgeMidpointResult,
 } from "./visual/effects";
-import {
-  EnemyHordeGroup,
-  type EnemySelectIntent,
-  type EnemyVisualInstance,
-} from "./visual/enemies";
+import { EnemyHordeGroup, type EnemySelectIntent } from "./visual/enemies";
 import {
   ActionBar,
   CharacterSheetPanel,
@@ -57,38 +38,20 @@ import {
   type EquippedItemView,
   type HudActionIntent,
   type HudInventoryAction,
-  type MissionStatusView,
 } from "./visual/hud";
 import { NavigationLayer } from "./visual/navigation";
 import { SoloOutcomeModal } from "./visual/singleplayer";
-import {
-  buildSurvivorOccupiedSlotsByZone,
-  DEFAULT_MINIATURE_BASE_RADIUS,
-  DEFAULT_PLAYER_COLORS,
-  SURVIVOR_MODEL_PRESETS,
-  SurvivorsLayer,
-  type SurvivorVisualEntry,
-} from "./visual/survivors";
+import { SurvivorsLayer } from "./visual/survivors";
 import {
   DEFAULT_ITEM_DEFINITIONS,
-  TILE_DEFINITIONS,
   type PlayableMatchState,
   type ScenarioNumber,
 } from "../../../packages/engine/scenarios";
 import type { SpecialSkillActionRequest } from "../../../packages/engine/characters";
 import {
-  SOLO_DIFFICULTY_META,
-  canSurvivorSearch,
   dispatchSoloCommand,
   executeSoloCommandSequence,
   formatZombieCardEffect,
-  getActivatableSkills,
-  getAdjacentClosedDoors,
-  getBestDoorOpener,
-  getInteractableEnemyIds,
-  getMovementCostForZone,
-  getTradeEligibleAllies,
-  getValidAttackTargetIds,
   planMeleeChargeAndAttack,
   planMoveAndPickupObjective,
   planMultiStepMove,
@@ -101,18 +64,12 @@ import {
   type SoloRoundResolution,
 } from "../../../packages/engine/singleplayer";
 import {
-  findShortestPath,
   getDistance,
   hasLineOfSight,
   type DoorId,
   type ZoneId,
 } from "../../../packages/engine/navigation";
-import {
-  explainCommandRejection,
-  projectBoardView,
-  projectCharacterSheet,
-  type CharacterSheetViewModel,
-} from "../../../packages/engine/view";
+import { explainCommandRejection } from "../../../packages/engine/view";
 import {
   DEFAULT_GAME_SETTINGS,
   dispatchSoloCommandWithAutoEnd,
@@ -122,14 +79,11 @@ import {
 } from "./gameSettings";
 import styles from "./GameApp.module.css";
 import hudLayoutStyles from "./visual/hud/GameHudLayout.module.css";
-import { resolveGameCursor } from "./visual/ui/cursor";
 import { GameLoadingOverlay } from "./visual/ui/GameLoadingOverlay";
 import { DebugDirectorDrawer } from "./visual/studio/DebugDirectorDrawer";
 import {
   RoundEventPresentation,
   buildRoundPresentationQueue,
-  computeHiddenSpawnEnemyIds,
-  computePresentationEnemyState,
 } from "./visual/studio/RoundEventPresentation";
 import { RenderCounterProbe, useRenderCounter } from "./perf/renderProfiler";
 import {
@@ -140,8 +94,7 @@ import {
 } from "./gameTable/helpers";
 import { ActiveTurnCameraFocus, PresentationCameraFocus } from "./gameTable/CameraFocusControllers";
 import { useGameTableState } from "./gameTable/useGameTableState";
-
-const PRESET_KEYS = Object.keys(SURVIVOR_MODEL_PRESETS);
+import { useGameTableViewModels } from "./gameTable/useGameTableViewModels";
 
 export interface GameTable3DProps {
   readonly scenarioNumber: ScenarioNumber;
@@ -177,12 +130,20 @@ export function GameTable3D({
   onDebugScenarioChange,
 }: GameTable3DProps) {
   useRenderCounter("GameTable3D");
+  const state = useGameTableState({
+    scenarioNumber,
+    roomCode,
+    playerNames,
+    soloConfig,
+    initialSoloState,
+    initialMatch,
+    onSoloStateChange,
+    settings,
+  });
   const {
     soloState,
     setSoloState,
     match,
-    effectiveScenarioNumber,
-    scenarioSpec,
     audio,
     emitAudio,
     audioRevisionGate,
@@ -193,9 +154,7 @@ export function GameTable3D({
     setActiveSkillId,
     zombiePhaseNotice,
     setZombiePhaseNotice,
-    enemyMovements,
     setEnemyMovements,
-    movementSeq,
     setMovementSeq,
     presentationQueue,
     setPresentationQueue,
@@ -205,13 +164,11 @@ export function GameTable3D({
     setSelectedZoneId,
     hoveredZoneId,
     setHoveredZoneId,
-    hoveredEnemyId,
     setHoveredEnemyId,
     selectedCharacterId,
     setSelectedCharacterId,
     targetedEnemyId,
     setTargetedEnemyId,
-    isDraggingBoard,
     setIsDraggingBoard,
     isSceneReady,
     setIsSceneReady,
@@ -222,459 +179,59 @@ export function GameTable3D({
     logs,
     appendLog,
     floorManifest,
-  } = useGameTableState({
-    scenarioNumber,
-    roomCode,
-    playerNames,
-    soloConfig,
-    initialSoloState,
-    initialMatch,
-    onSoloStateChange,
-    settings,
-  });
+  } = state;
   const [isSheetOpen, setIsSheetOpen] = useState(false);
   const [isLogCollapsed, setIsLogCollapsed] = useState(true);
 
-  const boardTiles = useMemo(
-    () =>
-      createBoardTilesFromPlacements(
-        match.board.placements,
-        TILE_DEFINITIONS,
-        DEFAULT_REFERENCE_TEXTURES,
-        { tileSize: DEFAULT_TILE_SIZE },
-      ),
-    [match.board.placements],
-  );
-
-  const floorPlan = useMemo(
-    () => resolveMatchFloorPlan(match, floorManifest),
-    [match, floorManifest],
-  );
-
-  const boardBounds = useMemo<BoardBounds>(
-    () => computeBoardBounds(boardTiles, DEFAULT_TILE_SIZE, DEFAULT_TILE_THICKNESS),
-    [boardTiles],
-  );
-
-  const zoneBoundsById = useMemo(
-    () =>
-      buildBoardZonesWorldBounds(TILE_DEFINITIONS, match.board.placements, {
-        tileSize: DEFAULT_TILE_SIZE,
-        tileThickness: DEFAULT_TILE_THICKNESS,
-        zoneRegionsByFace: TILE_ZONE_REGIONS_BY_FACE,
-      }),
-    [match.board.placements],
-  );
-
-  const { cues, finish } = useBoardEffects(match, zoneBoundsById);
-
-  const activeParticipant = useMemo(
-    () =>
-      match.participants.find((p) => p.playerId === match.activePlayerId) ?? match.participants[0],
-    [match.participants, match.activePlayerId],
-  );
-
-  const activeCharacterId = activeParticipant?.characterId ?? selectedCharacterId;
-  const activeCharacterName =
-    match.characterDefinitions[activeCharacterId]?.name ??
-    activeParticipant?.displayName ??
-    activeCharacterId;
-  const activeCharacterActions = match.characters[activeCharacterId]?.actionsRemaining ?? 0;
-
-  const boardView = useMemo(
-    () =>
-      projectBoardView({
-        navigation: match.navigation,
-        activeEntityId: activeCharacterId,
-        selectedZoneId,
-        mission: match.mission,
-        enemies: match.enemies,
-      }),
-    [match.navigation, match.mission, match.enemies, activeCharacterId, selectedZoneId],
-  );
-
-  const validAttackTargetIds = useMemo(
-    () => getValidAttackTargetIds(soloState, activeCharacterId),
-    [soloState, activeCharacterId],
-  );
-
-  const validAttackTargetSet = useMemo(() => new Set(validAttackTargetIds), [validAttackTargetIds]);
-
-  const adjacentClosedDoorIds = useMemo(
-    () => getAdjacentClosedDoors(soloState, activeCharacterId),
-    [soloState, activeCharacterId],
-  );
-
-  const tradeEligibleAllyIds = useMemo(
-    () => getTradeEligibleAllies(soloState, activeCharacterId),
-    [soloState, activeCharacterId],
-  );
-
-  const activeDoorOpener = useMemo(
-    () => getBestDoorOpener(match.inventories[activeCharacterId], match.equipmentDeck.definitions),
-    [match.inventories, match.equipmentDeck.definitions, activeCharacterId],
-  );
-
-  const activatableSkills = useMemo(
-    () => getActivatableSkills(soloState, selectedCharacterId),
-    [soloState, selectedCharacterId],
-  );
-
-  const activeSkill = useMemo(
-    () =>
-      interactionMode === "skill" && activeSkillId
-        ? (activatableSkills.find((s) => s.skillId === activeSkillId) ?? null)
-        : null,
-    [interactionMode, activeSkillId, activatableSkills],
-  );
-
-  const activeSkillZoneSet = useMemo(
-    () => new Set(activeSkill?.validTargetZoneIds ?? []),
-    [activeSkill],
-  );
-
-  const activeSkillEnemyIds = useMemo(() => {
-    if (!activeSkill) return [];
-    return match.enemies
-      .filter((e) => e.health > 0 && activeSkillZoneSet.has(e.zoneId))
-      .map((e) => e.id);
-  }, [activeSkill, activeSkillZoneSet, match.enemies]);
-
-  const interactableEnemyIds = useMemo(
-    () =>
-      getInteractableEnemyIds(soloState, {
-        characterId: activeCharacterId,
-        mode: interactionMode,
-        skillTargetZoneIds: activeSkill?.validTargetZoneIds,
-      }),
-    [soloState, activeCharacterId, interactionMode, activeSkill?.validTargetZoneIds],
-  );
-
-  const interactableEnemyIdSet = useMemo(
-    () => new Set(interactableEnemyIds),
-    [interactableEnemyIds],
-  );
-
-  const rangeZoneIds = useMemo(() => {
-    if (interactionMode === "skill" && activeSkill) {
-      return [...activeSkill.validTargetZoneIds];
-    }
-    if (interactionMode !== "attack") {
-      const noZones: ZoneId[] | undefined = undefined;
-      return noZones;
-    }
-    const zones = new Set<ZoneId>();
-    for (const enemy of match.enemies) {
-      if (enemy.health > 0 && validAttackTargetSet.has(enemy.id)) {
-        zones.add(enemy.zoneId);
-      }
-    }
-    return [...zones];
-  }, [interactionMode, activeSkill, match.enemies, validAttackTargetSet]);
-
-  const movementCosts = useMemo(() => {
-    const costs: Record<ZoneId, number> = {};
-    for (const destId of boardView.accessibleDestinationIds) {
-      costs[destId] = getMovementCostForZone(soloState, activeCharacterId, destId).apCost;
-    }
-    return costs;
-  }, [boardView.accessibleDestinationIds, soloState, activeCharacterId]);
-
-  const sheets = useMemo<readonly CharacterSheetViewModel[]>(() => {
-    return match.participants.map((participant) => {
-      const charId = participant.characterId;
-      const charState = match.characters[charId];
-      const charDef = match.characterDefinitions[charId];
-      const inventory = match.inventories[charId];
-      const isTurn =
-        participant.playerId === match.activePlayerId && match.mission.status === "in_progress";
-      const charDoors = isTurn ? getAdjacentClosedDoors(soloState, charId) : [];
-      const charOpener = isTurn
-        ? getBestDoorOpener(inventory, match.equipmentDeck.definitions)
-        : null;
-      const charTargets = isTurn ? getValidAttackTargetIds(soloState, charId) : [];
-      const charSearch = isTurn ? canSurvivorSearch(soloState, charId) : { allowed: false };
-      const charTradeAllies = isTurn ? getTradeEligibleAllies(soloState, charId) : [];
-      return projectCharacterSheet({
-        definition: charDef,
-        state: charState,
-        inventory,
-        itemDefinitions: DEFAULT_ITEM_DEFINITIONS,
-        activePlayerId:
-          match.mission.status === "in_progress" ? match.activePlayerId : "closed:match",
-        hasAccessibleMoves: isTurn && boardView.accessibleDestinationIds.length > 0,
-        hasAdjacentClosedDoor: isTurn && charDoors.length > 0 && charOpener !== null,
-        hasValidAttackTarget: isTurn && charTargets.length > 0,
-        canSearchDeck: isTurn && charSearch.allowed,
-        hasAllyInSameZone: isTurn && charTradeAllies.length > 0,
-      });
-    });
-  }, [match, soloState, boardView.accessibleDestinationIds.length]);
-
-  const selectedSheet = useMemo(
-    () => sheets.find((s) => s.characterId === activeCharacterId) ?? sheets[0] ?? null,
-    [sheets, activeCharacterId],
-  );
-
-  const activeSheet = useMemo(
-    () => sheets.find((s) => s.characterId === activeCharacterId) ?? null,
-    [sheets, activeCharacterId],
-  );
-
-  const tradeAllySheets = useMemo(
-    () =>
-      tradeEligibleAllyIds
-        .map((id) => sheets.find((s) => s.characterId === id))
-        .filter((s): s is CharacterSheetViewModel => s !== undefined),
-    [sheets, tradeEligibleAllyIds],
-  );
-
-  const escapedCharacterIds = useMemo(
-    () =>
-      Object.values(match.mission.survivors)
-        .filter((s) => s.escaped === true)
-        .map((s) => s.id),
-    [match.mission.survivors],
-  );
-
-  const survivorEntries = useMemo<readonly SurvivorVisualEntry[]>(() => {
-    return match.participants
-      .map((participant, idx) => ({ participant, idx }))
-      .filter(
-        ({ participant }) => match.mission.survivors[participant.characterId]?.escaped !== true,
-      )
-      .map(({ participant, idx }) => {
-        const charState = match.characters[participant.characterId];
-        const charDef = match.characterDefinitions[participant.characterId];
-        const inventory = match.inventories[participant.characterId];
-        const entity = match.navigation.entities[participant.characterId];
-        const presetKey = PRESET_KEYS[idx % PRESET_KEYS.length];
-        const preset =
-          SURVIVOR_MODEL_PRESETS[participant.characterId] ?? SURVIVOR_MODEL_PRESETS[presetKey];
-        return {
-          state: {
-            entityId: participant.characterId,
-            name: charDef?.name ?? participant.displayName,
-            controllerId: participant.playerId,
-            zoneId: entity?.zoneId ?? scenarioSpec.startZoneId,
-            playerColor: DEFAULT_PLAYER_COLORS[idx % DEFAULT_PLAYER_COLORS.length],
-            health: charState.health,
-            maxHealth: charState.maxHealth,
-            actionsRemaining: charState.actionsRemaining,
-            maxActions: charDef?.baseActionsPerTurn ?? 3,
-            dangerLevel: charState.dangerLevel,
-            isActiveTurn: participant.playerId === match.activePlayerId,
-            isSelected: participant.characterId === selectedCharacterId,
-            isDefeated: charState.health <= 0,
-            equippedHandItemIds: equippedModels(inventory),
-          },
-          model: preset,
-        };
-      });
-  }, [match, scenarioSpec.startZoneId, selectedCharacterId]);
-
-  const matchSeed = roomCode ?? `solo-${effectiveScenarioNumber}`;
-
-  const hiddenSpawnEnemyIds = useMemo(
-    () => computeHiddenSpawnEnemyIds(presentationQueue),
-    [presentationQueue],
-  );
-
-  const presentationEnemyState = useMemo(
-    () => computePresentationEnemyState(presentationQueue),
-    [presentationQueue],
-  );
-
-  const activePresentationItem = presentationQueue[0] ?? null;
-
-  const enemyInstances = useMemo<readonly EnemyVisualInstance[]>(() => {
-    const isPresenting = presentationQueue.length > 0;
-    return match.enemies
-      .filter((enemy) => enemy.health > 0 && !hiddenSpawnEnemyIds.has(enemy.id))
-      .map((enemy) => {
-        const variantAsset = resolveEnemyVariantAsset(enemy.typeId, enemy.id, matchSeed);
-        const urls = variantAsset ? resolveEntryUrls(variantAsset) : undefined;
-        const effectiveZoneId = presentationEnemyState.zoneOverrides[enemy.id] ?? enemy.zoneId;
-        const moveFromZoneId = isPresenting
-          ? presentationEnemyState.activeMoveFromZones[enemy.id]
-          : enemyMovements[enemy.id];
-        const from =
-          moveFromZoneId !== undefined &&
-          moveFromZoneId !== "" &&
-          Object.hasOwn(zoneBoundsById, moveFromZoneId)
-            ? zoneBoundsById[moveFromZoneId].center
-            : undefined;
-        const to = Object.hasOwn(zoneBoundsById, effectiveZoneId)
-          ? zoneBoundsById[effectiveZoneId].center
-          : undefined;
-        const dx = from !== undefined && to !== undefined ? to[0] - from[0] : 0;
-        const dz = from !== undefined && to !== undefined ? to[2] - from[2] : 0;
-        const moved = Math.hypot(dx, dz) > 0.001;
-        const isHighlightedTarget =
-          targetedEnemyId === enemy.id ||
-          (interactionMode === "attack" && validAttackTargetSet.has(enemy.id)) ||
-          (interactionMode === "skill" && activeSkillZoneSet.has(effectiveZoneId));
-        return {
-          id: enemy.id,
-          typeId: enemy.typeId,
-          zoneId: effectiveZoneId,
-          health: enemy.health,
-          maxHealth: match.enemyDefinitions[enemy.typeId]?.maxHealth ?? enemy.health,
-          visualState: isHighlightedTarget ? "targeted" : "idle",
-          isTargeted: isHighlightedTarget,
-          variantId: variantAsset?.id,
-          modelUrl: urls?.modelUrl,
-          animationUrl: urls?.animationUrl,
-          facingRadians: moved ? Math.atan2(dx, dz) : initialMatch ? Math.PI / 5 : undefined,
-          transition:
-            moved && from
-              ? {
-                  state: "moving",
-                  eventKey: isPresenting
-                    ? (presentationEnemyState.activeWaveKey ?? movementSeq)
-                    : movementSeq,
-                  fromPosition: from,
-                  durationSec: enemy.typeId === "runner" ? 0.65 : 0.95,
-                }
-              : undefined,
-        };
-      });
-  }, [
-    match.enemies,
-    match.enemyDefinitions,
-    movementSeq,
-    matchSeed,
-    targetedEnemyId,
-    interactionMode,
-    validAttackTargetSet,
-    activeSkillZoneSet,
-    enemyMovements,
+  const {
+    boardTiles,
+    floorPlan,
+    boardBounds,
     zoneBoundsById,
-    initialMatch,
-    hiddenSpawnEnemyIds,
-    presentationEnemyState,
-    presentationQueue.length,
-  ]);
-
-  const contestedZoneIds = useMemo(() => {
-    const enemyZones = new Set<string>();
-    for (const enemy of enemyInstances) {
-      enemyZones.add(enemy.zoneId);
-    }
-    const contested = new Set<string>();
-    for (const entry of survivorEntries) {
-      if (enemyZones.has(entry.state.zoneId)) {
-        contested.add(entry.state.zoneId);
-      }
-    }
-    return contested;
-  }, [enemyInstances, survivorEntries]);
-
-  const survivorOccupiedSlotsByZone = useMemo(
-    () =>
-      buildSurvivorOccupiedSlotsByZone(
-        survivorEntries,
-        zoneBoundsById,
-        contestedZoneIds,
-        DEFAULT_MINIATURE_BASE_RADIUS,
-      ),
-    [survivorEntries, zoneBoundsById, contestedZoneIds],
-  );
-
-  const pathPreview = useMemo(() => {
-    if (interactionMode !== "move") return null;
-    if (hoveredZoneId === null || hoveredZoneId === "" || !activeCharacterId) return null;
-    const originZone = match.navigation.entities[activeCharacterId]?.zoneId;
-    if (originZone === undefined || originZone === "" || originZone === hoveredZoneId) return null;
-    const shortest = findShortestPath(match.navigation.graph, originZone, hoveredZoneId);
-    if (!shortest.reachable) return shortest;
-    const plan = planMultiStepMove(soloState, hoveredZoneId, activeCharacterId);
-    return {
-      ...shortest,
-      totalCost: plan.path.length >= 2 ? plan.totalApCost : shortest.totalCost,
-    };
-  }, [interactionMode, hoveredZoneId, activeCharacterId, match.navigation, soloState]);
-
-  const reducedMotion = useReducedMotion();
-  const activeZoneId = match.navigation.entities[activeCharacterId]?.zoneId ?? null;
-  const activeHeroPosition = useMemo(
-    () =>
-      activeZoneId !== null && activeZoneId !== "" && Object.hasOwn(zoneBoundsById, activeZoneId)
-        ? zoneBoundsById[activeZoneId].center
-        : null,
-    [activeZoneId, zoneBoundsById],
-  );
-
-  const darkTiles = useMemo(() => darkInteriors(match), [match]);
-  const darkZones = useMemo(() => darkInteriorZones(match), [match]);
-
-  const noiseEntries = useMemo(() => {
-    const entries: Array<{ zoneId: ZoneId; count: number; bounds: ZoneWorldBounds }> = [];
-    for (const [zoneId, count] of Object.entries(match.noiseByZone ?? {})) {
-      if (count > 0 && Object.hasOwn(zoneBoundsById, zoneId)) {
-        entries.push({ zoneId, count, bounds: zoneBoundsById[zoneId] });
-      }
-    }
-    return entries;
-  }, [match.noiseByZone, zoneBoundsById]);
-
-  const navigationThemeOverrides = useMemo(
-    () => ({
-      opacity: {
-        zoneFill: 0,
-        zoneFillHover: 0.08,
-        zoneFillSelected: 0.04,
-        pattern: 0.2,
-        border: 0.56,
-        path: 0.82,
-        los: 0.8,
-      },
-      showAccessibilityPatterns: false,
-    }),
-    [],
-  );
-
-  const doorPlacements = useMemo(() => {
-    const list: Array<{
-      doorId: DoorId;
-      state: "open" | "closed" | "locked";
-      color: "neutral" | "blue" | "green";
-      fromZoneId: ZoneId;
-      toZoneId: ZoneId;
-      fromZone: ZoneWorldBounds;
-      toZone: ZoneWorldBounds;
-      placement: EdgeMidpointResult;
-    }> = [];
-    for (const door of Object.values(match.navigation.graph.doors)) {
-      const conn = Object.values(match.navigation.graph.connections).find(
-        (c) => c.doorId === door.id,
-      );
-      if (!conn) continue;
-      if (!Object.hasOwn(zoneBoundsById, conn.from) || !Object.hasOwn(zoneBoundsById, conn.to))
-        continue;
-      const fromBounds = zoneBoundsById[conn.from];
-      const toBounds = zoneBoundsById[conn.to];
-      const state: "open" | "closed" | "locked" =
-        door.state === "open" ? "open" : door.state === "locked" ? "locked" : "closed";
-      const rawColor = door.metadata?.color;
-      const color: "neutral" | "blue" | "green" =
-        rawColor === "blue" ? "blue" : rawColor === "green" ? "green" : "neutral";
-      const placement =
-        resolveBoardDoorPlacement(door.id, boardTiles, DEFAULT_TILE_SIZE) ??
-        computeEdgeMidpoint(fromBounds, toBounds, 0);
-      list.push({
-        doorId: door.id,
-        state,
-        color,
-        fromZoneId: conn.from,
-        toZoneId: conn.to,
-        fromZone: fromBounds,
-        toZone: toBounds,
-        placement,
-      });
-    }
-    return list;
-  }, [match.navigation.graph, zoneBoundsById, boardTiles]);
+    cues,
+    finish,
+    activeCharacterId,
+    activeCharacterName,
+    activeZoneId,
+    activeHeroPosition,
+    boardView,
+    validAttackTargetIds,
+    validAttackTargetSet,
+    adjacentClosedDoorIds,
+    tradeEligibleAllyIds,
+    activeDoorOpener,
+    activatableSkills,
+    activeSkill,
+    activeSkillZoneSet,
+    interactableEnemyIdSet,
+    targetedEnemyIds,
+    rangeZoneIds,
+    movementCosts,
+    sheets,
+    selectedSheet,
+    activeSheet,
+    tradeAllySheets,
+    escapedCharacterIds,
+    survivorEntries,
+    matchSeed,
+    activePresentationItem,
+    enemyInstances,
+    contestedZoneIds,
+    survivorOccupiedSlotsByZone,
+    pathPreview,
+    reducedMotion,
+    darkTiles,
+    darkZones,
+    noiseEntries,
+    navigationThemeOverrides,
+    doorPlacements,
+    contextualInteraction,
+    effectiveExitZoneId,
+    missionStatusView,
+    activeHoveredEnemyId,
+    canvasCursor,
+    modeHint,
+  } = useGameTableViewModels({ state, roomCode, initialMatch });
 
   const enqueueRoundResolutionPresentation = useCallback(
     (rr: SoloRoundResolution, nextState: SoloMatchState) => {
@@ -1711,122 +1268,6 @@ export function GameTable3D({
     [activeCharacterId, soloState.freeReorganizeAllowedForCharId, executeCommand],
   );
 
-  const contextualInteraction = useMemo<{
-    readonly enabled: boolean;
-    readonly label: string;
-    readonly shortLabel: string;
-    readonly disabledReason: string | null;
-    readonly command: SoloCommand | null;
-  }>(() => {
-    const isActiveMatch = match.mission.status === "in_progress";
-    const isViewingActive = selectedCharacterId === activeCharacterId;
-    const hasActions = activeCharacterActions > 0;
-    const hasObjectiveTokens = Object.keys(match.mission.objectiveTokens ?? {}).length > 0;
-
-    const untakenObjectiveHere = activeZoneId
-      ? Object.values(match.mission.objectiveTokens ?? {}).find(
-          (t) => !t.taken && t.zoneId === activeZoneId,
-        )
-      : undefined;
-
-    if (untakenObjectiveHere) {
-      const enabled = isActiveMatch && isViewingActive && hasActions;
-      return {
-        enabled,
-        label: "Coletar Objetivo (+5 XP)",
-        shortLabel: "Objetivo",
-        disabledReason: enabled
-          ? null
-          : !isViewingActive
-            ? "Aguarde o turno deste sobrevivente."
-            : "Sem ações restantes neste turno.",
-        command: { type: "pickup_objective", objectiveId: untakenObjectiveHere.id },
-      };
-    }
-
-    const vaultHere = activeZoneId
-      ? Object.values(match.mission.vaults ?? {}).find(
-          (v) => v.zoneId === activeZoneId && v.remainingArtifacts.length > 0,
-        )
-      : undefined;
-
-    if (vaultHere) {
-      const enabled = isActiveMatch && isViewingActive && hasActions;
-      return {
-        enabled,
-        label: "Coletar Artefato do Cofre",
-        shortLabel: "Artefato",
-        disabledReason: enabled
-          ? null
-          : !isViewingActive
-            ? "Aguarde o turno deste sobrevivente."
-            : "Sem ações restantes neste turno.",
-        command: { type: "pickup_vault_artifact", vaultId: vaultHere.id },
-      };
-    }
-
-    if (match.exitZoneId !== null && activeZoneId === match.exitZoneId) {
-      const zombiesAtExit = match.enemies.some(
-        (e) => e.health > 0 && e.zoneId === match.exitZoneId,
-      );
-      const alreadyEscaped = match.mission.survivors[activeCharacterId]?.escaped === true;
-      const enabled =
-        isActiveMatch && isViewingActive && hasActions && !zombiesAtExit && !alreadyEscaped;
-      return {
-        enabled,
-        label: "Escapar pela Saída",
-        shortLabel: "Escapar",
-        disabledReason: enabled
-          ? null
-          : alreadyEscaped
-            ? "Este sobrevivente já escapou pela saída."
-            : zombiesAtExit
-              ? "Elimine os zumbis na zona de saída antes de escapar."
-              : !isViewingActive
-                ? "Aguarde o turno deste sobrevivente."
-                : "Sem ações restantes neste turno.",
-        command: { type: "escape_exit" },
-      };
-    }
-
-    if (activeZoneId && match.beaconZones.includes(activeZoneId)) {
-      const enabled = isActiveMatch && isViewingActive && hasActions;
-      return {
-        enabled,
-        label: "Acender Farol",
-        shortLabel: "Farol",
-        disabledReason: enabled
-          ? null
-          : !isViewingActive
-            ? "Aguarde o turno deste sobrevivente."
-            : "Sem ações restantes neste turno.",
-        command: { type: "interact" },
-      };
-    }
-
-    return {
-      enabled: false,
-      label: hasObjectiveTokens ? "Coletar Objetivo" : "Acender Farol",
-      shortLabel: hasObjectiveTokens ? "Objetivo" : "Farol",
-      disabledReason: hasObjectiveTokens
-        ? "Mova-se até uma zona com token de objetivo para coletá-lo."
-        : "Nenhum farol ou ponto de interação nesta zona.",
-      command: null,
-    };
-  }, [
-    match.mission.status,
-    match.mission.objectiveTokens,
-    match.mission.vaults,
-    match.mission.survivors,
-    match.exitZoneId,
-    match.beaconZones,
-    match.enemies,
-    selectedCharacterId,
-    activeCharacterId,
-    activeCharacterActions,
-    activeZoneId,
-  ]);
-
   const handleHudAction = useCallback(
     (intent: HudActionIntent) => {
       const actorName = match.characterDefinitions[activeCharacterId]?.name ?? activeCharacterId;
@@ -1973,71 +1414,6 @@ export function GameTable3D({
     [executeCommand, setIsTradeModalOpen],
   );
 
-  const effectiveExitZoneId = useMemo<ZoneId | null>(() => {
-    if (match.exitZoneId !== null) return match.exitZoneId;
-    if (
-      !match.missionDefinition.officialQuest &&
-      match.missionDefinition.objective.kind === "beacon_and_exit"
-    ) {
-      return match.missionDefinition.objective.exitZoneId;
-    }
-    return null;
-  }, [match.exitZoneId, match.missionDefinition]);
-
-  const missionStatusView = useMemo<MissionStatusView>(
-    () => ({
-      missionId: match.missionDefinition.id,
-      missionName:
-        roomCode !== undefined && roomCode !== ""
-          ? `${match.missionDefinition.name} · Sala ${roomCode}`
-          : `${match.missionDefinition.name} · Solo (${SOLO_DIFFICULTY_META[soloState.difficulty].label})`,
-      round: match.round,
-      phase: match.mission.status === "in_progress" ? "players" : "ended",
-      activePlayerId: match.activePlayerId,
-      activePlayerName: activeCharacterName,
-      status: match.mission.status,
-      objective: match.missionDefinition.objective,
-      officialQuest: match.missionDefinition.officialQuest,
-      objectiveTokens: match.mission.objectiveTokens,
-      killedEnemiesByType: match.mission.killedEnemiesByType,
-      vaultArtifactsTakenCount: Object.values(match.mission.vaults ?? {}).reduce(
-        (sum, vault) => sum + vault.takenArtifacts.length,
-        0,
-      ),
-      activeBeaconZones: match.mission.activeBeaconZones,
-      litZones: match.mission.litZones,
-      pressureLevel: match.pressure.level,
-      outcomeReason: match.mission.outcomeReason,
-    }),
-    [match, activeCharacterName, roomCode, soloState.difficulty],
-  );
-
-  const activeHoveredEnemyId =
-    hoveredEnemyId !== null && interactableEnemyIdSet.has(hoveredEnemyId) ? hoveredEnemyId : null;
-
-  const canvasCursor = resolveGameCursor({
-    isDraggingBoard,
-    hasTargetedEnemy:
-      interactionMode === "attack" ||
-      interactionMode === "skill" ||
-      (targetedEnemyId !== null && interactableEnemyIdSet.has(targetedEnemyId)) ||
-      activeHoveredEnemyId !== null,
-  });
-
-  const prompt =
-    interactionMode === "skill" && activeSkill
-      ? activeSkill.name
-      : interactionMode === "attack"
-        ? "Escolha um zumbi ao alcance"
-        : interactionMode === "door"
-          ? "Escolha a porta adjacente"
-          : interactionMode === "move"
-            ? "Escolha o destino"
-            : "";
-  const modeHint =
-    `Vez de ${activeCharacterName} · ${activeCharacterActions} ${activeCharacterActions === 1 ? "ação" : "ações"}` +
-    (prompt ? ` · ${prompt} (Esc cancela)` : "");
-
   return (
     <div className={styles.stage}>
       <div
@@ -2179,17 +1555,7 @@ export function GameTable3D({
                 occupiedSlotsByZone={survivorOccupiedSlotsByZone}
                 interactableEnemyIds={interactableEnemyIdSet}
                 hoveredEnemyId={activeHoveredEnemyId}
-                targetedEnemyIds={
-                  interactionMode === "skill"
-                    ? activeSkillEnemyIds
-                    : interactionMode === "attack"
-                      ? [...validAttackTargetIds]
-                      : targetedEnemyId !== null &&
-                          targetedEnemyId !== "" &&
-                          interactableEnemyIdSet.has(targetedEnemyId)
-                        ? [targetedEnemyId]
-                        : []
-                }
+                targetedEnemyIds={targetedEnemyIds}
                 onHoverEnemy={(intent) => {
                   if (intent && !interactableEnemyIdSet.has(intent.enemyId)) {
                     setHoveredEnemyId(null);

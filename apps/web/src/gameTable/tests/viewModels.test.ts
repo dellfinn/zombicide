@@ -1,0 +1,105 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { createSoloMatch } from "../../../../../packages/engine/singleplayer/index.ts";
+import {
+  buildMissionStatusView,
+  computeContextualInteraction,
+  computeModeHint,
+  resolveEffectiveExitZoneId,
+} from "../viewModelHelpers.ts";
+
+describe("gameTable/viewModelHelpers (Camada 3)", () => {
+  it("computeModeHint inclui personagem ativo, ações e dica de modo", () => {
+    const inspect = computeModeHint({
+      activeCharacterName: "Clovis",
+      activeCharacterActions: 1,
+      interactionMode: "inspect",
+    });
+    assert.equal(inspect, "Vez de Clovis · 1 ação");
+
+    const attack = computeModeHint({
+      activeCharacterName: "Clovis",
+      activeCharacterActions: 3,
+      interactionMode: "attack",
+    });
+    assert.match(attack, /3 ações/);
+    assert.match(attack, /Escolha um zumbi ao alcance/);
+
+    const skill = computeModeHint({
+      activeCharacterName: "Nelly",
+      activeCharacterActions: 2,
+      interactionMode: "skill",
+      activeSkillName: "Sede de Sangue",
+    });
+    assert.match(skill, /Sede de Sangue \(Esc cancela\)/);
+  });
+
+  it("buildMissionStatusView diferencia nome de missão solo vs sala multiplayer", () => {
+    const solo = createSoloMatch({
+      scenarioId: 4,
+      characterIds: ["clovis", "nelly"],
+      difficulty: "veteran",
+      seed: 101,
+    });
+    const soloView = buildMissionStatusView({
+      match: solo.match,
+      activeCharacterName: "Clovis",
+      difficulty: "veteran",
+    });
+    assert.match(soloView.missionName, /Solo/);
+    assert.equal(soloView.phase, "players");
+    assert.equal(soloView.activePlayerName, "Clovis");
+
+    const roomView = buildMissionStatusView({
+      match: solo.match,
+      activeCharacterName: "Clovis",
+      roomCode: "AB12",
+      difficulty: "normal",
+    });
+    assert.match(roomView.missionName, /Sala AB12/);
+  });
+
+  it("computeContextualInteraction habilita coleta quando há token de objetivo na zona ativa", () => {
+    const solo = createSoloMatch({
+      scenarioId: 1,
+      characterIds: ["clovis"],
+      difficulty: "normal",
+      seed: 7,
+    });
+    const firstToken = Object.values(solo.match.mission.objectiveTokens ?? {})[0];
+    assert.ok(firstToken !== undefined);
+
+    const onToken = computeContextualInteraction({
+      match: solo.match,
+      selectedCharacterId: "clovis",
+      activeCharacterId: "clovis",
+      activeCharacterActions: 2,
+      activeZoneId: firstToken.zoneId,
+    });
+    assert.equal(onToken.enabled, true);
+    assert.deepEqual(onToken.command, {
+      type: "pickup_objective",
+      objectiveId: firstToken.id,
+    });
+
+    const outOfActions = computeContextualInteraction({
+      match: solo.match,
+      selectedCharacterId: "clovis",
+      activeCharacterId: "clovis",
+      activeCharacterActions: 0,
+      activeZoneId: firstToken.zoneId,
+    });
+    assert.equal(outOfActions.enabled, false);
+    assert.match(outOfActions.disabledReason ?? "", /Sem ações restantes/);
+  });
+
+  it("resolveEffectiveExitZoneId retorna exitZoneId do cenário quando presente", () => {
+    const solo = createSoloMatch({
+      scenarioId: 0,
+      characterIds: ["clovis"],
+      difficulty: "normal",
+      seed: 5,
+    });
+    assert.equal(resolveEffectiveExitZoneId(solo.match), solo.match.exitZoneId);
+  });
+});
