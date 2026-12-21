@@ -16,6 +16,7 @@ import {
   type EnemyItem,
   type PreparedAttack,
 } from "./combatAttackPrep.ts";
+import { toZombieCategory } from "./combatDragonHandlers.ts";
 import type { SoloCommandContext } from "./context.ts";
 
 export { handleIgniteDragonFire, handleThrowDragonBile } from "./combatDragonHandlers.ts";
@@ -178,6 +179,13 @@ function buildCombatAttackInput(
   const { attackerZone, targetZoneId, primaryEntry, secondaryEntry, effectiveMode } = setup;
   const chosenWeapon = primaryEntry.profile;
   const unloadedSet = new Set(state.unloadedWeaponIds);
+  const clickedCategory =
+    setup.targetEnemy !== undefined ? toZombieCategory(setup.targetEnemy.typeId) : undefined;
+  const resolvedFattyAbomTieBreak =
+    command.fattyAbominationTieBreak ??
+    (clickedCategory === "abomination" || clickedCategory === "fatty"
+      ? clickedCategory
+      : undefined);
   return {
     attackerId: activeCharId,
     attackerZoneId: attackerZone,
@@ -198,7 +206,7 @@ function buildCombatAttackInput(
       (setup.targetEnemy !== undefined && effectiveMode === "melee"
         ? [setup.targetEnemy.id]
         : undefined),
-    fattyAbominationTieBreak: command.fattyAbominationTieBreak,
+    fattyAbominationTieBreak: resolvedFattyAbomTieBreak,
     friendlyFireTargetOrder: command.friendlyFireTargetOrder,
     ammoRerollAvailable: hasAmmoRerollAvailable(state, activeCharId, chosenWeapon.ammoCategory),
     weaponUnloaded: unloadedSet.has(primaryEntry.instance.instanceId),

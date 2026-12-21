@@ -289,4 +289,126 @@ void describe("Zombicide: Black Plague — Regras Oficiais (Combate, Defesa e XP
       "3 AP - 1 AP (consume_food) + 1 AP imediato (Yellow) = 3 AP",
     );
   });
+
+  void it("Regressão: desempate Bruto/Abominação à distância respeita o alvo clicado pelo jogador", () => {
+    const base = createSoloMatch({
+      scenarioId: 0,
+      characterIds: ["silas"],
+      difficulty: "normal",
+      seed: 4601,
+      skipDifficultyInitialWave: true,
+    });
+    const silasZone = base.match.characters.silas.zoneId;
+    const adjZone = getAccessibleZones(base.match.navigation.graph, silasZone)[0];
+
+    const state: SoloMatchState = {
+      ...base,
+      match: {
+        ...base.match,
+        inventories: {
+          ...base.match.inventories,
+          silas: {
+            ...base.match.inventories.silas,
+            hands: [{ instanceId: "bow-tie", definitionId: "longbow" }],
+          },
+        },
+        enemies: [
+          { id: "fatty-tie", typeId: "fatty", zoneId: adjZone, health: 1 },
+          { id: "abom-tie", typeId: "abomination", zoneId: adjZone, health: 1 },
+        ],
+      },
+    };
+
+    // Encontra uma seed onde o disparo acerta (hit >= 1) para verificar qual alvo recebeu o acerto
+    let hitSeed = 4601;
+    let abomRes = dispatchSoloCommand(state, { type: "attack", targetEnemyId: "abom-tie" });
+    while ((abomRes.combat?.hits ?? 0) === 0 && hitSeed < 4650) {
+      hitSeed += 1;
+      abomRes = dispatchSoloCommand(
+        { ...state, match: { ...state.match, seed: hitSeed } },
+        { type: "attack", targetEnemyId: "abom-tie" },
+      );
+    }
+    assert.equal(abomRes.ok, true);
+    assert.ok((abomRes.combat?.hits ?? 0) > 0);
+    assert.equal(
+      abomRes.combat?.targetEnemyId,
+      "abom-tie",
+      "Clicar na Abominação deve desempatar prioridade #2 em favor da Abominação",
+    );
+
+    const fattyRes = dispatchSoloCommand(
+      { ...state, match: { ...state.match, seed: hitSeed } },
+      { type: "attack", targetEnemyId: "fatty-tie" },
+    );
+    assert.equal(fattyRes.ok, true);
+    assert.equal(
+      fattyRes.combat?.targetEnemyId,
+      "fatty-tie",
+      "Clicar no Bruto deve desempatar prioridade #2 em favor do Bruto",
+    );
+  });
+
+  void it("Regressão: fogo amigo em ataque à distância aplica save de armadura antes de subtrair HP do aliado", () => {
+    const base = createSoloMatch({
+      scenarioId: 0,
+      characterIds: ["silas", "clovis"],
+      difficulty: "normal",
+      seed: 4700,
+      skipDifficultyInitialWave: true,
+    });
+    const silasZone = base.match.characters.silas.zoneId;
+    const adjZone = getAccessibleZones(base.match.navigation.graph, silasZone)[0];
+
+    let state = placeCharacter(base, "clovis", adjZone);
+    state = {
+      ...state,
+      match: {
+        ...state.match,
+        inventories: {
+          ...state.match.inventories,
+          silas: {
+            ...state.match.inventories.silas,
+            hands: [{ instanceId: "bow-ff", definitionId: "longbow" }],
+          },
+          clovis: {
+            ...state.match.inventories.clovis,
+            armor: { instanceId: "plate-ff", definitionId: "plate-armor" },
+            hands: [{ instanceId: "shield-ff", definitionId: "shield" }],
+          },
+        },
+        enemies: [{ id: "walker-ff", typeId: "walker", zoneId: adjZone, health: 1 }],
+      },
+    };
+
+    // Procura uma seed determinística onde o tiro erra (gera fogo amigo) e a armadura de Clovis salva o ferimento
+    let savedResult = dispatchSoloCommand(state, { type: "attack", targetEnemyId: "walker-ff" });
+    for (let seed = 4700; seed < 4800; seed += 1) {
+      const candidate = dispatchSoloCommand(
+        { ...state, match: { ...state.match, seed } },
+        { type: "attack", targetEnemyId: "walker-ff" },
+      );
+      if (
+        candidate.ok &&
+        (candidate.combat?.friendlyFirePrevented ?? 0) > 0 &&
+        (candidate.combat?.friendlyFireHits ?? 0) === 0
+      ) {
+        savedResult = candidate;
+        break;
+      }
+    }
+
+    assert.equal(savedResult.ok, true);
+    assert.ok(
+      (savedResult.combat?.friendlyFirePrevented ?? 0) > 0,
+      "Armadura + Escudo deve bloquear o fogo amigo em pelo menos uma seed determinística",
+    );
+    assert.equal(savedResult.combat?.friendlyFireHits, 0);
+    assert.equal(
+      savedResult.state.match.characters.clovis.health,
+      3,
+      "HP do aliado não deve cair quando o save de armadura bloqueia o fogo amigo",
+    );
+    assert.match(savedResult.message, /bloqueado\(s\) por armadura/);
+  });
 });

@@ -10,6 +10,7 @@ import {
   getActivatableSkills,
   getAdjacentClosedDoors,
   getBestDoorOpener,
+  getEquippedWeaponProfiles,
   getInteractableEnemyIds,
   getMovementCostForZone,
   getTradeEligibleAllies,
@@ -62,6 +63,7 @@ import type { GameTableState } from "./useGameTableState";
 import { buildVaultZoneBounds, expandBoundsForVaults } from "./vaultHelpers";
 import {
   buildMissionStatusView,
+  computeAttackPriorityHint,
   computeContextualInteraction,
   computeModeHint,
   resolveEffectiveExitZoneId,
@@ -666,11 +668,66 @@ export function useGameTableViewModels(params: {
       activeHoveredEnemyId !== null,
   });
 
+  const activeWeaponProfiles = useMemo(
+    () =>
+      getEquippedWeaponProfiles(
+        match.inventories[activeCharacterId],
+        match.equipmentDeck.definitions,
+        match.characterDefinitions[activeCharacterId]?.bodySlotEquipmentId,
+      ),
+    [
+      match.inventories,
+      match.equipmentDeck.definitions,
+      match.characterDefinitions,
+      activeCharacterId,
+    ],
+  );
+  const hasRangedOrMagicWeapon = useMemo(
+    () =>
+      activeWeaponProfiles.some(
+        (w) =>
+          w.kind === "ranged" ||
+          w.kind === "magic" ||
+          w.profiles?.ranged !== undefined ||
+          w.profiles?.magic !== undefined,
+      ),
+    [activeWeaponProfiles],
+  );
+  const hasMeleeWeapon = useMemo(
+    () => activeWeaponProfiles.some((w) => w.kind === "melee" || w.profiles?.melee !== undefined),
+    [activeWeaponProfiles],
+  );
+  const attackPriorityHint = useMemo(
+    () =>
+      computeAttackPriorityHint({
+        match,
+        activeCharacterId,
+        activeZoneId,
+        interactionMode,
+        hasRangedOrMagicWeapon,
+        hasMeleeWeapon,
+        hoveredEnemyId: activeHoveredEnemyId,
+        isHoveredEnemyValidAttackTarget:
+          activeHoveredEnemyId !== null && validAttackTargetSet.has(activeHoveredEnemyId),
+      }),
+    [
+      match,
+      activeCharacterId,
+      activeZoneId,
+      interactionMode,
+      hasRangedOrMagicWeapon,
+      hasMeleeWeapon,
+      activeHoveredEnemyId,
+      validAttackTargetSet,
+    ],
+  );
+
   const modeHint = computeModeHint({
     activeCharacterName,
     activeCharacterActions,
     interactionMode,
     activeSkillName: activeSkill?.name,
+    attackPriorityHint,
   });
 
   return {

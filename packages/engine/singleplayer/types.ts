@@ -51,6 +51,7 @@ export interface SoloCombatSummary {
   readonly eliminatedEnemies?: readonly { readonly id: string; readonly name: string }[];
   readonly armorBlocked?: boolean;
   readonly friendlyFireHits?: number;
+  readonly friendlyFirePrevented?: number;
   readonly ammoRerollUsed?: boolean;
   readonly isDualAttack?: boolean;
   readonly unloadedWeaponIds?: readonly string[];

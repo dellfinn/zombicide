@@ -1,3 +1,7 @@
+import {
+  getZombieTargetingPriority,
+  type ZombieCategory,
+} from "../../../../packages/engine/combat/index.ts";
 import type { ZoneId } from "../../../../packages/engine/navigation/index.ts";
 import type { PlayableMatchState } from "../../../../packages/engine/scenarios/index.ts";
 import {
@@ -166,25 +170,139 @@ export function buildMissionStatusView(params: {
   };
 }
 
+function toPriorityCategory(typeId: string): ZombieCategory {
+  if (typeId === "fatty") return "fatty";
+  if (typeId === "abomination") return "abomination";
+  if (typeId === "runner") return "runner";
+  if (typeId === "necromancer") return "necromancer";
+  return "walker";
+}
+
+export function computeAttackPriorityHint(params: {
+  readonly match: PlayableMatchState;
+  readonly activeCharacterId: string;
+  readonly activeZoneId: ZoneId | null;
+  readonly interactionMode: InteractionMode;
+  readonly hasRangedOrMagicWeapon: boolean;
+  readonly hasMeleeWeapon: boolean;
+  readonly hoveredEnemyId: string | null;
+  readonly isHoveredEnemyValidAttackTarget: boolean;
+}): string | null {
+  const {
+    match,
+    activeCharacterId,
+    activeZoneId,
+    interactionMode,
+    hasRangedOrMagicWeapon,
+    hasMeleeWeapon,
+    hoveredEnemyId,
+    isHoveredEnemyValidAttackTarget,
+  } = params;
+  if (!hasRangedOrMagicWeapon) return null;
+
+  const hoveredEnemy =
+    hoveredEnemyId !== null && isHoveredEnemyValidAttackTarget
+      ? match.enemies.find((enemy) => enemy.id === hoveredEnemyId && enemy.health > 0)
+      : undefined;
+
+  if (hoveredEnemy !== undefined) {
+    const isSameZoneMelee = hoveredEnemy.zoneId === activeZoneId && hasMeleeWeapon;
+    if (isSameZoneMelee) {
+      return interactionMode === "attack"
+        ? "Prioridade à distância: Lerdo → Bruto/Abom. → Corredor → Necromante"
+        : null;
+    }
+    const enemiesInZone = match.enemies.filter(
+      (enemy) => enemy.health > 0 && enemy.zoneId === hoveredEnemy.zoneId,
+    );
+    const hoveredCat = toPriorityCategory(hoveredEnemy.typeId);
+    const tieBreak: "fatty" | "abomination" =
+      hoveredCat === "abomination" ? "abomination" : "fatty";
+    const sorted = [...enemiesInZone].toSorted(
+      (a, b) =>
+        getZombieTargetingPriority(toPriorityCategory(a.typeId), tieBreak) -
+        getZombieTargetingPriority(toPriorityCategory(b.typeId), tieBreak),
+    );
+    const topEnemy = sorted[0];
+    if (topEnemy === undefined) return null;
+    const topCat = toPriorityCategory(topEnemy.typeId);
+    const topName = match.enemyDefinitions[topEnemy.typeId]?.name ?? topEnemy.typeId;
+    const hoveredName = match.enemyDefinitions[hoveredEnemy.typeId]?.name ?? hoveredEnemy.typeId;
+    const alliesInZoneCount = match.participants.filter((p) => {
+      if (p.characterId === activeCharacterId) return false;
+      const ch = match.characters[p.characterId];
+      const z = match.navigation.entities[p.characterId]?.zoneId ?? ch.zoneId;
+      return (
+        ch.health > 0 &&
+        match.mission.survivors[p.characterId]?.escaped !== true &&
+        z === hoveredEnemy.zoneId
+      );
+    }).length;
+    const ffSuffix = alliesInZoneCount > 0 ? " · Risco de fogo amigo!" : "";
+
+    if (topCat !== hoveredCat) {
+      return `Prioridade à distância: acertos vão primeiro em ${topName}${ffSuffix}`;
+    }
+    const hasWalker = enemiesInZone.some((e) => toPriorityCategory(e.typeId) === "walker");
+    const hasFatty = enemiesInZone.some((e) => toPriorityCategory(e.typeId) === "fatty");
+    const hasAbom = enemiesInZone.some((e) => toPriorityCategory(e.typeId) === "abomination");
+    if (
+      !hasWalker &&
+      hasFatty &&
+      hasAbom &&
+      (hoveredCat === "fatty" || hoveredCat === "abomination")
+    ) {
+      return `Desempate Bruto/Abominação: clicando em ${hoveredName} você prioriza este alvo${ffSuffix}`;
+    }
+    if (alliesInZoneCount > 0) {
+      return `Prioridade à distância: ${topName} · Atenção: erros causam fogo amigo (com Armadura)`;
+    }
+    if (interactionMode === "attack") {
+      return `Prioridade à distância: ${topName} (Lerdo → Bruto/Abom. → Corredor → Necromante)`;
+    }
+    return null;
+  }
+
+  if (interactionMode === "attack") {
+    return "Escolha um alvo · Prioridade à distância: Lerdo → Bruto/Abom. → Corredor → Necromante";
+  }
+  return null;
+}
+
 export function computeModeHint(params: {
   readonly activeCharacterName: string;
   readonly activeCharacterActions: number;
   readonly interactionMode: InteractionMode;
   readonly activeSkillName?: string | null;
+  readonly attackPriorityHint?: string | null;
 }): string {
-  const { activeCharacterName, activeCharacterActions, interactionMode, activeSkillName } = params;
+  const {
+    activeCharacterName,
+    activeCharacterActions,
+    interactionMode,
+    activeSkillName,
+    attackPriorityHint,
+  } = params;
+  const hasPriorityHint =
+    attackPriorityHint !== undefined && attackPriorityHint !== null && attackPriorityHint !== "";
   const prompt =
     interactionMode === "skill" && activeSkillName !== undefined && activeSkillName !== null
       ? activeSkillName
       : interactionMode === "attack"
-        ? "Escolha um zumbi ao alcance"
+        ? hasPriorityHint
+          ? attackPriorityHint
+          : "Escolha um zumbi ao alcance"
         : interactionMode === "door"
           ? "Escolha a porta adjacente"
           : interactionMode === "move"
             ? "Escolha o destino"
             : "";
-  return (
-    `Vez de ${activeCharacterName} · ${activeCharacterActions} ${activeCharacterActions === 1 ? "ação" : "ações"}` +
-    (prompt ? ` · ${prompt} (Esc cancela)` : "")
-  );
+  const base = `Vez de ${activeCharacterName} · ${activeCharacterActions} ${activeCharacterActions === 1 ? "ação" : "ações"}`;
+  if (prompt) {
+    return `${base} · ${prompt} (Esc cancela)`;
+  }
+  if (hasPriorityHint) {
+    return `${base} · ${attackPriorityHint}`;
+  }
+  return base;
 }

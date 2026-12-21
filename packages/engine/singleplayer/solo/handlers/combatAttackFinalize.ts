@@ -48,11 +48,18 @@ function applyCombatCasualtiesAndXp(params: FinalizeAttackParams) {
   }
   const nextCharacters: Record<string, CharacterState> = { ...state.match.characters };
   let friendlyFireHits = 0;
+  let friendlyFirePrevented = 0;
   for (const ff of combatRes.friendlyFire) {
-    friendlyFireHits += ff.wounds;
+    const woundsTaken = ff.armorSave?.woundsTaken ?? ff.wounds;
+    const woundsPrevented = ff.armorSave?.woundsPrevented ?? 0;
+    friendlyFireHits += woundsTaken;
+    friendlyFirePrevented += woundsPrevented;
     const victim = nextCharacters[ff.survivorId];
-    if (victim !== undefined && victim.health > 0 && ff.wounds > 0) {
-      nextCharacters[ff.survivorId] = { ...victim, health: Math.max(0, victim.health - ff.wounds) };
+    if (victim !== undefined && victim.health > 0 && woundsTaken > 0) {
+      nextCharacters[ff.survivorId] = {
+        ...victim,
+        health: Math.max(0, victim.health - woundsTaken),
+      };
     }
   }
   const xpAwardRes = awardSurvivorXp(actionSurvivor, combatRes.xpGained, activeDef?.skillTree);
@@ -69,10 +76,21 @@ function applyCombatCasualtiesAndXp(params: FinalizeAttackParams) {
     inventories: state.match.inventories,
     equipmentDeck: state.match.equipmentDeck,
   });
-  return { nextSpawning, nextPendingNecro, nextCharacters, friendlyFireHits, deaths };
+  return {
+    nextSpawning,
+    nextPendingNecro,
+    nextCharacters,
+    friendlyFireHits,
+    friendlyFirePrevented,
+    deaths,
+  };
 }
 
-function buildCombatSummary(params: FinalizeAttackParams, friendlyFireHits: number) {
+function buildCombatSummary(
+  params: FinalizeAttackParams,
+  friendlyFireHits: number,
+  friendlyFirePrevented: number,
+) {
   const { state, ctx, primaryEntry, effectiveMode, combatMods, combatRes } = params;
   const chosenWeapon = primaryEntry.profile;
   const modeProf = chosenWeapon.profiles?.[effectiveMode];
@@ -112,6 +130,7 @@ function buildCombatSummary(params: FinalizeAttackParams, friendlyFireHits: numb
     eliminatedEnemies,
     armorBlocked,
     friendlyFireHits,
+    ...(friendlyFirePrevented > 0 ? { friendlyFirePrevented } : {}),
     ammoRerollUsed: combatRes.ammoRerollUsed,
     isDualAttack: combatRes.isDualAttack,
     unloadedWeaponIds: combatRes.unloadedWeaponIds,
@@ -151,6 +170,7 @@ function formatAttackMessage(
   xpGained: number,
   armorBlocked: boolean,
   friendlyFireHits: number,
+  friendlyFirePrevented: number,
   noiseGenerated: boolean,
 ): string {
   const elimText =
@@ -160,7 +180,13 @@ function formatAttackMessage(
         ? " (dano insuficiente contra armadura!)"
         : "";
   const ffText =
-    friendlyFireHits > 0 ? ` Fogo amigo: ${friendlyFireHits} ferimento(s) em aliado!` : "";
+    friendlyFireHits > 0 && friendlyFirePrevented > 0
+      ? ` Fogo amigo: ${friendlyFireHits} ferimento(s) em aliado (${friendlyFirePrevented} bloqueado(s) por armadura)!`
+      : friendlyFireHits > 0
+        ? ` Fogo amigo: ${friendlyFireHits} ferimento(s) em aliado!`
+        : friendlyFirePrevented > 0
+          ? ` Fogo amigo: ${friendlyFirePrevented} acerto(s) bloqueado(s) por armadura!`
+          : "";
   const noiseText = noiseGenerated ? " [Barulho]" : "";
   return `${actorName} atacou ${primaryTargetName} com ${summary.weaponName}: [${summary.rolls.join(", ")}] → ${summary.hits} acerto(s)${elimText}${ffText}${noiseText}`;
 }
@@ -196,6 +222,7 @@ export function finalizeAttackResult(params: FinalizeAttackParams): SoloCommandR
   const { summary, primaryTargetName, armorBlocked } = buildCombatSummary(
     params,
     cas.friendlyFireHits,
+    cas.friendlyFirePrevented,
   );
   const nextMatchBase = buildAttackNextMatchBase(params, cas);
   const nextMission = recordKilledEnemiesInMission(
@@ -228,6 +255,7 @@ export function finalizeAttackResult(params: FinalizeAttackParams): SoloCommandR
     combatRes.xpGained,
     armorBlocked,
     cas.friendlyFireHits,
+    cas.friendlyFirePrevented,
     combatRes.noiseGenerated,
   );
   return { ok: true, state: nextState, combat: summary, message: msg };

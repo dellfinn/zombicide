@@ -3,6 +3,7 @@ import { describe, it } from "node:test";
 import { createSoloMatch } from "../../../../../packages/engine/singleplayer/index.ts";
 import {
   buildMissionStatusView,
+  computeAttackPriorityHint,
   computeContextualInteraction,
   computeModeHint,
   resolveEffectiveExitZoneId,
@@ -110,5 +111,77 @@ describe("gameTable/viewModelHelpers (Camada 3)", () => {
       seed: 5,
     });
     assert.equal(resolveEffectiveExitZoneId(solo.match), solo.match.exitZoneId);
+  });
+
+  it("computeAttackPriorityHint avisa prioridade de alvo, desempate Bruto/Abominação e fogo amigo", () => {
+    const solo = createSoloMatch({
+      scenarioId: 0,
+      characterIds: ["baldric", "clovis"],
+      difficulty: "normal",
+      seed: 12,
+      skipDifficultyInitialWave: true,
+    });
+    const baldricZone = solo.match.characters.baldric.zoneId;
+    const remoteZone = Object.keys(solo.match.navigation.graph.zones).find(
+      (z) => z !== baldricZone,
+    )!;
+
+    const matchWithWalkerAndRunner = {
+      ...solo.match,
+      enemies: [
+        { id: "w1", typeId: "walker", zoneId: remoteZone, health: 1 },
+        { id: "r1", typeId: "runner", zoneId: remoteZone, health: 1 },
+      ],
+    };
+    const redirectHint = computeAttackPriorityHint({
+      match: matchWithWalkerAndRunner,
+      activeCharacterId: "baldric",
+      activeZoneId: baldricZone,
+      interactionMode: "attack",
+      hasRangedOrMagicWeapon: true,
+      hasMeleeWeapon: false,
+      hoveredEnemyId: "r1",
+      isHoveredEnemyValidAttackTarget: true,
+    });
+    assert.match(redirectHint ?? "", /acertos vão primeiro em Lerdo/);
+
+    const matchWithTie = {
+      ...solo.match,
+      enemies: [
+        { id: "f1", typeId: "fatty", zoneId: remoteZone, health: 1 },
+        { id: "a1", typeId: "abomination", zoneId: remoteZone, health: 1 },
+      ],
+    };
+    const tieHint = computeAttackPriorityHint({
+      match: matchWithTie,
+      activeCharacterId: "baldric",
+      activeZoneId: baldricZone,
+      interactionMode: "attack",
+      hasRangedOrMagicWeapon: true,
+      hasMeleeWeapon: false,
+      hoveredEnemyId: "a1",
+      isHoveredEnemyValidAttackTarget: true,
+    });
+    assert.match(tieHint ?? "", /Desempate Bruto\/Abominação/);
+
+    const generalHint = computeAttackPriorityHint({
+      match: matchWithTie,
+      activeCharacterId: "baldric",
+      activeZoneId: baldricZone,
+      interactionMode: "attack",
+      hasRangedOrMagicWeapon: true,
+      hasMeleeWeapon: false,
+      hoveredEnemyId: null,
+      isHoveredEnemyValidAttackTarget: false,
+    });
+    assert.match(generalHint ?? "", /Lerdo → Bruto\/Abom\./);
+
+    const hintInBanner = computeModeHint({
+      activeCharacterName: "Baldric",
+      activeCharacterActions: 3,
+      interactionMode: "attack",
+      attackPriorityHint: redirectHint,
+    });
+    assert.match(hintInBanner, /acertos vão primeiro em Lerdo/);
   });
 });
