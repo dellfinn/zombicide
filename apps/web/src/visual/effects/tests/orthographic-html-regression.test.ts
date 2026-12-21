@@ -107,4 +107,45 @@ describe("regressão visual 3D (câmera ortográfica, Html portals e badges de h
     assert.match(zoneOverlaysSrc, /!isPathDestination/);
     assert.match(pathOverlaySrc, /zIndexRange=\{\[\s*20\s*,\s*0\s*\]\}/);
   });
+
+  it("mantém modais (OrnateDialog / TradeModal e SoloOutcomeModal) acima do GameHudLayout e centralizados", () => {
+    const hudCss = readFileSync(
+      path.join(WEB_SRC_DIR, "visual/hud/GameHudLayout.module.css"),
+      "utf8",
+    );
+    const hudMatch = hudCss.match(/\.overlay\s*\{[\s\S]*?z-index:\s*(\d+)\s*;/);
+    assert.ok(hudMatch, "GameHudLayout .overlay deve declarar z-index explícito");
+    const hudZ = Number(hudMatch[1]);
+
+    const modalsCss = readFileSync(path.join(WEB_SRC_DIR, "visual/ui/styles/modals.css"), "utf8");
+    const dialogBackdropMatch = modalsCss.match(
+      /\.dialogBackdrop\s*\{[\s\S]*?z-index:\s*(\d+)\s*;/,
+    );
+    assert.ok(dialogBackdropMatch, "modals.css .dialogBackdrop deve declarar z-index explícito");
+    assert.ok(
+      Number(dialogBackdropMatch[1]) > hudZ,
+      `OrnateDialog .dialogBackdrop (${dialogBackdropMatch[1]}) deve ficar acima do GameHudLayout (${hudZ})`,
+    );
+
+    const outcomeCss = readFileSync(
+      path.join(WEB_SRC_DIR, "visual/singleplayer/SoloOutcomeModal.module.css"),
+      "utf8",
+    );
+    const outcomeBackdropMatch = outcomeCss.match(/\.backdrop\s*\{[\s\S]*?z-index:\s*(\d+)\s*;/);
+    assert.ok(
+      outcomeBackdropMatch,
+      "SoloOutcomeModal.module.css .backdrop deve declarar z-index explícito",
+    );
+    assert.ok(
+      Number(outcomeBackdropMatch[1]) > hudZ,
+      `SoloOutcomeModal .backdrop (${outcomeBackdropMatch[1]}) deve ficar acima do GameHudLayout (${hudZ})`,
+    );
+
+    const dialogTsx = readFileSync(path.join(WEB_SRC_DIR, "visual/ui/OrnateDialog.tsx"), "utf8");
+    assert.match(
+      dialogTsx,
+      /position:\s*["'](?:relative|static)["']/,
+      "OrnateDialog <dialog open> deve neutralizar position: absolute do UA para centralizar corretamente",
+    );
+  });
 });

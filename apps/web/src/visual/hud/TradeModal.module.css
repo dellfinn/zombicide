@@ -70,9 +70,15 @@
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 8px;
   padding-bottom: 8px;
   border-bottom: 1px solid rgba(164, 128, 76, 0.22);
+}
+
+.columnHeader > div {
+  min-width: 0;
+  flex: 1 1 140px;
 }
 
 .columnTitle {
@@ -88,6 +94,7 @@
   display: block;
   margin-top: 2px;
   font-size: 11px;
+  line-height: 1.3;
   color: #b7a284;
 }
 

@@ -54,6 +54,8 @@ export function OrnateDialog({
         aria-modal="true"
         aria-label={title}
         style={{
+          position: "relative",
+          width: "min(100%, 640px)",
           border: "none",
           padding: 0,
           margin: 0,
