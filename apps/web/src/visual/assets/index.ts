@@ -14,7 +14,7 @@ export {
   type AssetManifestEntry,
   type EnvironmentAssetId,
   type EquipmentAssetId,
-} from './assetManifest'
+} from "./assetManifest";
 
 export {
   clearAssetCache,
@@ -23,7 +23,7 @@ export {
   getCachedGltfPromise,
   setCachedGltfPromise,
   type CachedGltfEntry,
-} from './assetCache'
+} from "./assetCache";
 
 export {
   cloneSkinnedGltfScene,
@@ -31,7 +31,7 @@ export {
   getLoadedGltfSync,
   loadGltfAsset,
   loadModelWithAnimations,
-} from './assetLoader'
+} from "./assetLoader";
 
 export {
   getAnimationAsset,
@@ -48,4 +48,4 @@ export {
   resolveEnemyVariantAsset,
   resolveEntryUrls,
   stableHash32,
-} from './assetRegistry'
+} from "./assetRegistry";

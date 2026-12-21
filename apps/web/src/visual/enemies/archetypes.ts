@@ -3,4 +3,4 @@ export {
   getEnemyVisualSpec,
   quarterTurnToRadians,
   resolveEnemyArchetype,
-} from './core'
+} from "./core";

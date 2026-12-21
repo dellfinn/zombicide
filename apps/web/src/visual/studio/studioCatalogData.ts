@@ -1,0 +1,222 @@
+import type { CharacterClipName, VisualAnimationState } from "../animations/types.ts";
+import { VISUAL_STATE_TO_CLIP } from "../animations/types.ts";
+import { ENEMY_MANIFEST, HERO_MANIFEST, type AssetManifestEntry } from "../assets/assetManifest.ts";
+import type { StudioEquipmentId } from "./studioCatalogEquipment.ts";
+
+export {
+  STUDIO_EQUIPMENT_CATEGORIES,
+  STUDIO_EQUIPMENT_GROUPS,
+  STUDIO_EQUIPMENT_OPTIONS,
+  type StudioEquipmentCategory,
+  type StudioEquipmentCategoryId,
+  type StudioEquipmentGroup,
+  type StudioEquipmentId,
+  type StudioEquipmentOption,
+} from "./studioCatalogEquipment.ts";
+
+export type StudioModelKind = "hero" | "enemy";
+export type StudioCategoryFilter = "all" | StudioModelKind;
+export type StudioCameraPresetId = "front" | "isometric" | "side" | "back" | "face";
+export type StudioLightingPresetId = "studio" | "tabletop" | "contrast";
+export type StudioRightTab = "inspector" | "pipeline" | "simulator";
+
+export type StudioEquipmentStance =
+  | "unarmed"
+  | "sword_1h"
+  | "heavy_2h"
+  | "sword_shield"
+  | "bow"
+  | "crossbow"
+  | "magic";
+
+export interface StudioModelEntry {
+  readonly id: string;
+  readonly label: string;
+  readonly subtitle: string;
+  readonly kind: StudioModelKind;
+  readonly manifest: AssetManifestEntry;
+  readonly defaultEquipmentIds: readonly string[];
+  readonly expectedClips: readonly CharacterClipName[];
+}
+
+export interface StudioVisualStateOption {
+  readonly state: VisualAnimationState;
+  readonly label: string;
+  readonly clipName: CharacterClipName;
+}
+
+export interface StudioLoadoutPreset {
+  readonly id: string;
+  readonly label: string;
+  readonly rightHandItem: StudioEquipmentId | "";
+  readonly leftHandItem: StudioEquipmentId | "";
+  readonly expectedStance: StudioEquipmentStance;
+}
+
+export interface WeaponTestAnimationResolution {
+  readonly baseClip: CharacterClipName;
+  readonly resolvedClip: string;
+  readonly stance: StudioEquipmentStance;
+}
+
+export interface StudioCameraPreset {
+  readonly id: StudioCameraPresetId;
+  readonly label: string;
+  readonly position: readonly [number, number, number];
+  readonly target: readonly [number, number, number];
+}
+
+export interface StudioLightingPreset {
+  readonly id: StudioLightingPresetId;
+  readonly label: string;
+}
+
+export interface StudioClipInfo {
+  readonly name: string;
+  readonly duration: number;
+  readonly tracks: number;
+}
+
+export interface StudioModelTelemetry {
+  readonly status: "loading" | "loaded" | "error";
+  readonly errorMessage?: string;
+  readonly clips: readonly StudioClipInfo[];
+  readonly meshCount: number;
+  readonly triangleCount: number;
+  readonly boneCount: number;
+  readonly foundBones: readonly string[];
+  readonly boundingBox: {
+    readonly width: number;
+    readonly height: number;
+    readonly depth: number;
+    readonly minY: number;
+  } | null;
+  readonly modelUrl: string;
+  readonly animationUrl?: string;
+}
+
+export interface ClipCoverageReport {
+  readonly present: readonly CharacterClipName[];
+  readonly missing: readonly CharacterClipName[];
+  readonly extra: readonly string[];
+  readonly coverageRatio: number;
+}
+
+const HERO_EXPECTED_CLIPS: readonly CharacterClipName[] = [
+  "repouso",
+  "andar",
+  "correr",
+  "atacar",
+  "dano",
+  "morrer",
+  "abrir",
+  "magia",
+];
+const ENEMY_EXPECTED_CLIPS: readonly CharacterClipName[] = [
+  "repouso",
+  "andar",
+  "atacar",
+  "dano",
+  "morrer",
+];
+
+const HERO_LABELS: Readonly<
+  Record<string, { label: string; subtitle: string; defaultEquipmentIds: readonly string[] }>
+> = {
+  ann: {
+    label: "Ann",
+    subtitle: "Herói · Sede de Sangue: Corpo a Corpo",
+    defaultEquipmentIds: ["espada"],
+  },
+  baldric: {
+    label: "Baldric",
+    subtitle: "Herói · Conjurador (Explosão de Mana)",
+    defaultEquipmentIds: ["grimorio-azul"],
+  },
+  clovis: {
+    label: "Clovis",
+    subtitle: "Herói · +1 Ação Gratuita de Combate",
+    defaultEquipmentIds: ["espada"],
+  },
+  nelly: {
+    label: "Nelly",
+    subtitle: "Herói · +1 Ação Gratuita de Movimento",
+    defaultEquipmentIds: ["adaga"],
+  },
+  samson: { label: "Samson", subtitle: "Herói · Pele de Ferro", defaultEquipmentIds: ["martelo"] },
+  silas: {
+    label: "Silas",
+    subtitle: "Herói · +1 Ação Gratuita à Distância",
+    defaultEquipmentIds: ["arco-curto"],
+  },
+};
+
+const ENEMY_LABELS: Readonly<Record<string, { label: string; subtitle: string }>> = {
+  lerdo: { label: "Lerdo", subtitle: "Inimigo Base · Walker" },
+  "lerdo-guarda": { label: "Lerdo (Guarda)", subtitle: "Variante · Walker" },
+  "lerda-touca": { label: "Lerda (Touca)", subtitle: "Variante · Walker" },
+  "lerda-vestido": { label: "Lerda (Vestido)", subtitle: "Variante · Walker" },
+  "lerdo-tunica": { label: "Lerdo (Túnica)", subtitle: "Variante · Walker" },
+  corredor: { label: "Corredor", subtitle: "Inimigo Base · Runner" },
+  "corredor-esguio": { label: "Corredor (Esguio)", subtitle: "Variante · Runner" },
+  balofo: { label: "Balofo", subtitle: "Inimigo Base · Fatty" },
+  "balofo-monge": { label: "Balofo (Monge)", subtitle: "Variante · Fatty" },
+  abominacao: { label: "Abominação", subtitle: "Inimigo Chefe · Abomination" },
+  aberracao: { label: "Aberração", subtitle: "Variante Chefe · Abomination" },
+  necromante: { label: "Necromante", subtitle: "Inimigo Especial · Necromancer" },
+};
+
+export const STUDIO_MODELS: readonly StudioModelEntry[] = [
+  ...Object.values(HERO_MANIFEST).map((manifest): StudioModelEntry => {
+    const info = HERO_LABELS[manifest.id];
+    return {
+      id: manifest.id,
+      label: info?.label ?? manifest.id,
+      subtitle: info?.subtitle ?? "Herói",
+      kind: "hero",
+      manifest,
+      defaultEquipmentIds: info?.defaultEquipmentIds ?? [],
+      expectedClips: HERO_EXPECTED_CLIPS,
+    };
+  }),
+  ...Object.values(ENEMY_MANIFEST).map((manifest): StudioModelEntry => {
+    const info = ENEMY_LABELS[manifest.id];
+    return {
+      id: manifest.id,
+      label: info?.label ?? manifest.id,
+      subtitle: info?.subtitle ?? "Inimigo",
+      kind: "enemy",
+      manifest,
+      defaultEquipmentIds: [],
+      expectedClips: ENEMY_EXPECTED_CLIPS,
+    };
+  }),
+];
+
+export const STUDIO_VISUAL_STATES: readonly StudioVisualStateOption[] = [
+  { state: "IDLE", label: "Repouso", clipName: VISUAL_STATE_TO_CLIP.IDLE },
+  { state: "WALKING", label: "Andar", clipName: VISUAL_STATE_TO_CLIP.WALKING },
+  { state: "RUNNING", label: "Correr", clipName: VISUAL_STATE_TO_CLIP.RUNNING },
+  { state: "ATTACKING", label: "Atacar", clipName: VISUAL_STATE_TO_CLIP.ATTACKING },
+  { state: "CASTING", label: "Magia", clipName: VISUAL_STATE_TO_CLIP.CASTING },
+  { state: "OPENING", label: "Abrir", clipName: VISUAL_STATE_TO_CLIP.OPENING },
+  { state: "TAKING_DAMAGE", label: "Dano", clipName: VISUAL_STATE_TO_CLIP.TAKING_DAMAGE },
+  { state: "DYING", label: "Morrer", clipName: VISUAL_STATE_TO_CLIP.DYING },
+  { state: "DEAD", label: "Morto (Final)", clipName: VISUAL_STATE_TO_CLIP.DEAD },
+];
+
+export const STUDIO_CAMERA_PRESETS: readonly StudioCameraPreset[] = [
+  { id: "front", label: "Frontal", position: [0, 1.4, 3.65], target: [0, 0.95, 0] },
+  { id: "isometric", label: "Mesa 3/4", position: [2.6, 2.35, 2.85], target: [0, 0.85, 0] },
+  { id: "side", label: "Perfil", position: [3.65, 1.35, 0], target: [0, 0.95, 0] },
+  { id: "back", label: "Costas", position: [0, 1.4, -3.65], target: [0, 0.95, 0] },
+  { id: "face", label: "Close-up", position: [0.35, 1.55, 1.35], target: [0, 1.4, 0] },
+];
+
+export const STUDIO_LIGHTING_PRESETS: readonly StudioLightingPreset[] = [
+  { id: "studio", label: "Estúdio" },
+  { id: "tabletop", label: "Tabuleiro" },
+  { id: "contrast", label: "Contraste" },
+];
+
+export const STUDIO_SPEED_PRESETS = [0.1, 0.25, 0.5, 1, 1.5, 2] as const;

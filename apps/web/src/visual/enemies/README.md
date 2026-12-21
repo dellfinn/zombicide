@@ -12,16 +12,16 @@ Módulo 3D em React Three Fiber responsável pelas miniaturas de inimigos, difer
 
 ## Contratos Públicos (`index.ts`)
 
-| Export | Tipo | Descrição |
-|---|---|---|
-| `EnemyMiniature` | Componente R3F | Miniatura individual com base em `Y = 0`, silhueta por arquétipo, suporte a `modelUrl` GLB e estados visuais. |
-| `EnemyHordeGroup` | Componente R3F | Renderiza toda a horda por zona usando `computeEnemySlotOffsets`, cache compartilhado com `dispose()` e badge de aglomeração. |
-| `computeEnemySlotOffsets` | Função pura | Calcula posições determinísticas `[x, 0, z]` sem colisão entre bases nem sobreposição com sobreviventes, respeitando `ZoneWorldBounds`. |
-| `summarizeEnemyCrowd` | Função pura | Agrupa e contabiliza inimigos por `typeId`/arquétipo e gera o texto compacto do badge de aglomeração. |
-| `ENEMY_ARCHETYPE_SPECS`, `resolveEnemyArchetype`, `getEnemyVisualSpec` | Specs/Helpers | Resolução de arquétipos (PT/EN + fallback `generic`) e paleta/dimensões medievais. |
-| `sampleEnemyAnimation` | Função pura | Amostrador de transformação visual para `idle`, `targeted`, `damaged`, `eliminated`, `moving`, `attacking`. |
-| `createEnemyAssetCache`, `disposeEnemyAssetCache` | Cache WebGL | Cache isolado de geometrias e materiais compartilhados com limpeza explícita. |
-| `quarterTurnToRadians`, `DEFAULT_TILE_SIZE`, `DEFAULT_TILE_THICKNESS`, `MINIATURE_BASE_Y` | Contrato 3D | Constantes e conversão de rotação compatíveis com os demais módulos visuais. |
+| Export                                                                                    | Tipo           | Descrição                                                                                                                               |
+| ----------------------------------------------------------------------------------------- | -------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `EnemyMiniature`                                                                          | Componente R3F | Miniatura individual com base em `Y = 0`, silhueta por arquétipo, suporte a `modelUrl` GLB e estados visuais.                           |
+| `EnemyHordeGroup`                                                                         | Componente R3F | Renderiza toda a horda por zona usando `computeEnemySlotOffsets`, cache compartilhado com `dispose()` e badge de aglomeração.           |
+| `computeEnemySlotOffsets`                                                                 | Função pura    | Calcula posições determinísticas `[x, 0, z]` sem colisão entre bases nem sobreposição com sobreviventes, respeitando `ZoneWorldBounds`. |
+| `summarizeEnemyCrowd`                                                                     | Função pura    | Agrupa e contabiliza inimigos por `typeId`/arquétipo e gera o texto compacto do badge de aglomeração.                                   |
+| `ENEMY_ARCHETYPE_SPECS`, `resolveEnemyArchetype`, `getEnemyVisualSpec`                    | Specs/Helpers  | Resolução de arquétipos (PT/EN + fallback `generic`) e paleta/dimensões medievais.                                                      |
+| `sampleEnemyAnimation`                                                                    | Função pura    | Amostrador de transformação visual para `idle`, `targeted`, `damaged`, `eliminated`, `moving`, `attacking`.                             |
+| `createEnemyAssetCache`, `disposeEnemyAssetCache`                                         | Cache WebGL    | Cache isolado de geometrias e materiais compartilhados com limpeza explícita.                                                           |
+| `quarterTurnToRadians`, `DEFAULT_TILE_SIZE`, `DEFAULT_TILE_THICKNESS`, `MINIATURE_BASE_Y` | Contrato 3D    | Constantes e conversão de rotação compatíveis com os demais módulos visuais.                                                            |
 
 ### Contrato Compartilhado 3D
 
@@ -39,17 +39,17 @@ Módulo 3D em React Three Fiber responsável pelas miniaturas de inimigos, difer
 ## Exemplo de Uso
 
 ```tsx
-import { Canvas } from '@react-three/fiber'
+import { Canvas } from "@react-three/fiber";
 import {
   EnemyHordeGroup,
   SAMPLE_ENEMY_DEFINITIONS,
   SAMPLE_SURVIVOR_SLOTS,
   SAMPLE_ZONE_BOUNDS,
   createFixtureHorde,
-} from './visual/enemies'
+} from "./visual/enemies";
 
 export function HordePreview() {
-  const enemies = createFixtureHorde('zone-center', 12)
+  const enemies = createFixtureHorde("zone-center", 12);
 
   return (
     <Canvas frameloop="demand" shadows>
@@ -58,13 +58,13 @@ export function HordePreview() {
         zoneBoundsById={SAMPLE_ZONE_BOUNDS}
         definitions={SAMPLE_ENEMY_DEFINITIONS}
         occupiedSlotsByZone={SAMPLE_SURVIVOR_SLOTS}
-        targetedEnemyIds={['enemy-zone-center-01']}
-        onSelectEnemy={intent => {
-          console.log('Intenção de alvo:', intent)
+        targetedEnemyIds={["enemy-zone-center-01"]}
+        onSelectEnemy={(intent) => {
+          console.log("Intenção de alvo:", intent);
         }}
       />
     </Canvas>
-  )
+  );
 }
 ```
 

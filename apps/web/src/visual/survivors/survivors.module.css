@@ -16,7 +16,7 @@
   border: 1px solid rgba(196, 154, 88, 0.55);
   box-shadow: 0 3px 10px rgba(0, 0, 0, 0.55);
   color: #f2e7d2;
-  font-family: Georgia, 'Times New Roman', serif;
+  font-family: Georgia, "Times New Roman", serif;
   font-size: 11px;
   line-height: 1.1;
   white-space: nowrap;
@@ -25,7 +25,9 @@
 .nameplateActive {
   background: rgba(34, 24, 12, 0.96);
   border: 1.5px solid #f6cf6e;
-  box-shadow: 0 0 0 2px rgba(246, 207, 110, 0.38), 0 5px 14px rgba(0, 0, 0, 0.72);
+  box-shadow:
+    0 0 0 2px rgba(246, 207, 110, 0.38),
+    0 5px 14px rgba(0, 0, 0, 0.72);
   transform: scale(1.06);
 }
 
@@ -134,7 +136,7 @@
   border: 1px solid #d4a65a;
   background: rgba(24, 18, 15, 0.92);
   color: #f8edd6;
-  font-family: Georgia, 'Times New Roman', serif;
+  font-family: Georgia, "Times New Roman", serif;
   font-size: 11px;
   font-weight: 700;
   box-shadow: 0 3px 10px rgba(0, 0, 0, 0.6);
@@ -162,7 +164,9 @@
   border: 1px solid #967853;
   border-radius: 5px;
   box-shadow: 0 2px 5px #000a;
-  font: bold 12px/1.2 Georgia, serif;
+  font:
+    bold 12px/1.2 Georgia,
+    serif;
   pointer-events: none;
   white-space: nowrap;
 }
@@ -179,13 +183,13 @@
   border-radius: 50%;
 }
 
-.partyNames [data-turn=true] {
+.partyNames [data-turn="true"] {
   color: #ffe09e;
   box-shadow: inset 0 0 0 1px #c69342;
   background: #61421e;
   border-radius: 3px;
 }
 
-.partyNames [data-ko=true] {
-  opacity: .65;
+.partyNames [data-ko="true"] {
+  opacity: 0.65;
 }
