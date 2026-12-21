@@ -7,7 +7,7 @@ import type {
   FocusZoneOptions,
   WorldVec3,
   ZoneWorldBounds,
-} from './types'
+} from "./types";
 
 /**
  * Smoothly focuses the board camera on a specific world entity position.
@@ -17,7 +17,7 @@ export function focusEntity(
   position: WorldVec3,
   options?: FocusEntityOptions,
 ): void {
-  controller.focusEntity(position, options)
+  controller.focusEntity(position, options);
 }
 
 /**
@@ -28,7 +28,7 @@ export function focusZone(
   bounds: ZoneWorldBounds,
   options?: FocusZoneOptions,
 ): void {
-  controller.focusZone(bounds, options)
+  controller.focusZone(bounds, options);
 }
 
 /**
@@ -38,7 +38,7 @@ export function resetCamera(
   controller: BoardCameraHandle,
   options?: CameraTransitionOptions,
 ): void {
-  controller.resetCamera(options)
+  controller.resetCamera(options);
 }
 
 /**
@@ -49,5 +49,5 @@ export function fitBoard(
   bounds?: BoardBounds,
   options?: FitBoardOptions,
 ): void {
-  controller.fitBoard(bounds, options)
+  controller.fitBoard(bounds, options);
 }

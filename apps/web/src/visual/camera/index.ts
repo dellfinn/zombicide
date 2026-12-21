@@ -1,15 +1,15 @@
 // Required public exports
-export { CameraController, type CameraControllerProps } from './CameraController'
+export { CameraController, type CameraControllerProps } from "./CameraController";
 export {
   CameraProvider,
   useBoardCamera,
   type CameraProviderProps,
   type UseBoardCameraResult,
-} from './CameraContext'
-export { fitBoard, focusEntity, focusZone, resetCamera } from './commands'
+} from "./CameraContext";
+export { fitBoard, focusEntity, focusZone, resetCamera } from "./commands";
 
 // Standalone test scene
-export { CameraTestScene } from './CameraTestScene'
+export { CameraTestScene } from "./CameraTestScene";
 
 // Pure math & framing utilities
 export {
@@ -35,7 +35,7 @@ export {
   resolveZoneDimensions,
   screenDeltaToWorldPan,
   sphericalToCartesian,
-} from './math'
+} from "./math";
 
 // Gesture classification & HTML HUD isolation utilities
 export {
@@ -45,7 +45,7 @@ export {
   shouldIgnoreDomEvent,
   type DragGestureOptions,
   type MinimalDomTarget,
-} from './gestures'
+} from "./gestures";
 
 // Shared 3D contract & public types
 export {
@@ -71,4 +71,4 @@ export {
   type ViewportSize,
   type WorldVec3,
   type ZoneWorldBounds,
-} from './types'
+} from "./types";

@@ -1,7 +1,11 @@
+import {
+  DEFAULT_NAVIGATION_THEME,
+  getAccessibilityCue,
+  getDoorAccessibilityCue,
+  resolveRoleColor,
+} from "./theme.ts";
 import type {
-  AccessibilityCue,
   DoorOverlayVisual,
-  DoorState,
   LineOfSightOverlayVisual,
   NavigationTheme,
   NavigationVisualInput,
@@ -10,289 +14,255 @@ import type {
   PathOverlayVisual,
   WorldVec3,
   ZoneId,
+  ZoneViewModel,
   ZoneVisualState,
-} from './types.ts'
+  ZoneWorldBounds,
+} from "./types.ts";
 
-const LAYER_Y_PATH_AND_LOS = 0.046
-const LAYER_Y_MARKER_AND_DOOR = 0.056
+const LAYER_Y_PATH_AND_LOS = 0.046;
+const LAYER_Y_MARKER_AND_DOOR = 0.056;
 
-const FALLBACK_THEME: NavigationTheme = {
-  colors: {
-    allowed: '#3fa35b',
-    blocked: '#d64545',
-    interaction: '#e8b931',
-    selected: '#3b82f6',
-    inspect: '#f5f2eb',
-    neutral: '#5a5246',
-    path: '#58c477',
-    range: '#60a5fa',
-    losClear: '#7dd3fc',
-    losBlocked: '#ef4444',
-    textPrimary: '#f7f1e3',
-    panelBg: 'rgba(20, 16, 13, 0.92)',
-    panelBorder: '#8a6b3e',
-  },
-  opacity: {
-    zoneFill: 0.24,
-    zoneFillHover: 0.34,
-    zoneFillSelected: 0.38,
-    pattern: 0.55,
-    border: 0.92,
-    path: 0.92,
-    los: 0.88,
-  },
-  showAccessibilitySymbols: true,
-  showAccessibilityPatterns: true,
-}
-
-const ROLE_CUE_MAP: Readonly<Record<NavigationVisualRole, AccessibilityCue>> = {
-  neutral: { symbol: 'none', glyph: '', pattern: 'solid', ariaLabel: 'Zona neutra' },
-  allowed: { symbol: 'check', glyph: '✓', pattern: 'diagonal-stripes', ariaLabel: 'Destino permitido' },
-  blocked: { symbol: 'cross', glyph: '✕', pattern: 'crosshatch', ariaLabel: 'Zona bloqueada ou obstáculo' },
-  interaction: { symbol: 'gate', glyph: '⊞', pattern: 'dashed-border', ariaLabel: 'Interação disponível' },
-  selected: { symbol: 'diamond', glyph: '◆', pattern: 'double-border', ariaLabel: 'Zona selecionada' },
-  inspect: { symbol: 'ring', glyph: '○', pattern: 'dotted-border', ariaLabel: 'Zona em inspeção' },
-  path: { symbol: 'chevron', glyph: '»', pattern: 'step-nodes', ariaLabel: 'Rota planejada' },
-  range: { symbol: 'bullseye', glyph: '◎', pattern: 'radial-ring', ariaLabel: 'Dentro do alcance' },
-  'los-clear': { symbol: 'eye', glyph: '◉', pattern: 'solid-beam', ariaLabel: 'Linha de visão livre' },
-  'los-blocked': { symbol: 'eye-off', glyph: '⊗', pattern: 'broken-beam', ariaLabel: 'Linha de visão bloqueada' },
-}
-
-const DOOR_CUE_MAP: Readonly<Record<DoorState, AccessibilityCue>> = {
-  closed: { symbol: 'gate', glyph: '⊞', pattern: 'dashed-border', ariaLabel: 'Porta fechada — clique para abrir' },
-  locked: { symbol: 'lock', glyph: '⊘', pattern: 'crosshatch', ariaLabel: 'Porta trancada' },
-  open: { symbol: 'arch', glyph: '⊔', pattern: 'solid', ariaLabel: 'Porta aberta' },
-}
-
-function colorForRole(role: NavigationVisualRole, theme: NavigationTheme): string {
-  switch (role) {
-    case 'allowed':
-      return theme.colors.allowed
-    case 'blocked':
-      return theme.colors.blocked
-    case 'interaction':
-      return theme.colors.interaction
-    case 'selected':
-      return theme.colors.selected
-    case 'inspect':
-      return theme.colors.inspect
-    case 'path':
-      return theme.colors.path
-    case 'range':
-      return theme.colors.range
-    case 'los-clear':
-      return theme.colors.losClear
-    case 'los-blocked':
-      return theme.colors.losBlocked
-    case 'neutral':
-      return theme.colors.neutral
+function sortDoorsById(doors: readonly DoorOverlayVisual[]): readonly DoorOverlayVisual[] {
+  const out: DoorOverlayVisual[] = [];
+  for (const door of doors) {
+    let idx = out.length;
+    while (idx > 0 && out[idx - 1].doorId.localeCompare(door.doorId) > 0) {
+      idx -= 1;
+    }
+    out.splice(idx, 0, door);
   }
+  return out;
 }
 
-/**
- * Projeta `BoardViewModel`, `PathResult`, `LineOfSightResult` e limites 3D das zonas
- * em um modelo visual puro e determinístico para renderização em `Y ∈ [0.02, 0.06]`.
- */
-export function projectNavigationOverlays(
+function resolveZoneRole(
+  zoneVm: ZoneViewModel,
+  isBlocked: boolean,
+  hovered: boolean,
+  isOnPath: boolean,
+  isInRange: boolean,
+): NavigationVisualRole {
+  if (isBlocked) return "blocked";
+  if (zoneVm.selected) return "selected";
+  if (hovered) return "inspect";
+  if (isOnPath) return "path";
+  if (zoneVm.isAccessibleDestination) return "allowed";
+  if (isInRange) return "range";
+  return "neutral";
+}
+
+function resolveZoneFillOpacity(
+  selected: boolean,
+  hovered: boolean,
+  isShroudedNeutral: boolean,
+  role: NavigationVisualRole,
+  theme: NavigationTheme,
+): number {
+  if (selected) return theme.opacity.zoneFillSelected;
+  if (hovered) return theme.opacity.zoneFillHover;
+  if (isShroudedNeutral) return 0.38;
+  return role === "neutral" ? 0 : theme.opacity.zoneFill;
+}
+
+interface ProjectionSets {
+  readonly hoveredZoneId: ZoneId | null;
+  readonly blockedSet: ReadonlySet<ZoneId>;
+  readonly shroudedSet: ReadonlySet<ZoneId>;
+  readonly rangeSet: ReadonlySet<ZoneId>;
+  readonly pathStepByZone: ReadonlyMap<ZoneId, number>;
+}
+
+function buildZoneVisualState(
+  zoneVm: ZoneViewModel,
+  bounds: ZoneWorldBounds,
   input: NavigationVisualInput,
-): NavigationVisualModel {
-  const theme = input.theme ?? FALLBACK_THEME
-  const hoveredZoneId = input.hoveredZoneId ?? null
-  const selectedEntityId = input.selectedEntityId ?? null
-  const blockedSet = new Set<ZoneId>(input.blockedZoneIds ?? [])
-  const shroudedSet = new Set<ZoneId>(input.shroudedZoneIds ?? [])
-  const rangeSet = new Set<ZoneId>(input.rangeZoneIds ?? [])
+  theme: NavigationTheme,
+  sets: ProjectionSets,
+): ZoneVisualState {
+  const hovered = sets.hoveredZoneId === zoneVm.zoneId;
+  const isBlocked = sets.blockedSet.has(zoneVm.zoneId);
+  const isInRange = sets.rangeSet.has(zoneVm.zoneId);
+  const pathStepIndex = sets.pathStepByZone.get(zoneVm.zoneId) ?? null;
+  const isOnPath = pathStepIndex !== null;
+  const isShrouded = sets.shroudedSet.has(zoneVm.zoneId);
+  const role = resolveZoneRole(zoneVm, isBlocked, hovered, isOnPath, isInRange);
+  const isShroudedNeutral = isShrouded && role === "neutral";
 
-  const pathStepByZone = new Map<ZoneId, number>()
-  if (input.pathPreview && input.pathPreview.reachable) {
-    input.pathPreview.path.forEach((zId, idx) => {
-      pathStepByZone.set(zId, idx)
-    })
-  }
+  return {
+    zoneId: zoneVm.zoneId,
+    tileId: zoneVm.tileId,
+    category: zoneVm.category,
+    bounds,
+    role,
+    color: isShroudedNeutral ? "#09080b" : resolveRoleColor(role, theme),
+    fillOpacity: resolveZoneFillOpacity(zoneVm.selected, hovered, isShroudedNeutral, role, theme),
+    cue: getAccessibilityCue(role),
+    selected: zoneVm.selected,
+    hovered,
+    isAccessibleDestination: zoneVm.isAccessibleDestination,
+    isBlocked,
+    isInRange,
+    isOnPath,
+    pathStepIndex,
+    movementCost:
+      input.movementCosts?.[zoneVm.zoneId] ?? (zoneVm.isAccessibleDestination ? 1 : null),
+    hasClosedDoor: zoneVm.doors.some((d) => d.state === "closed"),
+    hasLockedDoor: zoneVm.doors.some((d) => d.state === "locked"),
+    isShrouded,
+    isCrowded: zoneVm.isCrowded,
+    crowdBadge: zoneVm.crowdBadge,
+    totalMiniatures: zoneVm.totalMiniatures,
+    entityIds: zoneVm.entityIds,
+    enemyIds: zoneVm.enemyIds,
+    doors: zoneVm.doors,
+  };
+}
 
-  const zones: ZoneVisualState[] = []
-  const seenDoors = new Map<string, DoorOverlayVisual>()
-
-  for (const zoneVm of input.boardView.zones) {
-    const bounds = input.zoneBounds[zoneVm.zoneId]
-    if (!bounds) continue
-
-    const hovered = hoveredZoneId === zoneVm.zoneId
-    const isBlocked = blockedSet.has(zoneVm.zoneId)
-    const isInRange = rangeSet.has(zoneVm.zoneId)
-    const pathStepIndex = pathStepByZone.has(zoneVm.zoneId)
-      ? (pathStepByZone.get(zoneVm.zoneId) ?? null)
-      : null
-    const isOnPath = pathStepIndex !== null
-    const hasClosedDoor = zoneVm.doors.some(d => d.state === 'closed')
-    const hasLockedDoor = zoneVm.doors.some(d => d.state === 'locked')
-    const isShrouded = shroudedSet.has(zoneVm.zoneId)
-
-    let role: NavigationVisualRole = 'neutral'
-    if (isBlocked) {
-      role = 'blocked'
-    } else if (zoneVm.selected) {
-      role = 'selected'
-    } else if (hovered) {
-      role = 'inspect'
-    } else if (isOnPath) {
-      role = 'path'
-    } else if (zoneVm.isAccessibleDestination) {
-      role = 'allowed'
-    } else if (isInRange) {
-      role = 'range'
-    }
-
-    const isShroudedNeutral = isShrouded && role === 'neutral'
-    const fillOpacity = zoneVm.selected
-      ? theme.opacity.zoneFillSelected
-      : hovered
-        ? theme.opacity.zoneFillHover
-        : isShroudedNeutral
-          ? 0.38
-          : role === 'neutral'
-            ? 0
-            : theme.opacity.zoneFill
-
-    const movementCost =
-      input.movementCosts?.[zoneVm.zoneId] ??
-      (zoneVm.isAccessibleDestination ? 1 : null)
-
-    zones.push({
-      zoneId: zoneVm.zoneId,
-      tileId: zoneVm.tileId,
-      category: zoneVm.category,
-      bounds,
-      role,
-      color: isShroudedNeutral ? '#09080b' : colorForRole(role, theme),
-      fillOpacity,
-      cue: ROLE_CUE_MAP[role],
-      selected: zoneVm.selected,
-      hovered,
-      isAccessibleDestination: zoneVm.isAccessibleDestination,
-      isBlocked,
-      isInRange,
-      isOnPath,
-      pathStepIndex,
-      movementCost,
-      hasClosedDoor,
-      hasLockedDoor,
-      isShrouded,
-      isCrowded: zoneVm.isCrowded,
-      crowdBadge: zoneVm.crowdBadge,
-      totalMiniatures: zoneVm.totalMiniatures,
-      entityIds: zoneVm.entityIds,
-      enemyIds: zoneVm.enemyIds,
-      doors: zoneVm.doors,
-    })
-
-    for (const door of zoneVm.doors) {
-      if (seenDoors.has(door.doorId)) continue
-      const targetBounds = input.zoneBounds[door.connectsZoneId]
-      const midX = targetBounds
+function collectZoneDoors(
+  zoneVm: ZoneViewModel,
+  bounds: ZoneWorldBounds,
+  zoneBounds: Readonly<Record<ZoneId, ZoneWorldBounds>>,
+  theme: NavigationTheme,
+  seenDoors: Map<string, DoorOverlayVisual>,
+): void {
+  for (const door of zoneVm.doors) {
+    if (seenDoors.has(door.doorId)) continue;
+    const targetBounds: ZoneWorldBounds | undefined = zoneBounds[door.connectsZoneId];
+    const midX =
+      targetBounds !== undefined
         ? (bounds.center[0] + targetBounds.center[0]) / 2
-        : bounds.center[0]
-      const midZ = targetBounds
+        : bounds.center[0];
+    const midZ =
+      targetBounds !== undefined
         ? (bounds.center[2] + targetBounds.center[2]) / 2
-        : bounds.center[2]
+        : bounds.center[2];
+    const doorColor =
+      door.state === "closed"
+        ? theme.colors.interaction
+        : door.state === "locked"
+          ? theme.colors.blocked
+          : theme.colors.allowed;
+    const orderedZones: readonly [ZoneId, ZoneId] =
+      zoneVm.zoneId <= door.connectsZoneId
+        ? [zoneVm.zoneId, door.connectsZoneId]
+        : [door.connectsZoneId, zoneVm.zoneId];
 
-      const doorColor =
-        door.state === 'closed'
-          ? theme.colors.interaction
-          : door.state === 'locked'
-            ? theme.colors.blocked
-            : theme.colors.allowed
-
-      const orderedZones: readonly [ZoneId, ZoneId] =
-        zoneVm.zoneId <= door.connectsZoneId
-          ? [zoneVm.zoneId, door.connectsZoneId]
-          : [door.connectsZoneId, zoneVm.zoneId]
-
-      seenDoors.set(door.doorId, {
-        doorId: door.doorId,
-        state: door.state,
-        zones: orderedZones,
-        position: [midX, LAYER_Y_MARKER_AND_DOOR, midZ],
-        color: doorColor,
-        cue: DOOR_CUE_MAP[door.state],
-        actionable: door.state === 'closed',
-      })
-    }
+    seenDoors.set(door.doorId, {
+      doorId: door.doorId,
+      state: door.state,
+      zones: orderedZones,
+      position: [midX, LAYER_Y_MARKER_AND_DOOR, midZ],
+      color: doorColor,
+      cue: getDoorAccessibilityCue(door.state),
+      actionable: door.state === "closed",
+    });
   }
+}
 
-  let path: PathOverlayVisual | null = null
+function collectPathPoints(
+  zoneIds: readonly ZoneId[],
+  zoneBounds: Readonly<Record<ZoneId, ZoneWorldBounds>>,
+): WorldVec3[] {
+  const points: WorldVec3[] = [];
+  for (const zId of zoneIds) {
+    const b: ZoneWorldBounds | undefined = zoneBounds[zId];
+    if (b !== undefined) points.push([b.center[0], LAYER_Y_PATH_AND_LOS, b.center[2]]);
+  }
+  return points;
+}
+
+function resolveLosBlockedPoint(
+  input: NavigationVisualInput,
+  points: readonly WorldVec3[],
+): WorldVec3 | null {
+  const los = input.lineOfSight;
+  if (!los || los.visible) return null;
+  const blockedZoneId = los.blockedBy?.zoneId;
+  if (blockedZoneId !== undefined && blockedZoneId.length > 0) {
+    const b: ZoneWorldBounds | undefined = input.zoneBounds[blockedZoneId];
+    if (b !== undefined) return [b.center[0], LAYER_Y_MARKER_AND_DOOR, b.center[2]];
+  }
+  const last = points.at(-1);
+  if (last !== undefined) return [last[0], LAYER_Y_MARKER_AND_DOOR, last[2]];
+  const selectedId = input.boardView.selectedZone?.zoneId;
+  if (selectedId !== undefined) {
+    const b: ZoneWorldBounds | undefined = input.zoneBounds[selectedId];
+    if (b !== undefined) return [b.center[0], LAYER_Y_MARKER_AND_DOOR, b.center[2]];
+  }
+  return null;
+}
+
+function buildPathAndLos(
+  input: NavigationVisualInput,
+  theme: NavigationTheme,
+): {
+  readonly path: PathOverlayVisual | null;
+  readonly lineOfSight: LineOfSightOverlayVisual | null;
+} {
+  let path: PathOverlayVisual | null = null;
   if (input.pathPreview && input.pathPreview.path.length > 0) {
-    const points: WorldVec3[] = []
-    for (const zId of input.pathPreview.path) {
-      const b = input.zoneBounds[zId]
-      if (b) {
-        points.push([b.center[0], LAYER_Y_PATH_AND_LOS, b.center[2]])
-      }
-    }
-    const role: NavigationVisualRole = input.pathPreview.reachable ? 'path' : 'blocked'
+    const role: NavigationVisualRole = input.pathPreview.reachable ? "path" : "blocked";
     path = {
       reachable: input.pathPreview.reachable,
       zoneIds: input.pathPreview.path,
-      points,
+      points: collectPathPoints(input.pathPreview.path, input.zoneBounds),
       distance: input.pathPreview.distance,
       totalCost: input.pathPreview.totalCost,
-      color: colorForRole(role, theme),
-      cue: ROLE_CUE_MAP[role],
-    }
+      color: resolveRoleColor(role, theme),
+      cue: getAccessibilityCue(role),
+    };
   }
-
-  let lineOfSight: LineOfSightOverlayVisual | null = null
+  let lineOfSight: LineOfSightOverlayVisual | null = null;
   if (input.lineOfSight) {
-    const points: WorldVec3[] = []
-    for (const zId of input.lineOfSight.path) {
-      const b = input.zoneBounds[zId]
-      if (b) {
-        points.push([b.center[0], LAYER_Y_PATH_AND_LOS, b.center[2]])
-      }
-    }
-
-    let blockedPoint: WorldVec3 | null = null
-    if (!input.lineOfSight.visible) {
-      const blockedZoneId = input.lineOfSight.blockedBy?.zoneId
-      if (blockedZoneId && input.zoneBounds[blockedZoneId]) {
-        const b = input.zoneBounds[blockedZoneId]
-        blockedPoint = [b.center[0], LAYER_Y_MARKER_AND_DOOR, b.center[2]]
-      } else if (points.length > 0) {
-        const last = points[points.length - 1]
-        blockedPoint = [last[0], LAYER_Y_MARKER_AND_DOOR, last[2]]
-      } else if (
-        input.boardView.selectedZone &&
-        input.zoneBounds[input.boardView.selectedZone.zoneId]
-      ) {
-        const b = input.zoneBounds[input.boardView.selectedZone.zoneId]
-        blockedPoint = [b.center[0], LAYER_Y_MARKER_AND_DOOR, b.center[2]]
-      }
-    }
-
-    const losRole: NavigationVisualRole = input.lineOfSight.visible
-      ? 'los-clear'
-      : 'los-blocked'
-
+    const points = collectPathPoints(input.lineOfSight.path, input.zoneBounds);
+    const losRole: NavigationVisualRole = input.lineOfSight.visible ? "los-clear" : "los-blocked";
     lineOfSight = {
       visible: input.lineOfSight.visible,
       zoneIds: input.lineOfSight.path,
       points,
       distance: input.lineOfSight.distance,
-      blockedPoint,
+      blockedPoint: resolveLosBlockedPoint(input, points),
       blockedReason: input.lineOfSight.blockedBy?.reason ?? null,
-      color: colorForRole(losRole, theme),
-      cue: ROLE_CUE_MAP[losRole],
-    }
+      color: resolveRoleColor(losRole, theme),
+      cue: getAccessibilityCue(losRole),
+    };
+  }
+  return { path, lineOfSight };
+}
+
+export function projectNavigationOverlays(input: NavigationVisualInput): NavigationVisualModel {
+  const theme = input.theme ?? DEFAULT_NAVIGATION_THEME;
+  const hoveredZoneId = input.hoveredZoneId ?? null;
+  const selectedEntityId = input.selectedEntityId ?? null;
+  const blockedSet = new Set<ZoneId>(input.blockedZoneIds ?? []);
+  const shroudedSet = new Set<ZoneId>(input.shroudedZoneIds ?? []);
+  const rangeSet = new Set<ZoneId>(input.rangeZoneIds ?? []);
+  const pathStepByZone = new Map<ZoneId, number>();
+  if (input.pathPreview && input.pathPreview.reachable) {
+    input.pathPreview.path.forEach((zId, idx) => {
+      pathStepByZone.set(zId, idx);
+    });
   }
 
+  const zones: ZoneVisualState[] = [];
+  const seenDoors = new Map<string, DoorOverlayVisual>();
+  const sets: ProjectionSets = { hoveredZoneId, blockedSet, shroudedSet, rangeSet, pathStepByZone };
+
+  for (const zoneVm of input.boardView.zones) {
+    const bounds: ZoneWorldBounds | undefined = input.zoneBounds[zoneVm.zoneId];
+    if (bounds === undefined) continue;
+    zones.push(buildZoneVisualState(zoneVm, bounds, input, theme, sets));
+    collectZoneDoors(zoneVm, bounds, input.zoneBounds, theme, seenDoors);
+  }
+
+  const { path, lineOfSight } = buildPathAndLos(input, theme);
   return {
     zones,
-    doors: [...seenDoors.values()].sort((a, b) => a.doorId.localeCompare(b.doorId)),
+    doors: sortDoorsById([...seenDoors.values()]),
     path,
     lineOfSight,
     rangeZoneIds: [...rangeSet],
     hoveredZoneId,
     selectedZoneId: input.boardView.selectedZone?.zoneId ?? null,
     selectedEntityId,
-  }
+  };
 }

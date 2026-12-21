@@ -49,7 +49,7 @@ Implementa os marcadores 3D apoiados sobre o tabuleiro e a bandeja visual de dad
 ## Exemplo de Uso
 
 ```tsx
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo } from "react";
 import {
   createEffectsResourcePool,
   disposeEffectsResourcePool,
@@ -61,34 +61,30 @@ import {
   SpawnZoneMarker3D,
   SAMPLE_DICE_ROLL,
   SAMPLE_ZONE_BOUNDS,
-} from './visual/effects'
+} from "./visual/effects";
 
 export function TabletopEffectsLayer() {
-  const pool = useMemo(() => createEffectsResourcePool(), [])
-  useEffect(() => () => disposeEffectsResourcePool(pool), [pool])
+  const pool = useMemo(() => createEffectsResourcePool(), []);
+  useEffect(() => () => disposeEffectsResourcePool(pool), [pool]);
 
   return (
     <EffectsResourceContext.Provider value={pool}>
       <DoorMarker3D
         doorId="door-1"
         state="closed"
-        fromZone={SAMPLE_ZONE_BOUNDS['z-nw']}
-        toZone={SAMPLE_ZONE_BOUNDS['z-n']}
-        onOpenDoorIntent={(intent) => console.log('Enviar intenção ao servidor:', intent)}
+        fromZone={SAMPLE_ZONE_BOUNDS["z-nw"]}
+        toZone={SAMPLE_ZONE_BOUNDS["z-n"]}
+        onOpenDoorIntent={(intent) => console.log("Enviar intenção ao servidor:", intent)}
       />
-      <ObjectiveBeacon3D
-        id="beacon-central"
-        zone={SAMPLE_ZONE_BOUNDS['z-n']}
-        status="lit"
-      />
-      <NoiseToken3D zone={SAMPLE_ZONE_BOUNDS['z-s']} count={3} />
-      <SpawnZoneMarker3D zone={SAMPLE_ZONE_BOUNDS['z-nw']} active />
+      <ObjectiveBeacon3D id="beacon-central" zone={SAMPLE_ZONE_BOUNDS["z-n"]} status="lit" />
+      <NoiseToken3D zone={SAMPLE_ZONE_BOUNDS["z-s"]} count={3} />
+      <SpawnZoneMarker3D zone={SAMPLE_ZONE_BOUNDS["z-nw"]} active />
     </EffectsResourceContext.Provider>
-  )
+  );
 }
 
 export function CombatDiceHud() {
-  return <DiceTrayOverlay {...SAMPLE_DICE_ROLL} />
+  return <DiceTrayOverlay {...SAMPLE_DICE_ROLL} />;
 }
 ```
 

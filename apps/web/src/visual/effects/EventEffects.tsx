@@ -1,122 +1,21 @@
-import { Html } from '../HtmlOverlay'
-import { useFrame, useThree } from '@react-three/fiber'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { AdditiveBlending, PointLight, QuadraticBezierCurve3, ShaderMaterial, Vector3 } from 'three'
-import type { PlayableMatchState } from '../../../../../packages/engine/scenarios'
-import type { SoloCommandResult } from '../../../../../packages/engine/singleplayer'
-import type { WorldVec3, ZoneWorldBounds } from '../board'
-import { useCamera } from '../camera/CameraContext'
-import { computeEnemySlotOffsets } from '../enemies/layout'
-import { useReducedMotion } from './Atmosphere'
+import { Html } from "../HtmlOverlay";
+import { useFrame, useThree } from "@react-three/fiber";
+import { useEffect, useMemo, useRef } from "react";
 import {
-  boardEvents,
-  diffMatchBoardEvents,
-  resolveCombatVfxPreset,
-  type BoardEvent,
-  type CombatVfxKind,
-} from './boardEvents'
-import { CombatQuarksEffects } from './CombatQuarksEffects'
-import { computeEdgeMidpoint, computeMarkerOffset } from './positioning'
-import styles from './EventEffects.module.css'
+  AdditiveBlending,
+  PointLight,
+  QuadraticBezierCurve3,
+  ShaderMaterial,
+  Vector3,
+} from "three";
+import { useCamera } from "../camera/CameraContext";
+import { useReducedMotion } from "./Atmosphere";
+import { resolveCombatVfxPreset } from "./boardEvents";
+import { CombatQuarksEffects } from "./CombatQuarksEffects";
+import { useBoardEffects, type EventCue } from "./useBoardEffects";
+import styles from "./EventEffects.module.css";
 
-type Cue = {
-  id: number
-  kind: CombatVfxKind
-  points: WorldVec3[]
-  xp?: number
-}
-
-function resolveEventToCue(
-  event: BoardEvent,
-  id: number,
-  snapshot: PlayableMatchState,
-  afterMatch: PlayableMatchState,
-  bounds: Record<string, ZoneWorldBounds>,
-): Cue | null {
-  if (event.kind === 'wave') {
-    const points = event.zones.flatMap(zone => {
-      if (!bounds[zone]) return []
-      const slot =
-        afterMatch.necromancerSpawnZones?.includes(zone) &&
-        !afterMatch.spawnZones.includes(zone)
-          ? 'northeast'
-          : 'northwest'
-      return [computeMarkerOffset(bounds[zone], slot, { elevationY: 0.2 })]
-    })
-    return points.length ? { id, kind: 'wave', points } : null
-  }
-
-  if (event.kind === 'door') {
-    const conn = Object.values(afterMatch.navigation.graph.connections).find(
-      c => c.doorId === event.doorId,
-    )
-    if (!conn) return null
-    const fromBounds = bounds[conn.from]
-    const toBounds = bounds[conn.to]
-    if (!fromBounds || !toBounds) return null
-    const midpoint = computeEdgeMidpoint(fromBounds, toBounds, 0.2)
-    return { id, kind: 'door', points: [midpoint.position] }
-  }
-
-  // Locate the miniature before the horde reflows into the empty slot.
-  const target =
-    snapshot.enemies.find(item => item.id === event.enemy) ??
-    afterMatch.enemies.find(item => item.id === event.enemy)
-  if (!target || !bounds[target.zoneId]) return null
-  const zone = bounds[target.zoneId]
-  const group = snapshot.enemies.filter(e => e.health > 0 && e.zoneId === target.zoneId)
-  const layout = computeEnemySlotOffsets(zone, group, { definitions: snapshot.enemyDefinitions })
-  const point = layout.placements.find(p => p.enemyId === event.enemy)?.worldPosition ?? zone.center
-  if (event.kind === 'xp') {
-    return { id, kind: 'kill', points: [point], xp: event.amount }
-  }
-  return { id, kind: 'hit', points: [point] }
-}
-
-export function useBoardEffects(before: PlayableMatchState, bounds: Record<string, ZoneWorldBounds>) {
-  const [cues, setCues] = useState<Cue[]>([])
-  const serial = useRef(0)
-  const prevMatchRef = useRef<PlayableMatchState | null>(null)
-  const handledRevisionRef = useRef<number | null>(null)
-
-  const enqueueEvents = useCallback(
-    (events: readonly BoardEvent[], snapshot: PlayableMatchState, afterMatch: PlayableMatchState) => {
-      const nextCues: Cue[] = []
-      for (const event of events) {
-        const id = ++serial.current
-        const cue = resolveEventToCue(event, id, snapshot, afterMatch, bounds)
-        if (cue) nextCues.push(cue)
-      }
-      if (nextCues.length > 0) {
-        setCues(prev => [...prev, ...nextCues])
-      }
-    },
-    [bounds],
-  )
-
-  const showEffects = useCallback(
-    (result: SoloCommandResult) => {
-      handledRevisionRef.current = result.state.match.revision
-      enqueueEvents(boardEvents(result), before, result.state.match)
-    },
-    [before, enqueueEvents],
-  )
-
-  // Automatically surface combat, door, and spawn wave cues from confirmed state diffs.
-  useEffect(() => {
-    const previous = prevMatchRef.current
-    prevMatchRef.current = before
-    if (!previous || previous === before) return
-    if (handledRevisionRef.current === before.revision) return
-    const events = diffMatchBoardEvents(previous, before)
-    if (events.length > 0) {
-      enqueueEvents(events, previous, before)
-    }
-  }, [before, enqueueEvents])
-
-  const finish = useCallback((id: number) => setCues(prev => prev.filter(c => c.id !== id)), [])
-  return { showEffects, cues, finish }
-}
+export { useBoardEffects };
 
 const trailVertex = `
   varying float along;
@@ -125,7 +24,7 @@ const trailVertex = `
     along = uv.x;
     face = abs((normalMatrix*normal).z);
     gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.);
-  }`
+  }`;
 const trailFragment = `
   uniform float head;
   varying float along;
@@ -135,26 +34,46 @@ const trailFragment = `
     float alpha = smoothstep(-.04,.03,d)*(1.-smoothstep(.12,1.,d));
     float core = pow(face,24.);
     float spark = exp(-abs(d)*32.);
-    // HDR emissive radiance (> 1.0) so selective Bloom catches the luminous arc
     vec3 light = vec3(1.85,.28,.09)*pow(face,3.)*.72 + vec3(2.4,1.55,.68)*(core+spark);
     gl_FragColor = vec4(light*alpha,1.);
-  }`
+  }`;
+
+interface ArcItem {
+  readonly id: string;
+  readonly curve: QuadraticBezierCurve3;
+  readonly start: number;
+}
+
+function buildCueArcs(cue: EventCue): readonly ArcItem[] {
+  return cue.points.slice(1).map((to, i) => {
+    const from = cue.points[i];
+    const a = new Vector3(from[0], from[1], from[2]);
+    const b = new Vector3(to[0], to[1], to[2]);
+    const mid = a.clone().lerp(b, 0.5);
+    mid.y += Math.min(4, a.distanceTo(b) * 0.68);
+    return {
+      id: `${cue.id}:${from[0].toFixed(3)},${from[2].toFixed(3)}->${to[0].toFixed(3)},${to[2].toFixed(3)}:${i}`,
+      curve: new QuadraticBezierCurve3(a, mid, b),
+      start: 0.32 + 1.12 * i,
+    };
+  });
+}
 
 function Arc({
   curve,
   start,
   elapsed,
 }: {
-  curve: QuadraticBezierCurve3
-  start: number
-  elapsed: { current: number }
+  readonly curve: QuadraticBezierCurve3;
+  readonly start: number;
+  readonly elapsed: { current: number };
 }) {
-  const material = useRef<ShaderMaterial>(null)
-  const uniforms = useMemo(() => ({ head: { value: 0 } }), [])
+  const material = useRef<ShaderMaterial>(null);
+  const uniforms = useMemo(() => ({ head: { value: 0 } }), []);
   useFrame(() => {
-    const t = (elapsed.current - start) / 1.12
-    if (material.current) material.current.uniforms.head.value = t > 1 ? 1 + (t - 1) * 1.7 : t
-  })
+    const t = (elapsed.current - start) / 1.12;
+    if (material.current) material.current.uniforms.head.value = t > 1 ? 1 + (t - 1) * 1.7 : t;
+  });
   return (
     <mesh>
       <tubeGeometry args={[curve, 64, 0.093, 16, false]} />
@@ -169,82 +88,123 @@ function Arc({
         fragmentShader={trailFragment}
       />
     </mesh>
-  )
+  );
 }
 
-export function EventEffects({ cue, finish }: { cue: Cue; finish: (id: number) => void }) {
-  const light = useRef<PointLight>(null)
-  const elapsed = useRef(0)
-  const label = useRef<HTMLSpanElement>(null)
-  const reduced = useReducedMotion()
-  const cameraContext = useCamera()
-  const invalidate = useThree(state => state.invalidate)
+function resolveGroupName(cue: EventCue): string {
+  if (cue.kind === "wave") return "portal-wave";
+  if (cue.kind === "door") return "door-dust";
+  return cue.xp !== undefined && cue.xp > 0 ? "xp-reward" : "combat-hit";
+}
 
-  const preset = useMemo(() => resolveCombatVfxPreset(cue.kind), [cue.kind])
+function updateCueFrame(params: {
+  readonly cue: EventCue;
+  readonly arcs: readonly ArcItem[];
+  readonly preset: ReturnType<typeof resolveCombatVfxPreset>;
+  readonly hasXp: boolean;
+  readonly light: PointLight;
+  readonly label: HTMLSpanElement | null;
+  readonly elapsed: { current: number };
+  readonly delta: number;
+  readonly finish: (id: number) => void;
+  readonly invalidate: () => void;
+}): void {
+  const { cue, arcs, preset, hasXp, light, label, elapsed, delta, finish, invalidate } = params;
+  const t = (elapsed.current += Math.min(delta, 0.1));
+  const duration =
+    cue.kind === "wave"
+      ? 1.55 + arcs.length * 1.12
+      : hasXp
+        ? 2.15
+        : Math.max(1.05, preset.durationSec + 0.15);
+  if (t >= duration) {
+    finish(cue.id);
+    return;
+  }
+  if (label) {
+    label.style.opacity = String(Math.min(1, (duration - t) * 2));
+    label.style.transform = `translateY(-${t * 25}px)`;
+  }
+  const travel = Math.max(0, t - 0.32) / 1.12;
+  const index = Math.floor(travel);
+  const lastPoint = cue.points.at(-1);
+  if (index >= 0 && index < arcs.length) arcs[index].curve.getPoint(travel - index, light.position);
+  else if (lastPoint) light.position.set(lastPoint[0], lastPoint[1], lastPoint[2]);
+  light.position.y += 0.55;
+  light.intensity = Math.min(1, (duration - t) * 1.5) * preset.lightIntensity;
+  invalidate();
+}
 
-  // Trigger tactical micro camera shake once when the cue mounts (respecting reduced motion).
+function useEventCueLifecycle(params: {
+  readonly cue: EventCue;
+  readonly arcs: readonly ArcItem[];
+  readonly preset: ReturnType<typeof resolveCombatVfxPreset>;
+  readonly hasXp: boolean;
+  readonly reduced: boolean;
+  readonly light: React.RefObject<PointLight | null>;
+  readonly label: React.RefObject<HTMLSpanElement | null>;
+  readonly elapsed: { current: number };
+  readonly finish: (id: number) => void;
+}) {
+  const { cue, arcs, preset, hasXp, reduced, light, label, elapsed, finish } = params;
+  const cameraContext = useCamera();
+  const invalidate = useThree((state) => state.invalidate);
+
   useEffect(() => {
-    if (reduced) return
-    cameraContext?.shake?.(preset.shake.intensity, preset.shake.durationMs)
-    invalidate()
-  }, [cue.id, preset.shake.durationMs, preset.shake.intensity, reduced, cameraContext, invalidate])
+    if (reduced) return;
+    cameraContext?.shake?.(preset.shake.intensity, preset.shake.durationMs);
+    invalidate();
+  }, [preset.shake.durationMs, preset.shake.intensity, reduced, cameraContext, invalidate]);
 
   useEffect(() => {
-    if (!reduced) return
-    const timer = window.setTimeout(() => finish(cue.id), cue.xp ? 1800 : 900)
-    return () => window.clearTimeout(timer)
-  }, [cue, finish, reduced])
-
-  const curves = useMemo(
-    () =>
-      cue.points.slice(1).map((to, i) => {
-        const a = new Vector3(...cue.points[i])
-        const b = new Vector3(...to)
-        const mid = a.clone().lerp(b, 0.5)
-        mid.y += Math.min(4, a.distanceTo(b) * 0.68)
-        return new QuadraticBezierCurve3(a, mid, b)
-      }),
-    [cue],
-  )
+    if (!reduced) return () => {};
+    const timer = window.setTimeout(
+      () => {
+        finish(cue.id);
+      },
+      hasXp ? 1800 : 900,
+    );
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [cue.id, finish, hasXp, reduced]);
 
   useFrame((_, delta) => {
-    if (reduced || !light.current) return
-    const t = (elapsed.current += Math.min(delta, 0.1))
-    const duration =
-      cue.kind === 'wave'
-        ? 1.55 + curves.length * 1.12
-        : cue.xp
-          ? 2.15
-          : Math.max(1.05, preset.durationSec + 0.15)
-    if (t >= duration) {
-      finish(cue.id)
-      return
-    }
-    if (label.current) {
-      label.current.style.opacity = String(Math.min(1, (duration - t) * 2))
-      label.current.style.transform = 'translateY(-' + t * 25 + 'px)'
-    }
-    const travel = Math.max(0, t - 0.32) / 1.12
-    const index = Math.floor(travel)
-    if (curves[index]) curves[index].getPoint(travel - index, light.current.position)
-    else light.current.position.set(...cue.points[cue.points.length - 1])
-    light.current.position.y += 0.55
-    const fade = Math.min(1, (duration - t) * 1.5)
-    light.current.intensity = fade * preset.lightIntensity
-    invalidate()
-  })
+    if (reduced || !light.current) return;
+    updateCueFrame({
+      cue,
+      arcs,
+      preset,
+      hasXp,
+      light: light.current,
+      label: label.current,
+      elapsed,
+      delta,
+      finish,
+      invalidate,
+    });
+  });
+}
 
-  const groupName =
-    cue.kind === 'wave'
-      ? 'portal-wave'
-      : cue.kind === 'door'
-        ? 'door-dust'
-        : cue.xp
-          ? 'xp-reward'
-          : 'combat-hit'
+export function EventEffects({
+  cue,
+  finish,
+}: {
+  readonly cue: EventCue;
+  readonly finish: (id: number) => void;
+}) {
+  const light = useRef<PointLight>(null);
+  const elapsed = useRef(0);
+  const label = useRef<HTMLSpanElement>(null);
+  const reduced = useReducedMotion();
+  const preset = useMemo(() => resolveCombatVfxPreset(cue.kind), [cue.kind]);
+  const arcs = useMemo(() => buildCueArcs(cue), [cue]);
+  const hasXp = cue.xp !== undefined && cue.xp > 0;
+
+  useEventCueLifecycle({ cue, arcs, preset, hasXp, reduced, light, label, elapsed, finish });
 
   return (
-    <group name={groupName}>
+    <group name={resolveGroupName(cue)}>
       <pointLight
         ref={light}
         color={preset.lightColor}
@@ -252,16 +212,16 @@ export function EventEffects({ cue, finish }: { cue: Cue; finish: (id: number) =
         intensity={0}
       />
       {!reduced &&
-        curves.map((curve, i) => (
-          <Arc key={i} curve={curve} elapsed={elapsed} start={0.32 + 1.12 * i} />
+        arcs.map((arc) => (
+          <Arc key={arc.id} curve={arc.curve} elapsed={elapsed} start={arc.start} />
         ))}
       {!reduced && <CombatQuarksEffects kind={cue.kind} points={cue.points} reduced={reduced} />}
-      {cue.xp && (
+      {hasXp && (
         <Html
           position={[cue.points[0][0], 1.23, cue.points[0][2]]}
           center
           zIndexRange={[110, 90]}
-          style={{ pointerEvents: 'none' }}
+          style={{ pointerEvents: "none" }}
         >
           <span ref={label} className={styles.xp}>
             +{cue.xp} XP
@@ -269,5 +229,5 @@ export function EventEffects({ cue, finish }: { cue: Cue; finish: (id: number) =
         </Html>
       )}
     </group>
-  )
+  );
 }

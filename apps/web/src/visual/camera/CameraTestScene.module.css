@@ -5,7 +5,7 @@
   min-height: 540px;
   background: radial-gradient(circle at 50% 35%, #2a211b 0%, #14100e 100%);
   color: #efe4ce;
-  font-family: ui-serif, Georgia, 'Times New Roman', serif;
+  font-family: ui-serif, Georgia, "Times New Roman", serif;
   overflow: hidden;
   user-select: none;
 }
@@ -54,7 +54,9 @@
   color: #f3e9d6;
   font-size: 12px;
   cursor: pointer;
-  transition: background 120ms ease, border-color 120ms ease;
+  transition:
+    background 120ms ease,
+    border-color 120ms ease;
 }
 
 .button:hover {

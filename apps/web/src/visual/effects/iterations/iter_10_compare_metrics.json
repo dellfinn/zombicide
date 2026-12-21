@@ -2,10 +2,7 @@
   "mode": "scene_2panel",
   "label": "atmosphere | iter 10/10",
   "output_png": "apps/web/src/visual/effects/iterations/iter_10_compare.png",
-  "panels": [
-    "reference_atmosphere",
-    "live_game_screenshot"
-  ],
+  "panels": ["reference_atmosphere", "live_game_screenshot"],
   "outskirts_border_vs_ref": {
     "ref": {
       "mean_luma": 0.1211,

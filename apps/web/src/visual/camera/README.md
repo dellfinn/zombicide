@@ -14,13 +14,13 @@ Sistema independente de controle de câmera ortográfica tática para tabuleiros
 
 ## Contrato Compartilhado 3D
 
-| Parâmetro | Valor / Regra |
-|---|---|
-| Plano do tabuleiro | `XZ` horizontal, altura em `+Y`, origem `(0, 0, 0)` no centro do tabuleiro |
-| Peças do tabuleiro | Topo em `Y = 0`, espessura em `Y ∈ [-0.16, 0]` (`DEFAULT_TILE_THICKNESS = 0.16`) |
-| Escala padrão | `DEFAULT_TILE_SIZE = 5` unidades Three.js por peça quadrada |
-| Overlays de navegação | `Y ∈ [0.02, 0.06]` (`OVERLAY_Y_MIN`, `OVERLAY_Y_MAX`) |
-| Base das miniaturas | Apoiada em `Y = 0` |
+| Parâmetro               | Valor / Regra                                                                                                                   |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Plano do tabuleiro      | `XZ` horizontal, altura em `+Y`, origem `(0, 0, 0)` no centro do tabuleiro                                                      |
+| Peças do tabuleiro      | Topo em `Y = 0`, espessura em `Y ∈ [-0.16, 0]` (`DEFAULT_TILE_THICKNESS = 0.16`)                                                |
+| Escala padrão           | `DEFAULT_TILE_SIZE = 5` unidades Three.js por peça quadrada                                                                     |
+| Overlays de navegação   | `Y ∈ [0.02, 0.06]` (`OVERLAY_Y_MIN`, `OVERLAY_Y_MAX`)                                                                           |
+| Base das miniaturas     | Apoiada em `Y = 0`                                                                                                              |
 | Rotação (`QuarterTurn`) | `0 \| 90 \| 180 \| 270` horário olhando de `+Y` para baixo; `rotation.y = -(rotation * Math.PI) / 180` (`quarterTurnToRadians`) |
 
 ## Contratos Públicos (`index.ts`)
@@ -59,7 +59,7 @@ Sistema independente de controle de câmera ortográfica tática para tabuleiros
 ## Exemplo de Uso
 
 ```tsx
-import { Canvas } from '@react-three/fiber'
+import { Canvas } from "@react-three/fiber";
 import {
   CameraController,
   CameraProvider,
@@ -67,40 +67,46 @@ import {
   focusZone,
   useBoardCamera,
   type ZoneWorldBounds,
-} from './visual/camera'
+} from "./visual/camera";
 
-const boardBounds = createBoardBoundsFromGrid(3, 3)
+const boardBounds = createBoardBoundsFromGrid(3, 3);
 
 function BoardHud({ firstZone }: { firstZone: ZoneWorldBounds }) {
-  const camera = useBoardCamera()
+  const camera = useBoardCamera();
   return (
     <div data-camera-ignore="true">
       <button onClick={() => camera.fitBoard()}>Enquadrar</button>
       <button onClick={() => camera.resetCamera()}>Resetar</button>
-      <button onClick={() => camera.rotateStep('cw')}>Girar +45°</button>
+      <button onClick={() => camera.rotateStep("cw")}>Girar +45°</button>
       <button onClick={() => camera.handle && focusZone(camera.handle, firstZone)}>
         Focar Zona
       </button>
     </div>
-  )
+  );
 }
 
-function SelectableZone({ zone, onSelect }: { zone: ZoneWorldBounds; onSelect: (id: string) => void }) {
-  const camera = useBoardCamera()
+function SelectableZone({
+  zone,
+  onSelect,
+}: {
+  zone: ZoneWorldBounds;
+  onSelect: (id: string) => void;
+}) {
+  const camera = useBoardCamera();
   return (
     <mesh
       position={[zone.center[0], 0.03, zone.center[2]]}
       rotation-x={-Math.PI / 2}
       onClick={(event) => {
-        event.stopPropagation()
-        if (camera.wasDragGesture()) return
-        onSelect(zone.zoneId)
+        event.stopPropagation();
+        if (camera.wasDragGesture()) return;
+        onSelect(zone.zoneId);
       }}
     >
       <planeGeometry args={[zone.width, zone.depth]} />
       <meshBasicMaterial transparent opacity={0.15} depthWrite={false} />
     </mesh>
-  )
+  );
 }
 
 export function GameTable({ firstZone }: { firstZone: ZoneWorldBounds }) {
@@ -112,19 +118,21 @@ export function GameTable({ firstZone }: { firstZone: ZoneWorldBounds }) {
         <SelectableZone zone={firstZone} onSelect={() => {}} />
       </Canvas>
     </CameraProvider>
-  )
+  );
 }
 ```
 
 ## Eventos Consumidos e Produzidos
 
 ### Consumidos (apenas quando originados no `<canvas>` WebGL)
+
 - `pointerdown`, `pointermove`, `pointerup`, `pointercancel`: pan (1 dedo / botão esquerdo), rotação controlada (botão direito, meio ou `Shift + esquerdo`) e pinça de 2 dedos (zoom + pan simultâneos).
 - `wheel` (`passive: false`): zoom proporcional com clamping.
 - `contextmenu`: suprimido apenas sobre o `<canvas>` quando rotação está habilitada.
 - `keydown` (ignorado em `input`, `textarea`, `select` e `contentEditable`): `Q`/`E` (rotação), `R` (reset), `C` (fit/centralizar), `+`/`-` (zoom).
 
 ### Produzidos
+
 - `onPoseChange(pose: CameraPose)`: disparado sempre que a pose efetiva da câmera muda (interação, transição ou resize).
 - `onDragStateChange(isDragging: boolean)`: notifica início e fim de arraste ativo.
 - Atualização reativa no `CameraProvider` (`pose`, `dragging`, `animating`, `isReady`) e invalidação sob demanda (`invalidate()`).

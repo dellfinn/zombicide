@@ -6,7 +6,7 @@ export {
   FLOOR_SURFACE_Y,
   FLOOR_TRANSITION_MAX_Y,
   INTERIOR_DOOR_EXCLUSION_RADIUS,
-} from './types.ts'
+} from "./types.ts";
 
 export type {
   BoardFloorPlan,
@@ -29,7 +29,7 @@ export type {
   MaterialFamily,
   ResolveBoardFloorPlanParams,
   ZoneFloorSpec,
-} from './types.ts'
+} from "./types.ts";
 
 export {
   DEFAULT_FLOOR_MANIFEST,
@@ -40,7 +40,7 @@ export {
   RESERVED_FLOOR_VARIANT_IDS,
   getEligibleVariantsForCategory,
   parseFloorManifest,
-} from './catalog.ts'
+} from "./catalog.ts";
 
 export {
   FNV1A_32_OFFSET_BASIS,
@@ -51,13 +51,13 @@ export {
   makeOuterEdgeKey,
   normalizeFloorCategory,
   resolveBoardFloorPlan,
-} from './resolver.ts'
+} from "./resolver.ts";
 
-export { validateFloorPlan } from './validator.ts'
+export { validateFloorPlan } from "./validator.ts";
 
 export {
   DEFAULT_GAME_FLOOR_RENDER_MODE,
   buildAssembledBoardFromMatch,
   resolveMatchFloorPlan,
   type MatchFloorSource,
-} from './matchAdapter.ts'
+} from "./matchAdapter.ts";

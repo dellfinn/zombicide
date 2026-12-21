@@ -1,147 +1,170 @@
-import { useEffect, useMemo } from 'react'
-import { SoftShadows } from '@react-three/drei'
-import { useThree } from '@react-three/fiber'
-import type { BoardBounds, BoardLightingConfig, BoardLightingPreset } from './types'
+import { useEffect, useMemo } from "react";
+import { SoftShadows } from "@react-three/drei";
+import { useThree } from "@react-three/fiber";
+import type { BoardBounds, BoardLightingConfig, BoardLightingPreset } from "./types";
 
 export interface BoardLightingProps {
-  readonly bounds: BoardBounds
-  readonly config?: BoardLightingConfig
+  readonly bounds: BoardBounds;
+  readonly config?: BoardLightingConfig;
 }
 
 interface PresetValues {
-  readonly skyColor: string
-  readonly groundColor: string
-  readonly hemiIntensity: number
-  readonly keyColor: string
-  readonly keyIntensity: number
-  readonly fillColor: string
-  readonly fillIntensity: number
-  readonly torchColor: string
-  readonly torchIntensity: number
-  readonly defaultTorches: boolean
+  readonly skyColor: string;
+  readonly groundColor: string;
+  readonly hemiIntensity: number;
+  readonly keyColor: string;
+  readonly keyIntensity: number;
+  readonly fillColor: string;
+  readonly fillIntensity: number;
+  readonly torchColor: string;
+  readonly torchIntensity: number;
+  readonly defaultTorches: boolean;
+}
+
+interface TorchSpec {
+  readonly id: string;
+  readonly position: readonly [number, number, number];
 }
 
 const PRESETS: Readonly<Record<BoardLightingPreset, PresetValues>> = {
   twilight: {
-    skyColor: '#8aa6c8', groundColor: '#362a28', hemiIntensity: 0.56,
-    keyColor: '#f6d8ae', keyIntensity: 0.94,
-    fillColor: '#7ca2dc', fillIntensity: 0.36,
-    torchColor: '#ff8a38', torchIntensity: 9.5, defaultTorches: false,
+    skyColor: "#8aa6c8",
+    groundColor: "#362a28",
+    hemiIntensity: 0.56,
+    keyColor: "#f6d8ae",
+    keyIntensity: 0.94,
+    fillColor: "#7ca2dc",
+    fillIntensity: 0.36,
+    torchColor: "#ff8a38",
+    torchIntensity: 9.5,
+    defaultTorches: false,
   },
-  'medieval-warm': {
-    skyColor: '#f5e4cb',
-    groundColor: '#1d222e',
+  "medieval-warm": {
+    skyColor: "#f5e4cb",
+    groundColor: "#1d222e",
     hemiIntensity: 0.52,
-    keyColor: '#ffe4bc',
+    keyColor: "#ffe4bc",
     keyIntensity: 1.0,
-    fillColor: '#8ea4c8',
+    fillColor: "#8ea4c8",
     fillIntensity: 0.24,
-    torchColor: '#ff9e4a',
+    torchColor: "#ff9e4a",
     torchIntensity: 1.4,
     defaultTorches: true,
   },
   torchlight: {
-    skyColor: '#e8cfa8',
-    groundColor: '#1b1d28',
+    skyColor: "#e8cfa8",
+    groundColor: "#1b1d28",
     hemiIntensity: 0.72,
-    keyColor: '#ffca82',
+    keyColor: "#ffca82",
     keyIntensity: 1.35,
-    fillColor: '#6f85ad',
+    fillColor: "#6f85ad",
     fillIntensity: 0.3,
-    torchColor: '#ff8226',
+    torchColor: "#ff8226",
     torchIntensity: 10,
     defaultTorches: true,
   },
-  'neutral-inspection': {
-    skyColor: '#ffffff',
-    groundColor: '#d0d4dc',
+  "neutral-inspection": {
+    skyColor: "#ffffff",
+    groundColor: "#d0d4dc",
     hemiIntensity: 1.4,
-    keyColor: '#ffffff',
+    keyColor: "#ffffff",
     keyIntensity: 1.3,
-    fillColor: '#ffffff',
+    fillColor: "#ffffff",
     fillIntensity: 0.35,
-    torchColor: '#ffdfb0',
+    torchColor: "#ffdfb0",
     torchIntensity: 0,
     defaultTorches: false,
   },
+};
+
+function buildCornerTorches(
+  width: number,
+  depth: number,
+  enabled: boolean,
+  intensity: number,
+): readonly TorchSpec[] {
+  if (!enabled || intensity <= 0) return [];
+  const insetX = Math.max(width / 2 - 0.8, 1.5);
+  const insetZ = Math.max(depth / 2 - 0.8, 1.5);
+  return [
+    { id: "torch-nw", position: [-insetX, 3.2, -insetZ] },
+    { id: "torch-ne", position: [insetX, 3.2, -insetZ] },
+    { id: "torch-sw", position: [-insetX, 3.2, insetZ] },
+    { id: "torch-se", position: [insetX, 3.2, insetZ] },
+  ];
 }
 
-/**
- * Iluminação quente medieval configurável com sombras suaves proporcionais ao `BoardBounds`.
- */
+function BoardDirectionalLights(props: {
+  readonly preset: PresetValues;
+  readonly shadowExtent: number;
+  readonly lightHeight: number;
+  readonly keyLightIntensity: number;
+  readonly castShadows: boolean;
+  readonly shadowMapSize: number;
+}) {
+  return (
+    <>
+      <directionalLight
+        position={[-props.shadowExtent * 0.65, props.lightHeight, props.shadowExtent * 0.5]}
+        intensity={props.keyLightIntensity}
+        color={props.preset.keyColor}
+        castShadow={props.castShadows}
+        shadow-mapSize={[props.shadowMapSize, props.shadowMapSize]}
+        shadow-bias={-0.00025}
+        shadow-normalBias={0.015}
+        shadow-camera-near={1}
+        shadow-camera-far={props.lightHeight * 3}
+        shadow-camera-left={-props.shadowExtent}
+        shadow-camera-right={props.shadowExtent}
+        shadow-camera-top={props.shadowExtent}
+        shadow-camera-bottom={-props.shadowExtent}
+      />
+      <directionalLight
+        position={[props.shadowExtent * 0.7, props.lightHeight * 0.7, -props.shadowExtent * 0.6]}
+        intensity={props.preset.fillIntensity}
+        color={props.preset.fillColor}
+      />
+    </>
+  );
+}
+
 export function BoardLighting({ bounds, config }: BoardLightingProps) {
-  const invalidate = useThree(state => state.invalidate)
+  const invalidate = useThree((state) => state.invalidate);
+  const preset = PRESETS[config?.preset ?? "medieval-warm"];
+  const castShadows = config?.castShadows ?? true;
+  const shadowMapSize = config?.shadowMapSize ?? 1536;
+  const ambientIntensity = config?.ambientIntensity ?? preset.hemiIntensity;
+  const keyLightIntensity = config?.keyLightIntensity ?? preset.keyIntensity;
+  const enableCornerTorches = config?.enableCornerTorches ?? preset.defaultTorches;
+  const shadowExtent = Math.max(bounds.width, bounds.depth, 5) * 0.65;
+  const lightHeight = Math.max(12, Math.max(bounds.width, bounds.depth) * 1.1);
 
-  const presetKey: BoardLightingPreset = config?.preset ?? 'medieval-warm'
-  const preset = PRESETS[presetKey]
-  const castShadows = config?.castShadows ?? true
-  const shadowMapSize = config?.shadowMapSize ?? 1536
-  const ambientIntensity = config?.ambientIntensity ?? preset.hemiIntensity
-  const keyLightIntensity = config?.keyLightIntensity ?? preset.keyIntensity
-  const enableCornerTorches = config?.enableCornerTorches ?? preset.defaultTorches
-
-  const shadowExtent = useMemo(() => {
-    const halfSpan = Math.max(bounds.width, bounds.depth, 5) * 0.65
-    return halfSpan
-  }, [bounds.width, bounds.depth])
-
-  const torchPositions = useMemo((): readonly (readonly [number, number, number])[] => {
-    if (!enableCornerTorches || preset.torchIntensity <= 0) return []
-    const insetX = Math.max(bounds.width / 2 - 0.8, 1.5)
-    const insetZ = Math.max(bounds.depth / 2 - 0.8, 1.5)
-    return [
-      [-insetX, 3.2, -insetZ],
-      [insetX, 3.2, -insetZ],
-      [-insetX, 3.2, insetZ],
-      [insetX, 3.2, insetZ],
-    ]
-  }, [bounds.width, bounds.depth, enableCornerTorches, preset.torchIntensity])
+  const cornerTorches = useMemo(
+    () =>
+      buildCornerTorches(bounds.width, bounds.depth, enableCornerTorches, preset.torchIntensity),
+    [bounds.width, bounds.depth, enableCornerTorches, preset.torchIntensity],
+  );
 
   useEffect(() => {
-    invalidate()
-  }, [
-    invalidate,
-    presetKey,
-    castShadows,
-    shadowMapSize,
-    ambientIntensity,
-    keyLightIntensity,
-    enableCornerTorches,
-    shadowExtent,
-  ])
-
-  const lightHeight = Math.max(12, Math.max(bounds.width, bounds.depth) * 1.1)
+    invalidate();
+  });
 
   return (
     <group name="board-lighting">
       {castShadows ? <SoftShadows size={18} samples={10} focus={0.45} /> : null}
-      <hemisphereLight
-        args={[preset.skyColor, preset.groundColor, ambientIntensity]}
+      <hemisphereLight args={[preset.skyColor, preset.groundColor, ambientIntensity]} />
+      <BoardDirectionalLights
+        preset={preset}
+        shadowExtent={shadowExtent}
+        lightHeight={lightHeight}
+        keyLightIntensity={keyLightIntensity}
+        castShadows={castShadows}
+        shadowMapSize={shadowMapSize}
       />
-      <directionalLight
-        position={[-shadowExtent * 0.65, lightHeight, shadowExtent * 0.5]}
-        intensity={keyLightIntensity}
-        color={preset.keyColor}
-        castShadow={castShadows}
-        shadow-mapSize={[shadowMapSize, shadowMapSize]}
-        shadow-bias={-0.00025}
-        shadow-normalBias={0.015}
-        shadow-camera-near={1}
-        shadow-camera-far={lightHeight * 3}
-        shadow-camera-left={-shadowExtent}
-        shadow-camera-right={shadowExtent}
-        shadow-camera-top={shadowExtent}
-        shadow-camera-bottom={-shadowExtent}
-      />
-      <directionalLight
-        position={[shadowExtent * 0.7, lightHeight * 0.7, -shadowExtent * 0.6]}
-        intensity={preset.fillIntensity}
-        color={preset.fillColor}
-      />
-      {torchPositions.map((pos, index) => (
+      {cornerTorches.map((torch) => (
         <pointLight
-          key={`torch-${index}`}
-          position={[pos[0], pos[1], pos[2]]}
+          key={torch.id}
+          position={[torch.position[0], torch.position[1], torch.position[2]]}
           color={preset.torchColor}
           intensity={preset.torchIntensity}
           distance={Math.max(bounds.tileSize * 1.8, 7)}
@@ -149,5 +172,5 @@ export function BoardLighting({ bounds, config }: BoardLightingProps) {
         />
       ))}
     </group>
-  )
+  );
 }
