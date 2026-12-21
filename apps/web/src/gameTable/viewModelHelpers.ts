@@ -294,15 +294,19 @@ export function computeModeHint(params: {
   const prompt =
     interactionMode === "skill" && activeSkillName !== undefined && activeSkillName !== null
       ? activeSkillName
-      : interactionMode === "attack"
-        ? hasPriorityHint
-          ? `${weaponPrefix}${attackPriorityHint}`
-          : `${weaponPrefix}Escolha um zumbi ao alcance`
-        : interactionMode === "door"
-          ? "Escolha a porta adjacente"
-          : interactionMode === "move"
-            ? "Escolha o destino"
-            : "";
+      : interactionMode === "dragon_bile"
+        ? "Escolha uma zona destacada (alcance 0–1) para lançar Bile de Dragão"
+        : interactionMode === "dragon_fire"
+          ? "Escolha uma zona com Bile de Dragão (alcance 0–1) — ATENÇÃO: incinera tudo na zona!"
+          : interactionMode === "attack"
+            ? hasPriorityHint
+              ? `${weaponPrefix}${attackPriorityHint}`
+              : `${weaponPrefix}Escolha um zumbi ao alcance`
+            : interactionMode === "door"
+              ? "Escolha a porta adjacente"
+              : interactionMode === "move"
+                ? "Escolha o destino"
+                : "";
   const base = `Vez de ${activeCharacterName} · ${activeCharacterActions} ${activeCharacterActions === 1 ? "ação" : "ações"}`;
   if (prompt) {
     return `${base} · ${prompt} (Esc cancela)`;

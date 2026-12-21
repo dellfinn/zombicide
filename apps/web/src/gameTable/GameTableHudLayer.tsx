@@ -1,4 +1,5 @@
 import { memo, useCallback, useMemo, useState, type Dispatch, type SetStateAction } from "react";
+import type { SkillId, SkillTierWithChoice } from "../../../../packages/engine/characters";
 import type { ZoneId } from "../../../../packages/engine/navigation";
 import type { PlayableMatchState, ScenarioNumber } from "../../../../packages/engine/scenarios";
 import type { DebugStepSummary, SoloMatchState } from "../../../../packages/engine/singleplayer";
@@ -14,6 +15,7 @@ import {
   MissionStatusHud,
   ObjectiveTrackerHud,
   PartyTurnRail,
+  PendingRulesModal,
   TradeModal,
   type EquippedItemView,
   type HudActionIntent,
@@ -61,8 +63,22 @@ export interface GameTableHudLayerProps {
   readonly activeWeaponInstanceId: GameTableViewModels["activeWeaponInstanceId"];
   readonly activeAttackMode: GameTableViewModels["activeAttackMode"];
   readonly isDualModeWeapon: GameTableViewModels["isDualModeWeapon"];
+  readonly firstPlayerCharacterId: string | null;
+  readonly pendingSkillChoiceCharacterIds: readonly string[];
+  readonly hasFreeReload: boolean;
+  readonly canThrowDragonBile: boolean;
+  readonly canIgniteDragonFire: boolean;
   readonly onSelectAttackWeapon: (instanceId: string) => void;
   readonly onCycleAttackMode: () => void;
+  readonly onReloadWeapon: (weaponInstanceId?: string) => void;
+  readonly onSwitchActiveSurvivor: (characterId: string) => void;
+  readonly onResolveSearchLoot: (discardCardId: string) => void;
+  readonly onChooseNecromancerSpawnRemoval: (tokenId: string) => void;
+  readonly onChooseSkill: (
+    characterId: string,
+    tier: SkillTierWithChoice,
+    skillId: SkillId,
+  ) => void;
   readonly onOpenSystemMenu?: () => void;
   readonly onRestartSolo?: () => void;
   readonly onBackToSoloSetup?: () => void;
@@ -108,8 +124,18 @@ export const GameTableHudLayer = memo(function GameTableHudLayer({
   activeWeaponInstanceId,
   activeAttackMode,
   isDualModeWeapon,
+  firstPlayerCharacterId,
+  pendingSkillChoiceCharacterIds,
+  hasFreeReload,
+  canThrowDragonBile,
+  canIgniteDragonFire,
   onSelectAttackWeapon,
   onCycleAttackMode,
+  onReloadWeapon,
+  onSwitchActiveSurvivor,
+  onResolveSearchLoot,
+  onChooseNecromancerSpawnRemoval,
+  onChooseSkill,
   onOpenSystemMenu,
   onRestartSolo,
   onBackToSoloSetup,
@@ -259,9 +285,16 @@ export const GameTableHudLayer = memo(function GameTableHudLayer({
           <PartyTurnRail
             sheets={sheets}
             selectedCharacterId={selectedCharacterId}
-            completedTurnPlayerIds={match.completedTurnPlayerIds}
+            completedTurnPlayerIds={soloState.activatedPlayerIdsThisRound}
             escapedCharacterIds={escapedCharacterIds}
+            firstPlayerCharacterId={firstPlayerCharacterId}
+            invisibleSurvivorIds={soloState.invisibleSurvivorIds}
+            speedBonusMovesByChar={soloState.speedBonusMovesByChar}
+            pendingSkillChoiceCharacterIds={pendingSkillChoiceCharacterIds}
             onSelectCharacter={setSelectedCharacterId}
+            onSwitchActiveSurvivor={
+              isSinglePlayerRoomCode(roomCode) ? onSwitchActiveSurvivor : undefined
+            }
           />
         }
         bannerSlot={
@@ -275,21 +308,21 @@ export const GameTableHudLayer = memo(function GameTableHudLayer({
                 fontWeight: 700,
                 letterSpacing: "0.03em",
                 color:
-                  interactionMode === "attack"
+                  interactionMode === "attack" || interactionMode === "dragon_fire"
                     ? "#ffdedb"
-                    : interactionMode === "skill"
+                    : interactionMode === "skill" || interactionMode === "dragon_bile"
                       ? "#fff1d6"
                       : "#f9ebd2",
                 background:
-                  interactionMode === "attack"
+                  interactionMode === "attack" || interactionMode === "dragon_fire"
                     ? "rgba(135, 24, 24, 0.92)"
-                    : interactionMode === "skill"
+                    : interactionMode === "skill" || interactionMode === "dragon_bile"
                       ? "rgba(140, 62, 18, 0.94)"
                       : "rgba(24, 18, 13, 0.88)",
                 border:
-                  interactionMode === "attack"
+                  interactionMode === "attack" || interactionMode === "dragon_fire"
                     ? "1px solid #f06a5c"
-                    : interactionMode === "skill"
+                    : interactionMode === "skill" || interactionMode === "dragon_bile"
                       ? "1px solid #f5a623"
                       : "1px solid rgba(244, 200, 98, 0.55)",
                 boxShadow: "0 3px 10px rgba(0, 0, 0, 0.5)",
@@ -298,6 +331,22 @@ export const GameTableHudLayer = memo(function GameTableHudLayer({
             >
               {modeHint}
             </output>
+            {soloState.dragonBileTokens.length > 0 ? (
+              <div
+                style={{
+                  padding: "3px 10px",
+                  borderRadius: 999,
+                  fontSize: 11,
+                  fontWeight: 700,
+                  color: "#d8f5a2",
+                  background: "rgba(36, 62, 22, 0.92)",
+                  border: "1px solid rgba(148, 216, 45, 0.65)",
+                  boxShadow: "0 2px 8px rgba(0, 0, 0, 0.45)",
+                }}
+              >
+                {`Bílis de Dragão ativa: ${soloState.dragonBileTokens.map((t) => t.zoneId).join(", ")}`}
+              </div>
+            ) : null}
             {rejectionNotice !== null ? (
               <div
                 key={rejectionNotice.id}
@@ -383,11 +432,16 @@ export const GameTableHudLayer = memo(function GameTableHudLayer({
             isDualModeWeapon={isDualModeWeapon}
             onSelectAttackWeapon={onSelectAttackWeapon}
             onCycleAttackMode={onCycleAttackMode}
+            onReloadWeapon={onReloadWeapon}
             onIntent={onHudAction}
             onSelectItem={onSelectItem}
             onInventoryAction={onInventoryAction}
             freeReorganizeAllowed={soloState.freeReorganizeAllowedForCharId === selectedCharacterId}
             castEnchantmentCopyIdsThisTurn={soloState.castEnchantmentCopyIdsThisTurn}
+            unloadedWeaponIds={soloState.unloadedWeaponIds}
+            hasFreeReload={hasFreeReload}
+            canThrowDragonBile={canThrowDragonBile}
+            canIgniteDragonFire={canIgniteDragonFire}
             extraAvailability={extraAvailability}
           />
         }
@@ -416,6 +470,13 @@ export const GameTableHudLayer = memo(function GameTableHudLayer({
         allySheets={tradeAllySheets}
         onConfirm={onConfirmTrade}
         onClose={handleCloseTradeModal}
+      />
+
+      <PendingRulesModal
+        soloState={soloState}
+        onResolveSearchLoot={onResolveSearchLoot}
+        onChooseNecromancerSpawnRemoval={onChooseNecromancerSpawnRemoval}
+        onChooseSkill={onChooseSkill}
       />
 
       {debugDirectorEnabled ? (

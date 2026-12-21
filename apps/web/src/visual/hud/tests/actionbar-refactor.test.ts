@@ -316,6 +316,45 @@ describe("ActionBar refactor — pure helpers", () => {
         copyInstanceId: "item-1",
       },
     );
+
+    assert.deepEqual(
+      buildInventoryActionPayload("c1", "item-1", {
+        id: "act-reload",
+        kind: "reload_weapon",
+        label: "Recarregar Besta",
+        enabled: true,
+        disabledReason: null,
+        apCost: 1,
+        tone: "primary",
+      }),
+      { type: "reload_weapon", characterId: "c1", weaponInstanceId: "item-1" },
+    );
+
+    assert.deepEqual(
+      buildInventoryActionPayload("c1", "item-1", {
+        id: "act-bile",
+        kind: "throw_dragon_bile",
+        label: "Arremessar Bílis de Dragão",
+        enabled: true,
+        disabledReason: null,
+        apCost: 1,
+        tone: "emerald",
+      }),
+      { type: "throw_dragon_bile", characterId: "c1", instanceId: "item-1" },
+    );
+
+    assert.deepEqual(
+      buildInventoryActionPayload("c1", "item-1", {
+        id: "act-fire",
+        kind: "ignite_dragon_fire",
+        label: "Acender Fogo de Dragão",
+        enabled: true,
+        disabledReason: null,
+        apCost: 1,
+        tone: "danger",
+      }),
+      { type: "ignite_dragon_fire", characterId: "c1", instanceId: "item-1" },
+    );
   });
 
   it("buildTacticalActionSlots preserva ordem, atalhos, rótulo dinâmico de interact e estado busy", () => {
@@ -326,6 +365,7 @@ describe("ActionBar refactor — pure helpers", () => {
       ["open_door", mkBtn("open_door", true, "Porta")],
       ["trade", mkBtn("trade", true, "Trocar")],
       ["interact", mkBtn("interact", true, "Objetivo")],
+      ["make_noise", mkBtn("make_noise", true, "Barulho")],
     ]);
 
     const slots = buildTacticalActionSlots(byKind, "attack");
@@ -337,6 +377,7 @@ describe("ActionBar refactor — pure helpers", () => {
         ["search", "B", "BUSCAR", false],
         ["open_door", "P", "PORTA", false],
         ["trade", "T", "TROCAR", false],
+        ["make_noise", "N", "BARULHO", false],
         ["interact", "F", "OBJETIVO", true],
       ],
     );

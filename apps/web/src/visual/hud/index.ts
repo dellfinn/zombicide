@@ -17,6 +17,8 @@ export { CombatResultBanner } from "./CombatResultBanner";
 export { MissionStatusHud, ObjectiveTrackerHud } from "./MissionStatusHud";
 export type { ObjectiveTrackerHudProps } from "./MissionStatusHud";
 export { EventLogPanel } from "./EventLogPanel";
+export { PendingRulesModal } from "./PendingRulesModal";
+export type { PendingRulesModalProps } from "./PendingRulesModal";
 export { TradeModal } from "./TradeModal";
 export type { TradeConfirmPayload, TradeModalProps } from "./TradeModal";
 export { computeTradePreview } from "./tradeHelpers";

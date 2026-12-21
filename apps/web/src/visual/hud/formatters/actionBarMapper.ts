@@ -48,6 +48,13 @@ function buildDisabledActionBar(
       isPrimary: false,
     },
     {
+      kind: "make_noise",
+      label: "Fazer Barulho",
+      shortLabel: "Barulho",
+      shortcut: "N",
+      isPrimary: false,
+    },
+    {
       kind: "interact",
       label: interactLabel,
       shortLabel: interactShortLabel,
@@ -168,6 +175,15 @@ export function mapActionBarItems(
       findActionAvailability(sheet.actions, "open_door"),
       fallbackReason,
     ),
+    {
+      kind: "make_noise",
+      label: "Fazer Barulho",
+      shortLabel: "Barulho",
+      shortcut: "N",
+      enabled: defaultTurnBlock === null,
+      disabledReason: defaultTurnBlock,
+      isPrimary: false,
+    },
     {
       kind: "interact",
       label: interactLabel,

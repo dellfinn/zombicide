@@ -94,6 +94,36 @@ export type InventoryActionOption =
     }
   | {
       readonly id: string;
+      readonly kind: "reload_weapon";
+      readonly label: string;
+      readonly sublabel?: string;
+      readonly apCost: number;
+      readonly enabled: boolean;
+      readonly disabledReason: string | null;
+      readonly tone: "primary" | "neutral" | "arcane" | "emerald" | "danger";
+    }
+  | {
+      readonly id: string;
+      readonly kind: "throw_dragon_bile";
+      readonly label: string;
+      readonly sublabel?: string;
+      readonly apCost: number;
+      readonly enabled: boolean;
+      readonly disabledReason: string | null;
+      readonly tone: "primary" | "neutral" | "arcane" | "emerald" | "danger";
+    }
+  | {
+      readonly id: string;
+      readonly kind: "ignite_dragon_fire";
+      readonly label: string;
+      readonly sublabel?: string;
+      readonly apCost: number;
+      readonly enabled: boolean;
+      readonly disabledReason: string | null;
+      readonly tone: "primary" | "neutral" | "arcane" | "emerald" | "danger";
+    }
+  | {
+      readonly id: string;
       readonly kind: "discard";
       readonly label: string;
       readonly sublabel?: string;
@@ -106,6 +136,10 @@ export type InventoryActionOption =
 export interface ComputeItemActionsOptions {
   readonly freeReorganizeAllowed?: boolean;
   readonly castEnchantmentCopyIdsThisTurn?: readonly string[];
+  readonly unloadedWeaponIds?: readonly string[];
+  readonly hasFreeReload?: boolean;
+  readonly canThrowDragonBile?: boolean;
+  readonly canIgniteDragonFire?: boolean;
 }
 
 export interface ItemActionModel {

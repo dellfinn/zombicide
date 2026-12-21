@@ -448,3 +448,60 @@ test("resolveInventoryDropAction equipa em mão vazia e substitui (swap) quando 
     },
   );
 });
+
+test("computeItemActions expõe recarga de arma (1 PA ou grátis) e Bílis/Fogo de Dragão", () => {
+  const crossbow = makeItem("hand-xbow", "crossbow");
+  const torch = makeItem("hand-torch", "torch");
+  const bile = makeItem("hand-bile", "dragon-bile");
+
+  const xbowSheet = makeFullInventorySheet({
+    hands: [crossbow, torch],
+    backpack: [],
+  });
+
+  // Besta descarregada sem Free Reload -> 1 PA + tag Descarregada
+  const unloadedModel = computeItemActions(
+    crossbow,
+    "leftHand",
+    xbowSheet,
+    DEFAULT_ITEM_DEFINITIONS,
+    { unloadedWeaponIds: ["hand-xbow"], hasFreeReload: false },
+  );
+  const reloadBtn = unloadedModel.actions.find((a) => a.kind === "reload_weapon");
+  assert.ok(reloadBtn && reloadBtn.enabled && reloadBtn.apCost === 1);
+  assert.ok(unloadedModel.details.tags.some((t) => t.id === "unloaded"));
+
+  // Besta descarregada com Free Reload (0 PA) mesmo com actionsRemaining = 0
+  const zeroApXbowSheet = makeFullInventorySheet({
+    hands: [crossbow, torch],
+    backpack: [],
+    actionsRemaining: 0,
+  });
+  const freeReloadModel = computeItemActions(
+    crossbow,
+    "leftHand",
+    zeroApXbowSheet,
+    DEFAULT_ITEM_DEFINITIONS,
+    { unloadedWeaponIds: ["hand-xbow"], hasFreeReload: true },
+  );
+  const freeReloadBtn = freeReloadModel.actions.find((a) => a.kind === "reload_weapon");
+  assert.ok(freeReloadBtn && freeReloadBtn.enabled && freeReloadBtn.apCost === 0);
+
+  // Tocha equipada com Bílis de Dragão ao alcance -> Acender Fogo de Dragão
+  const torchReady = computeItemActions(torch, "rightHand", xbowSheet, DEFAULT_ITEM_DEFINITIONS, {
+    canIgniteDragonFire: true,
+  });
+  const igniteBtn = torchReady.actions.find((a) => a.kind === "ignite_dragon_fire");
+  assert.ok(igniteBtn && igniteBtn.enabled && igniteBtn.apCost === 1);
+
+  // Bílis de Dragão equipada -> Arremessar Bílis de Dragão
+  const bileSheet = makeFullInventorySheet({
+    hands: [bile, torch],
+    backpack: [],
+  });
+  const bileReady = computeItemActions(bile, "leftHand", bileSheet, DEFAULT_ITEM_DEFINITIONS, {
+    canThrowDragonBile: true,
+  });
+  const throwBtn = bileReady.actions.find((a) => a.kind === "throw_dragon_bile");
+  assert.ok(throwBtn && throwBtn.enabled && throwBtn.apCost === 1);
+});

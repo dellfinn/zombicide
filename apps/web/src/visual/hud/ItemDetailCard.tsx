@@ -3,6 +3,7 @@ import {
   Crosshair,
   Dices,
   Flame,
+  RefreshCw,
   Shield,
   Sparkles,
   Swords,
@@ -53,6 +54,11 @@ function actionToneClass(tone: InventoryActionOption["tone"]): string {
 
 function renderActionIcon(kind: InventoryActionOption["kind"]) {
   switch (kind) {
+    case "reload_weapon":
+      return <RefreshCw size={13} aria-hidden="true" />;
+    case "throw_dragon_bile":
+    case "ignite_dragon_fire":
+      return <Flame size={13} aria-hidden="true" />;
     case "swap":
       return <ArrowDownUp size={13} aria-hidden="true" />;
     case "consume_food":

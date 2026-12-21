@@ -1,5 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { findShortestPath, type DoorId, type ZoneId } from "../../../../packages/engine/navigation";
+import { getSurvivorCombatModifiers } from "../../../../packages/engine/characters";
+import {
+  findShortestPath,
+  getDistance,
+  hasLineOfSight,
+  type DoorId,
+  type ZoneId,
+} from "../../../../packages/engine/navigation";
 import {
   DEFAULT_ITEM_DEFINITIONS,
   TILE_DEFINITIONS,
@@ -294,7 +301,10 @@ export function useGameTableViewModels(params: {
     () =>
       getInteractableEnemyIds(soloState, {
         characterId: activeCharacterId,
-        mode: interactionMode,
+        mode:
+          interactionMode === "dragon_bile" || interactionMode === "dragon_fire"
+            ? "inspect"
+            : interactionMode,
         skillTargetZoneIds: activeSkill?.validTargetZoneIds,
       }),
     [soloState, activeCharacterId, interactionMode, activeSkill?.validTargetZoneIds],
@@ -324,9 +334,60 @@ export function useGameTableViewModels(params: {
     interactableEnemyIdSet,
   ]);
 
+  const dragonBileTargetZoneIds = useMemo<readonly ZoneId[]>(() => {
+    const originZone = match.navigation.entities[activeCharacterId]?.zoneId;
+    if (originZone === undefined || originZone === "") return [];
+    const valid: ZoneId[] = [];
+    for (const zoneId of Object.keys(match.navigation.graph.zones)) {
+      const dist = getDistance(match.navigation.graph, originZone, zoneId);
+      if (dist === null || dist > 1) continue;
+      if (
+        zoneId === originZone ||
+        hasLineOfSight(match.navigation.graph, originZone, zoneId, { maxRange: 1 })
+      ) {
+        valid.push(zoneId);
+      }
+    }
+    return valid;
+  }, [match.navigation, activeCharacterId]);
+
+  const dragonFireTargetZoneIds = useMemo<readonly ZoneId[]>(() => {
+    if (soloState.dragonBileTokens.length === 0) return [];
+    const bileSet = new Set(soloState.dragonBileTokens.map((t) => t.zoneId));
+    return dragonBileTargetZoneIds.filter((zoneId) => bileSet.has(zoneId));
+  }, [soloState.dragonBileTokens, dragonBileTargetZoneIds]);
+
+  const hasFreeReload = useMemo(() => {
+    const activeChar = match.characters[activeCharacterId];
+    if (activeChar === undefined) return false;
+    return getSurvivorCombatModifiers(activeChar, { actionType: "ranged" }).freeReload;
+  }, [match.characters, activeCharacterId]);
+
+  const firstPlayerCharacterId = useMemo(
+    () => match.participants[soloState.firstPlayerIndex]?.characterId ?? null,
+    [match.participants, soloState.firstPlayerIndex],
+  );
+
+  const pendingSkillChoiceCharacterIds = useMemo(
+    () =>
+      match.participants
+        .filter((p) => {
+          const ch = match.characters[p.characterId];
+          return ch !== undefined && ch.health > 0 && (ch.pendingSkillChoices?.length ?? 0) > 0;
+        })
+        .map((p) => p.characterId),
+    [match.participants, match.characters],
+  );
+
   const rangeZoneIds = useMemo(() => {
     if (interactionMode === "skill" && activeSkill) {
       return [...activeSkill.validTargetZoneIds];
+    }
+    if (interactionMode === "dragon_bile") {
+      return [...dragonBileTargetZoneIds];
+    }
+    if (interactionMode === "dragon_fire") {
+      return [...dragonFireTargetZoneIds];
     }
     if (interactionMode !== "attack") {
       const noZones: ZoneId[] | undefined = undefined;
@@ -339,7 +400,14 @@ export function useGameTableViewModels(params: {
       }
     }
     return [...zones];
-  }, [interactionMode, activeSkill, match.enemies, validAttackTargetSet]);
+  }, [
+    interactionMode,
+    activeSkill,
+    dragonBileTargetZoneIds,
+    dragonFireTargetZoneIds,
+    match.enemies,
+    validAttackTargetSet,
+  ]);
 
   const movementCosts = useMemo(() => {
     const costs: Record<ZoneId, number> = {};
@@ -814,6 +882,11 @@ export function useGameTableViewModels(params: {
     interactableEnemyIds,
     interactableEnemyIdSet,
     targetedEnemyIds,
+    dragonBileTargetZoneIds,
+    dragonFireTargetZoneIds,
+    hasFreeReload,
+    firstPlayerCharacterId,
+    pendingSkillChoiceCharacterIds,
     rangeZoneIds,
     movementCosts,
     sheets,

@@ -37,6 +37,7 @@ export function useActionBarShortcuts({
   const attackEnabled = Boolean(byKind.get("attack")?.enabled);
   const searchEnabled = Boolean(byKind.get("search")?.enabled);
   const doorEnabled = Boolean(byKind.get("open_door")?.enabled);
+  const makeNoiseEnabled = Boolean(byKind.get("make_noise")?.enabled);
   const interactEnabled = Boolean(byKind.get("interact")?.enabled);
   const equipEnabled = Boolean(byKind.get("equip")?.enabled);
   const tradeEnabled = Boolean(byKind.get("trade")?.enabled);
@@ -109,6 +110,7 @@ export function useActionBarShortcuts({
           attack: attackEnabled,
           search: searchEnabled,
           open_door: doorEnabled,
+          make_noise: makeNoiseEnabled,
           interact: interactEnabled,
           equip: equipEnabled,
           trade: tradeEnabled,
@@ -139,6 +141,7 @@ export function useActionBarShortcuts({
     attackEnabled,
     searchEnabled,
     doorEnabled,
+    makeNoiseEnabled,
     interactEnabled,
     equipEnabled,
     tradeEnabled,

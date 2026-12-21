@@ -1,4 +1,4 @@
-import { DoorOpen, Search, Swords } from "../../icons";
+import { DoorOpen, Search, Swords, Volume2 } from "../../icons";
 import type { TacticalActionId } from "./helpers";
 
 export function WingedBootIcon() {
@@ -89,6 +89,8 @@ export function TacticalActionIcon({ id }: { readonly id: TacticalActionId }) {
       return <DoorOpen size={26} aria-hidden="true" />;
     case "trade":
       return <HandshakeIcon />;
+    case "make_noise":
+      return <Volume2 size={24} aria-hidden="true" />;
     case "interact":
       return <WarHornIcon />;
   }

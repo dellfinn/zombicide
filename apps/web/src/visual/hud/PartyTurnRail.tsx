@@ -94,7 +94,12 @@ export function PartyTurnRail({
   selectedCharacterId,
   completedTurnPlayerIds,
   escapedCharacterIds,
+  firstPlayerCharacterId = null,
+  invisibleSurvivorIds,
+  speedBonusMovesByChar,
+  pendingSkillChoiceCharacterIds,
   onSelectCharacter,
+  onSwitchActiveSurvivor,
   className,
 }: PartyTurnRailProps) {
   const [hoveredId, setHoveredId] = useState<string | null>(null);
@@ -124,15 +129,35 @@ export function PartyTurnRail({
         const maxActions = Math.max(3, sheet.actionsRemaining, sheet.xp >= 7 ? 4 : 3);
         const isHovered = hoveredId === sheet.characterId;
 
+        const isFirstPlayer = firstPlayerCharacterId === sheet.characterId;
+        const isInvisible = Boolean(invisibleSurvivorIds?.includes(sheet.characterId));
+        const speedBonusMoves = speedBonusMovesByChar?.[sheet.characterId] ?? 0;
+        const hasPendingSkill = Boolean(
+          pendingSkillChoiceCharacterIds?.includes(sheet.characterId),
+        );
+        const canSwitchToSurvivor =
+          !isDefeated &&
+          !isEscaped &&
+          !sheet.isActiveTurn &&
+          !hasActed &&
+          onSwitchActiveSurvivor !== undefined;
+
+        const statusNotes: string[] = [];
+        if (isFirstPlayer) statusNotes.push("1º Jogador");
+        if (isInvisible) statusNotes.push("Invisível");
+        if (speedBonusMoves > 0) statusNotes.push(`+${speedBonusMoves} Mov. (Velocidade)`);
+        if (hasPendingSkill) statusNotes.push("Habilidade pendente");
+        const statusSuffix = statusNotes.length > 0 ? ` · ${statusNotes.join(" · ")}` : "";
+
         const stateLabel = isDefeated
           ? "Derrotado"
           : isEscaped
             ? "Escapou ✓"
             : sheet.isActiveTurn
-              ? `VEZ ATIVA · ${sheet.actionsRemaining} PA`
+              ? `VEZ ATIVA · ${sheet.actionsRemaining} PA${statusSuffix}`
               : hasActed
-                ? "Ativação concluída ✓"
-                : `Aguardando · ${sheet.actionsRemaining} PA`;
+                ? `Ativação concluída ✓${statusSuffix}`
+                : `Aguardando · ${sheet.actionsRemaining} PA${canSwitchToSurvivor ? " (clique para ativar)" : ""}${statusSuffix}`;
 
         const rowClass = [
           styles.memberRow,
@@ -159,7 +184,11 @@ export function PartyTurnRail({
               type="button"
               className={rowClass}
               onClick={() => {
-                onSelectCharacter(sheet.characterId);
+                if (canSwitchToSurvivor) {
+                  onSwitchActiveSurvivor(sheet.characterId);
+                } else {
+                  onSelectCharacter(sheet.characterId);
+                }
               }}
               onFocus={() => {
                 setHoveredId(sheet.characterId);
@@ -216,6 +245,13 @@ export function PartyTurnRail({
 
               <span className={styles.memberInfo}>
                 <span className={styles.memberName}>
+                  {isFirstPlayer ? (
+                    <Crown
+                      size={11}
+                      aria-label="Primeiro Jogador"
+                      style={{ color: "#f5c55a", marginRight: 4, verticalAlign: "-1px" }}
+                    />
+                  ) : null}
                   {sheet.name}
                   {sheet.isActiveTurn && !isDefeated && !isEscaped
                     ? " ★"
@@ -225,6 +261,66 @@ export function PartyTurnRail({
                         ? " ✓"
                         : ""}
                 </span>
+                {isInvisible || speedBonusMoves > 0 || hasPendingSkill ? (
+                  <span
+                    style={{
+                      display: "inline-flex",
+                      flexWrap: "wrap",
+                      gap: 3,
+                      marginTop: 1,
+                      marginBottom: 1,
+                    }}
+                  >
+                    {isInvisible ? (
+                      <span
+                        style={{
+                          fontSize: 8.5,
+                          fontWeight: 800,
+                          padding: "1px 4px",
+                          borderRadius: 3,
+                          background: "rgba(76, 48, 128, 0.85)",
+                          border: "1px solid rgba(176, 138, 255, 0.65)",
+                          color: "#efe6ff",
+                          letterSpacing: "0.04em",
+                        }}
+                      >
+                        INVISÍVEL
+                      </span>
+                    ) : null}
+                    {speedBonusMoves > 0 ? (
+                      <span
+                        style={{
+                          fontSize: 8.5,
+                          fontWeight: 800,
+                          padding: "1px 4px",
+                          borderRadius: 3,
+                          background: "rgba(22, 92, 74, 0.85)",
+                          border: "1px solid rgba(102, 224, 180, 0.65)",
+                          color: "#dffef1",
+                          letterSpacing: "0.04em",
+                        }}
+                      >
+                        +{speedBonusMoves} MOV
+                      </span>
+                    ) : null}
+                    {hasPendingSkill ? (
+                      <span
+                        style={{
+                          fontSize: 8.5,
+                          fontWeight: 800,
+                          padding: "1px 4px",
+                          borderRadius: 3,
+                          background: "rgba(156, 76, 18, 0.9)",
+                          border: "1px solid #f5b342",
+                          color: "#fff2d2",
+                          letterSpacing: "0.04em",
+                        }}
+                      >
+                        +SKILL
+                      </span>
+                    ) : null}
+                  </span>
+                ) : null}
 
                 <span className={styles.pipsRow}>
                   <HealthPips current={sheet.health} max={sheet.maxHealth} />

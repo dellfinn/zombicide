@@ -10,7 +10,14 @@ import type { ZoneId } from "../../../../packages/engine/navigation/index.ts";
 import type { ZoneWorldBounds } from "../visual/board/index.ts";
 import type { DiceTrayCombatSummary } from "../visual/effects/index.ts";
 
-export type InteractionMode = "inspect" | "move" | "attack" | "door" | "skill";
+export type InteractionMode =
+  | "inspect"
+  | "move"
+  | "attack"
+  | "door"
+  | "skill"
+  | "dragon_bile"
+  | "dragon_fire";
 
 export interface ActiveDiceRoll {
   readonly id: string;

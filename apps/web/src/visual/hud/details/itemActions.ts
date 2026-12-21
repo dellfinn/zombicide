@@ -226,6 +226,97 @@ function buildCastEnchantmentAction(
   };
 }
 
+function buildReloadWeaponAction(
+  item: EquippedItemView,
+  definitions: Readonly<Record<string, ItemDefinition>>,
+  options: ComputeItemActionsOptions,
+  ctx: ActionContext,
+): InventoryActionOption | null {
+  const isUnloaded = Boolean(options.unloadedWeaponIds?.includes(item.instanceId));
+  if (!isUnloaded) return null;
+
+  const isFree = Boolean(options.hasFreeReload);
+  const apCost = isFree ? 0 : 1;
+  const hasAp = ctx.canActTurn && (isFree || ctx.sheet.actionsRemaining >= 1);
+  const def = definitions[item.definitionId];
+  const isDual = def?.metadata?.dual === true;
+  const hasUnloadedPartner =
+    isDual &&
+    ctx.sheet.hands.some(
+      (h) =>
+        h.instanceId !== item.instanceId &&
+        h.definitionId === item.definitionId &&
+        Boolean(options.unloadedWeaponIds?.includes(h.instanceId)),
+    );
+
+  return {
+    id: `reload-${item.instanceId}`,
+    kind: "reload_weapon",
+    label: hasUnloadedPartner ? "Recarregar Par Dual" : "Recarregar Arma",
+    sublabel: isFree
+      ? "Grátis (Recarga Livre)"
+      : hasUnloadedPartner
+        ? "1 PA · Recarrega ambas"
+        : "1 PA",
+    apCost,
+    enabled: hasAp,
+    disabledReason: !ctx.canActTurn ? ctx.notTurnReason : !hasAp ? ctx.noApReason : null,
+    tone: "primary",
+  };
+}
+
+function buildDragonBileAction(
+  item: EquippedItemView,
+  options: ComputeItemActionsOptions,
+  ctx: ActionContext,
+): InventoryActionOption | null {
+  if (item.definitionId !== "dragon-bile") return null;
+  const canThrow = options.canThrowDragonBile !== false;
+  const disabledReason = !ctx.canActTurn
+    ? ctx.notTurnReason
+    : !ctx.hasActionAp
+      ? ctx.noApReason
+      : !canThrow
+        ? "Nenhuma zona válida em alcance 0–1 com linha de visão."
+        : null;
+  return {
+    id: `throw-bile-${item.instanceId}`,
+    kind: "throw_dragon_bile",
+    label: "Lançar Bile de Dragão",
+    sublabel: "1 PA · Silenciosa · Alc 0–1",
+    apCost: 1,
+    enabled: disabledReason === null,
+    disabledReason,
+    tone: "emerald",
+  };
+}
+
+function buildDragonFireAction(
+  item: EquippedItemView,
+  options: ComputeItemActionsOptions,
+  ctx: ActionContext,
+): InventoryActionOption | null {
+  if (item.definitionId !== "torch") return null;
+  const canIgnite = Boolean(options.canIgniteDragonFire);
+  const disabledReason = !ctx.canActTurn
+    ? ctx.notTurnReason
+    : !ctx.hasActionAp
+      ? ctx.noApReason
+      : !canIgnite
+        ? "Nenhuma poça de Bile de Dragão em alcance 0–1 com linha de visão."
+        : null;
+  return {
+    id: `ignite-dragon-fire-${item.instanceId}`,
+    kind: "ignite_dragon_fire",
+    label: "Acender Fogo de Dragão",
+    sublabel: "1 PA · Incinera a zona (Alc 0–1)",
+    apCost: 1,
+    enabled: disabledReason === null,
+    disabledReason,
+    tone: "danger",
+  };
+}
+
 function buildDiscardAction(details: ItemDetailInfo, ctx: ActionContext): InventoryActionOption {
   const hasFoodBonus = details.isFood && details.foodXpBonus > 0;
   return {
@@ -243,7 +334,8 @@ function buildDiscardAction(details: ItemDetailInfo, ctx: ActionContext): Invent
 
 /**
  * Calcula todas as ações válidas de inventário para um item selecionado (equipar, guardar,
- * trocar atômico mão ↔ mochila mesmo com inventário cheio, consumir comida, conjurar encantamento e descartar).
+ * trocar atômico mão ↔ mochila mesmo com inventário cheio, recarregar, Bile/Fogo de Dragão,
+ * consumir comida, conjurar encantamento e descartar).
  */
 export function computeItemActions(
   item: EquippedItemView,
@@ -252,7 +344,14 @@ export function computeItemActions(
   definitions: Readonly<Record<string, ItemDefinition>>,
   options: ComputeItemActionsOptions = {},
 ): ItemActionModel {
-  const details = resolveItemDetails(item, definitions);
+  const baseDetails = resolveItemDetails(item, definitions);
+  const isUnloaded = Boolean(options.unloadedWeaponIds?.includes(item.instanceId));
+  const details: ItemDetailInfo = isUnloaded
+    ? {
+        ...baseDetails,
+        tags: [{ id: "unloaded", label: "Descarregada", tone: "crimson" }, ...baseDetails.tags],
+      }
+    : baseDetails;
   const ctx = buildActionContext(sheet, options);
 
   const slotResult =
@@ -260,7 +359,24 @@ export function computeItemActions(
       ? buildBackpackSlotActions(details, ctx)
       : buildEquippedSlotActions(slotLocation, definitions, ctx);
 
-  const actions: InventoryActionOption[] = [...slotResult.actions];
+  const actions: InventoryActionOption[] = [];
+
+  if (slotLocation === "leftHand" || slotLocation === "rightHand") {
+    const reloadAction = buildReloadWeaponAction(item, definitions, options, ctx);
+    if (reloadAction) {
+      actions.push(reloadAction);
+    }
+    const bileAction = buildDragonBileAction(item, options, ctx);
+    if (bileAction) {
+      actions.push(bileAction);
+    }
+    const fireAction = buildDragonFireAction(item, options, ctx);
+    if (fireAction) {
+      actions.push(fireAction);
+    }
+  }
+
+  actions.push(...slotResult.actions);
 
   if (details.isFood) {
     actions.push({

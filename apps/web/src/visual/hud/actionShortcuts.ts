@@ -15,6 +15,7 @@ export interface ActionShortcutAvailability {
   readonly attack: boolean;
   readonly search: boolean;
   readonly open_door: boolean;
+  readonly make_noise?: boolean;
   readonly interact: boolean;
   readonly equip: boolean;
   readonly trade: boolean;
@@ -26,6 +27,7 @@ export const ACTION_SHORTCUT_KEYS: Readonly<Record<HudActionKind, string>> = {
   attack: "A",
   search: "B",
   open_door: "P",
+  make_noise: "N",
   interact: "F",
   equip: "I",
   trade: "T",
@@ -80,6 +82,9 @@ export function resolveActionShortcut(
   }
   if (normalized === "p") {
     return availability.open_door ? "open_door" : null;
+  }
+  if (normalized === "n") {
+    return availability.make_noise === true ? "make_noise" : null;
   }
   if (normalized === "f") {
     return availability.interact ? "interact" : null;

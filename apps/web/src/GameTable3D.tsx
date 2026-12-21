@@ -10,7 +10,7 @@ import { useGameTableState } from "./gameTable/useGameTableState";
 import { useGameTableViewModels } from "./gameTable/useGameTableViewModels";
 import { useGameTableActions } from "./gameTable/useGameTableActions";
 import { useFlightRecorder } from "./gameTable/useFlightRecorder";
-import { hasBlockingTableDialog } from "./gameTable/presentationGate";
+import { hasBlockingTableDialog, hasPendingRulesDecision } from "./gameTable/presentationGate";
 
 export interface GameTable3DProps {
   readonly scenarioNumber: ScenarioNumber;
@@ -76,6 +76,7 @@ export function GameTable3D({
           diceRoll: state.diceRoll,
           presentationQueueLength: state.presentationQueue.length,
           isTradeModalOpen: state.isTradeModalOpen,
+          hasPendingRulesDecision: hasPendingRulesDecision(state.soloState),
         })}
         activePresentationItem={viewModels.activePresentationItem}
         isSceneReady={state.isSceneReady}
@@ -155,8 +156,18 @@ export function GameTable3D({
         activeWeaponInstanceId={viewModels.activeWeaponInstanceId}
         activeAttackMode={viewModels.activeAttackMode}
         isDualModeWeapon={viewModels.isDualModeWeapon}
+        firstPlayerCharacterId={viewModels.firstPlayerCharacterId}
+        pendingSkillChoiceCharacterIds={viewModels.pendingSkillChoiceCharacterIds}
+        hasFreeReload={viewModels.hasFreeReload}
+        canThrowDragonBile={viewModels.dragonBileTargetZoneIds.length > 0}
+        canIgniteDragonFire={viewModels.dragonFireTargetZoneIds.length > 0}
         onSelectAttackWeapon={actions.handleSelectAttackWeapon}
         onCycleAttackMode={actions.handleCycleAttackMode}
+        onReloadWeapon={actions.handleReloadWeapon}
+        onSwitchActiveSurvivor={actions.handleSwitchActiveSurvivor}
+        onResolveSearchLoot={actions.handleResolveSearchLoot}
+        onChooseNecromancerSpawnRemoval={actions.handleChooseNecromancerSpawnRemoval}
+        onChooseSkill={actions.handleChooseSkill}
         onOpenSystemMenu={onOpenSystemMenu}
         onRestartSolo={onRestartSolo}
         onBackToSoloSetup={onBackToSoloSetup}

@@ -176,5 +176,24 @@ describe("gameTable/presentationGate — adiar spawns enquanto dialog de dados e
       }),
       false,
     );
+    // Decisão de regra pendente (escolha de skill, loot cheio, necromante) -> adia fim de turno
+    assert.equal(
+      shouldDeferAutoEndTurn({
+        opensDiceDialog: false,
+        hasPendingPresentation: false,
+        isTradeModalOpen: false,
+        hasPendingRulesDecision: true,
+      }),
+      true,
+    );
+    assert.equal(
+      hasBlockingTableDialog({
+        diceRoll: null,
+        presentationQueueLength: 0,
+        isTradeModalOpen: false,
+        hasPendingRulesDecision: true,
+      }),
+      true,
+    );
   });
 });

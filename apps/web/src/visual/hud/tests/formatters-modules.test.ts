@@ -57,7 +57,7 @@ test("actionBarMapper lida com sheet nula, extração de disponibilidade e overr
     interactLabel: "Pegar Objetivo",
     interactShortLabel: "Objetivo",
   });
-  assert.equal(disabledBar.length, 8);
+  assert.equal(disabledBar.length, 9);
   assert.ok(disabledBar.every((btn) => !btn.enabled));
   const interactNull = disabledBar.find((btn) => btn.kind === "interact");
   assert.equal(interactNull?.label, "Pegar Objetivo");
@@ -78,6 +78,8 @@ test("actionBarMapper lida com sheet nula, extração de disponibilidade e overr
   assert.equal(byKind.get("equip")?.enabled, true);
   assert.equal(byKind.get("interact")?.enabled, true);
   assert.equal(byKind.get("interact")?.shortLabel, "Cofre");
+  assert.equal(byKind.get("make_noise")?.enabled, true);
+  assert.equal(byKind.get("make_noise")?.shortcut, "N");
   assert.equal(byKind.get("end_turn")?.isDestructive, true);
 
   assert.deepEqual(createHudActionIntent("attack", "nelly"), {

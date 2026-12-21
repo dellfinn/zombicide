@@ -48,7 +48,14 @@ export interface InspectedItemEntry {
   readonly slotLocation: ItemSlotLocation;
 }
 
-export type TacticalActionId = "move" | "attack" | "search" | "open_door" | "trade" | "interact";
+export type TacticalActionId =
+  | "move"
+  | "attack"
+  | "search"
+  | "open_door"
+  | "trade"
+  | "make_noise"
+  | "interact";
 
 export interface TacticalActionSlotDescriptor {
   readonly id: TacticalActionId;
@@ -236,6 +243,24 @@ export function buildInventoryActionPayload(
         enchantmentId: option.enchantmentId,
         copyInstanceId: itemId,
       };
+    case "reload_weapon":
+      return {
+        type: "reload_weapon",
+        characterId,
+        weaponInstanceId: itemId,
+      };
+    case "throw_dragon_bile":
+      return {
+        type: "throw_dragon_bile",
+        characterId,
+        instanceId: itemId,
+      };
+    case "ignite_dragon_fire":
+      return {
+        type: "ignite_dragon_fire",
+        characterId,
+        instanceId: itemId,
+      };
     default: {
       const exhaustive: never = option;
       return exhaustive;
@@ -253,6 +278,7 @@ export function buildTacticalActionSlots(
   const searchBtn = byKind.get("search");
   const doorBtn = byKind.get("open_door");
   const tradeBtn = byKind.get("trade");
+  const noiseBtn = byKind.get("make_noise");
   const interactBtn = byKind.get("interact");
 
   return [
@@ -289,6 +315,13 @@ export function buildTacticalActionSlots(
       label: isBusy("trade") ? "..." : "TROCAR",
       shortcut: "T",
       btn: tradeBtn,
+      highlight: false,
+    },
+    {
+      id: "make_noise",
+      label: isBusy("make_noise") ? "..." : "BARULHO",
+      shortcut: "N",
+      btn: noiseBtn,
       highlight: false,
     },
     {

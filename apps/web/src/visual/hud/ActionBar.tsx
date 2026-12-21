@@ -49,6 +49,11 @@ export function ActionBar({
   onInventoryAction,
   freeReorganizeAllowed = false,
   castEnchantmentCopyIdsThisTurn = EMPTY_STRING_LIST,
+  unloadedWeaponIds = EMPTY_STRING_LIST,
+  hasFreeReload = false,
+  canThrowDragonBile = true,
+  canIgniteDragonFire = false,
+  onReloadWeapon,
   activatableSkills = EMPTY_ACTIVATABLE_SKILLS,
   onActivateSkill,
   activeWeaponInstanceId = null,
@@ -284,9 +289,19 @@ export function ActionBar({
     [dragSource, dragOverSlotKey, getDropActionForTarget],
   );
 
-  const hoveredDetails = hoveredItem
+  const hoveredBaseDetails = hoveredItem
     ? resolveItemDetails(hoveredItem.item, DEFAULT_ITEM_DEFINITIONS)
     : null;
+  const hoveredDetails =
+    hoveredBaseDetails && hoveredItem && unloadedWeaponIds.includes(hoveredItem.item.instanceId)
+      ? {
+          ...hoveredBaseDetails,
+          tags: [
+            { id: "unloaded", label: "Descarregada", tone: "crimson" as const },
+            ...hoveredBaseDetails.tags,
+          ],
+        }
+      : hoveredBaseDetails;
 
   const inspectedActionModel =
     inspectedEntry && sheet
@@ -295,7 +310,14 @@ export function ActionBar({
           inspectedEntry.slotLocation,
           sheet,
           DEFAULT_ITEM_DEFINITIONS,
-          { freeReorganizeAllowed, castEnchantmentCopyIdsThisTurn },
+          {
+            freeReorganizeAllowed,
+            castEnchantmentCopyIdsThisTurn,
+            unloadedWeaponIds,
+            hasFreeReload,
+            canThrowDragonBile,
+            canIgniteDragonFire,
+          },
         )
       : null;
 
@@ -386,6 +408,10 @@ export function ActionBar({
             activeWeaponInstanceId={activeWeaponInstanceId}
             activeAttackMode={activeAttackMode}
             isDualModeWeapon={isDualModeWeapon}
+            unloadedWeaponIds={unloadedWeaponIds}
+            hasFreeReload={hasFreeReload}
+            actionsRemaining={sheet?.actionsRemaining ?? 0}
+            onReloadWeapon={onReloadWeapon}
             onSelectAttackWeapon={onSelectAttackWeapon}
             onCycleAttackMode={onCycleAttackMode}
             isSlotInspected={isSlotInspected}

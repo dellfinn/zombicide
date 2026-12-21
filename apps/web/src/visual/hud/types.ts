@@ -32,6 +32,7 @@ export type HudActionKind =
   | "trade"
   | "attack"
   | "open_door"
+  | "make_noise"
   | "interact"
   | "end_turn";
 
@@ -50,6 +51,7 @@ export type HudActionIntent =
       readonly weaponInstanceId?: string;
     }
   | { readonly type: "open_door"; readonly characterId: string }
+  | { readonly type: "make_noise"; readonly characterId: string }
   | { readonly type: "interact"; readonly characterId: string }
   | { readonly type: "end_turn"; readonly characterId: string };
 
@@ -249,7 +251,12 @@ export interface PartyTurnRailProps {
   readonly selectedCharacterId: string | null;
   readonly completedTurnPlayerIds?: readonly string[];
   readonly escapedCharacterIds?: readonly string[];
+  readonly firstPlayerCharacterId?: string | null;
+  readonly invisibleSurvivorIds?: readonly string[];
+  readonly speedBonusMovesByChar?: Readonly<Record<string, number>>;
+  readonly pendingSkillChoiceCharacterIds?: readonly string[];
   readonly onSelectCharacter: (characterId: string) => void;
+  readonly onSwitchActiveSurvivor?: (characterId: string) => void;
   readonly className?: string;
 }
 
@@ -309,6 +316,21 @@ export type HudInventoryAction =
       readonly characterId: string;
       readonly enchantmentId: "healing" | "invisibility" | "repulse" | "speed";
       readonly copyInstanceId: string;
+    }
+  | {
+      readonly type: "reload_weapon";
+      readonly characterId: string;
+      readonly weaponInstanceId: string;
+    }
+  | {
+      readonly type: "throw_dragon_bile";
+      readonly characterId: string;
+      readonly instanceId: string;
+    }
+  | {
+      readonly type: "ignite_dragon_fire";
+      readonly characterId: string;
+      readonly instanceId: string;
     };
 
 export interface ActionBarProps {
@@ -318,6 +340,11 @@ export interface ActionBarProps {
   readonly onInventoryAction?: (action: HudInventoryAction) => void;
   readonly freeReorganizeAllowed?: boolean;
   readonly castEnchantmentCopyIdsThisTurn?: readonly string[];
+  readonly unloadedWeaponIds?: readonly string[];
+  readonly hasFreeReload?: boolean;
+  readonly canThrowDragonBile?: boolean;
+  readonly canIgniteDragonFire?: boolean;
+  readonly onReloadWeapon?: (weaponInstanceId: string) => void;
   readonly activatableSkills?: readonly ActivatableSkillView[];
   readonly onActivateSkill?: (skillId: string) => void;
   readonly activeWeaponInstanceId?: string | null;

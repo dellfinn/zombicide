@@ -1,3 +1,4 @@
+import type { SoloMatchState } from "../../../../packages/engine/singleplayer/index.ts";
 import type { RoundPresentationItem } from "../visual/studio/RoundEventPresentation.tsx";
 import type { ActiveDiceRoll } from "./helpers.ts";
 
@@ -55,19 +56,45 @@ export function resolvePresentationGate(input: PresentationGateInput): Presentat
   };
 }
 
+/**
+ * Retorna verdadeiro se existir qualquer decisão de regra pendente no estado da engine
+ * (busca com inventário cheio, escolha de remoção de Spawn do Necromante ou escolha de habilidade).
+ */
+export function hasPendingRulesDecision(state: SoloMatchState): boolean {
+  if (state.match.mission.status !== "in_progress") return false;
+  if (state.pendingSearchLoot !== null && state.pendingSearchLoot !== undefined) return true;
+  if (
+    state.pendingNecromancerKillRewards.length > 0 &&
+    state.spawnTokens.some((token) => token.active)
+  ) {
+    return true;
+  }
+  for (const participant of state.match.participants) {
+    const char = state.match.characters[participant.characterId];
+    if (char !== undefined && char.health > 0 && (char.pendingSkillChoices?.length ?? 0) > 0) {
+      return true;
+    }
+  }
+  return false;
+}
+
 export interface TableDialogGateInput {
   readonly diceRoll: ActiveDiceRoll | null;
   readonly presentationQueueLength: number;
   readonly isTradeModalOpen?: boolean;
+  readonly hasPendingRulesDecision?: boolean;
 }
 
 /**
  * Retorna verdadeiro enquanto houver qualquer diálogo/apresentação ativo na mesa
- * (rolagem de dados, apresentação de spawns/eventos de rodada ou modal de troca).
+ * (rolagem de dados, apresentação de spawns/eventos de rodada, modal de troca ou decisão de regra).
  */
 export function hasBlockingTableDialog(input: TableDialogGateInput): boolean {
   return (
-    input.diceRoll !== null || input.presentationQueueLength > 0 || input.isTradeModalOpen === true
+    input.diceRoll !== null ||
+    input.presentationQueueLength > 0 ||
+    input.isTradeModalOpen === true ||
+    input.hasPendingRulesDecision === true
   );
 }
 
@@ -75,13 +102,19 @@ export interface AutoEndTurnDeferInput {
   readonly opensDiceDialog: boolean;
   readonly hasPendingPresentation: boolean;
   readonly isTradeModalOpen?: boolean;
+  readonly hasPendingRulesDecision?: boolean;
 }
 
 /**
  * Indica se o fim de turno automático deve ser adiado porque o comando recém-executado
  * abriu ou mantém um diálogo/apresentação na tela (ex.: rolagem de dados ao abrir porta
- * ou atacar, ou cartas de spawn pendentes).
+ * ou atacar, cartas de spawn pendentes ou modais de decisão de regra).
  */
 export function shouldDeferAutoEndTurn(input: AutoEndTurnDeferInput): boolean {
-  return input.opensDiceDialog || input.hasPendingPresentation || input.isTradeModalOpen === true;
+  return (
+    input.opensDiceDialog ||
+    input.hasPendingPresentation ||
+    input.isTradeModalOpen === true ||
+    input.hasPendingRulesDecision === true
+  );
 }

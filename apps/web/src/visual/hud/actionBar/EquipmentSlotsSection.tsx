@@ -17,6 +17,10 @@ export interface EquipmentSlotsSectionProps {
   readonly activeWeaponInstanceId?: string | null;
   readonly activeAttackMode?: "melee" | "ranged" | "magic" | null;
   readonly isDualModeWeapon?: boolean;
+  readonly unloadedWeaponIds?: readonly string[];
+  readonly hasFreeReload?: boolean;
+  readonly actionsRemaining?: number;
+  readonly onReloadWeapon?: (weaponInstanceId: string) => void;
   readonly onSelectAttackWeapon?: (instanceId: string) => void;
   readonly onCycleAttackMode?: () => void;
   readonly isSlotInspected: (
@@ -93,6 +97,10 @@ export const EquipmentSlotsSection = memo(function EquipmentSlotsSection({
   activeWeaponInstanceId = null,
   activeAttackMode = null,
   isDualModeWeapon = false,
+  unloadedWeaponIds,
+  hasFreeReload = false,
+  actionsRemaining = 0,
+  onReloadWeapon,
   onSelectAttackWeapon,
   onCycleAttackMode,
   isSlotInspected,
@@ -112,6 +120,9 @@ export const EquipmentSlotsSection = memo(function EquipmentSlotsSection({
 
   const leftIsWeapon = isAttackWeaponItem(leftHand);
   const rightIsWeapon = isAttackWeaponItem(rightHand);
+  const leftIsUnloaded = Boolean(leftHand && unloadedWeaponIds?.includes(leftHand.instanceId));
+  const rightIsUnloaded = Boolean(rightHand && unloadedWeaponIds?.includes(rightHand.instanceId));
+  const canReloadNow = isActiveTurn && (hasFreeReload || actionsRemaining >= 1);
   const leftIsActiveWeapon =
     leftIsWeapon &&
     leftHand !== null &&
@@ -135,7 +146,25 @@ export const EquipmentSlotsSection = memo(function EquipmentSlotsSection({
         >
           <span>MÃO ESQ.</span>
         </div>
-        {leftIsWeapon && leftHand && isActiveTurn && onSelectAttackWeapon ? (
+        {leftIsUnloaded && leftHand && isActiveTurn && onReloadWeapon ? (
+          <button
+            type="button"
+            className={`${styles.weaponSelectChip} ${styles.weaponSelectChipReload}`}
+            disabled={!canReloadNow}
+            title={
+              canReloadNow
+                ? `Recarregar ${leftHand.name} (${hasFreeReload ? "Grátis" : "1 PA"})`
+                : "Descarregada — sem ações (PA) para recarregar agora"
+            }
+            aria-label={`Recarregar ${leftHand.name}`}
+            onClick={(e) => {
+              e.stopPropagation();
+              onReloadWeapon(leftHand.instanceId);
+            }}
+          >
+            {hasFreeReload ? "RECARR. (0)" : "RECARR. 1PA"}
+          </button>
+        ) : leftIsWeapon && leftHand && isActiveTurn && onSelectAttackWeapon ? (
           <button
             type="button"
             className={`${styles.weaponSelectChip} ${leftIsActiveWeapon ? styles.weaponSelectChipActive : ""}`}
@@ -240,7 +269,25 @@ export const EquipmentSlotsSection = memo(function EquipmentSlotsSection({
         >
           <span>MÃO DIR.</span>
         </div>
-        {rightIsWeapon && rightHand && isActiveTurn && onSelectAttackWeapon ? (
+        {rightIsUnloaded && rightHand && isActiveTurn && onReloadWeapon ? (
+          <button
+            type="button"
+            className={`${styles.weaponSelectChip} ${styles.weaponSelectChipReload}`}
+            disabled={!canReloadNow}
+            title={
+              canReloadNow
+                ? `Recarregar ${rightHand.name} (${hasFreeReload ? "Grátis" : "1 PA"})`
+                : "Descarregada — sem ações (PA) para recarregar agora"
+            }
+            aria-label={`Recarregar ${rightHand.name}`}
+            onClick={(e) => {
+              e.stopPropagation();
+              onReloadWeapon(rightHand.instanceId);
+            }}
+          >
+            {hasFreeReload ? "RECARR. (0)" : "RECARR. 1PA"}
+          </button>
+        ) : rightIsWeapon && rightHand && isActiveTurn && onSelectAttackWeapon ? (
           <button
             type="button"
             className={`${styles.weaponSelectChip} ${rightIsActiveWeapon ? styles.weaponSelectChipActive : ""}`}

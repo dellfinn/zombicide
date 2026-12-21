@@ -1,0 +1,177 @@
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.intro {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: #e4d4b7;
+}
+
+.optionList {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px;
+}
+
+.optionCard {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  border: 1.5px solid rgba(196, 154, 92, 0.42);
+  background: linear-gradient(180deg, rgba(35, 27, 20, 0.94), rgba(18, 14, 11, 0.98));
+  color: #f6e7c9;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 140ms ease,
+    transform 120ms ease,
+    background 140ms ease,
+    box-shadow 140ms ease;
+}
+
+.optionCard:hover {
+  border-color: #f4cc72;
+  background: linear-gradient(180deg, rgba(56, 42, 26, 0.96), rgba(28, 20, 14, 0.98));
+  transform: translateY(-1px);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55);
+}
+
+.optionHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+}
+
+.optionTitle {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: #fff2d4;
+}
+
+.optionBadge {
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  background: rgba(140, 84, 24, 0.45);
+  border: 1px solid rgba(242, 188, 92, 0.55);
+  color: #ffe3a8;
+}
+
+.optionBadgeCrimson {
+  background: rgba(138, 28, 24, 0.55);
+  border-color: rgba(240, 106, 92, 0.65);
+  color: #ffd8d2;
+}
+
+.optionDesc {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: #cbb899;
+}
+
+.drawnLootBox {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1.5px solid rgba(236, 186, 94, 0.55);
+  background: rgba(48, 35, 20, 0.65);
+}
+
+.drawnLootInfo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.drawnArt {
+  width: 48px;
+  height: 48px;
+  border-radius: 6px;
+  overflow: hidden;
+  background: rgba(10, 8, 7, 0.72);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.drawnName {
+  font-size: 14px;
+  font-weight: 800;
+  color: #fff2d4;
+}
+
+.drawnMeta {
+  font-size: 11.5px;
+  color: #cbb899;
+}
+
+.inventoryGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(126px, 1fr));
+  gap: 8px;
+  max-height: min(44vh, 320px);
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.inventoryCard {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 8px 6px;
+  border-radius: 6px;
+  border: 1px solid rgba(176, 138, 84, 0.38);
+  background: rgba(24, 19, 15, 0.92);
+  color: #f2e2c4;
+  text-align: center;
+  cursor: pointer;
+  transition:
+    border-color 140ms ease,
+    background 140ms ease,
+    transform 120ms ease;
+}
+
+.inventoryCard:hover {
+  border-color: #f06a5c;
+  background: rgba(78, 24, 20, 0.75);
+  transform: translateY(-1px);
+}
+
+.inventorySlotTag {
+  font-size: 9.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #bda886;
+}
+
+.inventoryName {
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.inventoryActionHint {
+  font-size: 10px;
+  font-weight: 800;
+  color: #f6a498;
+}

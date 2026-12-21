@@ -1,4 +1,5 @@
 import { useCallback, useEffect } from "react";
+import type { SkillId, SkillTierWithChoice } from "../../../../packages/engine/characters";
 import { DEFAULT_ITEM_DEFINITIONS } from "../../../../packages/engine/scenarios";
 import {
   dispatchSoloCommand,
@@ -40,7 +41,11 @@ import type { GameTableState } from "./useGameTableState";
 import type { GameTableViewModels } from "./useGameTableViewModels";
 import { recordDevFlightEvent } from "./flightRecorder";
 import { resolveObjectiveTokenClickAction } from "./objectiveHelpers";
-import { hasBlockingTableDialog, shouldDeferAutoEndTurn } from "./presentationGate";
+import {
+  hasBlockingTableDialog,
+  hasPendingRulesDecision,
+  shouldDeferAutoEndTurn,
+} from "./presentationGate";
 import { resolveVaultDoorClickAction } from "./vaultHelpers";
 import { getNextAttackMode } from "./weaponSelection";
 
@@ -85,6 +90,7 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
     diceRoll,
     presentationQueueLength: presentationQueue.length,
     isTradeModalOpen,
+    hasPendingRulesDecision: hasPendingRulesDecision(soloState),
   });
 
   const {
@@ -105,6 +111,8 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
     activeSkill,
     activeSkillZoneSet,
     interactableEnemyIdSet,
+    dragonBileTargetZoneIds,
+    dragonFireTargetZoneIds,
     contextualInteraction,
   } = viewModels;
 
@@ -323,6 +331,7 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
         opensDiceDialog,
         hasPendingPresentation: doorQueue.length > 0 || presentationQueue.length > 0,
         isTradeModalOpen,
+        hasPendingRulesDecision: hasPendingRulesDecision(result.state),
       });
 
       let finalState = result.state;
@@ -589,6 +598,7 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
         opensDiceDialog: openedDiceDialog,
         hasPendingPresentation: presentationQueue.length > 0,
         isTradeModalOpen,
+        hasPendingRulesDecision: hasPendingRulesDecision(finalState),
       });
       if (
         !deferSeqAutoEnd &&
@@ -760,6 +770,7 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
               opensDiceDialog: attackRes.combat !== undefined,
               hasPendingPresentation: presentationQueue.length > 0,
               isTradeModalOpen,
+              hasPendingRulesDecision: hasPendingRulesDecision(attackRes.state),
             });
             let chainedAutoEndResult: ReturnType<typeof dispatchSoloCommand> | null = null;
             let chainedFinalState = attackRes.state;
@@ -847,6 +858,7 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
       // Sem ataque encadeado: aplica estado da skill (respeitando auto-end-turn se 0 PA e 0 ações livres)
       if (
         !hasBlockingDialog &&
+        !hasPendingRulesDecision(skillRes.state) &&
         shouldAutoEndTurn(skillRes.state.match, settings, getSoloFreeActionOptions(skillRes.state))
       ) {
         const autoEnd = dispatchSoloCommand(skillRes.state, { type: "end_turn" });
@@ -1008,6 +1020,38 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
         isAccessibleDestination: boardView.accessibleDestinationIds.includes(zoneId),
       });
       setSelectedZoneId(zoneId);
+      if (interactionMode === "dragon_bile") {
+        if (dragonBileTargetZoneIds.includes(zoneId)) {
+          setInteractionMode("inspect");
+          const replaceTokenId =
+            soloState.dragonBileTokens.length >= 2 ? soloState.dragonBileTokens[0]?.id : undefined;
+          executeCommand({
+            type: "throw_dragon_bile",
+            targetZoneId: zoneId,
+            ...(replaceTokenId !== undefined ? { replaceTokenId } : {}),
+          });
+        } else {
+          appendLog(
+            "rejection",
+            "Zona fora do alcance da Bílis de Dragão (0–1 com linha de visão). Clique em uma zona destacada ou pressione ESC.",
+            activeCharacterName,
+          );
+        }
+        return;
+      }
+      if (interactionMode === "dragon_fire") {
+        if (dragonFireTargetZoneIds.includes(zoneId)) {
+          setInteractionMode("inspect");
+          executeCommand({ type: "ignite_dragon_fire", targetZoneId: zoneId });
+        } else {
+          appendLog(
+            "rejection",
+            "Nenhuma Bílis de Dragão nesta zona ao alcance da Tocha (0–1 com linha de visão). Clique em uma zona destacada ou pressione ESC.",
+            activeCharacterName,
+          );
+        }
+        return;
+      }
       if (interactionMode === "skill" && activeSkill) {
         if (activeSkillZoneSet.has(zoneId)) {
           executeActiveSkillOnZone(activeSkill, zoneId);
@@ -1060,6 +1104,9 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
     },
     [
       interactionMode,
+      dragonBileTargetZoneIds,
+      dragonFireTargetZoneIds,
+      setInteractionMode,
       activeSkill,
       activeSkillZoneSet,
       executeActiveSkillOnZone,
@@ -1396,10 +1443,65 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
             enchantmentId: action.enchantmentId,
             copyInstanceId: action.copyInstanceId,
           });
+          return;
+        case "reload_weapon":
+          executeCommand({
+            type: "reload_weapon",
+            ...(action.weaponInstanceId !== undefined
+              ? { weaponInstanceId: action.weaponInstanceId }
+              : {}),
+          });
+          return;
+        case "throw_dragon_bile":
+          if (dragonBileTargetZoneIds.length === 1) {
+            const replaceTokenId =
+              soloState.dragonBileTokens.length >= 2
+                ? soloState.dragonBileTokens[0]?.id
+                : undefined;
+            executeCommand({
+              type: "throw_dragon_bile",
+              targetZoneId: dragonBileTargetZoneIds[0],
+              ...(replaceTokenId !== undefined ? { replaceTokenId } : {}),
+            });
+          } else if (dragonBileTargetZoneIds.length > 1) {
+            setInteractionMode("dragon_bile");
+          } else {
+            appendLog(
+              "rejection",
+              "Nenhuma zona válida ao alcance da Bílis de Dragão.",
+              activeCharacterName,
+            );
+          }
+          return;
+        case "ignite_dragon_fire":
+          if (dragonFireTargetZoneIds.length === 1) {
+            executeCommand({
+              type: "ignite_dragon_fire",
+              targetZoneId: dragonFireTargetZoneIds[0],
+            });
+          } else if (dragonFireTargetZoneIds.length > 1) {
+            setInteractionMode("dragon_fire");
+          } else {
+            appendLog(
+              "rejection",
+              "Nenhuma zona com Bílis de Dragão ao alcance da Tocha (0–1 com linha de visão).",
+              activeCharacterName,
+            );
+          }
           break;
       }
     },
-    [activeCharacterId, soloState.freeReorganizeAllowedForCharId, executeCommand],
+    [
+      activeCharacterId,
+      soloState.freeReorganizeAllowedForCharId,
+      soloState.dragonBileTokens,
+      dragonBileTargetZoneIds,
+      dragonFireTargetZoneIds,
+      setInteractionMode,
+      appendLog,
+      activeCharacterName,
+      executeCommand,
+    ],
   );
 
   const handleHudAction = useCallback(
@@ -1530,6 +1632,12 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
         return;
       }
 
+      if (intent.type === "make_noise") {
+        setInteractionMode("inspect");
+        executeCommand({ type: "make_noise" });
+        return;
+      }
+
       if (intent.type === "end_turn") {
         setInteractionMode("inspect");
         executeCommand({ type: "end_turn" });
@@ -1608,6 +1716,47 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
     [executeCommand, setIsTradeModalOpen],
   );
 
+  const handleReloadWeapon = useCallback(
+    (weaponInstanceId?: string) => {
+      if (match.mission.status !== "in_progress") return;
+      executeCommand({
+        type: "reload_weapon",
+        ...(weaponInstanceId !== undefined ? { weaponInstanceId } : {}),
+      });
+    },
+    [match.mission.status, executeCommand],
+  );
+
+  const handleSwitchActiveSurvivor = useCallback(
+    (characterId: string) => {
+      if (match.mission.status !== "in_progress") return;
+      setInteractionMode("inspect");
+      executeCommand({ type: "select_active_survivor", characterId });
+    },
+    [match.mission.status, setInteractionMode, executeCommand],
+  );
+
+  const handleResolveSearchLoot = useCallback(
+    (discardCardId: string) => {
+      executeCommand({ type: "resolve_search_loot", discardCardId });
+    },
+    [executeCommand],
+  );
+
+  const handleChooseNecromancerSpawnRemoval = useCallback(
+    (tokenId: string) => {
+      executeCommand({ type: "choose_necromancer_spawn_removal", tokenId });
+    },
+    [executeCommand],
+  );
+
+  const handleChooseSkill = useCallback(
+    (characterId: string, tier: SkillTierWithChoice, skillId: SkillId) => {
+      executeCommand({ type: "choose_skill", characterId, tier, skillId });
+    },
+    [executeCommand],
+  );
+
   return {
     handleDebugApplyStep,
     executeCommand,
@@ -1630,6 +1779,11 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
     handleCycleAttackMode,
     handleHudAction,
     handleConfirmTrade,
+    handleReloadWeapon,
+    handleSwitchActiveSurvivor,
+    handleResolveSearchLoot,
+    handleChooseNecromancerSpawnRemoval,
+    handleChooseSkill,
   };
 }
 
