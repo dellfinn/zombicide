@@ -3,15 +3,13 @@ import type { PlayableMatchState } from "../../../../../packages/engine/scenario
 /**
  * Retorna os `zoneId`s de cômodos fechados que ainda não foram revelados/iluminados
  * (não estão em `revealedZones`, nenhuma porta aberta ligada ao componente do prédio
- * e nenhuma miniatura viva dentro dele).
+ * e nenhum sobrevivente dentro dele). Zumbis pré-posicionados em interiores fechados
+ * não dissipam a névoa enquanto todas as portas do prédio permanecerem fechadas.
  */
 export function darkInteriorZones(match: PlayableMatchState): Set<string> {
   const { graph, entities } = match.navigation;
   const lit = new Set<string>(match.revealedZones ?? []);
 
-  for (const enemy of match.enemies) {
-    if (enemy.health > 0) lit.add(enemy.zoneId);
-  }
   for (const { characterId } of match.participants) {
     const zone = entities[characterId]?.zoneId;
     if (zone) lit.add(zone);
