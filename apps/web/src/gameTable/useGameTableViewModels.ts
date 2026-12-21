@@ -57,6 +57,7 @@ import {
 } from "../visual/survivors";
 import { resolveGameCursor } from "../visual/ui/cursor";
 import type { GameTableState } from "./useGameTableState";
+import { buildVaultZoneBounds, expandBoundsForVaults } from "./vaultHelpers";
 import {
   buildMissionStatusView,
   computeContextualInteraction,
@@ -129,7 +130,7 @@ export function useGameTableViewModels(params: {
     [boardTiles],
   );
 
-  const zoneBoundsById = useMemo(
+  const boardZoneBoundsById = useMemo(
     () =>
       buildBoardZonesWorldBounds(TILE_DEFINITIONS, match.board.placements, {
         tileSize: DEFAULT_TILE_SIZE,
@@ -137,6 +138,22 @@ export function useGameTableViewModels(params: {
         zoneRegionsByFace: TILE_ZONE_REGIONS_BY_FACE,
       }),
     [match.board.placements],
+  );
+
+  const vaultZoneBoundsById = useMemo(
+    () =>
+      buildVaultZoneBounds(match.missionDefinition.vaults ?? [], boardBounds, DEFAULT_TILE_SIZE),
+    [match.missionDefinition.vaults, boardBounds],
+  );
+
+  const zoneBoundsById = useMemo(
+    () => ({ ...boardZoneBoundsById, ...vaultZoneBoundsById }),
+    [boardZoneBoundsById, vaultZoneBoundsById],
+  );
+
+  const cameraBoardBounds = useMemo(
+    () => expandBoundsForVaults(boardBounds, vaultZoneBoundsById),
+    [boardBounds, vaultZoneBoundsById],
   );
 
   const { cues, finish } = useBoardEffects(match, zoneBoundsById);
@@ -529,6 +546,7 @@ export function useGameTableViewModels(params: {
   const doorPlacements = useMemo<readonly DoorPlacementView[]>(() => {
     const list: DoorPlacementView[] = [];
     for (const door of Object.values(match.navigation.graph.doors)) {
+      if (door.metadata?.isVaultDoor === true) continue;
       const conn = Object.values(match.navigation.graph.connections).find(
         (c) => c.doorId === door.id,
       );
@@ -607,6 +625,7 @@ export function useGameTableViewModels(params: {
     boardTiles,
     floorPlan,
     boardBounds,
+    cameraBoardBounds,
     zoneBoundsById,
     cues,
     finish,

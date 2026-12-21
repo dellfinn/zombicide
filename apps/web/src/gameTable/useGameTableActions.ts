@@ -42,6 +42,7 @@ import {
 } from "./actionHelpers";
 import type { GameTableState } from "./useGameTableState";
 import type { GameTableViewModels } from "./useGameTableViewModels";
+import { resolveVaultDoorClickAction } from "./vaultHelpers";
 
 export interface UseGameTableActionsParams {
   readonly state: GameTableState;
@@ -994,15 +995,42 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
   );
 
   const handleSelectVaultDoor = useCallback(
-    (doorId: DoorId, entryZoneId: ZoneId, isOpen: boolean, isHeroHere: boolean) => {
-      if (match.mission.status !== "in_progress") return;
-      if (!isOpen && isHeroHere) {
-        handleRequestOpenDoor(doorId);
-      } else if (interactionMode === "move") {
-        handleMoveToZone(entryZoneId);
+    (doorId: DoorId, entryZoneId: ZoneId, vaultZoneId: ZoneId, isOpen: boolean) => {
+      const action = resolveVaultDoorClickAction({
+        matchStatus: match.mission.status,
+        interactionMode,
+        doorId,
+        entryZoneId,
+        vaultZoneId,
+        isOpen,
+        activeZoneId,
+      });
+      if (action.kind === "open_door") {
+        handleRequestOpenDoor(action.doorId);
+      } else if (action.kind === "move") {
+        setInteractionMode("inspect");
+        executeCommand({ type: "move", targetZoneId: action.targetZoneId });
+      } else if (action.kind === "move_to_entry") {
+        handleMoveToZone(action.targetZoneId);
       }
     },
-    [match.mission.status, interactionMode, handleRequestOpenDoor, handleMoveToZone],
+    [
+      match.mission.status,
+      interactionMode,
+      activeZoneId,
+      handleRequestOpenDoor,
+      setInteractionMode,
+      executeCommand,
+      handleMoveToZone,
+    ],
+  );
+
+  const handlePickupVaultArtifact = useCallback(
+    (vaultId: string) => {
+      if (match.mission.status !== "in_progress") return;
+      executeCommand({ type: "pickup_vault_artifact", vaultId });
+    },
+    [match.mission.status, executeCommand],
   );
 
   const handleSelectExitZone = useCallback(
@@ -1268,6 +1296,7 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
     handleRequestOpenDoor,
     handleSelectObjectiveToken,
     handleSelectVaultDoor,
+    handlePickupVaultArtifact,
     handleSelectExitZone,
     handleSelectItem,
     handleInventoryAction,

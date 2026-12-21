@@ -24,6 +24,7 @@ import {
   DoorMarker3D,
   ObjectiveBeacon3D,
   SpawnZoneMarker3D,
+  VaultChamber3D,
 } from "../visual/effects";
 import { ActiveHeroLight } from "../visual/effects/ActiveHeroLight";
 import { Atmosphere } from "../visual/effects/Atmosphere";
@@ -40,6 +41,7 @@ import { ActiveTurnCameraFocus, PresentationCameraFocus } from "./CameraFocusCon
 import { GAME_TABLE_CAMERA_CONFIG, type InteractionMode } from "./helpers";
 import type { GameTableState } from "./useGameTableState";
 import type { GameTableViewModels } from "./useGameTableViewModels";
+import { buildVaultDoorLabel } from "./vaultHelpers";
 
 const CAMERA_SETTINGS = { position: [8, 22, 16] as [number, number, number], near: 0.1, far: 150 };
 const BOARD_LIGHTING = { preset: "twilight" as const };
@@ -90,6 +92,7 @@ export interface GameBoardCanvasProps {
   readonly boardTiles: GameTableViewModels["boardTiles"];
   readonly floorPlan: GameTableViewModels["floorPlan"];
   readonly boardBounds: GameTableViewModels["boardBounds"];
+  readonly cameraBoardBounds: GameTableViewModels["cameraBoardBounds"];
   readonly zoneBoundsById: GameTableViewModels["zoneBoundsById"];
   readonly cues: GameTableViewModels["cues"];
   readonly finish: GameTableViewModels["finish"];
@@ -129,9 +132,10 @@ export interface GameBoardCanvasProps {
   readonly onSelectVaultDoor: (
     doorId: DoorId,
     entryZoneId: ZoneId,
+    vaultZoneId: ZoneId,
     isOpen: boolean,
-    isHeroHere: boolean,
   ) => void;
+  readonly onPickupVaultArtifact: (vaultId: string) => void;
   readonly onSelectExitZone: (exitZoneId: ZoneId) => void;
 }
 
@@ -151,6 +155,7 @@ export const GameBoardCanvas = memo(function GameBoardCanvas({
   boardTiles,
   floorPlan,
   boardBounds,
+  cameraBoardBounds,
   zoneBoundsById,
   cues,
   finish,
@@ -188,6 +193,7 @@ export const GameBoardCanvas = memo(function GameBoardCanvas({
   onSelectEnemy,
   onSelectObjectiveToken,
   onSelectVaultDoor,
+  onPickupVaultArtifact,
   onSelectExitZone,
 }: GameBoardCanvasProps) {
   const dpr = useMemo<[number, number]>(
@@ -245,7 +251,7 @@ export const GameBoardCanvas = memo(function GameBoardCanvas({
           <color attach="background" args={BACKGROUND_ARGS} />
           <SceneEnvironmentAndPost quality={graphicsQuality} />
           <CameraController
-            boardBounds={boardBounds}
+            boardBounds={cameraBoardBounds}
             controllerRef={cameraControllerRef}
             config={GAME_TABLE_CAMERA_CONFIG}
           />
@@ -462,6 +468,27 @@ export const GameBoardCanvas = memo(function GameBoardCanvas({
                 );
               })}
 
+            {(match.missionDefinition.vaults ?? []).map((vault) => {
+              if (!Object.hasOwn(zoneBoundsById, vault.zoneId)) return null;
+              const vaultBounds = zoneBoundsById[vault.zoneId];
+              const vaultState = match.mission.vaults?.[vault.id];
+              const remainingArtifactsCount = vaultState?.remainingArtifacts.length ?? 0;
+              const isAccessible = boardView.accessibleDestinationIds.includes(vault.zoneId);
+              const isOccupiedByActiveHero = activeZoneId === vault.zoneId;
+              return (
+                <VaultChamber3D
+                  key={`vault-chamber-${vault.id}`}
+                  vaultId={vault.id}
+                  color={vault.color}
+                  bounds={vaultBounds}
+                  isAccessible={isAccessible}
+                  isOccupiedByActiveHero={isOccupiedByActiveHero}
+                  remainingArtifactsCount={remainingArtifactsCount}
+                  onPickupArtifact={onPickupVaultArtifact}
+                />
+              );
+            })}
+
             {(match.missionDefinition.vaults ?? []).flatMap((vault) =>
               vault.linkedBoardZones.map((entryZoneId, idx) => {
                 if (!Object.hasOwn(zoneBoundsById, entryZoneId)) return null;
@@ -478,6 +505,13 @@ export const GameBoardCanvas = memo(function GameBoardCanvas({
                       ? "cripta-violeta-aberta"
                       : "cripta-violeta-fechada";
                 const isHeroHere = activeZoneId === entryZoneId;
+                const isHeroInVault = activeZoneId === vault.zoneId;
+                const labelOverride = buildVaultDoorLabel({
+                  color: vault.color,
+                  isOpen,
+                  isHeroHere,
+                  isHeroInVault,
+                });
                 return (
                   <BoardToken3D
                     key={`vault-${vault.id}-${entryZoneId}`}
@@ -485,9 +519,10 @@ export const GameBoardCanvas = memo(function GameBoardCanvas({
                     kind={kind}
                     zone={bounds}
                     slot="center"
-                    showLabel={isHeroHere}
+                    showLabel={isHeroHere || isHeroInVault}
+                    labelOverride={labelOverride}
                     onSelect={() => {
-                      onSelectVaultDoor(doorId, entryZoneId, isOpen, isHeroHere);
+                      onSelectVaultDoor(doorId, entryZoneId, vault.zoneId, isOpen);
                     }}
                   />
                 );

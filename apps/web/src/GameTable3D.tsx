@@ -76,6 +76,7 @@ export function GameTable3D({
         boardTiles={viewModels.boardTiles}
         floorPlan={viewModels.floorPlan}
         boardBounds={viewModels.boardBounds}
+        cameraBoardBounds={viewModels.cameraBoardBounds}
         zoneBoundsById={viewModels.zoneBoundsById}
         cues={viewModels.cues}
         finish={viewModels.finish}
@@ -113,6 +114,7 @@ export function GameTable3D({
         onSelectEnemy={actions.handleSelectEnemy}
         onSelectObjectiveToken={actions.handleSelectObjectiveToken}
         onSelectVaultDoor={actions.handleSelectVaultDoor}
+        onPickupVaultArtifact={actions.handlePickupVaultArtifact}
         onSelectExitZone={actions.handleSelectExitZone}
       />
 
