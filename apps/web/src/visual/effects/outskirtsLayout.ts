@@ -1,4 +1,4 @@
-import type { BoardBounds } from "../board";
+import type { BoardBounds } from "../board/types.ts";
 import {
   HOUSE_MODELS,
   LIGHT_MODELS,
@@ -7,7 +7,33 @@ import {
   buildHouseAndWallAnchors,
   buildPropAndLightAnchors,
   type PlacementAnchor,
-} from "./outskirtsAnchors";
+} from "./outskirtsAnchors.ts";
+import { resolveOutskirtsOverlaps, type OutskirtsExclusionZone } from "./outskirtsCollision.ts";
+
+export {
+  DEFAULT_OUTSKIRTS_FOOTPRINT,
+  OUTSKIRTS_MODEL_FOOTPRINTS,
+  type OutskirtsModelFootprint,
+} from "./outskirtsAnchors.ts";
+export {
+  OUTSKIRTS_BOARD_FOOTPRINT_GAP,
+  OUTSKIRTS_MIN_ITEM_GAP,
+  computeBoardObb,
+  computeObbMtv,
+  computeObbOverlapDepth,
+  computePlacementObb,
+  getOutskirtsModelFootprint,
+  resolveOutskirtsOverlaps,
+  validateOutskirtsPlacements,
+  type ObbCornersXZ,
+  type ObbMtv,
+  type OutskirtsBoardViolation,
+  type OutskirtsExclusionZone,
+  type OutskirtsOverlapViolation,
+  type OutskirtsValidationOptions,
+  type OutskirtsValidationResult,
+  type Vec2XZ,
+} from "./outskirtsCollision.ts";
 
 export type OutskirtsCategory = "house" | "wall" | "prop" | "light";
 
@@ -120,6 +146,7 @@ function appendAnchorGroup(
 export function computeOutskirtsPlacements(
   bounds: BoardBounds,
   seed = 1337,
+  exclusionZones: readonly OutskirtsExclusionZone[] = [],
 ): readonly OutskirtsPlacement[] {
   const baseSeed = fnv1a32(
     `${bounds.cols}x${bounds.rows}:${bounds.width.toFixed(2)}:${bounds.depth.toFixed(2)}:${seed}`,
@@ -174,9 +201,9 @@ export function computeOutskirtsPlacements(
       minClearance: 1.65,
     },
   ];
-  const out: OutskirtsPlacement[] = [];
-  for (const group of groups) appendAnchorGroup(group, baseSeed, scaleRef, bounds, out);
-  return out;
+  const raw: OutskirtsPlacement[] = [];
+  for (const group of groups) appendAnchorGroup(group, baseSeed, scaleRef, bounds, raw);
+  return resolveOutskirtsOverlaps(raw, bounds, OUTSKIRTS_SAFETY_MARGIN, { exclusionZones });
 }
 
 export function extractOutskirtsLights(

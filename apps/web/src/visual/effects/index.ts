@@ -18,17 +18,35 @@ export { GltfPieceModel, type GltfPieceModelProps } from "./GltfPieceModel";
 export { NoiseToken3D } from "./NoiseToken3D";
 export { OutskirtsRing, type OutskirtsRingProps } from "./OutskirtsRing";
 export {
+  OUTSKIRTS_BOARD_FOOTPRINT_GAP,
   OUTSKIRTS_MAX_LIGHTS,
+  OUTSKIRTS_MIN_ITEM_GAP,
   OUTSKIRTS_MODEL_BASE_URL,
+  OUTSKIRTS_MODEL_FOOTPRINTS,
   OUTSKIRTS_SAFETY_MARGIN,
   OUTSKIRTS_TORCH_COLOR,
   computeBoardClearance,
+  computeBoardObb,
+  computeObbMtv,
+  computeObbOverlapDepth,
   computeOutskirtsPlacements,
+  computePlacementObb,
   extractOutskirtsLights,
   fnv1a32,
+  resolveOutskirtsOverlaps,
+  validateOutskirtsPlacements,
+  type ObbCornersXZ,
+  type ObbMtv,
+  type OutskirtsBoardViolation,
   type OutskirtsCategory,
+  type OutskirtsExclusionZone,
+  type OutskirtsModelFootprint,
+  type OutskirtsOverlapViolation,
   type OutskirtsPlacement,
   type OutskirtsTorchLight,
+  type OutskirtsValidationOptions,
+  type OutskirtsValidationResult,
+  type Vec2XZ,
 } from "./outskirtsLayout";
 export { ObjectiveBeacon3D, type ObjectiveBeacon3DExtendedProps } from "./ObjectiveBeacon3D";
 export { PortalAura, type PortalAuraProps } from "./PortalAura";

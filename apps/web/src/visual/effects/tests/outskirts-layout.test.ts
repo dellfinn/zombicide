@@ -2,14 +2,20 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import type { BoardBounds } from "../../board/types.ts";
 import {
+  OUTSKIRTS_BOARD_FOOTPRINT_GAP,
   OUTSKIRTS_MAX_LIGHTS,
+  OUTSKIRTS_MIN_ITEM_GAP,
   OUTSKIRTS_MODEL_BASE_URL,
+  OUTSKIRTS_MODEL_FOOTPRINTS,
   OUTSKIRTS_SAFETY_MARGIN,
   OUTSKIRTS_TORCH_COLOR,
   computeBoardClearance,
   computeOutskirtsPlacements,
   extractOutskirtsLights,
   fnv1a32,
+  resolveOutskirtsOverlaps,
+  validateOutskirtsPlacements,
+  type OutskirtsPlacement,
 } from "../outskirtsLayout.ts";
 import * as THREE from "three";
 import {
@@ -89,6 +95,125 @@ describe("outskirtsLayout", () => {
         );
       }
     }
+  });
+
+  it("never overlaps any two outskirts OBBs or invades board bounds across all grids, seeds and shifted centers", () => {
+    const grids: ReadonlyArray<readonly [number, number]> = [
+      [1, 1],
+      [1, 2],
+      [2, 1],
+      [2, 2],
+      [2, 3],
+      [3, 2],
+      [3, 3],
+      [3, 4],
+      [4, 3],
+    ];
+    const seeds = [1337, 0, 42, 777, 1001, 4242, 9009];
+
+    for (const [cols, rows] of grids) {
+      for (const seed of seeds) {
+        const bounds = makeBounds(
+          cols,
+          rows,
+          5.0,
+          seed === 777 ? 12.5 : 0,
+          seed === 777 ? -7.5 : 0,
+        );
+        const placements = computeOutskirtsPlacements(bounds, seed);
+        const validation = validateOutskirtsPlacements(placements, bounds, {
+          minItemGap: OUTSKIRTS_MIN_ITEM_GAP - 0.02,
+          minBoardGap: OUTSKIRTS_BOARD_FOOTPRINT_GAP - 0.02,
+        });
+
+        assert.equal(
+          validation.overlaps.length,
+          0,
+          `overlaps on ${cols}x${rows} seed=${seed}: ${JSON.stringify(validation.overlaps)}`,
+        );
+        assert.equal(
+          validation.boardInvasions.length,
+          0,
+          `board invasions on ${cols}x${rows} seed=${seed}: ${JSON.stringify(validation.boardInvasions)}`,
+        );
+      }
+    }
+  });
+
+  it("defines valid positive footprints for every outskirts model referenced by computeOutskirtsPlacements", () => {
+    const placements = computeOutskirtsPlacements(makeBounds(2, 2), 1337);
+    for (const item of placements) {
+      assert.ok(
+        Object.hasOwn(OUTSKIRTS_MODEL_FOOTPRINTS, item.modelFile),
+        `missing footprint entry for ${item.modelFile}`,
+      );
+      const fp = OUTSKIRTS_MODEL_FOOTPRINTS[item.modelFile];
+      assert.ok(fp.halfX > 0 && fp.halfZ > 0, `invalid footprint for ${item.modelFile}`);
+    }
+  });
+
+  it("separates artificially colliding placements deterministically via resolveOutskirtsOverlaps", () => {
+    const bounds = makeBounds(2, 2);
+    const colliding: readonly OutskirtsPlacement[] = [
+      {
+        id: "house_test",
+        modelFile: "outskirts_house_ruin_a.glb",
+        modelUrl: `${OUTSKIRTS_MODEL_BASE_URL}/outskirts_house_ruin_a.glb`,
+        category: "house",
+        position: [bounds.maxX + 4.5, 0, bounds.minZ - 3.5],
+        rotationY: 0.2,
+        scale: 1.0,
+        emitsLight: false,
+      },
+      {
+        id: "wall_test",
+        modelFile: "outskirts_wall_broken.glb",
+        modelUrl: `${OUTSKIRTS_MODEL_BASE_URL}/outskirts_wall_broken.glb`,
+        category: "wall",
+        position: [bounds.maxX + 4.2, 0, bounds.minZ - 3.2],
+        rotationY: 0.1,
+        scale: 1.0,
+        emitsLight: false,
+      },
+      {
+        id: "brazier_test",
+        modelFile: "outskirts_brazier.glb",
+        modelUrl: `${OUTSKIRTS_MODEL_BASE_URL}/outskirts_brazier.glb`,
+        category: "light",
+        position: [bounds.maxX + 4.2, 0, bounds.minZ - 3.2],
+        rotationY: 0,
+        scale: 1.0,
+        emitsLight: true,
+      },
+    ];
+
+    assert.equal(validateOutskirtsPlacements(colliding, bounds).ok, false);
+    const resolved = resolveOutskirtsOverlaps(colliding, bounds, OUTSKIRTS_SAFETY_MARGIN);
+    const check = validateOutskirtsPlacements(resolved, bounds, {
+      minItemGap: OUTSKIRTS_MIN_ITEM_GAP - 0.02,
+      minBoardGap: OUTSKIRTS_BOARD_FOOTPRINT_GAP - 0.02,
+    });
+    assert.equal(check.ok, true, JSON.stringify(check));
+  });
+
+  it("keeps outskirts props completely clear of off-board VaultChamber3D exclusion zones", () => {
+    const bounds = makeBounds(2, 3);
+    const vaultExclusions = [
+      {
+        id: "vault:yellow",
+        minX: bounds.maxX + 1.8,
+        maxX: bounds.maxX + 5.2,
+        minZ: bounds.center[2] - 2.6,
+        maxZ: bounds.center[2] + 0.8,
+      },
+    ];
+    const placements = computeOutskirtsPlacements(bounds, 1337, vaultExclusions);
+    const check = validateOutskirtsPlacements(placements, bounds, {
+      minItemGap: OUTSKIRTS_MIN_ITEM_GAP - 0.02,
+      minBoardGap: OUTSKIRTS_BOARD_FOOTPRINT_GAP - 0.02,
+      exclusionZones: vaultExclusions,
+    });
+    assert.equal(check.ok, true, JSON.stringify(check));
   });
 
   it("respects shifted non-zero board centers without invading bounds", () => {

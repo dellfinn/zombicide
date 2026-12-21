@@ -25,6 +25,7 @@ import {
   ObjectiveBeacon3D,
   SpawnZoneMarker3D,
   VaultChamber3D,
+  type OutskirtsExclusionZone,
 } from "../visual/effects";
 import { ActiveHeroLight } from "../visual/effects/ActiveHeroLight";
 import { Atmosphere } from "../visual/effects/Atmosphere";
@@ -220,6 +221,24 @@ export const GameBoardCanvas = memo(function GameBoardCanvas({
     [setIsSceneReady],
   );
 
+  const outskirtsExclusionZones = useMemo<readonly OutskirtsExclusionZone[]>(() => {
+    const zones: OutskirtsExclusionZone[] = [];
+    for (const vault of match.missionDefinition.vaults ?? []) {
+      if (!Object.hasOwn(zoneBoundsById, vault.zoneId)) continue;
+      const vb = zoneBoundsById[vault.zoneId];
+      const halfW = vb.width / 2;
+      const halfD = vb.depth / 2;
+      zones.push({
+        id: `vault:${vault.id}`,
+        minX: vb.center[0] - halfW,
+        maxX: vb.center[0] + halfW,
+        minZ: vb.center[2] - halfD,
+        maxZ: vb.center[2] + halfD,
+      });
+    }
+    return zones;
+  }, [match.missionDefinition.vaults, zoneBoundsById]);
+
   const handlePointerDown = useCallback(() => {
     setIsDraggingBoard(true);
   }, [setIsDraggingBoard]);
@@ -269,7 +288,7 @@ export const GameBoardCanvas = memo(function GameBoardCanvas({
             returnPosition={activeHeroPosition}
             reducedMotion={reducedMotion}
           />
-          <Atmosphere bounds={boardBounds} />
+          <Atmosphere bounds={boardBounds} exclusionZones={outskirtsExclusionZones} />
           <BoardRenderer
             tiles={boardTiles}
             renderMode={floorRenderMode}

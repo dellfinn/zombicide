@@ -6,6 +6,8 @@ import type { BoardBounds } from "../board";
 import {
   computeOutskirtsPlacements,
   extractOutskirtsLights,
+  validateOutskirtsPlacements,
+  type OutskirtsExclusionZone,
   type OutskirtsPlacement,
 } from "./outskirtsLayout";
 import { OUTSKIRTS_GROUND_Y, applyOutskirtsThemeMaterials } from "./outskirtsMaterials";
@@ -15,6 +17,7 @@ export interface OutskirtsRingProps {
   readonly bounds: BoardBounds;
   readonly seed?: number;
   readonly placements?: readonly OutskirtsPlacement[];
+  readonly exclusionZones?: readonly OutskirtsExclusionZone[];
   readonly reducedMotion?: boolean;
 }
 
@@ -156,14 +159,23 @@ export function OutskirtsRing({
   bounds,
   seed = 1337,
   placements: providedPlacements,
+  exclusionZones,
   reducedMotion = false,
 }: OutskirtsRingProps) {
   const placements = useMemo(
-    () => providedPlacements ?? computeOutskirtsPlacements(bounds, seed),
-    [providedPlacements, bounds, seed],
+    () => providedPlacements ?? computeOutskirtsPlacements(bounds, seed, exclusionZones),
+    [providedPlacements, bounds, seed, exclusionZones],
   );
   const lights = useMemo(() => extractOutskirtsLights(placements), [placements]);
   const lightRefs = useRef<Array<THREE.PointLight | null>>([]);
+
+  useEffect(() => {
+    if (!import.meta.env.DEV) return;
+    const validation = validateOutskirtsPlacements(placements, bounds, { exclusionZones });
+    if (!validation.ok) {
+      console.error("[outskirts] Sobreposição ou invasão detectada em runtime:", validation);
+    }
+  }, [placements, bounds, exclusionZones]);
 
   useFrame((state) => {
     if (reducedMotion) return;

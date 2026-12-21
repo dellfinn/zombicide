@@ -11,7 +11,7 @@ import {
   createNoiseField,
   createOutskirtsGroundMaterial,
 } from "./atmosphereShaders";
-import { computeOutskirtsPlacements } from "./outskirtsLayout";
+import { computeOutskirtsPlacements, type OutskirtsExclusionZone } from "./outskirtsLayout";
 import { OUTSKIRTS_GROUND_Y } from "./outskirtsMaterials";
 import { OutskirtsQuarksVfx } from "./OutskirtsQuarksVfx";
 import { OutskirtsRing } from "./OutskirtsRing";
@@ -167,10 +167,19 @@ function AtmosphereFogAndDust(props: {
   );
 }
 
-export function Atmosphere({ bounds }: { readonly bounds: BoardBounds }) {
+export function Atmosphere({
+  bounds,
+  exclusionZones,
+}: {
+  readonly bounds: BoardBounds;
+  readonly exclusionZones?: readonly OutskirtsExclusionZone[];
+}) {
   const reduced = useReducedMotion();
   const { dust, field, groundMaterial } = useAtmosphereResources(bounds, reduced);
-  const placements = useMemo(() => computeOutskirtsPlacements(bounds), [bounds]);
+  const placements = useMemo(
+    () => computeOutskirtsPlacements(bounds, 1337, exclusionZones),
+    [bounds, exclusionZones],
+  );
   const tick = useShaderClock(reduced);
 
   return (
@@ -185,7 +194,12 @@ export function Atmosphere({ bounds }: { readonly bounds: BoardBounds }) {
       </mesh>
       <AtmosphereFogAndDust bounds={bounds} dust={dust} field={field} tick={tick} />
       <OutskirtsQuarksVfx placements={placements} reducedMotion={reduced} />
-      <OutskirtsRing bounds={bounds} placements={placements} reducedMotion={reduced} />
+      <OutskirtsRing
+        bounds={bounds}
+        placements={placements}
+        exclusionZones={exclusionZones}
+        reducedMotion={reduced}
+      />
     </group>
   );
 }

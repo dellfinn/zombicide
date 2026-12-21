@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
+
+# Validação rápida (~80ms) de sobreposições nos outskirts antes de todo commit.
+node scripts/validate-outskirts-overlaps.mjs

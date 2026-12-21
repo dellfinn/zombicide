@@ -13,6 +13,7 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      - run: npm run validate:outskirts
       - run: docker compose up --build --wait
       - run: curl -fsS http://localhost:3030/health
       - run: npx playwright install --with-deps chromium
