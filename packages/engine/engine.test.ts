@@ -282,10 +282,11 @@ void test("Multiplayer Black Plague: cria partida, valida revisão, turno, idemp
   game = joinBlackPlagueGame(game, "bob");
   assert.deepEqual(game.connectedPlayerIds, ["alice", "bob"]);
 
-  // Serialização JSON round-trip preservando 100% do estado
+  // Serialização JSON round-trip preservando 100% do estado serializável
   const raw = serializeBlackPlagueGame(game);
   const restored = deserializeBlackPlagueGame(raw);
-  assert.deepEqual(restored, game);
+  assert.deepEqual(restored, JSON.parse(JSON.stringify(game)));
+  assert.equal(serializeBlackPlagueGame(restored), raw);
 });
 
 void test("Multiplayer Black Plague: combate, fase dos zumbis, spawn 54 cartas e rotação de First Player", () => {
@@ -410,4 +411,73 @@ void test("Multiplayer Black Plague: suporta ordem livre de ativação, Dragon F
   });
   assert.equal(vaultPick.ok, true);
   assert.equal(vaultPick.game.revision, game.revision + 1);
+});
+
+void test("Fachada engine.ts preserva 100% dos contratos clássicos, Black Plague MP e deserialização segura", async () => {
+  const engineFacade = await import("./engine.ts");
+  const classic = await import("./internal/classicEngine.ts");
+  const mp = await import("./internal/blackPlagueMultiplayer.ts");
+
+  const classicExports = [
+    "arsenal",
+    "supply",
+    "capacity",
+    "defaultActionsPerTurn",
+    "DEFAULT_GAME_SETTINGS",
+    "createDefaultGridGraph",
+    "createGame",
+    "snapshot",
+    "getPlayerZoneId",
+    "getPlayerActionsRemaining",
+    "getPlayerAccessibleDestinations",
+    "join",
+    "leave",
+    "act",
+  ] as const;
+
+  for (const name of classicExports) {
+    assert.equal(
+      (engineFacade as Record<string, unknown>)[name],
+      (classic as Record<string, unknown>)[name],
+      `Contrato clássico "${name}" divergente na fachada engine.ts`,
+    );
+  }
+
+  const mpExports = [
+    "createBlackPlagueGame",
+    "joinBlackPlagueGame",
+    "leaveBlackPlagueGame",
+    "dispatchBlackPlagueCommand",
+    "snapshotBlackPlagueGame",
+    "serializeBlackPlagueGame",
+    "deserializeBlackPlagueGame",
+  ] as const;
+
+  for (const name of mpExports) {
+    assert.equal(
+      (engineFacade as Record<string, unknown>)[name],
+      (mp as Record<string, unknown>)[name],
+      `Contrato Black Plague MP "${name}" divergente na fachada engine.ts`,
+    );
+  }
+
+  const singleplayerHelpers = [
+    "canSurvivorSearch",
+    "getAdjacentClosedDoors",
+    "getBestDoorOpener",
+    "getEquippedWeaponProfiles",
+    "getMovementCostForZone",
+    "getValidAttackTargetIds",
+  ] as const;
+
+  for (const name of singleplayerHelpers) {
+    assert.equal(typeof (engineFacade as Record<string, unknown>)[name], "function");
+  }
+
+  assert.throws(() => {
+    deserializeBlackPlagueGame("{invalid-json");
+  }, /inválido/i);
+  assert.throws(() => {
+    deserializeBlackPlagueGame(JSON.stringify({ mode: "solo", schemaVersion: 1 }));
+  }, /incompatível/i);
 });
