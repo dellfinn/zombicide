@@ -1,18 +1,18 @@
-import type { CharacterSheetViewModel } from './types'
+import type { CharacterSheetViewModel } from "./types";
 
 export interface TradePreview {
-  readonly actorCapacity: number
-  readonly allyCapacity: number
-  readonly actorUsedBefore: number
-  readonly allyUsedBefore: number
-  readonly actorUsedAfter: number
-  readonly allyUsedAfter: number
-  readonly canConfirm: boolean
-  readonly blockReason: string | null
+  readonly actorCapacity: number;
+  readonly allyCapacity: number;
+  readonly actorUsedBefore: number;
+  readonly allyUsedBefore: number;
+  readonly actorUsedAfter: number;
+  readonly allyUsedAfter: number;
+  readonly canConfirm: boolean;
+  readonly blockReason: string | null;
 }
 
 function countNonArmorItems(sheet: CharacterSheetViewModel): number {
-  return sheet.hands.length + sheet.backpack.length
+  return sheet.hands.length + sheet.backpack.length;
 }
 
 /**
@@ -34,30 +34,28 @@ export function computeTradePreview(
       actorUsedAfter: 0,
       allyUsedAfter: 0,
       canConfirm: false,
-      blockReason: 'Selecione um aliado na mesma zona para trocar.',
-    }
+      blockReason: "Selecione um aliado na mesma zona para trocar.",
+    };
   }
 
-  const actorCapacity = actor.handCapacity + actor.backpackCapacity
-  const allyCapacity = ally.handCapacity + ally.backpackCapacity
-  const actorUsedBefore = countNonArmorItems(actor)
-  const allyUsedBefore = countNonArmorItems(ally)
+  const actorCapacity = actor.handCapacity + actor.backpackCapacity;
+  const allyCapacity = ally.handCapacity + ally.backpackCapacity;
+  const actorUsedBefore = countNonArmorItems(actor);
+  const allyUsedBefore = countNonArmorItems(ally);
 
-  const giveToTargetSet = new Set(giveToTarget)
-  const giveToActorSet = new Set(giveToActor)
+  const giveToTargetSet = new Set(giveToTarget);
+  const giveToActorSet = new Set(giveToActor);
 
   // Itens entregues do slot de armadura não liberam slot de mãos/mochila,
   // mas itens recebidos sempre entram em mochila/mãos (exceto se forem equipados depois).
-  const actorArmorGiven =
-    actor.armor && giveToTargetSet.has(actor.armor.instanceId) ? 1 : 0
-  const allyArmorGiven =
-    ally.armor && giveToActorSet.has(ally.armor.instanceId) ? 1 : 0
+  const actorArmorGiven = actor.armor && giveToTargetSet.has(actor.armor.instanceId) ? 1 : 0;
+  const allyArmorGiven = ally.armor && giveToActorSet.has(ally.armor.instanceId) ? 1 : 0;
 
-  const actorNonArmorGiven = giveToTargetSet.size - actorArmorGiven
-  const allyNonArmorGiven = giveToActorSet.size - allyArmorGiven
+  const actorNonArmorGiven = giveToTargetSet.size - actorArmorGiven;
+  const allyNonArmorGiven = giveToActorSet.size - allyArmorGiven;
 
-  const actorUsedAfter = actorUsedBefore - actorNonArmorGiven + giveToActorSet.size
-  const allyUsedAfter = allyUsedBefore - allyNonArmorGiven + giveToTargetSet.size
+  const actorUsedAfter = actorUsedBefore - actorNonArmorGiven + giveToActorSet.size;
+  const allyUsedAfter = allyUsedBefore - allyNonArmorGiven + giveToTargetSet.size;
 
   if (giveToTargetSet.size === 0 && giveToActorSet.size === 0) {
     return {
@@ -68,8 +66,8 @@ export function computeTradePreview(
       actorUsedAfter,
       allyUsedAfter,
       canConfirm: false,
-      blockReason: 'Selecione ao menos 1 item para entregar ou receber.',
-    }
+      blockReason: "Selecione ao menos 1 item para entregar ou receber.",
+    };
   }
 
   if (actorUsedAfter > actorCapacity) {
@@ -82,7 +80,7 @@ export function computeTradePreview(
       allyUsedAfter,
       canConfirm: false,
       blockReason: `${actor.name} está sem espaço suficiente (${actorUsedAfter}/${actorCapacity}). Entregue algum item para liberar espaço.`,
-    }
+    };
   }
 
   if (allyUsedAfter > allyCapacity) {
@@ -95,7 +93,7 @@ export function computeTradePreview(
       allyUsedAfter,
       canConfirm: false,
       blockReason: `${ally.name} está sem espaço suficiente (${allyUsedAfter}/${allyCapacity}). Receba algum item dele para liberar espaço.`,
-    }
+    };
   }
 
   return {
@@ -107,5 +105,5 @@ export function computeTradePreview(
     allyUsedAfter,
     canConfirm: true,
     blockReason: null,
-  }
+  };
 }

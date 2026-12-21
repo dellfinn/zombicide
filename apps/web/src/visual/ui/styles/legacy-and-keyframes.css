@@ -130,46 +130,101 @@
 /* ---------- Keyframes ---------- */
 
 @keyframes bpFadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 @keyframes bpScaleIn {
-  from { opacity: 0; transform: scale(0.94) translateY(8px); }
-  to { opacity: 1; transform: scale(1) translateY(0); }
+  from {
+    opacity: 0;
+    transform: scale(0.94) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
 }
 
 @keyframes bpPopUp {
-  from { opacity: 0; transform: translateY(8px) scale(0.97); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 
 @keyframes bpCardFlipIn {
-  0% { opacity: 0; transform: rotateY(-72deg) scale(0.88); }
-  65% { opacity: 1; transform: rotateY(7deg) scale(1.02); }
-  100% { opacity: 1; transform: rotateY(0deg) scale(1); }
+  0% {
+    opacity: 0;
+    transform: rotateY(-72deg) scale(0.88);
+  }
+  65% {
+    opacity: 1;
+    transform: rotateY(7deg) scale(1.02);
+  }
+  100% {
+    opacity: 1;
+    transform: rotateY(0deg) scale(1);
+  }
 }
 
 @keyframes bpAaahhShake {
-  0%, 100% { transform: translateX(0) rotate(-2.5deg); }
-  20% { transform: translateX(-7px) rotate(-4deg); }
-  40% { transform: translateX(7px) rotate(1deg); }
-  60% { transform: translateX(-5px) rotate(-3deg); }
-  80% { transform: translateX(4px) rotate(-0.5deg); }
+  0%,
+  100% {
+    transform: translateX(0) rotate(-2.5deg);
+  }
+  20% {
+    transform: translateX(-7px) rotate(-4deg);
+  }
+  40% {
+    transform: translateX(7px) rotate(1deg);
+  }
+  60% {
+    transform: translateX(-5px) rotate(-3deg);
+  }
+  80% {
+    transform: translateX(4px) rotate(-0.5deg);
+  }
 }
 
 @keyframes bpDiceBounce {
-  0% { opacity: 0; transform: translateY(-16px) scale(0.72) rotate(-12deg); }
-  70% { opacity: 1; transform: translateY(3px) scale(1.05) rotate(3deg); }
-  100% { opacity: 1; transform: translateY(0) scale(1) rotate(0deg); }
+  0% {
+    opacity: 0;
+    transform: translateY(-16px) scale(0.72) rotate(-12deg);
+  }
+  70% {
+    opacity: 1;
+    transform: translateY(3px) scale(1.05) rotate(3deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1) rotate(0deg);
+  }
 }
 
 @keyframes bpPulseGold {
-  0%, 100% { filter: drop-shadow(0 0 10px rgba(234, 179, 8, 0.45)); }
-  50% { filter: drop-shadow(0 0 22px rgba(253, 224, 71, 0.85)); }
+  0%,
+  100% {
+    filter: drop-shadow(0 0 10px rgba(234, 179, 8, 0.45));
+  }
+  50% {
+    filter: drop-shadow(0 0 22px rgba(253, 224, 71, 0.85));
+  }
 }
 
 @keyframes bpPulseFire {
-  0%, 100% { filter: drop-shadow(0 0 12px rgba(249, 115, 22, 0.65)); }
-  50% { filter: drop-shadow(0 0 26px rgba(253, 224, 71, 0.95)); }
+  0%,
+  100% {
+    filter: drop-shadow(0 0 12px rgba(249, 115, 22, 0.65));
+  }
+  50% {
+    filter: drop-shadow(0 0 26px rgba(253, 224, 71, 0.95));
+  }
 }

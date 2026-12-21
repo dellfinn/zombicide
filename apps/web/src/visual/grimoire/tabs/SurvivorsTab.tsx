@@ -1,139 +1,152 @@
-import { useEffect, useMemo, useState } from 'react'
-import { screenKitStyles } from '../../ui/screenKit'
-import silhouetteWalker from '../../ui/assets/overlays/silhouette-walker.webp'
-import { getCachedSurvivorCatalog, loadSurvivorCatalog } from '../catalogLoader'
-import { buildGrimoireSurvivorEntries } from '../lightweightData'
-import { GrimoireLoadingState } from '../components/GrimoireLoadingState'
-import { GrimoirePagination } from '../components/GrimoirePagination'
-import { GrimoireSearchBar, type GrimoireFilterOption } from '../components/GrimoireSearchBar'
-import type { GrimoireFullSurvivorEntry, GrimoireSurvivorFilter } from '../types'
-import styles from '../GrimoireScreen.module.css'
+import { useEffect, useMemo, useState } from "react";
+import { screenKitStyles } from "../../ui/screenKit";
+import silhouetteWalker from "../../ui/assets/overlays/silhouette-walker.webp";
+import { getCachedSurvivorCatalog, loadSurvivorCatalog } from "../catalogLoader";
+import { buildGrimoireSurvivorEntries } from "../lightweightData";
+import { GrimoireLoadingState } from "../components/GrimoireLoadingState";
+import { GrimoirePagination } from "../components/GrimoirePagination";
+import { GrimoireSearchBar, type GrimoireFilterOption } from "../components/GrimoireSearchBar";
+import type { GrimoireFullSurvivorEntry, GrimoireSurvivorFilter } from "../types";
+import styles from "../GrimoireScreen.module.css";
 
-const CATALOG_PAGE_SIZE = 12
-const CORE_BOX_SETS = new Set(['Black Plague', 'Green Horde', 'White Death'])
+const CATALOG_PAGE_SIZE = 12;
+const CORE_BOX_SETS = new Set(["Black Plague", "Green Horde", "White Death"]);
 
 const SURVIVOR_FILTERS: readonly GrimoireFilterOption<GrimoireSurvivorFilter>[] = [
-  { id: 'all', label: 'Todos' },
-  { id: 'playable', label: 'Jogáveis (6)' },
-  { id: 'black_plague', label: 'Black Plague (12)' },
-  { id: 'with_art', label: 'Com Arte' },
-  { id: 'core_boxes', label: 'Caixas Básicas' },
-  { id: 'special_guests', label: 'Special Guests' },
-]
+  { id: "all", label: "Todos" },
+  { id: "playable", label: "Jogáveis (6)" },
+  { id: "black_plague", label: "Black Plague (12)" },
+  { id: "with_art", label: "Com Arte" },
+  { id: "core_boxes", label: "Caixas Básicas" },
+  { id: "special_guests", label: "Special Guests" },
+];
 
 export interface SurvivorsTabProps {
-  readonly baseUrl: string
-  readonly initialQuery?: string
-  readonly onCountLoaded?: (count: number) => void
+  readonly baseUrl: string;
+  readonly initialQuery?: string;
+  readonly onCountLoaded?: (count: number) => void;
 }
 
-export function SurvivorsTab({
-  baseUrl,
-  initialQuery = '',
-  onCountLoaded,
-}: SurvivorsTabProps) {
-  const playableSurvivors = useMemo(() => buildGrimoireSurvivorEntries(), [])
-  const hasPlayableOverlay = playableSurvivors.length > 0
+export function SurvivorsTab({ baseUrl, initialQuery = "", onCountLoaded }: SurvivorsTabProps) {
+  const playableSurvivors = useMemo(() => buildGrimoireSurvivorEntries(), []);
+  const hasPlayableOverlay = playableSurvivors.length > 0;
 
-  const [survivorEntries, setSurvivorEntries] = useState<readonly GrimoireFullSurvivorEntry[] | null>(
-    () => getCachedSurvivorCatalog(baseUrl, hasPlayableOverlay),
-  )
-  const [loadError, setLoadError] = useState<string | null>(null)
-  const [reloadNonce, setReloadNonce] = useState(0)
+  const cachedEntries = getCachedSurvivorCatalog(baseUrl, hasPlayableOverlay);
+  const [loadedEntries, setLoadedEntries] = useState<readonly GrimoireFullSurvivorEntry[] | null>(
+    cachedEntries,
+  );
+  const survivorEntries = cachedEntries ?? loadedEntries;
+  const [loadError, setLoadError] = useState<string | null>(null);
 
-  const [query, setQuery] = useState(initialQuery)
-  const [survivorFilter, setSurvivorFilter] = useState<GrimoireSurvivorFilter>('all')
-  const [page, setPage] = useState(0)
-  const [selectedSurvivorId, setSelectedSurvivorId] = useState<string>('clovis')
+  const [prevInitialQuery, setPrevInitialQuery] = useState(initialQuery);
+  const [query, setQuery] = useState(initialQuery);
+  const [survivorFilter, setSurvivorFilter] = useState<GrimoireSurvivorFilter>("all");
+  const [page, setPage] = useState(0);
+  const [selectedSurvivorId, setSelectedSurvivorId] = useState<string>("clovis");
+
+  if (prevInitialQuery !== initialQuery) {
+    setPrevInitialQuery(initialQuery);
+    setQuery(initialQuery);
+    setSurvivorFilter("all");
+    setPage(0);
+  }
+
+  const triggerLoad = () => {
+    setLoadError(null);
+    void loadSurvivorCatalog(baseUrl, playableSurvivors)
+      .then((entries) => {
+        setLoadedEntries(entries);
+        onCountLoaded?.(entries.length);
+        return entries;
+      })
+      .catch((err: unknown) => {
+        setLoadError(err instanceof Error ? err.message : "Erro ao carregar sobreviventes.");
+      });
+  };
 
   useEffect(() => {
-    setQuery(initialQuery)
-    setSurvivorFilter('all')
-    setPage(0)
-  }, [initialQuery])
-
-  useEffect(() => {
-    let active = true
-    const cached = getCachedSurvivorCatalog(baseUrl, hasPlayableOverlay)
+    let active = true;
+    const cached = getCachedSurvivorCatalog(baseUrl, hasPlayableOverlay);
     if (cached) {
-      setSurvivorEntries(cached)
-      onCountLoaded?.(cached.length)
+      onCountLoaded?.(cached.length);
       return () => {
-        active = false
-      }
+        active = false;
+      };
     }
 
-    setLoadError(null)
-    loadSurvivorCatalog(baseUrl, playableSurvivors)
-      .then(entries => {
-        if (!active) return
-        setSurvivorEntries(entries)
-        onCountLoaded?.(entries.length)
-      })
-      .catch(err => {
-        if (!active) return
-        setLoadError(err instanceof Error ? err.message : 'Erro ao carregar sobreviventes.')
-      })
+    async function fetchCatalog() {
+      try {
+        const entries = await loadSurvivorCatalog(baseUrl, playableSurvivors);
+        if (!active) return;
+        setLoadError(null);
+        setLoadedEntries(entries);
+        onCountLoaded?.(entries.length);
+      } catch (err) {
+        if (!active) return;
+        setLoadError(err instanceof Error ? err.message : "Erro ao carregar sobreviventes.");
+      }
+    }
+    void fetchCatalog();
 
     return () => {
-      active = false
-    }
-  }, [baseUrl, hasPlayableOverlay, onCountLoaded, playableSurvivors, reloadNonce])
+      active = false;
+    };
+  }, [baseUrl, hasPlayableOverlay, onCountLoaded, playableSurvivors]);
 
-  const normalizedQuery = query.trim().toLowerCase()
+  const normalizedQuery = query.trim().toLowerCase();
 
   const filteredSurvivors = useMemo(() => {
-    if (!survivorEntries) return []
-    return survivorEntries.filter(hero => {
-      if (survivorFilter === 'playable' && !hero.isPlayable) return false
-      if (survivorFilter === 'black_plague' && !hero.isBlackPlague) return false
-      if (survivorFilter === 'with_art' && !hero.hasArt) return false
-      if (survivorFilter === 'core_boxes' && !CORE_BOX_SETS.has(hero.set)) return false
+    if (!survivorEntries) return [];
+    return survivorEntries.filter((hero) => {
+      if (survivorFilter === "playable" && !hero.isPlayable) return false;
+      if (survivorFilter === "black_plague" && !hero.isBlackPlague) return false;
+      if (survivorFilter === "with_art" && !hero.hasArt) return false;
+      if (survivorFilter === "core_boxes" && !CORE_BOX_SETS.has(hero.set)) return false;
       if (
-        survivorFilter === 'special_guests' &&
-        !hero.set.toLowerCase().includes('special guest')
+        survivorFilter === "special_guests" &&
+        !hero.set.toLowerCase().includes("special guest")
       ) {
-        return false
+        return false;
       }
-      if (!normalizedQuery) return true
+      if (!normalizedQuery) return true;
       const allSkills = [
         ...hero.skills.blue,
         ...hero.skills.yellow,
         ...hero.skills.orange,
         ...hero.skills.red,
-      ].join(' ')
+      ].join(" ");
       return `${hero.name} ${hero.set} ${hero.role} ${hero.bodySpecialization} ${allSkills}`
         .toLowerCase()
-        .includes(normalizedQuery)
-    })
-  }, [survivorEntries, survivorFilter, normalizedQuery])
+        .includes(normalizedQuery);
+    });
+  }, [survivorEntries, survivorFilter, normalizedQuery]);
 
-  const totalSurvivorPages = Math.max(1, Math.ceil(filteredSurvivors.length / CATALOG_PAGE_SIZE))
-  const safeSurvivorPage = Math.min(page, totalSurvivorPages - 1)
+  const totalSurvivorPages = Math.max(1, Math.ceil(filteredSurvivors.length / CATALOG_PAGE_SIZE));
+  const safeSurvivorPage = Math.min(page, totalSurvivorPages - 1);
   const visibleSurvivors = filteredSurvivors.slice(
     safeSurvivorPage * CATALOG_PAGE_SIZE,
     safeSurvivorPage * CATALOG_PAGE_SIZE + CATALOG_PAGE_SIZE,
-  )
+  );
 
   const selectedSurvivor =
-    filteredSurvivors.find(hero => hero.id === selectedSurvivorId) ??
+    filteredSurvivors.find((hero) => hero.id === selectedSurvivorId) ??
     visibleSurvivors[0] ??
-    survivorEntries?.[0]
+    survivorEntries?.[0];
 
   return (
     <>
       <GrimoireSearchBar
         query={query}
-        onQueryChange={next => {
-          setQuery(next)
-          setPage(0)
+        onQueryChange={(next) => {
+          setQuery(next);
+          setPage(0);
         }}
         placeholder="Buscar sobrevivente por nome, caixa, skill ou função..."
         filters={SURVIVOR_FILTERS}
         activeFilter={survivorFilter}
-        onFilterChange={next => {
-          setSurvivorFilter(next)
-          setPage(0)
+        onFilterChange={(next) => {
+          setSurvivorFilter(next);
+          setPage(0);
         }}
         filterAriaLabel="Filtrar sobreviventes"
       />
@@ -142,7 +155,7 @@ export function SurvivorsTab({
         <GrimoireLoadingState
           label="Convocando Sobreviventes..."
           error={loadError}
-          onRetry={() => setReloadNonce(n => n + 1)}
+          onRetry={triggerLoad}
         />
       ) : (
         <div className={styles.splitLayout}>
@@ -151,17 +164,17 @@ export function SurvivorsTab({
             aria-label="Catálogo completo de sobreviventes"
           >
             <div className={styles.cardGrid}>
-              {visibleSurvivors.map(hero => {
-                const isSelected = selectedSurvivor?.id === hero.id
-                const artSrc = hero.imageUrl ?? silhouetteWalker
+              {visibleSurvivors.map((hero) => {
+                const isSelected = selectedSurvivor?.id === hero.id;
+                const artSrc = hero.imageUrl ?? silhouetteWalker;
                 return (
                   <button
                     key={hero.id}
                     type="button"
-                    className={`${styles.equipCard} ${
-                      isSelected ? styles.equipCardSelected : ''
-                    }`}
-                    onClick={() => setSelectedSurvivorId(hero.id)}
+                    className={`${styles.equipCard} ${isSelected ? styles.equipCardSelected : ""}`}
+                    onClick={() => {
+                      setSelectedSurvivorId(hero.id);
+                    }}
                   >
                     <div className={styles.survivorArtFrame}>
                       {hero.isPlayable ? (
@@ -180,12 +193,10 @@ export function SurvivorsTab({
                       ) : null}
                     </div>
                     <span className={styles.equipTitle}>{hero.name}</span>
-                    <span className={styles.equipMiniStats}>
-                      Corpo: {hero.bodySpecialization}
-                    </span>
+                    <span className={styles.equipMiniStats}>Corpo: {hero.bodySpecialization}</span>
                     <span className={styles.equipCategoryTag}>{hero.set}</span>
                   </button>
-                )
+                );
               })}
             </div>
 
@@ -198,17 +209,16 @@ export function SurvivorsTab({
             />
           </section>
 
-          {selectedSurvivor ? (
-            <div
+          {selectedSurvivor !== undefined ? (
+            <section
               className={`${screenKitStyles.panel} ${styles.detailPanel}`}
-              role="region"
               aria-label="Detalhes do sobrevivente selecionado"
             >
               <div className={styles.detailHeader}>
                 <h2 className={styles.detailTitle}>{selectedSurvivor.name}</h2>
                 <span className={styles.detailSlotBadge}>
                   {selectedSurvivor.set}
-                  {selectedSurvivor.isPlayable ? ' · Jogável' : ''}
+                  {selectedSurvivor.isPlayable ? " · Jogável" : ""}
                 </span>
               </div>
 
@@ -227,7 +237,7 @@ export function SurvivorsTab({
 
               <div
                 className={styles.detailStatsRow}
-                style={{ gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }}
+                style={{ gridTemplateColumns: "repeat(2, minmax(0, 1fr))" }}
               >
                 <div className={styles.statCell}>
                   <span className={styles.statCellLabel}>Função</span>
@@ -245,27 +255,28 @@ export function SurvivorsTab({
 
               <div className={styles.parchmentBox}>
                 <strong>{selectedSurvivor.set}</strong>
-                <p style={{ margin: '4px 0 0' }}>{selectedSurvivor.summary}</p>
-                {selectedSurvivor.startingWeapons ? (
-                  <p style={{ margin: '4px 0 0', fontWeight: 700 }}>
+                <p style={{ margin: "4px 0 0" }}>{selectedSurvivor.summary}</p>
+                {selectedSurvivor.startingWeapons !== null &&
+                selectedSurvivor.startingWeapons !== "" ? (
+                  <p style={{ margin: "4px 0 0", fontWeight: 700 }}>
                     Início: {selectedSurvivor.startingWeapons}
                   </p>
                 ) : null}
 
                 <div className={styles.survivorSkillTiers}>
                   {selectedSurvivor.playableSkills.length > 0 ? (
-                    selectedSurvivor.playableSkills.map(s => (
+                    selectedSurvivor.playableSkills.map((s) => (
                       <div
                         key={`${selectedSurvivor.id}-${s.unlockAt}-${s.name}`}
                         className={styles.skillTierRow}
                       >
                         <span
                           className={`${styles.skillTierBadge} ${
-                            s.unlockAt === 'blue'
+                            s.unlockAt === "blue"
                               ? styles.tierBlue
-                              : s.unlockAt === 'yellow'
+                              : s.unlockAt === "yellow"
                                 ? styles.tierYellow
-                                : s.unlockAt === 'orange'
+                                : s.unlockAt === "orange"
                                   ? styles.tierOrange
                                   : styles.tierRed
                           }`}
@@ -282,7 +293,7 @@ export function SurvivorsTab({
                           <span className={`${styles.skillTierBadge} ${styles.tierBlue}`}>
                             Azul
                           </span>
-                          <span>{selectedSurvivor.skills.blue.join(' · ')}</span>
+                          <span>{selectedSurvivor.skills.blue.join(" · ")}</span>
                         </div>
                       ) : null}
                       {selectedSurvivor.skills.yellow.length > 0 ? (
@@ -290,7 +301,7 @@ export function SurvivorsTab({
                           <span className={`${styles.skillTierBadge} ${styles.tierYellow}`}>
                             Amarelo
                           </span>
-                          <span>{selectedSurvivor.skills.yellow.join(' · ')}</span>
+                          <span>{selectedSurvivor.skills.yellow.join(" · ")}</span>
                         </div>
                       ) : null}
                       {selectedSurvivor.skills.orange.length > 0 ? (
@@ -298,7 +309,7 @@ export function SurvivorsTab({
                           <span className={`${styles.skillTierBadge} ${styles.tierOrange}`}>
                             Laranja
                           </span>
-                          <span>{selectedSurvivor.skills.orange.join(' · ')}</span>
+                          <span>{selectedSurvivor.skills.orange.join(" · ")}</span>
                         </div>
                       ) : null}
                       {selectedSurvivor.skills.red.length > 0 ? (
@@ -306,17 +317,17 @@ export function SurvivorsTab({
                           <span className={`${styles.skillTierBadge} ${styles.tierRed}`}>
                             Vermelho
                           </span>
-                          <span>{selectedSurvivor.skills.red.join(' · ')}</span>
+                          <span>{selectedSurvivor.skills.red.join(" · ")}</span>
                         </div>
                       ) : null}
                     </>
                   )}
                 </div>
               </div>
-            </div>
+            </section>
           ) : null}
         </div>
       )}
     </>
-  )
+  );
 }

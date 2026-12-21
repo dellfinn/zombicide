@@ -6,4 +6,4 @@ export {
   type GameCursorContext,
   type GameCursorKind,
   type GameCursorSpec,
-} from './cursors'
+} from "./cursors";

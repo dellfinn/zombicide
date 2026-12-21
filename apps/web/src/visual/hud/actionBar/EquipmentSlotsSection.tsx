@@ -1,45 +1,48 @@
-import { memo, type DragEvent } from 'react'
-import { DEFAULT_ITEM_DEFINITIONS } from '../../../../../../packages/engine/scenarios'
-import { Crosshair, Dices, Flame, Shield, Swords } from '../../icons'
-import { EquipmentCardArt } from '../EquipmentCardArt'
-import type { InventoryDropTarget, ItemSlotLocation } from '../itemDetails'
-import styles from '../ActionBar.module.css'
-import type { EquippedItemView } from '../types'
-import { formatStatsTooltip, resolveEquipmentStats, type HoveredItemEntry } from './helpers'
+import { memo, type DragEvent } from "react";
+import { DEFAULT_ITEM_DEFINITIONS } from "../../../../../../packages/engine/scenarios";
+import { Crosshair, Dices, Flame, Shield, Swords } from "../../icons";
+import { EquipmentCardArt } from "../EquipmentCardArt";
+import type { InventoryDropTarget, ItemSlotLocation } from "../itemDetails";
+import styles from "../ActionBar.module.css";
+import type { EquippedItemView } from "../types";
+import { formatStatsTooltip, resolveEquipmentStats, type HoveredItemEntry } from "./helpers";
 
 export interface EquipmentSlotsSectionProps {
-  readonly leftHand: EquippedItemView | null
-  readonly rightHand: EquippedItemView | null
-  readonly bodyArmor: EquippedItemView | null
-  readonly isActiveTurn: boolean
-  readonly hasInventoryAction: boolean
-  readonly canDragItems: boolean
-  readonly isSlotInspected: (item: EquippedItemView | null, slotLocation: ItemSlotLocation) => boolean
-  readonly getSlotDragClass: (slotKey: string, target: InventoryDropTarget) => string
-  readonly onItemClick: (item: EquippedItemView | null, slotLocation: ItemSlotLocation) => void
-  readonly onHoverEnter: (entry: HoveredItemEntry) => void
-  readonly onHoverLeave: (instanceId: string | undefined) => void
+  readonly leftHand: EquippedItemView | null;
+  readonly rightHand: EquippedItemView | null;
+  readonly bodyArmor: EquippedItemView | null;
+  readonly isActiveTurn: boolean;
+  readonly hasInventoryAction: boolean;
+  readonly canDragItems: boolean;
+  readonly isSlotInspected: (
+    item: EquippedItemView | null,
+    slotLocation: ItemSlotLocation,
+  ) => boolean;
+  readonly getSlotDragClass: (slotKey: string, target: InventoryDropTarget) => string;
+  readonly onItemClick: (item: EquippedItemView | null, slotLocation: ItemSlotLocation) => void;
+  readonly onHoverEnter: (entry: HoveredItemEntry) => void;
+  readonly onHoverLeave: (instanceId: string | undefined) => void;
   readonly onDragStart: (
     e: DragEvent<HTMLElement>,
     item: EquippedItemView | null,
     slotLocation: ItemSlotLocation,
-  ) => void
-  readonly onDragEnd: () => void
+  ) => void;
+  readonly onDragEnd: () => void;
   readonly onDragOverSlot: (
     e: DragEvent<HTMLElement>,
     slotKey: string,
     target: InventoryDropTarget,
-  ) => void
-  readonly onDragLeaveSlot: (e: DragEvent<HTMLElement>, slotKey: string) => void
-  readonly onDropOnSlot: (e: DragEvent<HTMLElement>, target: InventoryDropTarget) => void
+  ) => void;
+  readonly onDragLeaveSlot: (e: DragEvent<HTMLElement>, slotKey: string) => void;
+  readonly onDropOnSlot: (e: DragEvent<HTMLElement>, target: InventoryDropTarget) => void;
 }
 
 function renderStatBar(item: EquippedItemView | null, fallbackLabel?: string) {
   if (!item) {
-    return <span className={styles.statFallback}>{fallbackLabel ?? '—'}</span>
+    return <span className={styles.statFallback}>{fallbackLabel ?? "—"}</span>;
   }
-  const stats = resolveEquipmentStats(item, DEFAULT_ITEM_DEFINITIONS)
-  if (stats.kind === 'weapon') {
+  const stats = resolveEquipmentStats(item, DEFAULT_ITEM_DEFINITIONS);
+  if (stats.kind === "weapon") {
     return (
       <span className={styles.weaponStatsRow}>
         <span className={styles.statChip} title="Alcance">
@@ -59,9 +62,9 @@ function renderStatBar(item: EquippedItemView | null, fallbackLabel?: string) {
           <span>{stats.damage}</span>
         </span>
       </span>
-    )
+    );
   }
-  return <span className={styles.statSingle}>{stats.text}</span>
+  return <span className={styles.statSingle}>{stats.text}</span>;
 }
 
 export const EquipmentSlotsSection = memo(function EquipmentSlotsSection({
@@ -82,9 +85,9 @@ export const EquipmentSlotsSection = memo(function EquipmentSlotsSection({
   onDragLeaveSlot,
   onDropOnSlot,
 }: EquipmentSlotsSectionProps) {
-  const leftTarget: InventoryDropTarget = { slotLocation: 'leftHand', existingItem: leftHand }
-  const rightTarget: InventoryDropTarget = { slotLocation: 'rightHand', existingItem: rightHand }
-  const armorTarget: InventoryDropTarget = { slotLocation: 'armor', existingItem: bodyArmor }
+  const leftTarget: InventoryDropTarget = { slotLocation: "leftHand", existingItem: leftHand };
+  const rightTarget: InventoryDropTarget = { slotLocation: "rightHand", existingItem: rightHand };
+  const armorTarget: InventoryDropTarget = { slotLocation: "armor", existingItem: bodyArmor };
 
   return (
     <div className={styles.equipSection} aria-label="Equipamentos ativos">
@@ -97,29 +100,45 @@ export const EquipmentSlotsSection = memo(function EquipmentSlotsSection({
           type="button"
           draggable={Boolean(leftHand && canDragItems)}
           data-drop-slot="leftHand"
-          className={`${styles.equipCard} ${styles.equipCardPrimary} ${leftHand ? styles.equipCardFilled : styles.equipCardEmpty} ${leftHand && canDragItems ? styles.draggableSlot : ''} ${isSlotInspected(leftHand, 'leftHand') ? styles.itemInspectorActive : ''} ${getSlotDragClass('leftHand', leftTarget)}`}
+          className={`${styles.equipCard} ${styles.equipCardPrimary} ${leftHand ? styles.equipCardFilled : styles.equipCardEmpty} ${leftHand && canDragItems ? styles.draggableSlot : ""} ${isSlotInspected(leftHand, "leftHand") ? styles.itemInspectorActive : ""} ${getSlotDragClass("leftHand", leftTarget)}`}
           disabled={!hasInventoryAction && (!leftHand || !isActiveTurn)}
           aria-disabled={!leftHand || undefined}
-          onClick={() => onItemClick(leftHand, 'leftHand')}
-          onDragStart={e => onDragStart(e, leftHand, 'leftHand')}
+          onClick={() => {
+            onItemClick(leftHand, "leftHand");
+          }}
+          onDragStart={(e) => {
+            onDragStart(e, leftHand, "leftHand");
+          }}
           onDragEnd={onDragEnd}
-          onDragOver={e => onDragOverSlot(e, 'leftHand', leftTarget)}
-          onDragLeave={e => onDragLeaveSlot(e, 'leftHand')}
-          onDrop={e => onDropOnSlot(e, leftTarget)}
-          onMouseEnter={() =>
-            leftHand && onHoverEnter({ item: leftHand, slotLocation: 'leftHand' })
-          }
-          onMouseLeave={() => onHoverLeave(leftHand?.instanceId)}
-          onFocus={() =>
-            leftHand && onHoverEnter({ item: leftHand, slotLocation: 'leftHand' })
-          }
-          onBlur={() => onHoverLeave(leftHand?.instanceId)}
+          onDragOver={(e) => {
+            onDragOverSlot(e, "leftHand", leftTarget);
+          }}
+          onDragLeave={(e) => {
+            onDragLeaveSlot(e, "leftHand");
+          }}
+          onDrop={(e) => {
+            onDropOnSlot(e, leftTarget);
+          }}
+          onMouseEnter={() => {
+            if (leftHand) onHoverEnter({ item: leftHand, slotLocation: "leftHand" });
+          }}
+          onMouseLeave={() => {
+            onHoverLeave(leftHand?.instanceId);
+          }}
+          onFocus={() => {
+            if (leftHand) onHoverEnter({ item: leftHand, slotLocation: "leftHand" });
+          }}
+          onBlur={() => {
+            onHoverLeave(leftHand?.instanceId);
+          }}
           aria-label={
             leftHand
               ? `Mão Esquerda: ${leftHand.name} (${formatStatsTooltip(leftHand, DEFAULT_ITEM_DEFINITIONS)})`
-              : 'Mão Esquerda: vazio'
+              : "Mão Esquerda: vazio"
           }
-          aria-expanded={leftHand && hasInventoryAction ? isSlotInspected(leftHand, 'leftHand') : undefined}
+          aria-expanded={
+            leftHand && hasInventoryAction ? isSlotInspected(leftHand, "leftHand") : undefined
+          }
         >
           <span className={styles.equipCanvas}>
             <span className={styles.equipArtWrap}>
@@ -131,13 +150,9 @@ export const EquipmentSlotsSection = memo(function EquipmentSlotsSection({
                 </span>
               )}
             </span>
-            <span className={styles.equipName}>
-              {leftHand ? leftHand.name : 'VAZIO'}
-            </span>
+            <span className={styles.equipName}>{leftHand ? leftHand.name : "VAZIO"}</span>
           </span>
-          <span className={styles.equipStatStrip}>
-            {renderStatBar(leftHand)}
-          </span>
+          <span className={styles.equipStatStrip}>{renderStatBar(leftHand)}</span>
         </button>
       </div>
 
@@ -152,29 +167,45 @@ export const EquipmentSlotsSection = memo(function EquipmentSlotsSection({
           type="button"
           draggable={Boolean(rightHand && canDragItems)}
           data-drop-slot="rightHand"
-          className={`${styles.equipCard} ${styles.equipCardSecondary} ${rightHand ? styles.equipCardFilled : styles.equipCardEmpty} ${rightHand && canDragItems ? styles.draggableSlot : ''} ${isSlotInspected(rightHand, 'rightHand') ? styles.itemInspectorActive : ''} ${getSlotDragClass('rightHand', rightTarget)}`}
+          className={`${styles.equipCard} ${styles.equipCardSecondary} ${rightHand ? styles.equipCardFilled : styles.equipCardEmpty} ${rightHand && canDragItems ? styles.draggableSlot : ""} ${isSlotInspected(rightHand, "rightHand") ? styles.itemInspectorActive : ""} ${getSlotDragClass("rightHand", rightTarget)}`}
           disabled={!hasInventoryAction && (!rightHand || !isActiveTurn)}
           aria-disabled={!rightHand || undefined}
-          onClick={() => onItemClick(rightHand, 'rightHand')}
-          onDragStart={e => onDragStart(e, rightHand, 'rightHand')}
+          onClick={() => {
+            onItemClick(rightHand, "rightHand");
+          }}
+          onDragStart={(e) => {
+            onDragStart(e, rightHand, "rightHand");
+          }}
           onDragEnd={onDragEnd}
-          onDragOver={e => onDragOverSlot(e, 'rightHand', rightTarget)}
-          onDragLeave={e => onDragLeaveSlot(e, 'rightHand')}
-          onDrop={e => onDropOnSlot(e, rightTarget)}
-          onMouseEnter={() =>
-            rightHand && onHoverEnter({ item: rightHand, slotLocation: 'rightHand' })
-          }
-          onMouseLeave={() => onHoverLeave(rightHand?.instanceId)}
-          onFocus={() =>
-            rightHand && onHoverEnter({ item: rightHand, slotLocation: 'rightHand' })
-          }
-          onBlur={() => onHoverLeave(rightHand?.instanceId)}
+          onDragOver={(e) => {
+            onDragOverSlot(e, "rightHand", rightTarget);
+          }}
+          onDragLeave={(e) => {
+            onDragLeaveSlot(e, "rightHand");
+          }}
+          onDrop={(e) => {
+            onDropOnSlot(e, rightTarget);
+          }}
+          onMouseEnter={() => {
+            if (rightHand) onHoverEnter({ item: rightHand, slotLocation: "rightHand" });
+          }}
+          onMouseLeave={() => {
+            onHoverLeave(rightHand?.instanceId);
+          }}
+          onFocus={() => {
+            if (rightHand) onHoverEnter({ item: rightHand, slotLocation: "rightHand" });
+          }}
+          onBlur={() => {
+            onHoverLeave(rightHand?.instanceId);
+          }}
           aria-label={
             rightHand
               ? `Mão Direita: ${rightHand.name} (${formatStatsTooltip(rightHand, DEFAULT_ITEM_DEFINITIONS)})`
-              : 'Mão Direita: vazio'
+              : "Mão Direita: vazio"
           }
-          aria-expanded={rightHand && hasInventoryAction ? isSlotInspected(rightHand, 'rightHand') : undefined}
+          aria-expanded={
+            rightHand && hasInventoryAction ? isSlotInspected(rightHand, "rightHand") : undefined
+          }
         >
           <span className={styles.equipCanvas}>
             <span className={styles.equipArtWrap}>
@@ -186,13 +217,9 @@ export const EquipmentSlotsSection = memo(function EquipmentSlotsSection({
                 </span>
               )}
             </span>
-            <span className={styles.equipName}>
-              {rightHand ? rightHand.name : 'VAZIO'}
-            </span>
+            <span className={styles.equipName}>{rightHand ? rightHand.name : "VAZIO"}</span>
           </span>
-          <span className={styles.equipStatStrip}>
-            {renderStatBar(rightHand)}
-          </span>
+          <span className={styles.equipStatStrip}>{renderStatBar(rightHand)}</span>
         </button>
       </div>
 
@@ -204,29 +231,45 @@ export const EquipmentSlotsSection = memo(function EquipmentSlotsSection({
           type="button"
           draggable={Boolean(bodyArmor && canDragItems)}
           data-drop-slot="armor"
-          className={`${styles.equipCard} ${styles.equipCardArmor} ${bodyArmor ? styles.equipCardFilled : styles.equipCardEmpty} ${bodyArmor && canDragItems ? styles.draggableSlot : ''} ${isSlotInspected(bodyArmor, 'armor') ? styles.itemInspectorActive : ''} ${getSlotDragClass('armor', armorTarget)}`}
+          className={`${styles.equipCard} ${styles.equipCardArmor} ${bodyArmor ? styles.equipCardFilled : styles.equipCardEmpty} ${bodyArmor && canDragItems ? styles.draggableSlot : ""} ${isSlotInspected(bodyArmor, "armor") ? styles.itemInspectorActive : ""} ${getSlotDragClass("armor", armorTarget)}`}
           disabled={!hasInventoryAction && (!bodyArmor || !isActiveTurn)}
           aria-disabled={!bodyArmor || undefined}
-          onClick={() => onItemClick(bodyArmor, 'armor')}
-          onDragStart={e => onDragStart(e, bodyArmor, 'armor')}
+          onClick={() => {
+            onItemClick(bodyArmor, "armor");
+          }}
+          onDragStart={(e) => {
+            onDragStart(e, bodyArmor, "armor");
+          }}
           onDragEnd={onDragEnd}
-          onDragOver={e => onDragOverSlot(e, 'armor', armorTarget)}
-          onDragLeave={e => onDragLeaveSlot(e, 'armor')}
-          onDrop={e => onDropOnSlot(e, armorTarget)}
-          onMouseEnter={() =>
-            bodyArmor && onHoverEnter({ item: bodyArmor, slotLocation: 'armor' })
-          }
-          onMouseLeave={() => onHoverLeave(bodyArmor?.instanceId)}
-          onFocus={() =>
-            bodyArmor && onHoverEnter({ item: bodyArmor, slotLocation: 'armor' })
-          }
-          onBlur={() => onHoverLeave(bodyArmor?.instanceId)}
+          onDragOver={(e) => {
+            onDragOverSlot(e, "armor", armorTarget);
+          }}
+          onDragLeave={(e) => {
+            onDragLeaveSlot(e, "armor");
+          }}
+          onDrop={(e) => {
+            onDropOnSlot(e, armorTarget);
+          }}
+          onMouseEnter={() => {
+            if (bodyArmor) onHoverEnter({ item: bodyArmor, slotLocation: "armor" });
+          }}
+          onMouseLeave={() => {
+            onHoverLeave(bodyArmor?.instanceId);
+          }}
+          onFocus={() => {
+            if (bodyArmor) onHoverEnter({ item: bodyArmor, slotLocation: "armor" });
+          }}
+          onBlur={() => {
+            onHoverLeave(bodyArmor?.instanceId);
+          }}
           aria-label={
             bodyArmor
               ? `Armadura: ${bodyArmor.name} (${formatStatsTooltip(bodyArmor, DEFAULT_ITEM_DEFINITIONS)})`
-              : 'Armadura: vazio'
+              : "Armadura: vazio"
           }
-          aria-expanded={bodyArmor && hasInventoryAction ? isSlotInspected(bodyArmor, 'armor') : undefined}
+          aria-expanded={
+            bodyArmor && hasInventoryAction ? isSlotInspected(bodyArmor, "armor") : undefined
+          }
         >
           <span className={`${styles.equipCanvas} ${styles.equipCanvasArmor}`}>
             <span className={styles.equipArtWrapArmor}>
@@ -241,7 +284,7 @@ export const EquipmentSlotsSection = memo(function EquipmentSlotsSection({
           </span>
           <span className={styles.equipStatStrip}>
             {bodyArmor ? (
-              renderStatBar(bodyArmor, 'ARMADURA')
+              renderStatBar(bodyArmor, "ARMADURA")
             ) : (
               <span className={styles.armorBottomLabel}>ARMADURA</span>
             )}
@@ -249,5 +292,5 @@ export const EquipmentSlotsSection = memo(function EquipmentSlotsSection({
         </button>
       </div>
     </div>
-  )
-})
+  );
+});

@@ -1,20 +1,20 @@
-import styles from '../uiKit.module.css'
-import { clampDieValue, getDiePipPositions } from './helpers'
-import type { Die3DVariant } from './types'
+import styles from "../uiKit.module.css";
+import { clampDieValue, getDiePipPositions } from "./helpers";
+import type { Die3DVariant } from "./types";
 
 export interface Die3DProps {
-  readonly value: number
-  readonly variant: Die3DVariant
-  readonly size?: number
+  readonly value: number;
+  readonly variant: Die3DVariant;
+  readonly size?: number;
 }
 
 export function Die3D({ value, variant, size = 64 }: Die3DProps) {
-  const clamped = clampDieValue(value)
-  const pips = getDiePipPositions(clamped)
+  const clamped = clampDieValue(value);
+  const pips = getDiePipPositions(clamped);
 
-  if (variant === 'blocked' || variant === 'wound') {
-    const isBlocked = variant === 'blocked'
-    const uid = `armor-die-${variant}-${clamped}`
+  if (variant === "blocked" || variant === "wound") {
+    const isBlocked = variant === "blocked";
+    const uid = `armor-die-${variant}-${clamped}`;
     return (
       <svg
         width={size}
@@ -25,16 +25,16 @@ export function Die3D({ value, variant, size = 64 }: Die3DProps) {
       >
         <defs>
           <linearGradient id={`${uid}-top`} x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor={isBlocked ? '#9bd0f5' : '#9c3a2d'} />
-            <stop offset="100%" stopColor={isBlocked ? '#3a6289' : '#4a1814'} />
+            <stop offset="0%" stopColor={isBlocked ? "#9bd0f5" : "#9c3a2d"} />
+            <stop offset="100%" stopColor={isBlocked ? "#3a6289" : "#4a1814"} />
           </linearGradient>
           <linearGradient id={`${uid}-left`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor={isBlocked ? '#43698e' : '#4f1e1a'} />
-            <stop offset="100%" stopColor={isBlocked ? '#1b2b3d' : '#1f0b0a'} />
+            <stop offset="0%" stopColor={isBlocked ? "#43698e" : "#4f1e1a"} />
+            <stop offset="100%" stopColor={isBlocked ? "#1b2b3d" : "#1f0b0a"} />
           </linearGradient>
           <linearGradient id={`${uid}-right`} x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor={isBlocked ? '#2d4966' : '#381311'} />
-            <stop offset="100%" stopColor={isBlocked ? '#111c28' : '#140606'} />
+            <stop offset="0%" stopColor={isBlocked ? "#2d4966" : "#381311"} />
+            <stop offset="100%" stopColor={isBlocked ? "#111c28" : "#140606"} />
           </linearGradient>
         </defs>
         {/* Sombra de contato */}
@@ -43,7 +43,7 @@ export function Die3D({ value, variant, size = 64 }: Die3DProps) {
         <path
           d="M44 8 L76 23 L44 39 L12 23 Z"
           fill={`url(#${uid}-top)`}
-          stroke={isBlocked ? '#bae6fd' : '#f87171'}
+          stroke={isBlocked ? "#bae6fd" : "#f87171"}
           strokeOpacity="0.6"
           strokeWidth="1.2"
           strokeLinejoin="round"
@@ -52,7 +52,7 @@ export function Die3D({ value, variant, size = 64 }: Die3DProps) {
         <path
           d="M12 23 L44 39 L44 74 L12 58 Z"
           fill={`url(#${uid}-left)`}
-          stroke={isBlocked ? '#7dd3fc' : '#dc2626'}
+          stroke={isBlocked ? "#7dd3fc" : "#dc2626"}
           strokeOpacity="0.45"
           strokeWidth="1.1"
           strokeLinejoin="round"
@@ -61,7 +61,7 @@ export function Die3D({ value, variant, size = 64 }: Die3DProps) {
         <path
           d="M76 23 L44 39 L44 74 L76 58 Z"
           fill={`url(#${uid}-right)`}
-          stroke={isBlocked ? '#60a5fa' : '#b91c1c'}
+          stroke={isBlocked ? "#60a5fa" : "#b91c1c"}
           strokeOpacity="0.45"
           strokeWidth="1.1"
           strokeLinejoin="round"
@@ -74,8 +74,8 @@ export function Die3D({ value, variant, size = 64 }: Die3DProps) {
           fontFamily="Georgia, serif"
           fontWeight="800"
           fontSize="24"
-          fill={isBlocked ? '#e0f2fe' : '#fecaca'}
-          style={{ filter: 'drop-shadow(0 1px 2px rgba(0,0,0,0.85))' }}
+          fill={isBlocked ? "#e0f2fe" : "#fecaca"}
+          style={{ filter: "drop-shadow(0 1px 2px rgba(0,0,0,0.85))" }}
         >
           {value}
         </text>
@@ -104,17 +104,17 @@ export function Die3D({ value, variant, size = 64 }: Die3DProps) {
           fontFamily="Georgia, serif"
           fontWeight="700"
           fontSize="13"
-          fill={isBlocked ? '#e0f2fe' : '#fca5a5'}
+          fill={isBlocked ? "#e0f2fe" : "#fca5a5"}
           opacity="0.72"
         >
           {value}
         </text>
       </svg>
-    )
+    );
   }
 
-  const isHit = variant === 'hit'
-  const uid = `combat-die-${variant}-${clamped}`
+  const isHit = variant === "hit";
+  const uid = `combat-die-${variant}-${clamped}`;
 
   return (
     <svg
@@ -126,17 +126,17 @@ export function Die3D({ value, variant, size = 64 }: Die3DProps) {
     >
       <defs>
         <linearGradient id={`${uid}-top`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor={isHit ? '#fff9db' : '#73685c'} />
-          <stop offset="55%" stopColor={isHit ? '#f3d082' : '#524940'} />
-          <stop offset="100%" stopColor={isHit ? '#c99234' : '#3a332c'} />
+          <stop offset="0%" stopColor={isHit ? "#fff9db" : "#73685c"} />
+          <stop offset="55%" stopColor={isHit ? "#f3d082" : "#524940"} />
+          <stop offset="100%" stopColor={isHit ? "#c99234" : "#3a332c"} />
         </linearGradient>
         <linearGradient id={`${uid}-left`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor={isHit ? '#e4b85e' : '#4a423a'} />
-          <stop offset="100%" stopColor={isHit ? '#9c6a1f' : '#26211c'} />
+          <stop offset="0%" stopColor={isHit ? "#e4b85e" : "#4a423a"} />
+          <stop offset="100%" stopColor={isHit ? "#9c6a1f" : "#26211c"} />
         </linearGradient>
         <linearGradient id={`${uid}-right`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor={isHit ? '#b98229' : '#36302a'} />
-          <stop offset="100%" stopColor={isHit ? '#6a430f' : '#191512'} />
+          <stop offset="0%" stopColor={isHit ? "#b98229" : "#36302a"} />
+          <stop offset="100%" stopColor={isHit ? "#6a430f" : "#191512"} />
         </linearGradient>
       </defs>
       {/* Sombra de contato */}
@@ -145,61 +145,61 @@ export function Die3D({ value, variant, size = 64 }: Die3DProps) {
       <path
         d="M44 8 L76 23 L44 38 L12 23 Z"
         fill={`url(#${uid}-top)`}
-        stroke={isHit ? '#fff5cc' : '#85786a'}
-        strokeOpacity={isHit ? '0.88' : '0.45'}
+        stroke={isHit ? "#fff5cc" : "#85786a"}
+        strokeOpacity={isHit ? "0.88" : "0.45"}
         strokeWidth="1.2"
         strokeLinejoin="round"
       />
       <path
         d="M12 23 L44 38 L44 74 L12 58 Z"
         fill={`url(#${uid}-left)`}
-        stroke={isHit ? '#f5d080' : '#5e544a'}
-        strokeOpacity={isHit ? '0.65' : '0.4'}
+        stroke={isHit ? "#f5d080" : "#5e544a"}
+        strokeOpacity={isHit ? "0.65" : "0.4"}
         strokeWidth="1.1"
         strokeLinejoin="round"
       />
       <path
         d="M76 23 L44 38 L44 74 L76 58 Z"
         fill={`url(#${uid}-right)`}
-        stroke={isHit ? '#d49d3b' : '#473f37'}
-        strokeOpacity={isHit ? '0.6' : '0.4'}
+        stroke={isHit ? "#d49d3b" : "#473f37"}
+        strokeOpacity={isHit ? "0.6" : "0.4"}
         strokeWidth="1.1"
         strokeLinejoin="round"
       />
       {/* Pips na face superior (projetados em perspectiva isométrica) */}
-      {pips.map(([px, py], i) => {
-        const nx = (px - 50) / 36
-        const ny = (py - 50) / 36
-        const isoX = 44 + (nx - ny) * 14
-        const isoY = 23 + (nx + ny) * 7
+      {pips.map(([px, py]) => {
+        const nx = (px - 50) / 36;
+        const ny = (py - 50) / 36;
+        const isoX = 44 + (nx - ny) * 14;
+        const isoY = 23 + (nx + ny) * 7;
         return (
           <ellipse
-            key={i}
+            key={`${px}-${py}`}
             cx={isoX}
             cy={isoY}
             rx={3.2}
             ry={1.9}
-            fill={isHit ? '#4b2d07' : '#171411'}
-            stroke={isHit ? '#fff1bd' : '#6c6054'}
+            fill={isHit ? "#4b2d07" : "#171411"}
+            stroke={isHit ? "#fff1bd" : "#6c6054"}
             strokeWidth="0.45"
             strokeOpacity="0.55"
           />
-        )
+        );
       })}
       {/* Pips decorativos nas faces laterais */}
-      <circle cx="23" cy="43" r="2.6" fill={isHit ? '#3f2405' : '#14110f'} opacity="0.82" />
-      <circle cx="33" cy="56" r="2.6" fill={isHit ? '#3f2405' : '#14110f'} opacity="0.82" />
-      <circle cx="56" cy="48" r="2.5" fill={isHit ? '#381f04' : '#110f0d'} opacity="0.78" />
-      <circle cx="65" cy="43" r="2.5" fill={isHit ? '#381f04' : '#110f0d'} opacity="0.78" />
-      <circle cx="60" cy="59" r="2.5" fill={isHit ? '#381f04' : '#110f0d'} opacity="0.78" />
+      <circle cx="23" cy="43" r="2.6" fill={isHit ? "#3f2405" : "#14110f"} opacity="0.82" />
+      <circle cx="33" cy="56" r="2.6" fill={isHit ? "#3f2405" : "#14110f"} opacity="0.82" />
+      <circle cx="56" cy="48" r="2.5" fill={isHit ? "#381f04" : "#110f0d"} opacity="0.78" />
+      <circle cx="65" cy="43" r="2.5" fill={isHit ? "#381f04" : "#110f0d"} opacity="0.78" />
+      <circle cx="60" cy="59" r="2.5" fill={isHit ? "#381f04" : "#110f0d"} opacity="0.78" />
       {/* Badge numérico discreto no canto inferior do dado para leitura instantânea */}
       <g transform="translate(64, 64)">
         <circle
           cx="0"
           cy="0"
           r="11"
-          fill={isHit ? '#231606' : '#161310'}
-          stroke={isHit ? '#fde68a' : '#786c5e'}
+          fill={isHit ? "#231606" : "#161310"}
+          stroke={isHit ? "#fde68a" : "#786c5e"}
           strokeWidth="1.4"
         />
         <text
@@ -209,11 +209,11 @@ export function Die3D({ value, variant, size = 64 }: Die3DProps) {
           fontFamily="Georgia, serif"
           fontWeight="800"
           fontSize="12"
-          fill={isHit ? '#fff3c4' : '#b8ab9a'}
+          fill={isHit ? "#fff3c4" : "#b8ab9a"}
         >
           {value}
         </text>
       </g>
     </svg>
-  )
+  );
 }

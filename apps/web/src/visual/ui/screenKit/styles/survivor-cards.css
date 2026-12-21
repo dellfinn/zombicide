@@ -14,7 +14,11 @@
   color: #f3e6cb;
   cursor: pointer;
   overflow: visible;
-  transition: transform 140ms ease, border-color 140ms ease, box-shadow 140ms ease, filter 140ms ease;
+  transition:
+    transform 140ms ease,
+    border-color 140ms ease,
+    box-shadow 140ms ease,
+    filter 140ms ease;
   box-shadow:
     inset 0 0 0 1px rgba(255, 232, 174, 0.06),
     inset 0 0 0 3px rgba(10, 10, 11, 0.85),
@@ -84,7 +88,7 @@
   position: relative;
   z-index: 2;
   margin-top: -5px;
-  font-family: Georgia, 'Times New Roman', serif;
+  font-family: Georgia, "Times New Roman", serif;
   font-size: 17px;
   font-weight: 800;
   color: #fce9b8;
@@ -107,7 +111,7 @@
 }
 
 .portraitStage::after {
-  content: '';
+  content: "";
   position: absolute;
   inset: 0;
   background: linear-gradient(
@@ -170,7 +174,7 @@
 }
 
 .survivorName {
-  font-family: Georgia, 'Times New Roman', serif;
+  font-family: Georgia, "Times New Roman", serif;
   font-size: 14px;
   font-weight: 700;
   letter-spacing: 0.08em;

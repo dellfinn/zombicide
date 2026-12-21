@@ -1,7 +1,7 @@
 /* Shared Dark-Medieval Screen Kit — Vigília de Cinzas (modularized into ./styles/* preserving cascade order) */
 
-@import './styles/backdrop.css';
-@import './styles/header-and-panels.css';
-@import './styles/buttons-and-tabs.css';
-@import './styles/survivor-cards.css';
-@import './styles/selectors-and-footer.css';
+@import "./styles/backdrop.css";
+@import "./styles/header-and-panels.css";
+@import "./styles/buttons-and-tabs.css";
+@import "./styles/survivor-cards.css";
+@import "./styles/selectors-and-footer.css";

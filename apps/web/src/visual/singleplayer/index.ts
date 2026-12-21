@@ -1,9 +1,9 @@
-export { SinglePlayerSetup, type SinglePlayerSetupProps } from './SinglePlayerSetup'
+export { SinglePlayerSetup, type SinglePlayerSetupProps } from "./SinglePlayerSetup";
 export {
   SoloOutcomeModal,
   type OutcomeSurvivorSummary,
   type SoloOutcomeModalProps,
-} from './SoloOutcomeModal'
+} from "./SoloOutcomeModal";
 export {
   SOLO_PARTY_PRESETS,
   SOLO_STORAGE_KEY,
@@ -14,4 +14,4 @@ export {
   type SavedSoloMatchSummary,
   type SoloPartyPreset,
   type StorageLike,
-} from './soloStorage'
+} from "./soloStorage";

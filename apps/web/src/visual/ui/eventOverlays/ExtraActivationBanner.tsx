@@ -1,11 +1,11 @@
-import { OrnateButton } from '../OrnateButton'
-import extraActivationSkullArt from '../assets/overlays/extra-activation-skull.webp'
-import styles from '../uiKit.module.css'
-import type { ExtraActivationBannerProps } from './types'
+import { OrnateButton } from "../OrnateButton";
+import extraActivationSkullArt from "../assets/overlays/extra-activation-skull.webp";
+import styles from "../uiKit.module.css";
+import type { ExtraActivationBannerProps } from "./types";
 
 export function ExtraActivationBanner({
   zombieTypeLabel,
-  reason = 'Todos os zumbis deste tipo ativam imediatamente mais uma vez.',
+  reason = "Todos os zumbis deste tipo ativam imediatamente mais uma vez.",
   onDismiss,
 }: ExtraActivationBannerProps) {
   return (
@@ -13,11 +13,7 @@ export function ExtraActivationBanner({
       <div className={`${styles.extraActivationWrap} ${styles.aaahhShake}`}>
         {/* Carta de caveira carmesim à esquerda */}
         <div className={styles.extraActivationCard} aria-hidden="true">
-          <img
-            src={extraActivationSkullArt}
-            alt=""
-            className={styles.extraActivationArt}
-          />
+          <img src={extraActivationSkullArt} alt="" className={styles.extraActivationArt} />
           <span className={styles.extraActivationCardFrame} />
         </div>
 
@@ -37,5 +33,5 @@ export function ExtraActivationBanner({
         </div>
       </div>
     </div>
-  )
+  );
 }

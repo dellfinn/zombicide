@@ -1,6 +1,6 @@
-import { AlertTriangle, RefreshCw, WifiOff, X } from '../icons'
-import styles from './ReconnectBanner.module.css'
-import type { ReconnectBannerProps } from './types'
+import { AlertTriangle, RefreshCw, WifiOff, X } from "../icons";
+import styles from "./ReconnectBanner.module.css";
+import type { ReconnectBannerProps } from "./types";
 
 export function ReconnectBanner({
   status,
@@ -13,63 +13,61 @@ export function ReconnectBanner({
   className,
 }: ReconnectBannerProps) {
   const showConnectionNotice =
-    status === 'reconnecting' ||
-    status === 'disconnected' ||
-    status === 'error' ||
-    status === 'connecting' ||
-    isSyncing
+    status === "reconnecting" ||
+    status === "disconnected" ||
+    status === "error" ||
+    status === "connecting" ||
+    isSyncing;
 
-  const showRejectionNotice = !showConnectionNotice && lastRejected !== null
+  const showRejectionNotice = !showConnectionNotice && lastRejected !== null;
 
   if (!showConnectionNotice && !showRejectionNotice) {
-    return null
+    return null;
   }
 
-  const isErrorTone = status === 'error' || showRejectionNotice
-  const isSyncTone = !isErrorTone && (isSyncing || status === 'connecting')
+  const isErrorTone = status === "error" || showRejectionNotice;
+  const isSyncTone = !isErrorTone && (isSyncing || status === "connecting");
 
-  let title = 'Sincronizando sala...'
-  let detail = roomCode
-    ? `Atualizando estado da sala ${roomCode} com o servidor.`
-    : 'Aguardando resposta do servidor.'
+  let title = "Sincronizando sala...";
+  let detail =
+    roomCode !== null && roomCode !== undefined && roomCode !== ""
+      ? `Atualizando estado da sala ${roomCode} com o servidor.`
+      : "Aguardando resposta do servidor.";
 
-  if (status === 'reconnecting') {
-    title = 'Conexão instável — reconectando à sala'
+  if (status === "reconnecting") {
+    title = "Conexão instável — reconectando à sala";
     detail =
       reconnectAttempt > 0
         ? `Tentativa ${reconnectAttempt}. Seu estado local foi preservado e a sala será ressincronizada automaticamente.`
-        : 'Seu estado local foi preservado. Aguardando retorno da conexão para ressincronizar.'
-  } else if (status === 'disconnected') {
-    title = 'Desconectado do servidor'
-    detail = roomCode
-      ? `A sala ${roomCode} está pausada localmente até restabelecer a conexão.`
-      : 'Reconecte-se para retomar a sessão multiplayer.'
-  } else if (status === 'error') {
-    title = 'Não foi possível conectar ao servidor'
-    detail = 'Verifique sua rede ou tente sincronizar novamente.'
-  } else if (showRejectionNotice && lastRejected) {
-    title = `Ação recusada (${lastRejected.code})`
+        : "Seu estado local foi preservado. Aguardando retorno da conexão para ressincronizar.";
+  } else if (status === "disconnected") {
+    title = "Desconectado do servidor";
     detail =
-      typeof lastRejected.currentRevision === 'number'
+      roomCode !== null && roomCode !== undefined && roomCode !== ""
+        ? `A sala ${roomCode} está pausada localmente até restabelecer a conexão.`
+        : "Reconecte-se para retomar a sessão multiplayer.";
+  } else if (status === "error") {
+    title = "Não foi possível conectar ao servidor";
+    detail = "Verifique sua rede ou tente sincronizar novamente.";
+  } else if (showRejectionNotice) {
+    title = `Ação recusada (${lastRejected.code})`;
+    detail =
+      typeof lastRejected.currentRevision === "number"
         ? `${lastRejected.message} (revisão atual: ${lastRejected.currentRevision})`
-        : lastRejected.message
+        : lastRejected.message;
   }
 
   const bannerClassName = [
     styles.banner,
-    isErrorTone ? styles.bannerError : '',
-    isSyncTone ? styles.bannerSyncing : '',
-    className ?? '',
+    isErrorTone ? styles.bannerError : "",
+    isSyncTone ? styles.bannerSyncing : "",
+    className ?? "",
   ]
     .filter(Boolean)
-    .join(' ')
+    .join(" ");
 
   return (
-    <div
-      className={bannerClassName}
-      role={isErrorTone ? 'alert' : 'status'}
-      aria-live="polite"
-    >
+    <div className={bannerClassName} role={isErrorTone ? "alert" : "status"} aria-live="polite">
       <div className={styles.content}>
         {isErrorTone ? (
           <AlertTriangle
@@ -77,14 +75,10 @@ export function ReconnectBanner({
             className={`${styles.icon} ${styles.iconError}`}
             aria-hidden="true"
           />
-        ) : status === 'reconnecting' || status === 'disconnected' ? (
+        ) : status === "reconnecting" || status === "disconnected" ? (
           <WifiOff size={20} className={styles.icon} aria-hidden="true" />
         ) : (
-          <RefreshCw
-            size={20}
-            className={`${styles.icon} ${styles.spin}`}
-            aria-hidden="true"
-          />
+          <RefreshCw size={20} className={`${styles.icon} ${styles.spin}`} aria-hidden="true" />
         )}
 
         <div className={styles.textGroup}>
@@ -94,7 +88,7 @@ export function ReconnectBanner({
       </div>
 
       <div className={styles.actions}>
-        {onRequestSync && roomCode && (
+        {onRequestSync && roomCode !== null && roomCode !== undefined && roomCode !== "" && (
           <button
             type="button"
             className={styles.actionButton}
@@ -106,7 +100,7 @@ export function ReconnectBanner({
               className={isSyncing ? styles.spin : undefined}
               aria-hidden="true"
             />
-            {isSyncing ? 'Sincronizando...' : 'Sincronizar agora'}
+            {isSyncing ? "Sincronizando..." : "Sincronizar agora"}
           </button>
         )}
 
@@ -122,5 +116,5 @@ export function ReconnectBanner({
         )}
       </div>
     </div>
-  )
+  );
 }

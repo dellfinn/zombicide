@@ -1,9 +1,9 @@
-import { Backpack, Dices, Sparkles, Swords, Target, Trash2 } from '../../icons'
-import { resolveEquipmentCardArt } from '../../hud/equipmentCardCatalog'
-import { OrnateButton } from '../OrnateButton'
-import aaahhZombieArt from '../assets/overlays/aaahh-zombie-art.webp'
-import styles from '../uiKit.module.css'
-import type { SearchRevealOverlayProps } from './types'
+import { Backpack, Dices, Sparkles, Swords, Target, Trash2 } from "../../icons";
+import { resolveEquipmentCardArt } from "../../hud/equipmentCardCatalog";
+import { OrnateButton } from "../OrnateButton";
+import aaahhZombieArt from "../assets/overlays/aaahh-zombie-art.webp";
+import styles from "../uiKit.module.css";
+import type { SearchRevealOverlayProps } from "./types";
 
 export function SearchRevealOverlay({
   itemId,
@@ -18,7 +18,7 @@ export function SearchRevealOverlay({
   onDiscard,
 }: SearchRevealOverlayProps) {
   const resolvedArtSrc =
-    imageSrc ?? resolveEquipmentCardArt({ definitionId: itemId, name: itemName }).src
+    imageSrc ?? resolveEquipmentCardArt({ definitionId: itemId, name: itemName }).src;
 
   if (isTrapAaahh) {
     return (
@@ -31,11 +31,7 @@ export function SearchRevealOverlay({
             </div>
 
             <div className={styles.aaahhArtWrap}>
-              <img
-                src={aaahhZombieArt}
-                alt="Emboscada de zumbi"
-                className={styles.aaahhArt}
-              />
+              <img src={aaahhZombieArt} alt="Emboscada de zumbi" className={styles.aaahhArt} />
             </div>
 
             <div className={styles.aaahhRibbon}>EMBOSCADA!</div>
@@ -49,16 +45,41 @@ export function SearchRevealOverlay({
           </OrnateButton>
         ) : null}
       </div>
-    )
+    );
   }
 
   return (
-    <div className={styles.overlayStage} role="dialog" aria-label={`Carta encontrada: ${itemName}`}>
+    <dialog
+      open
+      className={styles.overlayStage}
+      aria-label={`Carta encontrada: ${itemName}`}
+      style={{
+        border: "none",
+        padding: 0,
+        margin: 0,
+        background: "transparent",
+        maxWidth: "none",
+        maxHeight: "none",
+        color: "inherit",
+      }}
+    >
       <div className={`${styles.searchCard} ${styles.cardFlipIn}`}>
-        <span className={`${styles.popoverCorner} ${styles.popoverCornerTL} ${styles.cornerGold}`} aria-hidden="true" />
-        <span className={`${styles.popoverCorner} ${styles.popoverCornerTR} ${styles.cornerGold}`} aria-hidden="true" />
-        <span className={`${styles.popoverCorner} ${styles.popoverCornerBL} ${styles.cornerGold}`} aria-hidden="true" />
-        <span className={`${styles.popoverCorner} ${styles.popoverCornerBR} ${styles.cornerGold}`} aria-hidden="true" />
+        <span
+          className={`${styles.popoverCorner} ${styles.popoverCornerTL} ${styles.cornerGold}`}
+          aria-hidden="true"
+        />
+        <span
+          className={`${styles.popoverCorner} ${styles.popoverCornerTR} ${styles.cornerGold}`}
+          aria-hidden="true"
+        />
+        <span
+          className={`${styles.popoverCorner} ${styles.popoverCornerBL} ${styles.cornerGold}`}
+          aria-hidden="true"
+        />
+        <span
+          className={`${styles.popoverCorner} ${styles.popoverCornerBR} ${styles.cornerGold}`}
+          aria-hidden="true"
+        />
 
         <div className={styles.searchCardHeader}>
           <span className={styles.searchCardTitle}>{itemName.toUpperCase()}</span>
@@ -67,14 +88,10 @@ export function SearchRevealOverlay({
         <div className={styles.searchCardCategory}>{categoryLabel}</div>
 
         <div className={styles.searchCardArtWrap}>
-          <img
-            src={resolvedArtSrc}
-            alt={itemName}
-            className={styles.searchCardArt}
-          />
+          <img src={resolvedArtSrc} alt={itemName} className={styles.searchCardArt} />
         </div>
 
-        {description ? (
+        {description !== undefined && description.length > 0 ? (
           <p className={styles.searchCardDesc}>{description}</p>
         ) : null}
 
@@ -110,12 +127,22 @@ export function SearchRevealOverlay({
 
       <div className={styles.searchActionsRow}>
         {onEquipHand ? (
-          <OrnateButton variant="primary" size="sm" icon={<Swords size={14} />} onClick={onEquipHand}>
+          <OrnateButton
+            variant="primary"
+            size="sm"
+            icon={<Swords size={14} />}
+            onClick={onEquipHand}
+          >
             Equipar Mão
           </OrnateButton>
         ) : null}
         {onStoreBackpack ? (
-          <OrnateButton variant="default" size="sm" icon={<Backpack size={14} />} onClick={onStoreBackpack}>
+          <OrnateButton
+            variant="default"
+            size="sm"
+            icon={<Backpack size={14} />}
+            onClick={onStoreBackpack}
+          >
             Guardar na Mochila
           </OrnateButton>
         ) : null}
@@ -125,6 +152,6 @@ export function SearchRevealOverlay({
           </OrnateButton>
         ) : null}
       </div>
-    </div>
-  )
+    </dialog>
+  );
 }

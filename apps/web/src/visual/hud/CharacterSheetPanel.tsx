@@ -1,51 +1,42 @@
-import {
-  ChevronLeft,
-  ChevronRight,
-  Crosshair,
-  Dices,
-  Footprints,
-  Skull,
-  Volume2,
-} from '../icons'
-import { DEFAULT_ITEM_DEFINITIONS } from '../../../../../packages/engine/scenarios'
-import { EquipmentCardArt } from './EquipmentCardArt'
-import { formatCharacterSheet, selectSurvivorSheet } from './formatters'
-import { formatItemSummaryText } from './itemDetails'
-import {
-  getEquipmentCardStats,
-  getSurvivorCardAsset,
-} from './survivorCardAssets'
-import styles from './CharacterSheetPanel.module.css'
-import type { CharacterSheetPanelProps, DangerLevel, EquippedItemView } from './types'
+import { ChevronLeft, ChevronRight, Crosshair, Dices, Footprints, Skull, Volume2 } from "../icons";
+import { DEFAULT_ITEM_DEFINITIONS } from "../../../../../packages/engine/scenarios";
+import { EquipmentCardArt } from "./EquipmentCardArt";
+import { formatCharacterSheet, selectSurvivorSheet } from "./formatters";
+import { formatItemSummaryText } from "./itemDetails";
+import { getEquipmentCardStats, getSurvivorCardAsset } from "./survivorCardAssets";
+import styles from "./CharacterSheetPanel.module.css";
+import type { CharacterSheetPanelProps, DangerLevel, EquippedItemView } from "./types";
 
-const XP_TICKS = Array.from({ length: 44 }, (_, i) => i)
-const WOUND_HOLES = [0, 1, 2, 3] as const
+const XP_TICKS = Array.from({ length: 44 }, (_, i) => i);
+const WOUND_HOLES = [0, 1, 2, 3] as const;
 
 function dangerRank(level: DangerLevel): number {
   switch (level) {
-    case 'blue':
-      return 0
-    case 'yellow':
-      return 1
-    case 'orange':
-      return 2
-    case 'red':
-      return 3
+    case "blue":
+      return 0;
+    case "yellow":
+      return 1;
+    case "orange":
+      return 2;
+    case "red":
+      return 3;
+    default:
+      return 0;
   }
 }
 
 function getTickZoneClass(tick: number): string {
-  if (tick <= 6) return styles.xpTickBlue
-  if (tick <= 18) return styles.xpTickYellow
-  if (tick <= 42) return styles.xpTickOrange
-  return styles.xpTickRed
+  if (tick <= 6) return styles.xpTickBlue;
+  if (tick <= 18) return styles.xpTickYellow;
+  if (tick <= 42) return styles.xpTickOrange;
+  return styles.xpTickRed;
 }
 
 interface EquipmentCardProps {
-  readonly item: EquippedItemView | null
-  readonly emptyLabel: string
-  readonly compact?: boolean
-  readonly onClick?: () => void
+  readonly item: EquippedItemView | null;
+  readonly emptyLabel: string;
+  readonly compact?: boolean;
+  readonly onClick?: () => void;
 }
 
 function EquipmentCard({ item, emptyLabel, compact = false, onClick }: EquipmentCardProps) {
@@ -54,10 +45,10 @@ function EquipmentCard({ item, emptyLabel, compact = false, onClick }: Equipment
       <div className={compact ? `${styles.emptyBay} ${styles.emptyBayCompact}` : styles.emptyBay}>
         <span className={styles.emptyBayLabel}>{emptyLabel}</span>
       </div>
-    )
+    );
   }
 
-  const stats = getEquipmentCardStats(item)
+  const stats = getEquipmentCardStats(item);
 
   return (
     <button
@@ -87,7 +78,7 @@ function EquipmentCard({ item, emptyLabel, compact = false, onClick }: Equipment
         ) : null}
       </div>
 
-      {stats.armorText ? (
+      {stats.armorText !== null && stats.armorText !== "" ? (
         <div className={styles.equipBanner}>{stats.armorText}</div>
       ) : (
         <div className={styles.equipStatsRow} aria-label="Atributos da carta">
@@ -110,7 +101,7 @@ function EquipmentCard({ item, emptyLabel, compact = false, onClick }: Equipment
         </div>
       )}
     </button>
-  )
+  );
 }
 
 export function CharacterSheetPanel({
@@ -124,29 +115,31 @@ export function CharacterSheetPanel({
   className,
   referenceNote,
 }: CharacterSheetPanelProps) {
-  const activeSheet = selectSurvivorSheet(sheets, selectedCharacterId)
-  const formatted = activeSheet ? formatCharacterSheet(activeSheet) : null
+  const activeSheet = selectSurvivorSheet(sheets, selectedCharacterId);
+  const formatted = activeSheet ? formatCharacterSheet(activeSheet) : null;
   const activeIndex = Math.max(
     0,
-    sheets.findIndex(s => s.characterId === formatted?.characterId),
-  )
-  const cardAsset = formatted
-    ? getSurvivorCardAsset(formatted.characterId, activeIndex)
-    : null
+    sheets.findIndex((s) => s.characterId === formatted?.characterId),
+  );
+  const cardAsset = formatted ? getSurvivorCardAsset(formatted.characterId, activeIndex) : null;
 
-  const pegStyle = cardAsset
-    ? ({
-        '--peg-color': cardAsset.pegColor,
-        '--peg-glow': cardAsset.pegGlow,
-      } as React.CSSProperties)
-    : undefined
+  const pegStyle:
+    | (React.CSSProperties & { "--peg-color"?: string; "--peg-glow"?: string })
+    | undefined = cardAsset
+    ? {
+        "--peg-color": cardAsset.pegColor,
+        "--peg-glow": cardAsset.pegGlow,
+      }
+    : undefined;
 
   if (!isOpen) {
     return (
       <button
         type="button"
         className={
-          className ? `${styles.collapsedRail} ${className}` : styles.collapsedRail
+          className !== undefined && className !== ""
+            ? `${styles.collapsedRail} ${className}`
+            : styles.collapsedRail
         }
         onClick={() => onToggleOpen?.(true)}
         aria-expanded={false}
@@ -161,26 +154,30 @@ export function CharacterSheetPanel({
             style={{ borderColor: cardAsset.pegColor }}
           />
         ) : null}
-        <span>{formatted?.name ?? 'Ficha'}</span>
+        <span>{formatted?.name ?? "Ficha"}</span>
       </button>
-    )
+    );
   }
 
   const woundsTaken = formatted
     ? Math.max(0, Math.min(3, formatted.maxHealth - formatted.health))
-    : 0
-  const maxActionPegs = Math.max(3, formatted?.actionsRemaining ?? 3)
-  const rank = formatted ? dangerRank(formatted.danger.level) : 0
-  const clampedXp = formatted ? Math.max(0, Math.min(43, formatted.xp)) : 0
-  const xpPercent = (clampedXp / 43) * 100
+    : 0;
+  const maxActionPegs = Math.max(3, formatted?.actionsRemaining ?? 3);
+  const rank = formatted ? dangerRank(formatted.danger.level) : 0;
+  const clampedXp = formatted ? Math.max(0, Math.min(43, formatted.xp)) : 0;
+  const xpPercent = (clampedXp / 43) * 100;
 
-  const leftHandItem = formatted?.handSlots[0]?.item ?? null
-  const rightHandItem = formatted?.handSlots[1]?.item ?? null
-  const backpackItems = formatted?.backpackSlots ?? []
+  const leftHandItem = formatted?.handSlots[0]?.item ?? null;
+  const rightHandItem = formatted?.handSlots[1]?.item ?? null;
+  const backpackItems = formatted?.backpackSlots ?? [];
 
   return (
     <aside
-      className={className ? `${styles.rightDock} ${className}` : styles.rightDock}
+      className={
+        className !== undefined && className !== ""
+          ? `${styles.rightDock} ${className}`
+          : styles.rightDock
+      }
       aria-label="Dashboard do sobrevivente"
       style={pegStyle}
     >
@@ -211,8 +208,8 @@ export function CharacterSheetPanel({
         <div className={styles.switcherBar}>
           <div className={styles.switcherTabs} role="tablist" aria-label="Alternar sobrevivente">
             {sheets.map((sheet, idx) => {
-              const asset = getSurvivorCardAsset(sheet.characterId, idx)
-              const isSelected = sheet.characterId === formatted?.characterId
+              const asset = getSurvivorCardAsset(sheet.characterId, idx);
+              const isSelected = sheet.characterId === formatted?.characterId;
               return (
                 <button
                   key={sheet.characterId}
@@ -224,7 +221,9 @@ export function CharacterSheetPanel({
                       ? `${styles.switcherTab} ${styles.switcherTabActive}`
                       : styles.switcherTab
                   }
-                  onClick={() => onSelectCharacter(sheet.characterId)}
+                  onClick={() => {
+                    onSelectCharacter(sheet.characterId);
+                  }}
                 >
                   {asset ? (
                     <img
@@ -239,7 +238,7 @@ export function CharacterSheetPanel({
                     <span className={styles.turnDot} title="Turno ativo" />
                   ) : null}
                 </button>
-              )
+              );
             })}
           </div>
 
@@ -247,7 +246,9 @@ export function CharacterSheetPanel({
             <button
               type="button"
               className={styles.toggleBtn}
-              onClick={() => onToggleOpen(false)}
+              onClick={() => {
+                onToggleOpen(false);
+              }}
               aria-label="Recolher dashboard"
               title="Recolher dashboard"
             >
@@ -259,9 +260,7 @@ export function CharacterSheetPanel({
 
       {!formatted ? (
         <div className={styles.boardTray}>
-          <div className={styles.emptyState}>
-            Nenhum sobrevivente disponível para consulta.
-          </div>
+          <div className={styles.emptyState}>Nenhum sobrevivente disponível para consulta.</div>
         </div>
       ) : (
         <div
@@ -279,67 +278,78 @@ export function CharacterSheetPanel({
                 <Skull size={12} aria-hidden="true" />
               </span>
               <div className={styles.woundHoles}>
-                {WOUND_HOLES.map(hole => {
-                  const hasPeg = hole === woundsTaken
+                {WOUND_HOLES.map((hole) => {
+                  const hasPeg = hole === woundsTaken;
                   return (
                     <div key={hole} className={styles.woundSlot}>
                       <span
-                        className={hasPeg ? `${styles.pegHole} ${styles.pegPyramid}` : styles.pegHole}
+                        className={
+                          hasPeg ? `${styles.pegHole} ${styles.pegPyramid}` : styles.pegHole
+                        }
                         title={
                           hole === 0
-                            ? '0 ferimentos (Ileso)'
+                            ? "0 ferimentos (Ileso)"
                             : hole === 3
-                              ? '3 ferimentos (Derrotado)'
+                              ? "3 ferimentos (Derrotado)"
                               : `${hole} ferimento(s)`
                         }
                       />
                       <span className={styles.woundNum}>{hole}</span>
                     </div>
-                  )
+                  );
                 })}
               </div>
             </div>
 
-            <div className={styles.actionsBlock} aria-label={`Ações restantes: ${formatted.actionsRemaining}`}>
+            <div
+              className={styles.actionsBlock}
+              aria-label={`Ações restantes: ${formatted.actionsRemaining}`}
+            >
               <span className={styles.stripLabel}>PA</span>
               <div className={styles.actionPegs}>
                 {Array.from({ length: maxActionPegs }, (_, idx) => {
-                  const active = idx < formatted.actionsRemaining
+                  const active = idx < formatted.actionsRemaining;
                   return (
                     <span
                       key={idx}
                       className={active ? `${styles.pegHole} ${styles.pegPyramid}` : styles.pegHole}
                     />
-                  )
+                  );
                 })}
               </div>
             </div>
 
             <div className={styles.zonePlate}>
               <span className={styles.zoneTag}>{formatted.zoneId}</span>
-              <span className={styles.turnTag}>
-                {formatted.isActiveTurn ? 'Ativo' : 'Espera'}
-              </span>
+              <span className={styles.turnTag}>{formatted.isActiveTurn ? "Ativo" : "Espera"}</span>
             </div>
           </div>
 
           {/* ID Card Oficial em destaque total + Trilhos laterais de pinos + Slot de Corpo 3D */}
-          {referenceNote ? <div className={styles.emptyState}>{referenceNote}</div> : null}
+          {referenceNote !== undefined && referenceNote !== null ? (
+            <div className={styles.emptyState}>{referenceNote}</div>
+          ) : null}
           <div className={styles.idCardCenter}>
             <div
               className={styles.skillPegRailLeft}
               aria-label="Pinos de habilidade (Azul, Amarelo, Laranja)"
             >
               <span
-                className={rank >= 0 ? `${styles.skillHole} ${styles.pegPyramid}` : styles.skillHole}
+                className={
+                  rank >= 0 ? `${styles.skillHole} ${styles.pegPyramid}` : styles.skillHole
+                }
                 title="Nível Azul"
               />
               <span
-                className={rank >= 1 ? `${styles.skillHole} ${styles.pegPyramid}` : styles.skillHole}
+                className={
+                  rank >= 1 ? `${styles.skillHole} ${styles.pegPyramid}` : styles.skillHole
+                }
                 title="Nível Amarelo (7+ XP)"
               />
               <span
-                className={rank >= 2 ? `${styles.skillHole} ${styles.pegPyramid}` : styles.skillHole}
+                className={
+                  rank >= 2 ? `${styles.skillHole} ${styles.pegPyramid}` : styles.skillHole
+                }
                 title="Nível Laranja (19+ XP)"
               />
               <span className={styles.skillHole} title="Opção 2 Laranja" />
@@ -375,7 +385,9 @@ export function CharacterSheetPanel({
 
             <div className={styles.skillPegRailRight} aria-label="Pinos de habilidade (Vermelho)">
               <span
-                className={rank >= 3 ? `${styles.skillHole} ${styles.pegPyramid}` : styles.skillHole}
+                className={
+                  rank >= 3 ? `${styles.skillHole} ${styles.pegPyramid}` : styles.skillHole
+                }
                 title="Nível Vermelho (43+ XP)"
               />
               <span className={styles.skillHole} title="Opção 2 Vermelho" />
@@ -414,7 +426,7 @@ export function CharacterSheetPanel({
             <div className={styles.backpackCol} aria-label="Mochila">
               <span className={styles.bayCaption}>Mochila ({formatted.backpackSummary})</span>
               <div className={styles.backpackFan}>
-                {backpackItems.map(slot =>
+                {backpackItems.map((slot) =>
                   slot.item ? (
                     <button
                       key={slot.item.instanceId}
@@ -458,16 +470,23 @@ export function CharacterSheetPanel({
               />
             </div>
             <div className={styles.xpRuler}>
-              {XP_TICKS.map(tick => (
+              {XP_TICKS.map((tick) => (
                 <span
                   key={tick}
                   className={`${styles.xpTick} ${getTickZoneClass(tick)} ${
-                    tick === clampedXp ? styles.xpTickCurrent : ''
+                    tick === clampedXp ? styles.xpTickCurrent : ""
                   }`}
                 >
-                  {tick === 0 || tick === 6 || tick === 7 || tick === 18 || tick === 19 || tick === 42 || tick === 43 || tick === clampedXp
+                  {tick === 0 ||
+                  tick === 6 ||
+                  tick === 7 ||
+                  tick === 18 ||
+                  tick === 19 ||
+                  tick === 42 ||
+                  tick === 43 ||
+                  tick === clampedXp
                     ? tick
-                    : ''}
+                    : ""}
                 </span>
               ))}
             </div>
@@ -475,5 +494,5 @@ export function CharacterSheetPanel({
         </div>
       )}
     </aside>
-  )
+  );
 }

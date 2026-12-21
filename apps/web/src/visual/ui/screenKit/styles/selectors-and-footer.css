@@ -38,7 +38,10 @@
   background: linear-gradient(180deg, rgba(18, 23, 30, 0.9), rgba(12, 16, 22, 0.94));
   color: #dfd2b8;
   cursor: pointer;
-  transition: border-color 140ms ease, background 140ms ease, box-shadow 140ms ease;
+  transition:
+    border-color 140ms ease,
+    background 140ms ease,
+    box-shadow 140ms ease;
 }
 
 .missionItem:hover:not(:disabled) {
@@ -99,7 +102,7 @@
 }
 
 .missionName {
-  font-family: Georgia, 'Times New Roman', serif;
+  font-family: Georgia, "Times New Roman", serif;
   font-size: 13px;
   font-weight: 600;
   color: #f3e4c4;
@@ -143,12 +146,15 @@
   padding: 14px 44px;
   border: none !important;
   border-radius: 0;
-  background: transparent url('../../assets/screenKit/difficulty-card-idle.webp') center / 100% 100% no-repeat !important;
+  background: transparent url("../../assets/screenKit/difficulty-card-idle.webp") center / 100% 100%
+    no-repeat !important;
   box-shadow: none;
   color: #ede0c6;
   cursor: pointer;
   filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.72));
-  transition: filter 150ms ease, transform 110ms ease;
+  transition:
+    filter 150ms ease,
+    transform 110ms ease;
 }
 
 .difficultyHorizontal .difficultyCard {
@@ -165,22 +171,26 @@
 }
 
 .difficultyCardSelected {
-  background: transparent url('../../assets/screenKit/difficulty-card-active.webp') center / 100% 100% no-repeat !important;
-  filter: drop-shadow(0 0 18px rgba(244, 198, 102, 0.36)) drop-shadow(0 6px 16px rgba(0, 0, 0, 0.78));
+  background: transparent url("../../assets/screenKit/difficulty-card-active.webp") center / 100%
+    100% no-repeat !important;
+  filter: drop-shadow(0 0 18px rgba(244, 198, 102, 0.36))
+    drop-shadow(0 6px 16px rgba(0, 0, 0, 0.78));
 }
 
 .difficultyCardSelected:hover:not(:disabled) {
-  filter: brightness(1.08) drop-shadow(0 0 22px rgba(244, 198, 102, 0.48)) drop-shadow(0 6px 16px rgba(0, 0, 0, 0.8));
+  filter: brightness(1.08) drop-shadow(0 0 22px rgba(244, 198, 102, 0.48))
+    drop-shadow(0 6px 16px rgba(0, 0, 0, 0.8));
 }
 
 .difficultyCardNightmare.difficultyCardSelected {
-  filter: sepia(0.2) hue-rotate(-24deg) saturate(1.55) drop-shadow(0 0 18px rgba(235, 104, 86, 0.42)) drop-shadow(0 6px 16px rgba(0, 0, 0, 0.8));
+  filter: sepia(0.2) hue-rotate(-24deg) saturate(1.55)
+    drop-shadow(0 0 18px rgba(235, 104, 86, 0.42)) drop-shadow(0 6px 16px rgba(0, 0, 0, 0.8));
 }
 
 .difficultyLabel {
   position: relative;
   z-index: 2;
-  font-family: Georgia, 'Times New Roman', serif;
+  font-family: Georgia, "Times New Roman", serif;
   font-size: 16px;
   font-weight: 700;
   color: #fff4d6;

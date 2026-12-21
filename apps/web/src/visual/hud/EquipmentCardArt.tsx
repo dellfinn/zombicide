@@ -1,19 +1,19 @@
-import { resolveEquipmentCardArt } from './equipmentCardCatalog'
-import type { EquippedItemView } from './types'
+import { resolveEquipmentCardArt } from "./equipmentCardCatalog";
+import type { EquippedItemView } from "./types";
 
 interface EquipmentCardArtProps {
-  readonly item: EquippedItemView
+  readonly item: EquippedItemView;
 }
 
 const IMG_STYLE = {
-  width: '100%',
-  height: '100%',
-  objectFit: 'contain' as const,
-  display: 'block',
-  filter: 'drop-shadow(0 4px 6px rgba(0, 0, 0, 0.78))',
-  pointerEvents: 'none' as const,
-  userSelect: 'none' as const,
-}
+  width: "100%",
+  height: "100%",
+  objectFit: "contain" as const,
+  display: "block",
+  filter: "drop-shadow(0 4px 6px rgba(0, 0, 0, 0.78))",
+  pointerEvents: "none" as const,
+  userSelect: "none" as const,
+};
 
 /**
  * Renderiza a arte limpa oficial do catálogo de equipamentos de Zombicide: Black Plague
@@ -24,7 +24,7 @@ export function EquipmentCardArt({ item }: EquipmentCardArtProps) {
     definitionId: item.definitionId,
     name: item.name,
     category: item.category,
-  })
+  });
 
   return (
     <img
@@ -35,5 +35,5 @@ export function EquipmentCardArt({ item }: EquipmentCardArtProps) {
       style={IMG_STYLE}
       draggable={false}
     />
-  )
+  );
 }

@@ -1,25 +1,25 @@
-import type { CSSProperties } from 'react'
-import { getSurvivorCardAsset } from '../../hud/survivorCardAssets'
-import { ActionPips, HealthPips } from '../SurvivorPips'
-import { FiligreeCorners, HeraldicShieldBadge } from './OrnateDecor'
-import styles from './screenKit.module.css'
+import type { CSSProperties } from "react";
+import { getSurvivorCardAsset } from "../../hud/survivorCardAssets";
+import { ActionPips, HealthPips } from "../SurvivorPips";
+import { FiligreeCorners, HeraldicShieldBadge } from "./OrnateDecor";
+import styles from "./screenKit.module.css";
 
 export interface SurvivorSelectCardProps {
-  readonly characterId: string
-  readonly index?: number
-  readonly name: string
-  readonly role: string
-  readonly startingWeapon?: string
-  readonly blueSkill?: string
-  readonly selected?: boolean
-  readonly disabled?: boolean
-  readonly taken?: boolean
-  readonly orderNumber?: number | null
-  readonly ownerLabel?: string | null
-  readonly ownerIsSelf?: boolean
-  readonly layout?: 'vertical' | 'horizontal'
-  readonly showPips?: boolean
-  readonly onClick?: () => void
+  readonly characterId: string;
+  readonly index?: number;
+  readonly name: string;
+  readonly role: string;
+  readonly startingWeapon?: string;
+  readonly blueSkill?: string;
+  readonly selected?: boolean;
+  readonly disabled?: boolean;
+  readonly taken?: boolean;
+  readonly orderNumber?: number | null;
+  readonly ownerLabel?: string | null;
+  readonly ownerIsSelf?: boolean;
+  readonly layout?: "vertical" | "horizontal";
+  readonly showPips?: boolean;
+  readonly onClick?: () => void;
 }
 
 export function SurvivorSelectCard({
@@ -35,25 +35,25 @@ export function SurvivorSelectCard({
   orderNumber = null,
   ownerLabel = null,
   ownerIsSelf = false,
-  layout = 'vertical',
+  layout = "vertical",
   showPips = true,
   onClick,
 }: SurvivorSelectCardProps) {
-  const asset = getSurvivorCardAsset(characterId, index)
-  const cardStyle = asset
-    ? ({ '--peg-color': asset.pegColor } as CSSProperties)
-    : undefined
+  const asset = getSurvivorCardAsset(characterId, index);
+  const cardStyle: (CSSProperties & { "--peg-color"?: string }) | undefined = asset
+    ? { "--peg-color": asset.pegColor }
+    : undefined;
 
   const classes = [
     styles.survivorCard,
-    layout === 'horizontal' ? styles.survivorCardHorizontal : '',
-    selected ? styles.survivorCardSelected : '',
-    taken ? styles.survivorCardTaken : '',
+    layout === "horizontal" ? styles.survivorCardHorizontal : "",
+    selected ? styles.survivorCardSelected : "",
+    taken ? styles.survivorCardTaken : "",
   ]
     .filter(Boolean)
-    .join(' ')
+    .join(" ");
 
-  if (layout === 'vertical') {
+  if (layout === "vertical") {
     return (
       <button
         type="button"
@@ -70,18 +70,12 @@ export function SurvivorSelectCard({
         ) : null}
 
         <div className={styles.portraitStage}>
-          {asset ? (
-            <img
-              src={asset.portraitUrl}
-              alt={name}
-              className={styles.portraitImg}
-            />
-          ) : null}
+          {asset ? <img src={asset.portraitUrl} alt={name} className={styles.portraitImg} /> : null}
 
           <div className={styles.portraitOverlay}>
             <span className={styles.survivorName}>
               {name}
-              {selected && orderNumber === 1 ? ' ★' : ''}
+              {selected && orderNumber === 1 ? " ★" : ""}
             </span>
             {showPips && selected ? (
               <div className={styles.survivorPipsRow}>
@@ -93,22 +87,24 @@ export function SurvivorSelectCard({
         </div>
 
         <div className={styles.survivorFooterStrip}>
-          {startingWeapon ? (
+          {startingWeapon !== undefined && startingWeapon.length > 0 ? (
             <span className={styles.survivorWeapon} title={startingWeapon}>
-              <span className={styles.weaponIconBox} aria-hidden="true">⚔</span>
+              <span className={styles.weaponIconBox} aria-hidden="true">
+                ⚔
+              </span>
               {startingWeapon}
             </span>
           ) : (
             <span className={styles.survivorRole}>{role}</span>
           )}
-          {blueSkill ? (
+          {blueSkill !== undefined && blueSkill.length > 0 ? (
             <span className={styles.survivorSkill} title={blueSkill}>
               {blueSkill}
             </span>
           ) : null}
         </div>
       </button>
-    )
+    );
   }
 
   return (
@@ -128,18 +124,14 @@ export function SurvivorSelectCard({
 
       {asset ? (
         <div className={styles.portraitWrap}>
-          <img
-            src={asset.portraitUrl}
-            alt={name}
-            className={styles.portraitImg}
-          />
+          <img src={asset.portraitUrl} alt={name} className={styles.portraitImg} />
         </div>
       ) : null}
 
       <div className={styles.survivorMeta}>
         <span className={styles.survivorName}>
           {name}
-          {selected ? ' ★' : ''}
+          {selected ? " ★" : ""}
         </span>
         <span className={styles.survivorRole}>{role}</span>
 
@@ -150,19 +142,19 @@ export function SurvivorSelectCard({
           </div>
         ) : null}
 
-        {ownerLabel ? (
+        {ownerLabel !== null && ownerLabel.length > 0 ? (
           <span
             className={[
               styles.ownerPill,
-              ownerIsSelf ? styles.ownerPillSelf : taken ? styles.ownerPillTaken : '',
+              ownerIsSelf ? styles.ownerPillSelf : taken ? styles.ownerPillTaken : "",
             ]
               .filter(Boolean)
-              .join(' ')}
+              .join(" ")}
           >
             {ownerLabel}
           </span>
         ) : null}
       </div>
     </button>
-  )
+  );
 }

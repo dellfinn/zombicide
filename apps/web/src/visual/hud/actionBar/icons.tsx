@@ -1,5 +1,5 @@
-import { DoorOpen, Search, Swords } from '../../icons'
-import type { TacticalActionId } from './helpers'
+import { DoorOpen, Search, Swords } from "../../icons";
+import type { TacticalActionId } from "./helpers";
 
 export function WingedBootIcon() {
   return (
@@ -16,7 +16,7 @@ export function WingedBootIcon() {
       <path d="M8.5 22.2 L26.2 22.2" stroke="#18120c" strokeWidth="1.4" />
       <path d="M12.2 10.5 L17.8 11.6" stroke="#18120c" strokeWidth="1.2" />
     </svg>
-  )
+  );
 }
 
 export function HandshakeIcon() {
@@ -39,7 +39,7 @@ export function HandshakeIcon() {
         strokeLinecap="round"
       />
     </svg>
-  )
+  );
 }
 
 export function WarHornIcon() {
@@ -60,7 +60,7 @@ export function WarHornIcon() {
       <path d="M16.5 16.2 L19.8 19.2" stroke="#18120c" strokeWidth="1.4" />
       <path d="M12.2 20.4 L14.4 23.6" stroke="#18120c" strokeWidth="1.3" />
     </svg>
-  )
+  );
 }
 
 export function SwapBadgeIcon() {
@@ -74,22 +74,22 @@ export function SwapBadgeIcon() {
         strokeLinejoin="round"
       />
     </svg>
-  )
+  );
 }
 
 export function TacticalActionIcon({ id }: { readonly id: TacticalActionId }) {
   switch (id) {
-    case 'move':
-      return <WingedBootIcon />
-    case 'attack':
-      return <Swords size={26} aria-hidden="true" />
-    case 'search':
-      return <Search size={25} aria-hidden="true" />
-    case 'open_door':
-      return <DoorOpen size={26} aria-hidden="true" />
-    case 'trade':
-      return <HandshakeIcon />
-    case 'interact':
-      return <WarHornIcon />
+    case "move":
+      return <WingedBootIcon />;
+    case "attack":
+      return <Swords size={26} aria-hidden="true" />;
+    case "search":
+      return <Search size={25} aria-hidden="true" />;
+    case "open_door":
+      return <DoorOpen size={26} aria-hidden="true" />;
+    case "trade":
+      return <HandshakeIcon />;
+    case "interact":
+      return <WarHornIcon />;
   }
 }

@@ -11,7 +11,7 @@
 }
 
 .topHeader::after {
-  content: '';
+  content: "";
   position: absolute;
   left: 0;
   right: 0;
@@ -82,7 +82,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-family: Georgia, 'Times New Roman', serif;
+  font-family: Georgia, "Times New Roman", serif;
   font-size: clamp(11px, 1.05vw, 15px);
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -102,7 +102,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-family: Georgia, 'Times New Roman', serif;
+  font-family: Georgia, "Times New Roman", serif;
   font-size: clamp(16px, 1.55vw, 22px);
   font-weight: 700;
   letter-spacing: 0.1em;
@@ -158,7 +158,7 @@
   min-width: 340px;
   height: 46px;
   padding: 0 58px;
-  background-image: url('../../assets/screenKit/panel-crest-plate.webp');
+  background-image: url("../../assets/screenKit/panel-crest-plate.webp");
   background-size: 100% 100%;
   background-repeat: no-repeat;
   background-color: transparent;
@@ -170,7 +170,7 @@
 
 .ornatePanelTitle {
   margin: 0;
-  font-family: Georgia, 'Times New Roman', serif;
+  font-family: Georgia, "Times New Roman", serif;
   font-size: 13.5px;
   font-weight: 700;
   letter-spacing: 0.1em;
@@ -221,7 +221,7 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-family: Georgia, 'Times New Roman', serif;
+  font-family: Georgia, "Times New Roman", serif;
   font-size: 14px;
   font-weight: 700;
   letter-spacing: 0.1em;
