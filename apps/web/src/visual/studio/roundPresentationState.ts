@@ -28,6 +28,34 @@ export function computePresentationEnemyState(
 
 export const SPAWN_REVEAL_DELAY_MS = 420;
 
+export const AUTO_ADVANCE_MS = {
+  zombieAttack: 2200,
+  movementFirstWave: 1700,
+  movementRunnerWave: 1450,
+  doubleOrigin: 1900,
+  singleSpawn: 2200,
+  doubleSpawn: 2800,
+  necromancer: 3000,
+  extraActivation: 2600,
+} as const;
+
+export function resolveAutoDelayMs(current: RoundPresentationItem | undefined): number | null {
+  if (!current) return null;
+  if (current.kind === "zombie_attack") return AUTO_ADVANCE_MS.zombieAttack;
+  if (current.kind === "zombie_movement") {
+    return current.wave === "runner_second_action"
+      ? AUTO_ADVANCE_MS.movementRunnerWave
+      : AUTO_ADVANCE_MS.movementFirstWave;
+  }
+  if (current.kind === "spawn_card") {
+    if (current.doubleSpawnStage === "origin") return AUTO_ADVANCE_MS.doubleOrigin;
+    return current.multiplier > 1 ? AUTO_ADVANCE_MS.doubleSpawn : AUTO_ADVANCE_MS.singleSpawn;
+  }
+  if (current.kind === "necromancer") return AUTO_ADVANCE_MS.necromancer;
+  if (current.kind === "extra_activation") return AUTO_ADVANCE_MS.extraActivation;
+  return null;
+}
+
 export function computeHiddenSpawnEnemyIds(
   queue: readonly RoundPresentationItem[],
   options?: { readonly revealHead?: boolean },

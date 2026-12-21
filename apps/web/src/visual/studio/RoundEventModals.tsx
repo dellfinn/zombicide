@@ -4,7 +4,8 @@ import {
   NecromancerSpawnOverlay,
   SpawnCardOverlay,
 } from "../ui";
-import { BannerActionButtons, PILL_SKIP_SIDE } from "./RoundEventBanners";
+import uiStyles from "../ui/uiKit.module.css";
+import { PILL_SKIP_SIDE } from "./RoundEventBanners";
 import type { RoundPresentationItem } from "./roundPresentationQueue";
 
 const SIDE_CARD_STYLE = {
@@ -111,19 +112,18 @@ export interface SideSpawnRevealProps {
   readonly current: Extract<RoundPresentationItem, { kind: "spawn_card" | "necromancer" }>;
   readonly rightOffsetPx: number;
   readonly autoAdvance: boolean;
-  readonly paused: boolean;
-  readonly hovered: boolean;
+  readonly autoDelayMs: number | null;
   readonly remaining: number;
-  readonly onHoverChange: (next: boolean) => void;
-  readonly onTogglePause: () => void;
   readonly onAdvance: () => void;
   readonly onDismissAll: () => void;
 }
 
 function SideSpawnCardBody({
   current,
+  autoAdvance,
   onAdvance,
-}: Pick<SideSpawnRevealProps, "current" | "onAdvance">) {
+}: Pick<SideSpawnRevealProps, "current" | "autoAdvance" | "onAdvance">) {
+  const manualAdvance = autoAdvance ? undefined : onAdvance;
   if (current.kind === "spawn_card") {
     return (
       <SpawnCardOverlay
@@ -132,7 +132,7 @@ function SideSpawnCardBody({
         cards={current.cards}
         multiplier={current.multiplier}
         doubleSpawnStage={current.doubleSpawnStage}
-        onContinue={onAdvance}
+        onContinue={manualAdvance}
       />
     );
   }
@@ -141,7 +141,7 @@ function SideSpawnCardBody({
       zoneLabel={current.zoneLabel}
       bonusEscortText={current.bonusEscortText}
       activeNecromancersCount={current.activeNecromancersCount}
-      onConfirm={onAdvance}
+      onConfirm={manualAdvance}
     />
   );
 }
@@ -158,7 +158,7 @@ function resolveSpawnStepLabel(
 }
 
 export function SideSpawnReveal(props: SideSpawnRevealProps) {
-  const { current } = props;
+  const { current, autoAdvance, autoDelayMs } = props;
   const stepLabel = resolveSpawnStepLabel(current);
   return (
     <section
@@ -175,32 +175,33 @@ export function SideSpawnReveal(props: SideSpawnRevealProps) {
         pointerEvents: "none",
       }}
     >
-      <div
-        onMouseEnter={() => {
-          props.onHoverChange(true);
-        }}
-        onMouseLeave={() => {
-          props.onHoverChange(false);
-        }}
-        style={SIDE_CARD_STYLE}
-      >
+      <div style={SIDE_CARD_STYLE}>
         <SideSpawnHeader
           stepLabel={stepLabel}
           zoneLabel={current.zoneLabel}
           spawnedCount={current.revealedEnemyIds.length}
         />
-        <SideSpawnCardBody current={current} onAdvance={props.onAdvance} />
-        <div style={SIDE_FOOTER_STYLE}>
-          <BannerActionButtons
-            variant="side"
-            autoAdvance={props.autoAdvance}
-            paused={props.paused}
-            hovered={props.hovered}
-            remaining={props.remaining}
-            onTogglePause={props.onTogglePause}
-            onDismissAll={props.onDismissAll}
-          />
-        </div>
+        <SideSpawnCardBody
+          current={current}
+          autoAdvance={autoAdvance}
+          onAdvance={props.onAdvance}
+        />
+        {autoAdvance && autoDelayMs !== null ? (
+          <div className={uiStyles.autoDismissTrack} aria-hidden="true">
+            <div
+              key={current.id}
+              className={uiStyles.autoDismissFill}
+              style={{ animationDuration: `${autoDelayMs}ms` }}
+            />
+          </div>
+        ) : null}
+        {props.remaining > 0 ? (
+          <div style={SIDE_FOOTER_STYLE}>
+            <button type="button" onClick={props.onDismissAll} style={PILL_SKIP_SIDE}>
+              Pular restantes (+{props.remaining})
+            </button>
+          </div>
+        ) : null}
       </div>
     </section>
   );
@@ -208,11 +209,15 @@ export function SideSpawnReveal(props: SideSpawnRevealProps) {
 
 export function CenterModalEvent({
   current,
+  autoAdvance,
+  autoDelayMs,
   remaining,
   onAdvance,
   onDismissAll,
 }: {
   readonly current: Extract<RoundPresentationItem, { kind: "armor_roll" | "extra_activation" }>;
+  readonly autoAdvance: boolean;
+  readonly autoDelayMs: number | null;
   readonly remaining: number;
   readonly onAdvance: () => void;
   readonly onDismissAll: () => void;
@@ -227,11 +232,26 @@ export function CenterModalEvent({
           onAccept={onAdvance}
         />
       ) : (
-        <ExtraActivationBanner
-          zombieTypeLabel={current.zombieTypeLabel}
-          reason={current.reason}
-          onDismiss={onAdvance}
-        />
+        <>
+          <ExtraActivationBanner
+            zombieTypeLabel={current.zombieTypeLabel}
+            reason={current.reason}
+            onDismiss={autoAdvance ? undefined : onAdvance}
+          />
+          {autoAdvance && autoDelayMs !== null ? (
+            <div
+              className={uiStyles.autoDismissTrack}
+              style={{ width: "min(440px, 80vw)" }}
+              aria-hidden="true"
+            >
+              <div
+                key={current.id}
+                className={uiStyles.autoDismissFill}
+                style={{ animationDuration: `${autoDelayMs}ms` }}
+              />
+            </div>
+          ) : null}
+        </>
       )}
       {remaining > 0 ? (
         <button type="button" onClick={onDismissAll} style={PILL_SKIP_SIDE}>

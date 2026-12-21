@@ -14,9 +14,11 @@ import type {
 } from "./roundPresentationTypes.ts";
 
 export {
+  AUTO_ADVANCE_MS,
   SPAWN_REVEAL_DELAY_MS,
   computeHiddenSpawnEnemyIds,
   computePresentationEnemyState,
+  resolveAutoDelayMs,
 } from "./roundPresentationState.ts";
 export type {
   BuildPresentationInput,

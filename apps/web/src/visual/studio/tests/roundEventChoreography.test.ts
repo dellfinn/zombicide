@@ -14,10 +14,12 @@ import {
 import { audioForSoloResult } from "../../../audio/soloEvents.ts";
 import { buildRoundDrawnCardsView } from "../../../gameTable/actionHelpers.ts";
 import {
+  AUTO_ADVANCE_MS,
   SPAWN_REVEAL_DELAY_MS,
   buildRoundPresentationQueue,
   computeHiddenSpawnEnemyIds,
   computePresentationEnemyState,
+  resolveAutoDelayMs,
 } from "../roundPresentationQueue.ts";
 
 function makeBaseState() {
@@ -376,4 +378,75 @@ test("open_door expõe drawnSpawnCards com spawnedEnemyIds para coreografia de c
     deferredAudio.some((ev) => ev.type === "horde"),
     false,
   );
+});
+
+test("resolveAutoDelayMs avança automaticamente todas as cartas de spawn, necromante e ativação extra sem clique obrigatório", () => {
+  const baseCard = {
+    cardCode: "Z08",
+    rows: { blue: "1 Lerdo", yellow: "2 Lerdos", orange: "3 Lerdos", red: "4 Lerdos" },
+  };
+  const singleMs = resolveAutoDelayMs({
+    id: "s1",
+    kind: "spawn_card",
+    zoneId: "t5:e",
+    activeLevel: "blue",
+    zoneLabel: "Zona t5:e",
+    cards: [baseCard],
+    multiplier: 1,
+    revealedEnemyIds: ["walker-1"],
+  });
+  const doubleOriginMs = resolveAutoDelayMs({
+    id: "d0",
+    kind: "spawn_card",
+    zoneId: "t5:e",
+    activeLevel: "blue",
+    zoneLabel: "Zona t5:e",
+    cards: [baseCard],
+    multiplier: 2,
+    doubleSpawnStage: "origin",
+    revealedEnemyIds: [],
+  });
+  const doubleTargetMs = resolveAutoDelayMs({
+    id: "d1",
+    kind: "spawn_card",
+    zoneId: "t4:a",
+    activeLevel: "blue",
+    zoneLabel: "Zona t4:a",
+    cards: [baseCard, baseCard],
+    multiplier: 2,
+    doubleSpawnStage: "target",
+    revealedEnemyIds: ["walker-1", "walker-2"],
+  });
+  const necroMs = resolveAutoDelayMs({
+    id: "n1",
+    kind: "necromancer",
+    zoneId: "t5:e",
+    zoneLabel: "Zona t5:e",
+    bonusEscortText: "Z08",
+    activeNecromancersCount: 1,
+    revealedEnemyIds: ["necro-1"],
+  });
+  const extraMs = resolveAutoDelayMs({
+    id: "e1",
+    kind: "extra_activation",
+    zombieTypeLabel: "Lerdos",
+    reason: "Ativação extra",
+  });
+  const armorMs = resolveAutoDelayMs({
+    id: "a1",
+    kind: "armor_roll",
+    survivorName: "Clovis",
+    armorTarget: 4,
+    rolls: [5],
+  });
+
+  assert.equal(singleMs, AUTO_ADVANCE_MS.singleSpawn);
+  assert.equal(doubleOriginMs, AUTO_ADVANCE_MS.doubleOrigin);
+  assert.equal(doubleTargetMs, AUTO_ADVANCE_MS.doubleSpawn);
+  assert.equal(necroMs, AUTO_ADVANCE_MS.necromancer);
+  assert.equal(extraMs, AUTO_ADVANCE_MS.extraActivation);
+  assert.equal(armorMs, null);
+  assert.ok(singleMs !== null && singleMs > SPAWN_REVEAL_DELAY_MS);
+  assert.ok(doubleTargetMs !== null && doubleTargetMs > SPAWN_REVEAL_DELAY_MS);
+  assert.ok(necroMs !== null && necroMs > SPAWN_REVEAL_DELAY_MS);
 });
