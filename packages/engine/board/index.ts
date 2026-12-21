@@ -9,7 +9,7 @@ export type {
   TileEdgeConnector,
   TileInternalConnection,
   TileInternalZone,
-} from './types.ts'
+} from "./types.ts";
 
 export {
   matchingOppositeSlot,
@@ -17,6 +17,6 @@ export {
   rotateCardinal,
   rotateDirection,
   rotateLocalCoord,
-} from './rotation.ts'
+} from "./rotation.ts";
 
-export { assembleBoardGraph } from './assembler.ts'
+export { assembleBoardGraph } from "./assembler.ts";

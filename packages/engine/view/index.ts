@@ -7,10 +7,6 @@ export type {
   DoorBadgeView,
   EquippedItemView,
   ZoneViewModel,
-} from './types.ts'
+} from "./types.ts";
 
-export {
-  explainCommandRejection,
-  projectBoardView,
-  projectCharacterSheet,
-} from './projection.ts'
+export { explainCommandRejection, projectBoardView, projectCharacterSheet } from "./projection.ts";

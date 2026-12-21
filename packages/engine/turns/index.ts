@@ -4,7 +4,7 @@ export type {
   TurnErrorCode,
   TurnMatchState,
   TurnTransitionResult,
-} from './types.ts'
+} from "./types.ts";
 
 export {
   advanceToNextRound,
@@ -18,4 +18,4 @@ export {
   MAX_SEATS,
   setSeatReady,
   startMatch,
-} from './turns.ts'
+} from "./turns.ts";

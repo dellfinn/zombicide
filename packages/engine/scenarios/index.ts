@@ -17,9 +17,9 @@ export type {
   SpawnScalingRule,
   StartingEquipmentCard,
   StartingEquipmentDistributionResult,
-} from './types.ts'
+} from "./types.ts";
 
-export { TILE_DEFINITIONS } from './tiles.ts'
+export { TILE_DEFINITIONS } from "./tiles.ts";
 
 export {
   computeSpawnScalingRule,
@@ -31,12 +31,8 @@ export {
   OFFICIAL_EQUIPMENT_CARDS,
   STARTING_EQUIPMENT_POOL,
   VAULT_EQUIPMENT_ENTRIES,
-} from './defaults.ts'
+} from "./defaults.ts";
 
-export {
-  getScenarioSpec,
-  listScenarioSummaries,
-  SCENARIO_CATALOG,
-} from './catalog.ts'
+export { getScenarioSpec, listScenarioSummaries, SCENARIO_CATALOG } from "./catalog.ts";
 
-export { createPlayableMatch } from './factory.ts'
+export { createPlayableMatch } from "./factory.ts";

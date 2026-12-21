@@ -1,44 +1,39 @@
-import type { Direction } from '../navigation/types.ts'
-import type { CardinalEdge, QuarterTurn } from './types.ts'
+import type { Direction } from "../navigation/types.ts";
+import type { CardinalEdge, QuarterTurn } from "./types.ts";
 
-const CARDINALS: readonly CardinalEdge[] = ['north', 'east', 'south', 'west']
+const CARDINALS: readonly CardinalEdge[] = ["north", "east", "south", "west"];
 
-export function rotateCardinal(
-  edge: CardinalEdge,
-  rotation: QuarterTurn,
-): CardinalEdge {
-  const steps = (rotation / 90) % 4
-  const idx = CARDINALS.indexOf(edge)
-  return CARDINALS[(idx + steps) % 4]
+export function rotateCardinal(edge: CardinalEdge, rotation: QuarterTurn): CardinalEdge {
+  const steps = (rotation / 90) % 4;
+  const idx = CARDINALS.indexOf(edge);
+  return CARDINALS[(idx + steps) % 4];
 }
 
+const OPPOSITE_CARDINAL: Readonly<Record<CardinalEdge, CardinalEdge>> = {
+  north: "south",
+  east: "west",
+  south: "north",
+  west: "east",
+};
+
 export function oppositeCardinal(edge: CardinalEdge): CardinalEdge {
-  switch (edge) {
-    case 'north':
-      return 'south'
-    case 'east':
-      return 'west'
-    case 'south':
-      return 'north'
-    case 'west':
-      return 'east'
-  }
+  return OPPOSITE_CARDINAL[edge];
 }
 
 export function rotateDirection(
   direction: Direction | undefined,
   rotation: QuarterTurn,
 ): Direction | undefined {
-  if (!direction) return undefined
+  if (!direction) return undefined;
   if (
-    direction === 'north' ||
-    direction === 'east' ||
-    direction === 'south' ||
-    direction === 'west'
+    direction === "north" ||
+    direction === "east" ||
+    direction === "south" ||
+    direction === "west"
   ) {
-    return rotateCardinal(direction, rotation)
+    return rotateCardinal(direction, rotation);
   }
-  return direction
+  return direction;
 }
 
 /**
@@ -50,17 +45,11 @@ export function rotateLocalCoord(
   gridSize: number,
   rotation: QuarterTurn,
 ): { readonly x: number; readonly y: number } {
-  const max = gridSize - 1
-  switch (rotation) {
-    case 0:
-      return { x, y }
-    case 90:
-      return { x: max - y, y: x }
-    case 180:
-      return { x: max - x, y: max - y }
-    case 270:
-      return { x: y, y: max - x }
-  }
+  const max = gridSize - 1;
+  if (rotation === 90) return { x: max - y, y: x };
+  if (rotation === 180) return { x: max - x, y: max - y };
+  if (rotation === 270) return { x: y, y: max - x };
+  return { x, y };
 }
 
 /**
@@ -69,5 +58,5 @@ export function rotateLocalCoord(
  *   edgeB === opposite(edgeA) e slotB === (gridSize - 1 - slotA).
  */
 export function matchingOppositeSlot(slot: number, gridSize: number): number {
-  return gridSize - 1 - slot
+  return gridSize - 1 - slot;
 }

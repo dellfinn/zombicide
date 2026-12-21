@@ -23,17 +23,17 @@ export type {
   VaultColor,
   VaultDefinition,
   VaultState,
-} from './types.ts'
+} from "./types.ts";
 
-export { validateMissionDefinition } from './validation.ts'
+export { validateMissionDefinition } from "./validation.ts";
 export {
   applyMissionCommand,
   createMissionState,
   evaluateMissionOutcome,
   resetMissionState,
-} from './missions.ts'
+} from "./missions.ts";
 export {
   createScenario1BeaconExit,
   createScenario2CartEscort,
   createScenario3HoldTwoBeacons,
-} from './scenarios.ts'
+} from "./scenarios.ts";

@@ -6,20 +6,20 @@ Módulo independente e puro em TypeScript para grafo de zonas, movimentação de
 
 ## Arquivos principais
 
-| Arquivo | Responsabilidade |
-|---|---|
-| `index.ts` | Exportação pública única (contratos, códigos de erro e funções). |
-| `types.ts` | Contratos do domínio (`Zone`, `Connection`, `Door`, `NavigationGraph`, `MovingEntity`, `NavigationState`, comandos, resultados, políticas e eventos). |
-| `errors.ts` | Códigos de erro estáveis (`NAVIGATION_ERROR_CODES`) e `NavigationError`. |
-| `graph.ts` | `createGraph`, `validateGraph`, `getZone`, `getZonesByTile`, `getDoor`, `serializeGraph`, `deserializeGraph`. |
-| `connections.ts` | `getNeighbors`, `getAccessibleZones`, `getConnection`, `getConnectionsForZone`, `invertDirection`. |
-| `validation.ts` | `validateCommandContext` (comando duplicado, turno ativo, entidade e controlador). |
-| `movement.ts` | `createNavigationState`, `getMovementCost`, `canMove`, `moveEntity`, `traceMultiZoneMove` (parada imediata ao entrar em zona com zumbi). |
-| `doors.ts` | `getDoorConnections`, `canOpenDoor`, `openDoor`. |
-| `pathfinding.ts` | `findShortestPath` (BFS para custos uniformes, Dijkstra para pesos variados) e `getDistance`. |
-| `visibility.ts` | `hasLineOfSight` e `evaluateLineOfSight` (LoS ortogonal por padrão, limite 1 zona em prédios e bloqueio total em Vaults). |
-| `fixtures/` | Mapas sintéticos em memória (`simple-map.ts`, `blocked-map.ts`, `complex-map.ts`). |
-| `tests/` | Suíte unitária, de regressão (Black Plague) e teste de aceite executável do PR 1 (`acceptance-c06.test.ts`). |
+| Arquivo          | Responsabilidade                                                                                                                                      |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `index.ts`       | Exportação pública única (contratos, códigos de erro e funções).                                                                                      |
+| `types.ts`       | Contratos do domínio (`Zone`, `Connection`, `Door`, `NavigationGraph`, `MovingEntity`, `NavigationState`, comandos, resultados, políticas e eventos). |
+| `errors.ts`      | Códigos de erro estáveis (`NAVIGATION_ERROR_CODES`) e `NavigationError`.                                                                              |
+| `graph.ts`       | `createGraph`, `validateGraph`, `getZone`, `getZonesByTile`, `getDoor`, `serializeGraph`, `deserializeGraph`.                                         |
+| `connections.ts` | `getNeighbors`, `getAccessibleZones`, `getConnection`, `getConnectionsForZone`, `invertDirection`.                                                    |
+| `validation.ts`  | `validateCommandContext` (comando duplicado, turno ativo, entidade e controlador).                                                                    |
+| `movement.ts`    | `createNavigationState`, `getMovementCost`, `canMove`, `moveEntity`, `traceMultiZoneMove` (parada imediata ao entrar em zona com zumbi).              |
+| `doors.ts`       | `getDoorConnections`, `canOpenDoor`, `openDoor`.                                                                                                      |
+| `pathfinding.ts` | `findShortestPath` (BFS para custos uniformes, Dijkstra para pesos variados) e `getDistance`.                                                         |
+| `visibility.ts`  | `hasLineOfSight` e `evaluateLineOfSight` (LoS ortogonal por padrão, limite 1 zona em prédios e bloqueio total em Vaults).                             |
+| `fixtures/`      | Mapas sintéticos em memória (`simple-map.ts`, `blocked-map.ts`, `complex-map.ts`).                                                                    |
+| `tests/`         | Suíte unitária, de regressão (Black Plague) e teste de aceite executável do PR 1 (`acceptance-c06.test.ts`).                                          |
 
 ## Contratos públicos
 
@@ -47,27 +47,27 @@ Módulo independente e puro em TypeScript para grafo de zonas, movimentação de
 ## Exemplo rápido (antes e depois)
 
 ```ts
-import { createGraph, createNavigationState, moveEntity, openDoor } from './index.ts'
-import { createSimpleMapInput } from './fixtures/simple-map.ts'
+import { createGraph, createNavigationState, moveEntity, openDoor } from "./index.ts";
+import { createSimpleMapInput } from "./fixtures/simple-map.ts";
 
-const graph = createGraph(createSimpleMapInput())
+const graph = createGraph(createSimpleMapInput());
 const s0 = createNavigationState({
   graph,
-  activePlayerId: 'p1',
-  entities: [{ id: 'hero', zoneId: 'A', actionsRemaining: 3, controllerId: 'p1' }],
-})
+  activePlayerId: "p1",
+  entities: [{ id: "hero", zoneId: "A", actionsRemaining: 3, controllerId: "p1" }],
+});
 
 // Antes: hero em A, actionsRemaining = 3, door-bc = closed
-const r1 = moveEntity(s0, { entityId: 'hero', targetZoneId: 'B', playerId: 'p1' })
+const r1 = moveEntity(s0, { entityId: "hero", targetZoneId: "B", playerId: "p1" });
 // Depois: ok = true, costApplied = 1, hero em B, actionsRemaining = 2
 // Evento: { type: 'ENTITY_MOVED', entityId: 'hero', playerId: 'p1', fromZoneId: 'A', toZoneId: 'B', cost: 1 }
 
 // Tentativa bloqueada (portão fechado B-C)
-const rBlocked = moveEntity(r1.state, { entityId: 'hero', targetZoneId: 'C', playerId: 'p1' })
+const rBlocked = moveEntity(r1.state, { entityId: "hero", targetZoneId: "C", playerId: "p1" });
 // Resultado: ok = false, errorCode = 'DOOR_CLOSED', costApplied = 0, estado inalterado
 
 // Abrir portão B-C
-const r2 = openDoor(r1.state, { entityId: 'hero', doorId: 'door-bc', playerId: 'p1' })
+const r2 = openDoor(r1.state, { entityId: "hero", doorId: "door-bc", playerId: "p1" });
 // Depois: ok = true, costApplied = 1, actionsRemaining = 1, door-bc = open, conn-bc.passage = 'open', conn-bc.visibility = 'clear'
 // Eventos: DOOR_OPENED + CONNECTION_CHANGED
 ```
@@ -88,13 +88,13 @@ Para ligar `packages/engine/navigation/` ao motor principal (`packages/engine/en
 
 ## Rastreabilidade de regras (manual de referência)
 
-| ID | Página | Fonte disponível | Decisão do projeto | Pré-condição | Comando | Efeito | Exceção | Teste | Responsável | Status |
-|---|---|---|---|---|---|---|---|---|---|---|
-| C06-Z01 | 9–11 | `docs/MASTER_PROMPT.md` + `docs/colaboracao-c06.md` | Zonas por ID estável, múltiplas zonas por `tileId`, grafo serializável | IDs únicos e referências válidas | `createGraph` / `validateGraph` | Cria grafo determinístico e serializável | `DUPLICATE_ID`, `INVALID_ZONE`, `INVALID_DOOR`, `INCONSISTENT_GRAPH` | `graph.test.ts`, `acceptance-c06.test.ts` | Kaique | testado |
-| C06-M01 | 9–11 | `docs/MASTER_PROMPT.md` + `docs/colaboracao-c06.md` | Movimento adjacente com custo configurável e imutabilidade | Turno ativo, controlador válido, conexão aberta, saldo suficiente | `moveEntity` | Atualiza `zoneId`, deduz custo exato, emite `ENTITY_MOVED` | `INVALID_ENTITY`, `INVALID_PLAYER`, `INVALID_ZONE`, `SAME_ZONE`, `NOT_ADJACENT`, `PATH_BLOCKED`, `DOOR_CLOSED`, `DOOR_LOCKED`, `INSUFFICIENT_ACTIONS`, `DUPLICATE_COMMAND` | `movement.test.ts`, `validation.test.ts`, `acceptance-c06.test.ts` | Kaique | testado |
-| C06-D01 | 18–22 | `docs/MASTER_PROMPT.md` + `docs/colaboracao-c06.md` | Portão fechado bloqueia passagem e visão; abertura atualiza ambos os sentidos | Entidade adjacente à porta fechada, saldo suficiente | `openDoor` | Abre `Door` e conexões vinculadas (`passage: 'open'`, `visibility: 'clear'`), emite `DOOR_OPENED` e `CONNECTION_CHANGED` | `INVALID_DOOR`, `NOT_ADJACENT`, `DOOR_ALREADY_OPEN`, `DOOR_LOCKED`, `INSUFFICIENT_ACTIONS` | `doors.test.ts`, `acceptance-c06.test.ts` | Kaique | testado |
-| C06-V01 | 9–11 | `docs/MASTER_PROMPT.md` + `docs/colaboracao-c06.md` | Passagem e visibilidade independentes; parede bloqueia ambas | Zonas existentes no grafo | `hasLineOfSight` / `evaluateLineOfSight` | Calcula linha de visão (com alcance máximo, linha reta e zonas bloqueadas opcionais) | Retorna `visible: false` com motivo em `blockedBy` | `visibility.test.ts`, `acceptance-c06.test.ts` | Kaique | testado |
-| C06-P01 | 23–31 | `docs/MASTER_PROMPT.md` + `docs/casos.md` (base C09) | Pathfinding determinístico (BFS/Dijkstra) com desempate pelo menor ID | Zonas existentes no grafo | `findShortestPath` / `getDistance` | Retorna menor caminho e custo respeitando ciclos, portas e bloqueios | Destino isolado/inexistente retorna `reachable: false` / `null` | `pathfinding.test.ts`, `acceptance-c06.test.ts` | Kaique | testado |
+| ID      | Página | Fonte disponível                                     | Decisão do projeto                                                            | Pré-condição                                                      | Comando                                  | Efeito                                                                                                                   | Exceção                                                                                                                                                                    | Teste                                                              | Responsável | Status  |
+| ------- | ------ | ---------------------------------------------------- | ----------------------------------------------------------------------------- | ----------------------------------------------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ | ----------- | ------- |
+| C06-Z01 | 9–11   | `docs/MASTER_PROMPT.md` + `docs/colaboracao-c06.md`  | Zonas por ID estável, múltiplas zonas por `tileId`, grafo serializável        | IDs únicos e referências válidas                                  | `createGraph` / `validateGraph`          | Cria grafo determinístico e serializável                                                                                 | `DUPLICATE_ID`, `INVALID_ZONE`, `INVALID_DOOR`, `INCONSISTENT_GRAPH`                                                                                                       | `graph.test.ts`, `acceptance-c06.test.ts`                          | Kaique      | testado |
+| C06-M01 | 9–11   | `docs/MASTER_PROMPT.md` + `docs/colaboracao-c06.md`  | Movimento adjacente com custo configurável e imutabilidade                    | Turno ativo, controlador válido, conexão aberta, saldo suficiente | `moveEntity`                             | Atualiza `zoneId`, deduz custo exato, emite `ENTITY_MOVED`                                                               | `INVALID_ENTITY`, `INVALID_PLAYER`, `INVALID_ZONE`, `SAME_ZONE`, `NOT_ADJACENT`, `PATH_BLOCKED`, `DOOR_CLOSED`, `DOOR_LOCKED`, `INSUFFICIENT_ACTIONS`, `DUPLICATE_COMMAND` | `movement.test.ts`, `validation.test.ts`, `acceptance-c06.test.ts` | Kaique      | testado |
+| C06-D01 | 18–22  | `docs/MASTER_PROMPT.md` + `docs/colaboracao-c06.md`  | Portão fechado bloqueia passagem e visão; abertura atualiza ambos os sentidos | Entidade adjacente à porta fechada, saldo suficiente              | `openDoor`                               | Abre `Door` e conexões vinculadas (`passage: 'open'`, `visibility: 'clear'`), emite `DOOR_OPENED` e `CONNECTION_CHANGED` | `INVALID_DOOR`, `NOT_ADJACENT`, `DOOR_ALREADY_OPEN`, `DOOR_LOCKED`, `INSUFFICIENT_ACTIONS`                                                                                 | `doors.test.ts`, `acceptance-c06.test.ts`                          | Kaique      | testado |
+| C06-V01 | 9–11   | `docs/MASTER_PROMPT.md` + `docs/colaboracao-c06.md`  | Passagem e visibilidade independentes; parede bloqueia ambas                  | Zonas existentes no grafo                                         | `hasLineOfSight` / `evaluateLineOfSight` | Calcula linha de visão (com alcance máximo, linha reta e zonas bloqueadas opcionais)                                     | Retorna `visible: false` com motivo em `blockedBy`                                                                                                                         | `visibility.test.ts`, `acceptance-c06.test.ts`                     | Kaique      | testado |
+| C06-P01 | 23–31  | `docs/MASTER_PROMPT.md` + `docs/casos.md` (base C09) | Pathfinding determinístico (BFS/Dijkstra) com desempate pelo menor ID         | Zonas existentes no grafo                                         | `findShortestPath` / `getDistance`       | Retorna menor caminho e custo respeitando ciclos, portas e bloqueios                                                     | Destino isolado/inexistente retorna `reachable: false` / `null`                                                                                                            | `pathfinding.test.ts`, `acceptance-c06.test.ts`                    | Kaique      | testado |
 
 ## Como executar os testes
 

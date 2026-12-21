@@ -1,9 +1,9 @@
-import { rollSingleDie } from '../random/index.ts'
+import { rollSingleDie } from "../random/index.ts";
 import type {
   EffectiveArmorSaveMode,
   ResolveArmorSaveInput,
   ResolveArmorSaveResult,
-} from './types.ts'
+} from "./types.ts";
 
 /**
  * Resolve testes de Armadura e Escudo segundo o manual Zombicide: Black Plague (p. 23).
@@ -17,71 +17,70 @@ import type {
  * - Todos os ferimentos recebidos simultaneamente são rolados juntos.
  * - Ataques com `ignoresArmor: true` (Abominação e Dragon Fire) ignoram Armadura e Escudo sem consumir RNG.
  */
-export function resolveArmorSave(
-  input: ResolveArmorSaveInput,
-): ResolveArmorSaveResult {
-  const wounds = Math.max(0, Math.floor(input.wounds))
+// oxlint-disable-next-line max-lines-per-function -- resolução determinística completa de Armadura e Escudo (manual p. 23)
+export function resolveArmorSave(input: ResolveArmorSaveInput): ResolveArmorSaveResult {
+  const wounds = Math.max(0, Math.floor(input.wounds));
   if (wounds === 0) {
     return {
       woundsIncoming: 0,
       woundsPrevented: 0,
       woundsTaken: 0,
       armorIgnored: Boolean(input.ignoresArmor),
-      modeUsed: 'none',
+      modeUsed: "none",
       targetUsed: null,
       initialRolls: [],
       rerollRolls: [],
       rerolled: false,
       diceCallsMade: 0,
-    }
+    };
   }
 
-  if (input.ignoresArmor) {
+  if (input.ignoresArmor === true) {
     return {
       woundsIncoming: wounds,
       woundsPrevented: 0,
       woundsTaken: wounds,
       armorIgnored: true,
-      modeUsed: 'none',
+      modeUsed: "none",
       targetUsed: null,
       initialRolls: [],
       rerollRolls: [],
       rerolled: false,
       diceCallsMade: 0,
-    }
+    };
   }
 
   const hasArmor =
     input.armorTarget !== undefined &&
     input.armorTarget !== null &&
-    Number.isFinite(input.armorTarget)
-  const hasShield = Boolean(input.hasShield)
-  const effectiveShieldTarget = hasShield ? (input.shieldTarget ?? 4) : null
-  const ironHideBonus = input.ironHideBonus ?? 0
+    Number.isFinite(input.armorTarget);
+  const hasShield = Boolean(input.hasShield);
+  const effectiveShieldTarget = hasShield ? (input.shieldTarget ?? 4) : null;
+  const ironHideBonus = input.ironHideBonus ?? 0;
 
-  let modeUsed: EffectiveArmorSaveMode = 'none'
-  let targetUsed: number | null = null
-  let allowReroll = false
+  let modeUsed: EffectiveArmorSaveMode = "none";
+  let targetUsed: number | null = null;
+  let allowReroll = false;
 
   if (hasArmor && hasShield) {
-    const requestedMode = input.mode ?? 'armor_with_shield_reroll'
-    if (requestedMode === 'shield_only') {
-      modeUsed = 'shield_only'
-      targetUsed = effectiveShieldTarget
-      allowReroll = false
+    const requestedMode = input.mode ?? "armor_with_shield_reroll";
+    if (requestedMode === "shield_only") {
+      modeUsed = "shield_only";
+      targetUsed = effectiveShieldTarget;
+      allowReroll = false;
     } else {
-      modeUsed = 'armor_with_shield_reroll'
-      targetUsed = input.armorTarget!
-      allowReroll = true
+      modeUsed = "armor_with_shield_reroll";
+      targetUsed = input.armorTarget!;
+      allowReroll = true;
     }
   } else if (hasArmor) {
-    modeUsed = 'armor_only'
-    targetUsed = input.armorTarget!
-    allowReroll = false
+    modeUsed = "armor_only";
+    targetUsed = input.armorTarget!;
+    allowReroll = false;
   } else if (hasShield) {
-    modeUsed = 'shield_only'
-    targetUsed = effectiveShieldTarget
-    allowReroll = false
+    modeUsed = "shield_only";
+    targetUsed = effectiveShieldTarget;
+    allowReroll = false;
   }
 
   if (targetUsed === null) {
@@ -90,48 +89,48 @@ export function resolveArmorSave(
       woundsPrevented: 0,
       woundsTaken: wounds,
       armorIgnored: false,
-      modeUsed: 'none',
+      modeUsed: "none",
       targetUsed: null,
       initialRolls: [],
       rerollRolls: [],
       rerolled: false,
       diceCallsMade: 0,
-    }
+    };
   }
 
-  const initialRolls: number[] = []
-  let diceCallsMade = 0
-  let successes = 0
-  let failedCount = 0
+  const initialRolls: number[] = [];
+  let diceCallsMade = 0;
+  let successes = 0;
+  let failedCount = 0;
 
   for (let i = 0; i < wounds; i++) {
-    const raw = rollSingleDie(6, input.rng)
-    diceCallsMade++
-    initialRolls.push(raw)
+    const raw = rollSingleDie(6, input.rng);
+    diceCallsMade++;
+    initialRolls.push(raw);
     if (raw + ironHideBonus >= targetUsed) {
-      successes++
+      successes++;
     } else {
-      failedCount++
+      failedCount++;
     }
   }
 
-  const rerollRolls: number[] = []
-  let rerolled = false
+  const rerollRolls: number[] = [];
+  let rerolled = false;
 
   if (allowReroll && failedCount > 0) {
-    rerolled = true
+    rerolled = true;
     for (let i = 0; i < failedCount; i++) {
-      const raw = rollSingleDie(6, input.rng)
-      diceCallsMade++
-      rerollRolls.push(raw)
+      const raw = rollSingleDie(6, input.rng);
+      diceCallsMade++;
+      rerollRolls.push(raw);
       if (raw + ironHideBonus >= targetUsed) {
-        successes++
+        successes++;
       }
     }
   }
 
-  const woundsPrevented = Math.min(wounds, successes)
-  const woundsTaken = wounds - woundsPrevented
+  const woundsPrevented = Math.min(wounds, successes);
+  const woundsTaken = wounds - woundsPrevented;
 
   return {
     woundsIncoming: wounds,
@@ -144,5 +143,5 @@ export function resolveArmorSave(
     rerollRolls,
     rerolled,
     diceCallsMade,
-  }
+  };
 }

@@ -1,10 +1,6 @@
-import { getAccessibleZones } from '../navigation/index.ts'
-import { COMBAT_ERROR_CODES, type CombatErrorCode } from './errors.ts'
-import type {
-  CastEnchantmentInput,
-  CastEnchantmentResult,
-  EnchantmentEffect,
-} from './types.ts'
+import { getAccessibleZones } from "../navigation/index.ts";
+import { COMBAT_ERROR_CODES, type CombatErrorCode } from "./errors.ts";
+import type { CastEnchantmentInput, CastEnchantmentResult, EnchantmentEffect } from "./types.ts";
 
 function rejectEnchantment(
   input: CastEnchantmentInput,
@@ -20,7 +16,7 @@ function rejectEnchantment(
     nextCastCopyIdsThisTurn: [...(input.castCopyIdsThisTurn ?? [])],
     errorCode,
     errorMessage,
-  }
+  };
 }
 
 /**
@@ -32,35 +28,34 @@ function rejectEnchantment(
  *
  * Limite oficial: 1 conjuração por turno POR CÓPIA equipada em Mão.
  */
-export function castEnchantment(
-  input: CastEnchantmentInput,
-): CastEnchantmentResult {
+// oxlint-disable-next-line max-lines-per-function -- despachante dos 4 encantamentos oficiais de Black Plague (p. 22)
+export function castEnchantment(input: CastEnchantmentInput): CastEnchantmentResult {
   if (!input.equippedInHand) {
     return rejectEnchantment(
       input,
       COMBAT_ERROR_CODES.ENCHANTMENT_NOT_EQUIPPED,
       `Encantamento "${input.enchantmentId}" deve estar equipado em Mão.`,
-    )
+    );
   }
 
   const alreadyCast =
     Boolean(input.alreadyCastThisTurn) ||
-    Boolean(input.castCopyIdsThisTurn?.includes(input.copyInstanceId))
+    Boolean(input.castCopyIdsThisTurn?.includes(input.copyInstanceId));
   if (alreadyCast) {
     return rejectEnchantment(
       input,
       COMBAT_ERROR_CODES.ENCHANTMENT_ALREADY_CAST_THIS_TURN,
       `A cópia "${input.copyInstanceId}" de "${input.enchantmentId}" já foi conjurada neste turno.`,
-    )
+    );
   }
 
-  const distance = input.distance ?? 0
+  const distance = input.distance ?? 0;
   if (!Number.isFinite(distance) || distance < 0 || distance > 1) {
     return rejectEnchantment(
       input,
       COMBAT_ERROR_CODES.OUT_OF_RANGE,
       `Encantamento "${input.enchantmentId}" exige alcance 0–1 (distância informada: ${distance}).`,
-    )
+    );
   }
 
   if (!input.hasLineOfSight) {
@@ -68,110 +63,114 @@ export function castEnchantment(
       input,
       COMBAT_ERROR_CODES.NO_LINE_OF_SIGHT,
       `Sem linha de visão para conjurar "${input.enchantmentId}".`,
-    )
+    );
   }
 
-  let effect: EnchantmentEffect
+  let effect: EnchantmentEffect;
 
   switch (input.enchantmentId) {
-    case 'healing': {
-      if (!input.targetSurvivorId) {
+    case "healing": {
+      if (input.targetSurvivorId === undefined || input.targetSurvivorId === "") {
         return rejectEnchantment(
           input,
           COMBAT_ERROR_CODES.INVALID_ENCHANTMENT_TARGET,
           'Encantamento "healing" exige um sobrevivente alvo.',
-        )
+        );
       }
       const woundsHealed =
         input.targetSurvivorWounds !== undefined
           ? Math.min(1, Math.max(0, input.targetSurvivorWounds))
-          : 1
+          : 1;
       const remainingWounds =
         input.targetSurvivorWounds !== undefined
           ? Math.max(0, input.targetSurvivorWounds - woundsHealed)
-          : undefined
+          : undefined;
       effect = {
-        type: 'HEALING',
+        type: "HEALING",
         targetSurvivorId: input.targetSurvivorId,
         woundsHealed,
         ...(remainingWounds !== undefined ? { remainingWounds } : {}),
-      }
-      break
+      };
+      break;
     }
 
-    case 'invisibility': {
-      if (!input.targetSurvivorId) {
+    case "invisibility": {
+      if (input.targetSurvivorId === undefined || input.targetSurvivorId === "") {
         return rejectEnchantment(
           input,
           COMBAT_ERROR_CODES.INVALID_ENCHANTMENT_TARGET,
           'Encantamento "invisibility" exige um sobrevivente alvo.',
-        )
+        );
       }
       effect = {
-        type: 'INVISIBILITY',
+        type: "INVISIBILITY",
         targetSurvivorId: input.targetSurvivorId,
-        invisibleUntil: 'next_players_phase',
+        invisibleUntil: "next_players_phase",
         zombiesIgnoreForLosAndAttacks: true,
-      }
-      break
+      };
+      break;
     }
 
-    case 'repulse': {
-      if (!input.targetZoneId) {
+    case "repulse": {
+      if (input.targetZoneId === undefined || input.targetZoneId === "") {
         return rejectEnchantment(
           input,
           COMBAT_ERROR_CODES.INVALID_ENCHANTMENT_TARGET,
           'Encantamento "repulse" exige uma zona alvo.',
-        )
+        );
       }
-      if (!input.repulseDestinationZoneId || input.repulseDestinationZoneId === input.targetZoneId) {
+      if (
+        input.repulseDestinationZoneId === undefined ||
+        input.repulseDestinationZoneId === "" ||
+        input.repulseDestinationZoneId === input.targetZoneId
+      ) {
         return rejectEnchantment(
           input,
           COMBAT_ERROR_CODES.INVALID_REPULSE_DESTINATION,
           'Encantamento "repulse" exige uma zona adjacente de destino válida.',
-        )
+        );
       }
       if (input.repulseDestinationValid === false) {
         return rejectEnchantment(
           input,
           COMBAT_ERROR_CODES.INVALID_REPULSE_DESTINATION,
           `Zona de destino "${input.repulseDestinationZoneId}" está bloqueada por parede ou porta fechada.`,
-        )
+        );
       }
       if (input.graph) {
-        const accessible = getAccessibleZones(input.graph, input.targetZoneId)
+        const accessible = getAccessibleZones(input.graph, input.targetZoneId);
         if (!accessible.includes(input.repulseDestinationZoneId)) {
           return rejectEnchantment(
             input,
             COMBAT_ERROR_CODES.INVALID_REPULSE_DESTINATION,
             `Zona "${input.repulseDestinationZoneId}" não é adjacente acessível a partir de "${input.targetZoneId}".`,
-          )
+          );
         }
       }
       effect = {
-        type: 'REPULSE',
+        type: "REPULSE",
         fromZoneId: input.targetZoneId,
         toZoneId: input.repulseDestinationZoneId,
-        pushedZombieIds: (input.zombiesInTargetZone ?? []).map(zombie => zombie.id),
-      }
-      break
+        pushedZombieIds: (input.zombiesInTargetZone ?? []).map((zombie) => zombie.id),
+      };
+      break;
     }
 
-    case 'speed': {
-      if (!input.targetSurvivorId) {
+    case "speed": {
+      if (input.targetSurvivorId === undefined || input.targetSurvivorId === "") {
         return rejectEnchantment(
           input,
           COMBAT_ERROR_CODES.INVALID_ENCHANTMENT_TARGET,
           'Encantamento "speed" exige um sobrevivente alvo.',
-        )
+        );
       }
       effect = {
-        type: 'SPEED',
+        type: "SPEED",
         targetSurvivorId: input.targetSurvivorId,
         freeMoveActionsGranted: 1,
-        expiresAt: 'end_of_turn',
-      }
-      break
+        expiresAt: "end_of_turn",
+      };
+      break;
     }
   }
 
@@ -179,12 +178,9 @@ export function castEnchantment(
     ok: true,
     enchantmentId: input.enchantmentId,
     copyInstanceId: input.copyInstanceId,
-    actionCost: input.isFreeEnchantmentAction ? 0 : 1,
+    actionCost: input.isFreeEnchantmentAction === true ? 0 : 1,
     noiseGenerated: false,
-    nextCastCopyIdsThisTurn: [
-      ...(input.castCopyIdsThisTurn ?? []),
-      input.copyInstanceId,
-    ],
+    nextCastCopyIdsThisTurn: [...(input.castCopyIdsThisTurn ?? []), input.copyInstanceId],
     effect,
-  }
+  };
 }

@@ -1,5 +1,5 @@
-import test from 'node:test'
-import assert from 'node:assert/strict'
+import test from "node:test";
+import assert from "node:assert/strict";
 import {
   computeSpawnScalingRule,
   createPlayableMatch,
@@ -11,173 +11,185 @@ import {
   SCENARIO_CATALOG,
   STARTING_EQUIPMENT_POOL,
   VAULT_EQUIPMENT_ENTRIES,
-} from '../index.ts'
+} from "../index.ts";
 
-test('Unitário: Catálogo oficial contém exatamente as 71 cartas E01–E71 com propriedades corretas', () => {
-  assert.equal(OFFICIAL_EQUIPMENT_CARDS.length, 71)
+void test("Unitário: Catálogo oficial contém exatamente as 71 cartas E01–E71 com propriedades corretas", () => {
+  assert.equal(OFFICIAL_EQUIPMENT_CARDS.length, 71);
 
   // Verifica códigos E01..E71 únicos e contínuos
-  const codes = OFFICIAL_EQUIPMENT_CARDS.map(c => c.cardCode)
-  const expectedCodes = Array.from({ length: 71 }, (_, i) => `E${String(i + 1).padStart(2, '0')}`)
-  assert.deepEqual(codes, expectedCodes)
+  const codes = OFFICIAL_EQUIPMENT_CARDS.map((c) => c.cardCode);
+  const expectedCodes = Array.from({ length: 71 }, (_, i) => `E${String(i + 1).padStart(2, "0")}`);
+  assert.deepEqual(codes, expectedCodes);
 
   // Contagens por pool: 63 padrão + 6 iniciais + 2 Vault = 71
-  const standardCount = OFFICIAL_EQUIPMENT_CARDS.filter(c => c.pool === 'standard').length
-  const startingCount = OFFICIAL_EQUIPMENT_CARDS.filter(c => c.pool === 'starting').length
-  const vaultCount = OFFICIAL_EQUIPMENT_CARDS.filter(c => c.pool === 'vault').length
-  assert.equal(standardCount, 63)
-  assert.equal(startingCount, 6)
-  assert.equal(vaultCount, 2)
+  const standardCount = OFFICIAL_EQUIPMENT_CARDS.filter((c) => c.pool === "standard").length;
+  const startingCount = OFFICIAL_EQUIPMENT_CARDS.filter((c) => c.pool === "starting").length;
+  const vaultCount = OFFICIAL_EQUIPMENT_CARDS.filter((c) => c.pool === "vault").length;
+  assert.equal(standardCount, 63);
+  assert.equal(startingCount, 6);
+  assert.equal(vaultCount, 2);
 
   // Soma das cópias em DEFAULT_EQUIPMENT_ENTRIES === 63
-  const deckStandardCopies = DEFAULT_EQUIPMENT_ENTRIES.reduce((sum, e) => sum + e.copies, 0)
-  assert.equal(deckStandardCopies, 63)
+  const deckStandardCopies = DEFAULT_EQUIPMENT_ENTRIES.reduce((sum, e) => sum + e.copies, 0);
+  assert.equal(deckStandardCopies, 63);
 
   // Regressão: exatamente 4 cópias de Aaahh!! (E01–E04) no baralho padrão
-  const aaahhEntry = DEFAULT_EQUIPMENT_ENTRIES.find(e => e.definition.id === 'aaahh')
-  assert.ok(aaahhEntry, 'Aaahh!! deve existir em DEFAULT_EQUIPMENT_ENTRIES')
-  assert.equal(aaahhEntry.copies, 4)
-  const aaahhCards = OFFICIAL_EQUIPMENT_CARDS.filter(c => c.definitionId === 'aaahh')
+  const aaahhEntry = DEFAULT_EQUIPMENT_ENTRIES.find((e) => e.definition.id === "aaahh");
+  assert.ok(aaahhEntry, "Aaahh!! deve existir em DEFAULT_EQUIPMENT_ENTRIES");
+  assert.equal(aaahhEntry.copies, 4);
+  const aaahhCards = OFFICIAL_EQUIPMENT_CARDS.filter((c) => c.definitionId === "aaahh");
   assert.deepEqual(
-    aaahhCards.map(c => c.cardCode),
-    ['E01', 'E02', 'E03', 'E04'],
-  )
+    aaahhCards.map((c) => c.cardCode),
+    ["E01", "E02", "E03", "E04"],
+  );
 
   // Regressão: cartas de Vault marcadas com vault: true e AUSENTES do deck padrão
-  assert.equal(VAULT_EQUIPMENT_ENTRIES.length, 2)
+  assert.equal(VAULT_EQUIPMENT_ENTRIES.length, 2);
   for (const vaultEntry of VAULT_EQUIPMENT_ENTRIES) {
-    assert.equal(vaultEntry.definition.metadata?.vault, true)
+    assert.equal(vaultEntry.definition.metadata?.vault, true);
     assert.equal(
-      DEFAULT_EQUIPMENT_ENTRIES.some(e => e.definition.id === vaultEntry.definition.id),
+      DEFAULT_EQUIPMENT_ENTRIES.some((e) => e.definition.id === vaultEntry.definition.id),
       false,
       `Carta de Vault "${vaultEntry.definition.id}" não pode iniciar no deck padrão`,
-    )
+    );
   }
 
   // Orcish Crossbow: vault: true, reloadRequired: true, perfil Melee secundário
-  const orcish = DEFAULT_ITEM_DEFINITIONS['orcish-crossbow']
-  assert.ok(orcish)
-  assert.equal(orcish.metadata?.vault, true)
-  assert.equal(orcish.metadata?.reloadRequired, true)
-  assert.equal(orcish.metadata?.hasMeleeProfile, true, 'orcish-crossbow deve possuir perfil Melee secundário')
-  assert.equal(orcish.metadata?.meleeRangeMax, 0)
-  assert.equal(orcish.metadata?.meleeDice, 1)
-  assert.equal(orcish.metadata?.meleeAccuracy, 4)
-  assert.equal(orcish.metadata?.meleeDamage, 1)
+  assert.equal(Object.hasOwn(DEFAULT_ITEM_DEFINITIONS, "orcish-crossbow"), true);
+  const orcish = DEFAULT_ITEM_DEFINITIONS["orcish-crossbow"];
+  assert.equal(orcish.metadata?.vault, true);
+  assert.equal(orcish.metadata?.reloadRequired, true);
+  assert.equal(
+    orcish.metadata?.hasMeleeProfile,
+    true,
+    "orcish-crossbow deve possuir perfil Melee secundário",
+  );
+  assert.equal(orcish.metadata?.meleeRangeMax, 0);
+  assert.equal(orcish.metadata?.meleeDice, 1);
+  assert.equal(orcish.metadata?.meleeAccuracy, 4);
+  assert.equal(orcish.metadata?.meleeDamage, 1);
 
   // Inferno: vault: true
-  const inferno = DEFAULT_ITEM_DEFINITIONS['inferno']
-  assert.ok(inferno)
-  assert.equal(inferno.metadata?.vault, true)
+  assert.equal(Object.hasOwn(DEFAULT_ITEM_DEFINITIONS, "inferno"), true);
+  const inferno = DEFAULT_ITEM_DEFINITIONS["inferno"];
+  assert.equal(inferno.metadata?.vault, true);
 
   // Hand Crossbow: reloadRequired: true e dual: true
-  const handCrossbow = DEFAULT_ITEM_DEFINITIONS['hand-crossbow']
-  assert.ok(handCrossbow)
-  assert.equal(handCrossbow.metadata?.reloadRequired, true)
-  assert.equal(handCrossbow.metadata?.dual, true)
+  assert.equal(Object.hasOwn(DEFAULT_ITEM_DEFINITIONS, "hand-crossbow"), true);
+  const handCrossbow = DEFAULT_ITEM_DEFINITIONS["hand-crossbow"];
+  assert.equal(handCrossbow.metadata?.reloadRequired, true);
+  assert.equal(handCrossbow.metadata?.dual, true);
 
   // Comidas: xpBonus === 1
-  for (const foodId of ['apples', 'salted-meat', 'water'] as const) {
-    const food = DEFAULT_ITEM_DEFINITIONS[foodId]
-    assert.ok(food, `Comida "${foodId}" deve existir`)
-    assert.equal(food.metadata?.xpBonus, 1)
+  for (const foodId of ["apples", "salted-meat", "water"] as const) {
+    assert.equal(
+      Object.hasOwn(DEFAULT_ITEM_DEFINITIONS, foodId),
+      true,
+      `Comida "${foodId}" deve existir`,
+    );
+    const food = DEFAULT_ITEM_DEFINITIONS[foodId];
+    assert.equal(food.metadata?.xpBonus, 1);
   }
 
   // Munições: ammoReroll ('bow' / 'crossbow')
-  assert.equal(DEFAULT_ITEM_DEFINITIONS['plenty-of-arrows']?.metadata?.ammoReroll, 'bow')
-  assert.equal(DEFAULT_ITEM_DEFINITIONS['plenty-of-bolts']?.metadata?.ammoReroll, 'crossbow')
+  assert.equal(DEFAULT_ITEM_DEFINITIONS["plenty-of-arrows"]?.metadata?.ammoReroll, "bow");
+  assert.equal(DEFAULT_ITEM_DEFINITIONS["plenty-of-bolts"]?.metadata?.ammoReroll, "crossbow");
 
   // Dragon Bile, Torch e Encantamentos presentes no catálogo
   for (const requiredId of [
-    'dragon-bile',
-    'torch',
-    'healing',
-    'invisibility',
-    'repulse',
-    'speed',
+    "dragon-bile",
+    "torch",
+    "healing",
+    "invisibility",
+    "repulse",
+    "speed",
   ]) {
-    assert.ok(DEFAULT_ITEM_DEFINITIONS[requiredId], `Item "${requiredId}" deve estar definido`)
+    assert.equal(
+      Object.hasOwn(DEFAULT_ITEM_DEFINITIONS, requiredId),
+      true,
+      `Item "${requiredId}" deve estar definido`,
+    );
   }
-})
+});
 
-test('Regressão: Abomination tem damage === 1, ignoresArmor === true e minDamageToKill === 3', () => {
-  const abomination = DEFAULT_ENEMY_DEFINITIONS['abomination']
-  assert.ok(abomination)
-  assert.equal(abomination.damage, 1)
-  assert.notEqual(abomination.damage, 2)
-  assert.equal(abomination.ignoresArmor, true)
-  assert.equal(abomination.minDamageToKill, 3)
-})
+void test("Regressão: Abomination tem damage === 1, ignoresArmor === true e minDamageToKill === 3", () => {
+  assert.equal(Object.hasOwn(DEFAULT_ENEMY_DEFINITIONS, "abomination"), true);
+  const abomination = DEFAULT_ENEMY_DEFINITIONS["abomination"];
+  assert.equal(abomination.damage, 1);
+  assert.notEqual(abomination.damage, 2);
+  assert.equal(abomination.ignoresArmor, true);
+  assert.equal(abomination.minDamageToKill, 3);
+});
 
-test('Unitário: STARTING_EQUIPMENT_POOL (6 cartas oficiais) e distributeStartingEquipment (cooperativo, duplicata e fallback)', () => {
-  assert.equal(STARTING_EQUIPMENT_POOL.length, 6)
-  const counts: Record<string, number> = {}
+void test("Unitário: STARTING_EQUIPMENT_POOL (6 cartas oficiais) e distributeStartingEquipment (cooperativo, duplicata e fallback)", () => {
+  assert.equal(STARTING_EQUIPMENT_POOL.length, 6);
+  const counts: Record<string, number> = {};
   for (const card of STARTING_EQUIPMENT_POOL) {
-    counts[card.definitionId] = (counts[card.definitionId] ?? 0) + 1
+    counts[card.definitionId] = (counts[card.definitionId] ?? 0) + 1;
   }
   assert.deepEqual(counts, {
     hammer: 1,
-    'mana-blast': 1,
-    'short-bow': 1,
-    'short-sword': 3,
-  })
+    "mana-blast": 1,
+    "short-bow": 1,
+    "short-sword": 3,
+  });
 
   // 1. Distribuição cooperativa válida por cardId e por definitionId
-  const coop = distributeStartingEquipment(['clovis', 'baldric', 'silas'], {
-    clovis: ['starting:hammer#1'],
-    baldric: ['mana-blast'],
-    silas: ['starting:short-bow#1', 'short-sword'],
-  })
-  assert.equal(coop.assignments['clovis'].map(i => i.definitionId).join(','), 'hammer')
-  assert.equal(coop.assignments['baldric'].map(i => i.definitionId).join(','), 'mana-blast')
+  const coop = distributeStartingEquipment(["clovis", "baldric", "silas"], {
+    clovis: ["starting:hammer#1"],
+    baldric: ["mana-blast"],
+    silas: ["starting:short-bow#1", "short-sword"],
+  });
+  assert.equal(coop.assignments["clovis"].map((i) => i.definitionId).join(","), "hammer");
+  assert.equal(coop.assignments["baldric"].map((i) => i.definitionId).join(","), "mana-blast");
   assert.deepEqual(
-    coop.assignments['silas'].map(i => i.definitionId),
-    ['short-bow', 'short-sword'],
-  )
-  assert.equal(coop.unassignedPool.length, 2) // sobraram 2 short-swords
+    coop.assignments["silas"].map((i) => i.definitionId),
+    ["short-bow", "short-sword"],
+  );
+  assert.equal(coop.unassignedPool.length, 2); // sobraram 2 short-swords
 
   // 2. Rejeição de carta inicial duplicada entre jogadores
   assert.throws(
     () =>
-      distributeStartingEquipment(['clovis', 'ann'], {
-        clovis: ['starting:hammer#1'],
-        ann: ['starting:hammer#1'],
+      distributeStartingEquipment(["clovis", "ann"], {
+        clovis: ["starting:hammer#1"],
+        ann: ["starting:hammer#1"],
       }),
     /já atribuída/,
-  )
+  );
   assert.throws(
     () =>
-      distributeStartingEquipment(['clovis', 'ann'], {
-        clovis: ['mana-blast'],
-        ann: ['mana-blast'],
+      distributeStartingEquipment(["clovis", "ann"], {
+        clovis: ["mana-blast"],
+        ann: ["mana-blast"],
       }),
     /já atribuída/,
-  )
+  );
 
   // 3. Fallback determinístico quando não informada
-  const fb1 = distributeStartingEquipment(['clovis', 'ann', 'nelly'])
-  const fb2 = distributeStartingEquipment(['clovis', 'ann', 'nelly'])
-  assert.deepEqual(fb1, fb2)
-  assert.equal(fb1.assignments['clovis'][0].definitionId, 'short-sword')
-  assert.equal(fb1.assignments['ann'][0].definitionId, 'short-sword')
-  assert.equal(fb1.assignments['nelly'][0].definitionId, 'short-sword')
-})
+  const fb1 = distributeStartingEquipment(["clovis", "ann", "nelly"]);
+  const fb2 = distributeStartingEquipment(["clovis", "ann", "nelly"]);
+  assert.deepEqual(fb1, fb2);
+  assert.equal(fb1.assignments["clovis"][0].definitionId, "short-sword");
+  assert.equal(fb1.assignments["ann"][0].definitionId, "short-sword");
+  assert.equal(fb1.assignments["nelly"][0].definitionId, "short-sword");
+});
 
-test('Unitário: Factory suporta 1, 6, 7, 8 e 9 sobreviventes com spawnScalingRule oficial (p. 37)', () => {
+void test("Unitário: Factory suporta 1, 6, 7, 8 e 9 sobreviventes com spawnScalingRule oficial (p. 37)", () => {
   const cases = [
     { count: 1, addSpawns: 0, limit: 6, extraCards: 0 },
     { count: 6, addSpawns: 0, limit: 6, extraCards: 0 },
     { count: 7, addSpawns: 1, limit: 7, extraCards: 1 },
     { count: 8, addSpawns: 1, limit: 7, extraCards: 2 },
     { count: 9, addSpawns: 2, limit: 8, extraCards: 3 },
-  ] as const
+  ] as const;
 
   for (const tc of cases) {
-    const rule = computeSpawnScalingRule(tc.count)
-    assert.equal(rule.survivorCount, tc.count)
-    assert.equal(rule.additionalSpawnTokens, tc.addSpawns)
-    assert.equal(rule.necromancerEscapeSpawnLimit, tc.limit)
-    assert.equal(rule.extraStartingEquipmentCards, tc.extraCards)
+    const rule = computeSpawnScalingRule(tc.count);
+    assert.equal(rule.survivorCount, tc.count);
+    assert.equal(rule.additionalSpawnTokens, tc.addSpawns);
+    assert.equal(rule.necromancerEscapeSpawnLimit, tc.limit);
+    assert.equal(rule.extraStartingEquipmentCards, tc.extraCards);
 
     const match = createPlayableMatch({
       scenarioId: 1,
@@ -185,62 +197,65 @@ test('Unitário: Factory suporta 1, 6, 7, 8 e 9 sobreviventes com spawnScalingRu
       participants: Array.from({ length: tc.count }, (_, i) => ({
         playerId: `player-${i + 1}`,
       })),
-    })
+    });
 
-    assert.equal(match.participants.length, tc.count)
-    assert.equal(Object.keys(match.characters).length, tc.count)
-    assert.equal(Object.keys(match.inventories).length, tc.count)
-    assert.deepEqual(match.spawnScalingRule, rule)
-    assert.equal(match.mission.necromancerEscapeSpawnLimit, tc.limit)
+    assert.equal(match.participants.length, tc.count);
+    assert.equal(Object.keys(match.characters).length, tc.count);
+    assert.equal(Object.keys(match.inventories).length, tc.count);
+    assert.deepEqual(match.spawnScalingRule, rule);
+    assert.equal(match.mission.necromancerEscapeSpawnLimit, tc.limit);
 
     // Todos os sobreviventes recebem equipamento inicial
     for (const participant of match.participants) {
-      const inv = match.inventories[participant.characterId]
-      const totalItems = inv.hands.length + inv.backpack.length + (inv.armor ? 1 : 0)
-      assert.ok(totalItems >= 1, `Sobrevivente ${participant.characterId} deve iniciar equipado`)
+      const inv = match.inventories[participant.characterId];
+      const totalItems = inv.hands.length + inv.backpack.length + (inv.armor ? 1 : 0);
+      assert.ok(totalItems >= 1, `Sobrevivente ${participant.characterId} deve iniciar equipado`);
     }
   }
-})
+});
 
-test('Integração: Quests 8 e 10 separam corretamente cartas especiais do baralho padrão para os Vaults', () => {
+void test("Integração: Quests 8 e 10 separam corretamente cartas especiais do baralho padrão para os Vaults", () => {
   // Quest 8: 1 Dragon Bile + 1 Torch colocados no Vault amarelo; baralho padrão tem 63 cartas
   const match8 = createPlayableMatch({
     scenarioId: 8,
     seed: 808,
-    participants: [{ playerId: 'p1', characterId: 'clovis' }],
-  })
-  const yellowVault8 = match8.missionDefinition.vaults?.find(v => v.color === 'yellow')
-  assert.ok(yellowVault8)
-  assert.deepEqual(yellowVault8.initialArtifacts, ['dragon-bile', 'torch'])
+    participants: [{ playerId: "p1", characterId: "clovis" }],
+  });
+  const yellowVault8 = match8.missionDefinition.vaults?.find((v) => v.color === "yellow");
+  assert.ok(yellowVault8);
+  assert.deepEqual(yellowVault8.initialArtifacts, ["dragon-bile", "torch"]);
 
   // Quest 10: todas as Dragon Bile retiradas do baralho padrão e colocadas no Vault violeta
   const match10 = createPlayableMatch({
     scenarioId: 10,
     seed: 1010,
-    participants: [{ playerId: 'p1', characterId: 'clovis' }],
-  })
+    participants: [{ playerId: "p1", characterId: "clovis" }],
+  });
   const dragonBileInDeck10 = match10.equipmentDeck.drawPile.filter(
-    c => c.definitionId === 'dragon-bile',
-  )
-  assert.equal(dragonBileInDeck10.length, 0)
-  const violetVault10 = match10.missionDefinition.vaults?.find(v => v.color === 'violet')
-  assert.ok(violetVault10)
-  assert.equal(violetVault10.initialArtifacts.every(id => id === 'dragon-bile'), true)
+    (c) => c.definitionId === "dragon-bile",
+  );
+  assert.equal(dragonBileInDeck10.length, 0);
+  const violetVault10 = match10.missionDefinition.vaults?.find((v) => v.color === "violet");
+  assert.ok(violetVault10);
+  assert.equal(
+    violetVault10.initialArtifacts.every((id) => id === "dragon-bile"),
+    true,
+  );
 
   // Nenhuma carta de Vault aparece no drawPile inicial de nenhum dos 11 cenários
   for (const spec of SCENARIO_CATALOG) {
     const match = createPlayableMatch({
       scenarioId: spec.number,
       seed: 900 + spec.number,
-      participants: [{ playerId: 'p1', characterId: 'clovis' }],
-    })
+      participants: [{ playerId: "p1", characterId: "clovis" }],
+    });
     const vaultInDeck = match.equipmentDeck.drawPile.filter(
-      c => match.equipmentDeck.definitions[c.definitionId]?.metadata?.vault === true,
-    )
+      (c) => match.equipmentDeck.definitions[c.definitionId]?.metadata?.vault === true,
+    );
     assert.equal(
       vaultInDeck.length,
       0,
       `Cenário ${spec.id} não pode incluir cartas de Vault no drawPile inicial`,
-    )
+    );
   }
-})
+});

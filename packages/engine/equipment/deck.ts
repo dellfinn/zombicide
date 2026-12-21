@@ -6,16 +6,16 @@ import type {
   ItemDefinition,
   ItemDefinitionId,
   ItemInstance,
-} from './types.ts'
+} from "./types.ts";
 
 function resolveDefinition(
   cardOrDef: ItemDefinition | ItemInstance,
   definitions?: Readonly<Record<ItemDefinitionId, ItemDefinition>>,
 ): ItemDefinition | undefined {
-  if ('category' in cardOrDef) {
-    return cardOrDef
+  if ("category" in cardOrDef) {
+    return cardOrDef;
   }
-  return definitions?.[cardOrDef.definitionId]
+  return definitions?.[cardOrDef.definitionId];
 }
 
 /**
@@ -26,9 +26,9 @@ export function isVaultCard(
   cardOrDef: ItemDefinition | ItemInstance,
   definitions?: Readonly<Record<ItemDefinitionId, ItemDefinition>>,
 ): boolean {
-  const def = resolveDefinition(cardOrDef, definitions)
-  if (!def) return false
-  return def.vault === true || def.metadata?.vault === true
+  const def = resolveDefinition(cardOrDef, definitions);
+  if (!def) return false;
+  return def.vault === true || def.metadata?.vault === true;
 }
 
 /**
@@ -38,158 +38,183 @@ export function isAaahhCard(
   cardOrDef: ItemDefinition | ItemInstance,
   definitions?: Readonly<Record<ItemDefinitionId, ItemDefinition>>,
 ): boolean {
-  const def = resolveDefinition(cardOrDef, definitions)
+  const def = resolveDefinition(cardOrDef, definitions);
   if (def) {
-    if (def.kind === 'event' || def.category === 'event') return true
-    if (def.metadata?.event === 'aaahh' || def.metadata?.ambush === true) return true
-    if (/^aaahh/i.test(def.id) || /^aaahh/i.test(def.name)) return true
+    if (def.kind === "event" || def.category === "event") return true;
+    if (def.metadata?.event === "aaahh" || def.metadata?.ambush === true) return true;
+    if (/^aaahh/i.test(def.id) || /^aaahh/i.test(def.name)) return true;
   }
-  if ('definitionId' in cardOrDef) {
-    return /^aaahh/i.test(cardOrDef.definitionId)
+  if ("definitionId" in cardOrDef) {
+    return /^aaahh/i.test(cardOrDef.definitionId);
   }
-  return false
+  return false;
 }
 
 export function shuffleInstances(
   items: readonly ItemInstance[],
   random: () => number = Math.random,
 ): ItemInstance[] {
-  const copy = items.map(item => ({ ...item }))
+  const copy = items.map((item) => ({ ...item }));
   for (let i = copy.length - 1; i > 0; i--) {
-    const j = Math.floor(random() * (i + 1))
-    ;[copy[i], copy[j]] = [copy[j], copy[i]]
+    const j = Math.floor(random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
   }
-  return copy
+  return copy;
 }
 
 export function createEquipmentDeck(
   entries: readonly CreateDeckEntry[],
   random?: () => number,
 ): EquipmentDeck {
-  const definitions: Record<ItemDefinitionId, ItemDefinition> = {}
-  const instances: ItemInstance[] = []
+  const definitions: Record<ItemDefinitionId, ItemDefinition> = {};
+  const instances: ItemInstance[] = [];
 
   for (const entry of entries) {
     if (!Number.isInteger(entry.copies) || entry.copies < 0) {
-      throw new Error(`Quantidade de cópias inválida para "${entry.definition.id}": ${entry.copies}`)
+      throw new Error(
+        `Quantidade de cópias inválida para "${entry.definition.id}": ${entry.copies}`,
+      );
     }
-    if (definitions[entry.definition.id]) {
-      throw new Error(`Definição de item duplicada: "${entry.definition.id}"`)
+    if (Object.hasOwn(definitions, entry.definition.id)) {
+      throw new Error(`Definição de item duplicada: "${entry.definition.id}"`);
     }
-    definitions[entry.definition.id] = structuredClone(entry.definition)
+    definitions[entry.definition.id] = structuredClone(entry.definition);
     for (let i = 1; i <= entry.copies; i++) {
       instances.push({
         instanceId: `${entry.definition.id}#${i}`,
         definitionId: entry.definition.id,
-      })
+      });
     }
   }
 
-  const drawPile = random ? shuffleInstances(instances, random) : instances
+  const drawPile = random ? shuffleInstances(instances, random) : instances;
   return {
     definitions,
     drawPile,
     discardPile: [],
     removedVaultCards: [],
+  };
+}
+
+type ReplenishResult =
+  | {
+      readonly ok: true;
+      readonly drawPile: readonly ItemInstance[];
+      readonly discardPile: ItemInstance[];
+      readonly removedVaultCards: ItemInstance[];
+      readonly reshuffled: boolean;
+    }
+  | { readonly ok: false; readonly result: DrawCardResult };
+
+function buildExhaustedDeckResult(
+  deck: EquipmentDeck,
+  errorMessage: string,
+  removedVaultCards?: readonly ItemInstance[],
+): ReplenishResult {
+  const nextDeck: EquipmentDeck = removedVaultCards
+    ? { definitions: deck.definitions, drawPile: [], discardPile: [], removedVaultCards }
+    : deck;
+  return {
+    ok: false,
+    result: { ok: false, errorCode: "DECK_EXHAUSTED", errorMessage, deck: nextDeck },
+  };
+}
+
+function replenishDrawPileIfEmpty(deck: EquipmentDeck, options: DrawCardOptions): ReplenishResult {
+  const reshuffleDiscardWhenEmpty = options.reshuffleDiscardWhenEmpty ?? true;
+  const existingRemovedVault = [...(deck.removedVaultCards ?? [])];
+
+  if (deck.drawPile.length > 0) {
+    return {
+      ok: true,
+      drawPile: deck.drawPile,
+      discardPile: [...deck.discardPile],
+      removedVaultCards: existingRemovedVault,
+      reshuffled: false,
+    };
   }
+
+  if (!reshuffleDiscardWhenEmpty || deck.discardPile.length === 0) {
+    return buildExhaustedDeckResult(deck, "Baralho e pilha de descarte esgotados.");
+  }
+
+  const eligibleForReshuffle: ItemInstance[] = [];
+  for (const card of deck.discardPile) {
+    if (isVaultCard(card, deck.definitions)) {
+      existingRemovedVault.push({ ...card });
+    } else {
+      eligibleForReshuffle.push({ ...card });
+    }
+  }
+
+  if (eligibleForReshuffle.length === 0) {
+    return buildExhaustedDeckResult(
+      deck,
+      "Baralho e pilha de descarte esgotados (somente cartas de Vault foram descartadas).",
+      existingRemovedVault,
+    );
+  }
+
+  return {
+    ok: true,
+    drawPile: shuffleInstances(eligibleForReshuffle, options.random ?? Math.random),
+    discardPile: [],
+    removedVaultCards: existingRemovedVault,
+    reshuffled: true,
+  };
 }
 
 export function drawEquipmentCard(
   deck: EquipmentDeck,
   options: DrawCardOptions = {},
 ): DrawCardResult {
-  const reshuffleDiscardWhenEmpty = options.reshuffleDiscardWhenEmpty ?? true
-  const existingRemovedVault = [...(deck.removedVaultCards ?? [])]
-
-  let workingDrawPile = deck.drawPile
-  let workingDiscardPile = [...deck.discardPile]
-  let reshuffled = false
-
-  if (workingDrawPile.length === 0) {
-    if (!reshuffleDiscardWhenEmpty || workingDiscardPile.length === 0) {
-      return {
-        ok: false,
-        errorCode: 'DECK_EXHAUSTED',
-        errorMessage: 'Baralho e pilha de descarte esgotados.',
-        deck,
-      }
-    }
-
-    // Regra Black Plague (pp. 19, 37): excluir estritamente cartas de Vault do reembaralhamento
-    const eligibleForReshuffle: ItemInstance[] = []
-    for (const card of workingDiscardPile) {
-      if (isVaultCard(card, deck.definitions)) {
-        existingRemovedVault.push({ ...card })
-      } else {
-        eligibleForReshuffle.push({ ...card })
-      }
-    }
-
-    if (eligibleForReshuffle.length === 0) {
-      return {
-        ok: false,
-        errorCode: 'DECK_EXHAUSTED',
-        errorMessage: 'Baralho e pilha de descarte esgotados (somente cartas de Vault foram descartadas).',
-        deck: {
-          definitions: deck.definitions,
-          drawPile: [],
-          discardPile: [],
-          removedVaultCards: existingRemovedVault,
-        },
-      }
-    }
-
-    workingDrawPile = shuffleInstances(eligibleForReshuffle, options.random ?? Math.random)
-    workingDiscardPile = []
-    reshuffled = true
+  const replenished = replenishDrawPileIfEmpty(deck, options);
+  if (!replenished.ok) {
+    return replenished.result;
   }
 
-  const [drawnCard, ...rest] = workingDrawPile
-  const cardCopy: ItemInstance = { ...drawnCard }
+  const [drawnCard, ...rest] = replenished.drawPile;
+  const cardCopy: ItemInstance = { ...drawnCard };
 
-  // Regra Black Plague (p. 19, E01–E04): carta Aaahh!! é descartada imediatamente e sinaliza emboscada de 1 Walker.
   if (isAaahhCard(cardCopy, deck.definitions)) {
     return {
       ok: true,
       card: cardCopy,
-      reshuffled,
+      reshuffled: replenished.reshuffled,
       ambush: true,
-      spawnType: 'walker',
+      spawnType: "walker",
       deck: {
         definitions: deck.definitions,
         drawPile: rest,
-        discardPile: [...workingDiscardPile, cardCopy],
-        removedVaultCards: existingRemovedVault,
+        discardPile: [...replenished.discardPile, cardCopy],
+        removedVaultCards: replenished.removedVaultCards,
       },
-    }
+    };
   }
 
   return {
     ok: true,
     card: cardCopy,
-    reshuffled,
+    reshuffled: replenished.reshuffled,
     ambush: false,
     deck: {
       definitions: deck.definitions,
       drawPile: rest,
-      discardPile: workingDiscardPile,
-      removedVaultCards: existingRemovedVault,
+      discardPile: replenished.discardPile,
+      removedVaultCards: replenished.removedVaultCards,
     },
-  }
+  };
 }
 
-export function discardEquipmentCard(
-  deck: EquipmentDeck,
-  card: ItemInstance,
-): EquipmentDeck {
-  const existingRemovedVault = [...(deck.removedVaultCards ?? [])]
+export function discardEquipmentCard(deck: EquipmentDeck, card: ItemInstance): EquipmentDeck {
+  const existingRemovedVault = [...(deck.removedVaultCards ?? [])];
   if (isVaultCard(card, deck.definitions)) {
     return {
       definitions: deck.definitions,
       drawPile: [...deck.drawPile],
       discardPile: [...deck.discardPile],
       removedVaultCards: [...existingRemovedVault, { ...card }],
-    }
+    };
   }
 
   return {
@@ -197,13 +222,9 @@ export function discardEquipmentCard(
     drawPile: [...deck.drawPile],
     discardPile: [...deck.discardPile, { ...card }],
     removedVaultCards: existingRemovedVault,
-  }
+  };
 }
 
 export function countDeckCards(deck: EquipmentDeck): number {
-  return (
-    deck.drawPile.length +
-    deck.discardPile.length +
-    (deck.removedVaultCards?.length ?? 0)
-  )
+  return deck.drawPile.length + deck.discardPile.length + (deck.removedVaultCards?.length ?? 0);
 }

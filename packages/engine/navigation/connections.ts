@@ -1,4 +1,4 @@
-import { compareIds } from './graph.ts'
+import { compareIds } from "./graph.ts";
 import type {
   AccessibleZonesOptions,
   Connection,
@@ -6,25 +6,27 @@ import type {
   NavigationGraph,
   NeighborInfo,
   ZoneId,
-} from './types.ts'
+} from "./types.ts";
 
 export function invertDirection(direction: Direction | undefined): Direction {
   switch (direction) {
-    case 'north':
-      return 'south'
-    case 'south':
-      return 'north'
-    case 'east':
-      return 'west'
-    case 'west':
-      return 'east'
-    case 'up':
-      return 'down'
-    case 'down':
-      return 'up'
-    default:
-      return 'none'
+    case "north":
+      return "south";
+    case "south":
+      return "north";
+    case "east":
+      return "west";
+    case "west":
+      return "east";
+    case "up":
+      return "down";
+    case "down":
+      return "up";
+    case "none":
+    case undefined:
+      return "none";
   }
+  return "none";
 }
 
 export function getConnection(
@@ -34,58 +36,51 @@ export function getConnection(
 ): Connection | undefined {
   for (const conn of Object.values(graph.connections)) {
     if (conn.from === fromZoneId && conn.to === toZoneId) {
-      return conn
+      return conn;
     }
     if (conn.bidirectional && conn.from === toZoneId && conn.to === fromZoneId) {
-      return conn
+      return conn;
     }
   }
-  return undefined
+  return undefined;
 }
 
 export function getConnectionsForZone(
   graph: NavigationGraph,
   zoneId: ZoneId,
 ): readonly Connection[] {
-  if (!graph.zones[zoneId]) return []
-  return Object.values(graph.connections)
-    .filter(
-      conn =>
-        conn.from === zoneId || (conn.bidirectional && conn.to === zoneId),
-    )
-    .sort((a, b) => compareIds(a.id, b.id))
+  if (!Object.hasOwn(graph.zones, zoneId)) return [];
+  const result = Object.values(graph.connections).filter(
+    (conn) => conn.from === zoneId || (conn.bidirectional && conn.to === zoneId),
+  );
+  Array.prototype.sort.call(result, (a: Connection, b: Connection) => compareIds(a.id, b.id));
+  return result;
 }
 
-export function getNeighbors(
-  graph: NavigationGraph,
-  zoneId: ZoneId,
-): readonly NeighborInfo[] {
-  if (!graph.zones[zoneId]) return []
+export function getNeighbors(graph: NavigationGraph, zoneId: ZoneId): readonly NeighborInfo[] {
+  if (!Object.hasOwn(graph.zones, zoneId)) return [];
 
-  const neighbors: NeighborInfo[] = []
+  const neighbors: NeighborInfo[] = [];
   for (const conn of Object.values(graph.connections)) {
-    if (conn.from === zoneId) {
-      const target = graph.zones[conn.to]
-      if (target) {
-        neighbors.push({
-          zone: target,
-          connection: conn,
-          direction: conn.direction ?? 'none',
-        })
-      }
-    } else if (conn.bidirectional && conn.to === zoneId) {
-      const target = graph.zones[conn.from]
-      if (target) {
-        neighbors.push({
-          zone: target,
-          connection: conn,
-          direction: invertDirection(conn.direction),
-        })
-      }
+    if (conn.from === zoneId && Object.hasOwn(graph.zones, conn.to)) {
+      neighbors.push({
+        zone: graph.zones[conn.to],
+        connection: conn,
+        direction: conn.direction ?? "none",
+      });
+    } else if (conn.bidirectional && conn.to === zoneId && Object.hasOwn(graph.zones, conn.from)) {
+      neighbors.push({
+        zone: graph.zones[conn.from],
+        connection: conn,
+        direction: invertDirection(conn.direction),
+      });
     }
   }
 
-  return neighbors.sort((a, b) => compareIds(a.zone.id, b.zone.id))
+  Array.prototype.sort.call(neighbors, (a: NeighborInfo, b: NeighborInfo) =>
+    compareIds(a.zone.id, b.zone.id),
+  );
+  return neighbors;
 }
 
 export function getAccessibleZones(
@@ -93,27 +88,30 @@ export function getAccessibleZones(
   zoneId: ZoneId,
   options: AccessibleZonesOptions = {},
 ): readonly ZoneId[] {
-  const neighbors = getNeighbors(graph, zoneId)
-  const accessible: ZoneId[] = []
+  const neighbors = getNeighbors(graph, zoneId);
+  const accessible: ZoneId[] = [];
 
   for (const neighbor of neighbors) {
-    const { connection, zone } = neighbor
+    const { connection, zone } = neighbor;
     if (options.predicate && !options.predicate(connection, zone)) {
-      continue
+      continue;
     }
 
-    if (connection.passage === 'open') {
-      accessible.push(zone.id)
-      continue
+    if (connection.passage === "open") {
+      accessible.push(zone.id);
+      continue;
     }
 
-    if (options.includeClosedDoors && connection.doorId !== undefined) {
-      const door = graph.doors[connection.doorId]
-      if (door && door.state === 'closed') {
-        accessible.push(zone.id)
-      }
+    if (
+      options.includeClosedDoors === true &&
+      connection.doorId !== undefined &&
+      Object.hasOwn(graph.doors, connection.doorId) &&
+      graph.doors[connection.doorId].state === "closed"
+    ) {
+      accessible.push(zone.id);
     }
   }
 
-  return accessible.sort(compareIds)
+  Array.prototype.sort.call(accessible, compareIds);
+  return accessible;
 }

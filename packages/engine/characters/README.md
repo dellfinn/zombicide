@@ -7,16 +7,19 @@ Separar `CharacterDefinition` (estático) de `CharacterState` (mutável), implem
 ## Contratos públicos
 
 ### Progressão Black Plague (Wave 1 → Wave 2)
+
 - `getDangerLevelForXp(xp)` (`0–6 -> 'blue'`, `7–18 -> 'yellow'`, `19–42 -> 'orange'`, `43+ -> 'red'`)
 - `createSurvivorState(survivorId, input)` / `startSurvivorTurn(survivor, baseActionsPerTurn?)`
 - `awardSurvivorXp(survivor, deltaXp, customTree?)` — credita `+1 AP` imediato ao cruzar Blue → Yellow (`immediateBonusActions: 1`) e abre `pendingSkillChoices` ao cruzar Orange/Red sem escolher silenciosamente.
 - `selectTierSkill(survivor, tier, skillId, customTree?)` — valida tier atingido, exclusividade e pertencimento à árvore oficial; credita imediatamente ações livres tipadas recém-escolhidas.
 
 ### Catálogo Core & Glossário de Skills
+
 - `CORE_SURVIVOR_SKILL_TREES` / `CORE_SURVIVOR_DEFINITIONS` / `getCoreSurvivorSkillTree(survivorId)` / `getTierSkillOptions(survivorId, tier)`
 - `SKILL_REGISTRY` / `ALL_SKILL_IDS` / `getSkillMetadata(skillId)` / `isKnownSkillId(skillId)`
 
 ### Resolvedores Puros de Habilidades
+
 - `getSurvivorCombatModifiers(survivor, context)`
 - `getSurvivorDefenseModifiers(survivor, context?)`
 - `getSurvivorFreeActions(survivor)` / `canUseTypedFreeAction(pool, actionType)` / `consumeTypedFreeAction(survivor, actionType)`
@@ -26,6 +29,7 @@ Separar `CharacterDefinition` (estático) de `CharacterState` (mutável), implem
 - `resolveSpecialSkillAction(survivor, request)` (`Bloodlust`, `Charge`, `Sprint`, `Jump`, `Shove`, `Taunt`, `Born leader`, `Lifesaver`, `Medic`, `Lock it down`, `Loud`, `Transmutation`, `Break-in`, `Is that all you've got?`)
 
 ### Contratos legados preservados (C13)
+
 - `createCharacterState(definition, input)` / `awardCharacterXp(state, definition, amount)`
 - `getUnlockedSkills(definition, dangerLevel)` / `getSkillsForTrigger(state, definition, trigger)`
 - `createPressureState(scenarioId)` / `recordLightLost(pressure, characters, delta?)`
