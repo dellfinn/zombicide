@@ -1,9 +1,18 @@
 import { createRoot } from "react-dom/client";
 import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from "react";
 import { AppErrorBoundary } from "./AppErrorBoundary";
+import { LazyScreenFallback } from "./app/LazyScreenFallback";
+import { createLobbySocket } from "./app/lobbySocketFactory";
+import {
+  detectInitialMode,
+  pushDebugStudioUrl,
+  resolvePopStateMode,
+  restoreRootUrlFromDebugStudio,
+  type NonStudioViewMode,
+  type ViewMode,
+} from "./app/viewMode";
 import { installDevBrowserLogging, sendDevLog } from "./devLogger";
 import { ChevronLeft } from "./visual/icons";
-import { io } from "socket.io-client";
 import { listScenarioSummaries, type ScenarioNumber } from "../../../packages/engine/scenarios";
 import {
   createSoloMatch,
@@ -15,8 +24,7 @@ import { GameSettingsModal, type SettingsModalTab } from "./GameSettingsModal";
 import { loadGameSettings, saveGameSettings, type GameSettings } from "./gameSettings";
 import { parseScenarioNumber } from "./navigation";
 import { HomeScreen } from "./visual/home";
-import { LobbyView, useLobbyRoom, type SocketLike } from "./visual/lobby";
-import { parseRoomCodeFromSearch } from "./visual/lobby/roomCode";
+import { LobbyView, useLobbyRoom } from "./visual/lobby";
 import {
   SinglePlayerSetup,
   clearSoloMatch,
@@ -25,11 +33,12 @@ import {
   type SavedSoloMatchSummary,
 } from "./visual/singleplayer";
 import { screenKitStyles } from "./visual/ui/screenKit";
-import {
-  buildStudioUrl,
-  isDebugStudioPath,
-  parseStudioModelIdFromSearch,
-} from "./visual/studio/studioCatalog";
+import { parseStudioModelIdFromSearch } from "./visual/studio/studioCatalog";
+import Mission from "./Mission";
+import Collection from "./Collection";
+import styles from "./GameApp.module.css";
+import "./style.css";
+import "./visual/ui/cursor/gameCursor.css";
 
 const GrimoireScreen = lazy(() =>
   import("./visual/grimoire/GrimoireScreen").then((m) => ({ default: m.GrimoireScreen })),
@@ -37,95 +46,6 @@ const GrimoireScreen = lazy(() =>
 const DebugStudio = lazy(() =>
   import("./visual/studio/DebugStudio").then((m) => ({ default: m.DebugStudio })),
 );
-import Mission from "./Mission";
-import Collection from "./Collection";
-import styles from "./GameApp.module.css";
-import "./style.css";
-import "./visual/ui/cursor/gameCursor.css";
-
-type ViewMode =
-  | "home"
-  | "solo_setup"
-  | "table3d"
-  | "lobby"
-  | "grimoire"
-  | "legacy2d"
-  | "debug_studio";
-
-function LazyScreenFallback({ label }: { readonly label: string }) {
-  return (
-    <output
-      style={{
-        minHeight: "100vh",
-        display: "flex",
-        flexDirection: "column",
-        alignItems: "center",
-        justifyContent: "center",
-        gap: 10,
-        background: "radial-gradient(circle at 50% 35%, #1d1711 0%, #0d0c0b 75%)",
-        color: "#f3ca72",
-        fontFamily: "Georgia, 'Times New Roman', serif",
-        letterSpacing: "0.06em",
-        textTransform: "uppercase",
-        fontSize: 15,
-      }}
-      aria-live="polite"
-    >
-      <span>{label}</span>
-    </output>
-  );
-}
-
-function createLobbySocket(): SocketLike {
-  const raw = io();
-  return {
-    get connected() {
-      return raw.connected;
-    },
-    emit(event, payload) {
-      raw.emit(event, payload);
-    },
-    on(event, listener) {
-      raw.on(event, listener);
-    },
-    off(event, listener) {
-      raw.off(event, listener);
-    },
-    connect() {
-      raw.connect();
-    },
-    disconnect() {
-      raw.disconnect();
-    },
-    io: {
-      on(event, listener) {
-        if (event === "reconnect_attempt") {
-          raw.io.on("reconnect_attempt", listener);
-        }
-      },
-      off(event, listener) {
-        if (event === "reconnect_attempt") {
-          raw.io.off("reconnect_attempt", listener);
-        }
-      },
-    },
-  };
-}
-
-function detectInitialMode(): ViewMode {
-  if (typeof window !== "undefined") {
-    if (isDebugStudioPath(window.location.pathname, window.location.search)) {
-      return "debug_studio";
-    }
-    if (window.location.search.length > 0) {
-      const code = parseRoomCodeFromSearch(window.location.search);
-      if (code !== null && code.length > 0) {
-        return "lobby";
-      }
-    }
-  }
-  return "home";
-}
 
 installDevBrowserLogging();
 
@@ -141,8 +61,7 @@ function App() {
   const [settings, setSettings] = useState<GameSettings>(() => loadGameSettings());
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [settingsInitialTab, setSettingsInitialTab] = useState<SettingsModalTab>("settings");
-  const [studioReturnMode, setStudioReturnMode] =
-    useState<Exclude<ViewMode, "debug_studio">>("home");
+  const [studioReturnMode, setStudioReturnMode] = useState<NonStudioViewMode>("home");
   const [studioInitialModelId] = useState<string | null>(() =>
     typeof window !== "undefined" ? parseStudioModelIdFromSearch(window.location.search) : null,
   );
@@ -161,10 +80,9 @@ function App() {
       };
     }
     const onPopState = () => {
-      if (isDebugStudioPath(window.location.pathname, window.location.search)) {
-        setMode("debug_studio");
-      } else if (mode === "debug_studio") {
-        setMode(studioReturnMode);
+      const nextMode = resolvePopStateMode(mode, studioReturnMode);
+      if (nextMode !== null) {
+        setMode(nextMode);
       }
     };
     window.addEventListener("popstate", onPopState);
@@ -177,23 +95,12 @@ function App() {
     if (mode !== "debug_studio") {
       setStudioReturnMode(mode);
     }
-    if (
-      typeof window !== "undefined" &&
-      !isDebugStudioPath(window.location.pathname, window.location.search)
-    ) {
-      window.history.pushState({ studio: true }, "", buildStudioUrl());
-    }
+    pushDebugStudioUrl();
     setMode("debug_studio");
   }, [mode]);
 
   const handleCloseDebugStudio = useCallback(() => {
-    if (
-      typeof window !== "undefined" &&
-      isDebugStudioPath(window.location.pathname, window.location.search)
-    ) {
-      window.history.pushState({}, "", "/");
-      document.title = "Vigília de Cinzas";
-    }
+    restoreRootUrlFromDebugStudio();
     setMode(studioReturnMode);
   }, [studioReturnMode]);
 

@@ -1,108 +1,14 @@
-import { ChevronLeft, ChevronRight, Crosshair, Dices, Footprints, Skull, Volume2 } from "../icons";
+import { ChevronLeft, ChevronRight } from "../icons";
 import { DEFAULT_ITEM_DEFINITIONS } from "../../../../../packages/engine/scenarios";
-import { EquipmentCardArt } from "./EquipmentCardArt";
 import { formatCharacterSheet, selectSurvivorSheet } from "./formatters";
 import { formatItemSummaryText } from "./itemDetails";
-import { getEquipmentCardStats, getSurvivorCardAsset } from "./survivorCardAssets";
+import { EquipmentCard } from "./sheet/EquipmentCard";
+import { SheetTopPegStrip } from "./sheet/SheetTopPegStrip";
+import { SheetXpTrack } from "./sheet/SheetXpTrack";
+import { dangerRank } from "./sheet/sheetHelpers";
+import { getSurvivorCardAsset } from "./survivorCardAssets";
 import styles from "./CharacterSheetPanel.module.css";
-import type { CharacterSheetPanelProps, DangerLevel, EquippedItemView } from "./types";
-
-const XP_TICKS = Array.from({ length: 44 }, (_, i) => i);
-const WOUND_HOLES = [0, 1, 2, 3] as const;
-
-function dangerRank(level: DangerLevel): number {
-  switch (level) {
-    case "blue":
-      return 0;
-    case "yellow":
-      return 1;
-    case "orange":
-      return 2;
-    case "red":
-      return 3;
-    default:
-      return 0;
-  }
-}
-
-function getTickZoneClass(tick: number): string {
-  if (tick <= 6) return styles.xpTickBlue;
-  if (tick <= 18) return styles.xpTickYellow;
-  if (tick <= 42) return styles.xpTickOrange;
-  return styles.xpTickRed;
-}
-
-interface EquipmentCardProps {
-  readonly item: EquippedItemView | null;
-  readonly emptyLabel: string;
-  readonly compact?: boolean;
-  readonly onClick?: () => void;
-}
-
-function EquipmentCard({ item, emptyLabel, compact = false, onClick }: EquipmentCardProps) {
-  if (!item) {
-    return (
-      <div className={compact ? `${styles.emptyBay} ${styles.emptyBayCompact}` : styles.emptyBay}>
-        <span className={styles.emptyBayLabel}>{emptyLabel}</span>
-      </div>
-    );
-  }
-
-  const stats = getEquipmentCardStats(item);
-
-  return (
-    <button
-      type="button"
-      className={compact ? `${styles.equipCard} ${styles.equipCardCompact}` : styles.equipCard}
-      onClick={onClick}
-      title={formatItemSummaryText(item, DEFAULT_ITEM_DEFINITIONS)}
-    >
-      {/* Textura de pergaminho rachado + iluminação direcional da mesa */}
-      <span className={styles.cardLightingOverlay} aria-hidden="true" />
-      <span className={styles.cardGrainOverlay} aria-hidden="true" />
-
-      <div className={styles.equipHeader}>
-        <span className={styles.equipGemBlue} aria-hidden="true" />
-        <span className={styles.equipName}>{item.name}</span>
-        <span className={styles.equipGemRed} aria-hidden="true" />
-      </div>
-
-      <div className={styles.equipArt}>
-        <div className={styles.equipArtFrame}>
-          <EquipmentCardArt item={item} />
-        </div>
-        {stats.noisy ? (
-          <span className={styles.noisyBadge} title="Arma barulhenta">
-            <Volume2 size={10} aria-hidden="true" />
-          </span>
-        ) : null}
-      </div>
-
-      {stats.armorText !== null && stats.armorText !== "" ? (
-        <div className={styles.equipBanner}>{stats.armorText}</div>
-      ) : (
-        <div className={styles.equipStatsRow} aria-label="Atributos da carta">
-          <div className={styles.equipStatCell} title="Alcance">
-            <Footprints size={9} className={styles.statMicroIcon} aria-hidden="true" />
-            <span className={styles.equipStatVal}>{stats.range}</span>
-          </div>
-          <div className={styles.equipStatCell} title="Dados">
-            <Dices size={9} className={styles.statMicroIcon} aria-hidden="true" />
-            <span className={styles.equipStatVal}>{stats.dice}</span>
-          </div>
-          <div className={styles.equipStatCell} title="Precisão">
-            <Crosshair size={9} className={styles.statMicroIcon} aria-hidden="true" />
-            <span className={styles.equipStatVal}>{stats.accuracy}</span>
-          </div>
-          <div className={styles.equipStatCell} title="Dano">
-            <Skull size={9} className={styles.statMicroIcon} aria-hidden="true" />
-            <span className={styles.equipStatVal}>{stats.damage}</span>
-          </div>
-        </div>
-      )}
-    </button>
-  );
-}
+import type { CharacterSheetPanelProps } from "./types";
 
 export function CharacterSheetPanel({
   sheets,
@@ -268,62 +174,15 @@ export function CharacterSheetPanel({
           role="tabpanel"
           aria-label={`Dashboard de ${formatted.name}`}
         >
-          {/* Faixa superior de pinos físicos: Ferimentos (0–3) + Ações + Zona */}
-          <div className={styles.topPegStrip}>
-            <div
-              className={styles.woundsBlock}
-              aria-label={`Ferimentos: ${woundsTaken} de ${formatted.maxHealth}`}
-            >
-              <span className={styles.skullMedallion} title={`Vida: ${formatted.healthText}`}>
-                <Skull size={12} aria-hidden="true" />
-              </span>
-              <div className={styles.woundHoles}>
-                {WOUND_HOLES.map((hole) => {
-                  const hasPeg = hole === woundsTaken;
-                  return (
-                    <div key={hole} className={styles.woundSlot}>
-                      <span
-                        className={
-                          hasPeg ? `${styles.pegHole} ${styles.pegPyramid}` : styles.pegHole
-                        }
-                        title={
-                          hole === 0
-                            ? "0 ferimentos (Ileso)"
-                            : hole === 3
-                              ? "3 ferimentos (Derrotado)"
-                              : `${hole} ferimento(s)`
-                        }
-                      />
-                      <span className={styles.woundNum}>{hole}</span>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div
-              className={styles.actionsBlock}
-              aria-label={`Ações restantes: ${formatted.actionsRemaining}`}
-            >
-              <span className={styles.stripLabel}>PA</span>
-              <div className={styles.actionPegs}>
-                {Array.from({ length: maxActionPegs }, (_, idx) => {
-                  const active = idx < formatted.actionsRemaining;
-                  return (
-                    <span
-                      key={idx}
-                      className={active ? `${styles.pegHole} ${styles.pegPyramid}` : styles.pegHole}
-                    />
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className={styles.zonePlate}>
-              <span className={styles.zoneTag}>{formatted.zoneId}</span>
-              <span className={styles.turnTag}>{formatted.isActiveTurn ? "Ativo" : "Espera"}</span>
-            </div>
-          </div>
+          <SheetTopPegStrip
+            woundsTaken={woundsTaken}
+            maxHealth={formatted.maxHealth}
+            healthText={formatted.healthText}
+            actionsRemaining={formatted.actionsRemaining}
+            maxActionPegs={maxActionPegs}
+            zoneId={formatted.zoneId}
+            isActiveTurn={formatted.isActiveTurn}
+          />
 
           {/* ID Card Oficial em destaque total + Trilhos laterais de pinos + Slot de Corpo 3D */}
           {referenceNote !== undefined && referenceNote !== null ? (
@@ -451,46 +310,12 @@ export function CharacterSheetPanel({
             </div>
           </div>
 
-          {/* Base do Dashboard: Régua oficial de Experiência 0–43 com chamas e seta deslizante */}
-          <div
-            className={styles.xpTrackSection}
-            aria-label={`Experiência: ${formatted.xp} XP (${formatted.danger.label})`}
-          >
-            <div className={styles.xpHeaderRow}>
-              <span className={styles.bayCaption}>Trilha de Perigo</span>
-              <span className={styles.xpBadge}>
-                {formatted.xp} XP · {formatted.danger.label}
-              </span>
-            </div>
-            <div className={styles.xpGroove}>
-              <div
-                className={styles.xpSliderArrow}
-                style={{ left: `${xpPercent}%` }}
-                title={`${formatted.xp} XP · Nível ${formatted.danger.label}`}
-              />
-            </div>
-            <div className={styles.xpRuler}>
-              {XP_TICKS.map((tick) => (
-                <span
-                  key={tick}
-                  className={`${styles.xpTick} ${getTickZoneClass(tick)} ${
-                    tick === clampedXp ? styles.xpTickCurrent : ""
-                  }`}
-                >
-                  {tick === 0 ||
-                  tick === 6 ||
-                  tick === 7 ||
-                  tick === 18 ||
-                  tick === 19 ||
-                  tick === 42 ||
-                  tick === 43 ||
-                  tick === clampedXp
-                    ? tick
-                    : ""}
-                </span>
-              ))}
-            </div>
-          </div>
+          <SheetXpTrack
+            xp={formatted.xp}
+            clampedXp={clampedXp}
+            xpPercent={xpPercent}
+            dangerLabel={formatted.danger.label}
+          />
         </div>
       )}
     </aside>
