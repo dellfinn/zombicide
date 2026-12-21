@@ -1,30 +1,7 @@
-import { RoomShadows } from "./visual/effects/RoomShadows";
-import { Scenery } from "./visual/effects/Scenery";
-import { EventEffects } from "./visual/effects/EventEffects";
-import { Atmosphere } from "./visual/effects/Atmosphere";
-import { ActiveHeroLight } from "./visual/effects/ActiveHeroLight";
-import { BoardDecalsLayer } from "./visual/effects/BoardDecalsLayer";
-import { SceneEnvironmentAndPost } from "./visual/effects/SceneEnvironmentAndPost";
-import { Canvas } from "@react-three/fiber";
-import * as THREE from "three";
-import { Menu, Volume2 } from "./visual/icons";
 import { useState } from "react";
-import {
-  BoardRenderer,
-  DEFAULT_GAME_FLOOR_RENDER_MODE,
-  DEFAULT_TILE_SIZE,
-  getTileScaleRatio,
-  type FloorRenderMode,
-} from "./visual/board";
-import { CameraController, CameraProvider } from "./visual/camera";
-import {
-  BoardToken3D,
-  DiceTrayOverlay,
-  DoorMarker3D,
-  ObjectiveBeacon3D,
-  SpawnZoneMarker3D,
-} from "./visual/effects";
-import { EnemyHordeGroup } from "./visual/enemies";
+import { Menu, Volume2 } from "./visual/icons";
+import { DEFAULT_GAME_FLOOR_RENDER_MODE, type FloorRenderMode } from "./visual/board";
+import { DiceTrayOverlay } from "./visual/effects";
 import {
   ActionBar,
   CharacterSheetPanel,
@@ -35,25 +12,17 @@ import {
   PartyTurnRail,
   TradeModal,
 } from "./visual/hud";
-import { NavigationLayer } from "./visual/navigation";
 import { SoloOutcomeModal } from "./visual/singleplayer";
-import { SurvivorsLayer } from "./visual/survivors";
 import type { PlayableMatchState, ScenarioNumber } from "../../../packages/engine/scenarios";
-import {
-  planMoveAndPickupObjective,
-  type SoloMatchConfig,
-  type SoloMatchState,
-} from "../../../packages/engine/singleplayer";
+import type { SoloMatchConfig, SoloMatchState } from "../../../packages/engine/singleplayer";
 import { explainCommandRejection } from "../../../packages/engine/view";
 import { DEFAULT_GAME_SETTINGS, type GameSettings } from "./gameSettings";
 import styles from "./GameApp.module.css";
 import hudLayoutStyles from "./visual/hud/GameHudLayout.module.css";
-import { GameLoadingOverlay } from "./visual/ui/GameLoadingOverlay";
 import { DebugDirectorDrawer } from "./visual/studio/DebugDirectorDrawer";
 import { RoundEventPresentation } from "./visual/studio/RoundEventPresentation";
 import { RenderCounterProbe, useRenderCounter } from "./perf/renderProfiler";
-import { GAME_TABLE_CAMERA_CONFIG } from "./gameTable/helpers";
-import { ActiveTurnCameraFocus, PresentationCameraFocus } from "./gameTable/CameraFocusControllers";
+import { GameBoardCanvas } from "./gameTable/GameBoardCanvas";
 import { useGameTableState } from "./gameTable/useGameTableState";
 import { useGameTableViewModels } from "./gameTable/useGameTableViewModels";
 import { useGameTableActions } from "./gameTable/useGameTableActions";
@@ -194,368 +163,61 @@ export function GameTable3D({
 
   return (
     <div className={styles.stage}>
-      <div
-        className={styles.canvasHost}
-        data-cursor={canvasCursor}
-        onPointerDown={() => {
-          setIsDraggingBoard(true);
-        }}
-        onPointerUp={() => {
-          setIsDraggingBoard(false);
-        }}
-        onPointerCancel={() => {
-          setIsDraggingBoard(false);
-        }}
-        onPointerLeave={() => {
-          setIsDraggingBoard(false);
-        }}
-      >
-        <CameraProvider>
-          <Canvas
-            frameloop="demand"
-            orthographic
-            shadows={settings.shadowsEnabled}
-            dpr={
-              settings.graphicsQuality === "low"
-                ? [1, 1]
-                : settings.graphicsQuality === "medium"
-                  ? [1, 1.5]
-                  : [1, 2]
-            }
-            gl={{
-              antialias: settings.graphicsQuality !== "low",
-              toneMapping: THREE.AgXToneMapping,
-              toneMappingExposure: 1.02,
-            }}
-            camera={{ position: [8, 22, 16], near: 0.1, far: 150 }}
-            onCreated={() => {
-              requestAnimationFrame(() => {
-                setIsSceneReady(true);
-              });
-            }}
-          >
-            <RenderCounterProbe id="GameBoardCanvasTree" />
-            <color attach="background" args={["#0c0a09"]} />
-            <SceneEnvironmentAndPost />
-            <CameraController
-              boardBounds={boardBounds}
-              controllerRef={cameraControllerRef}
-              config={GAME_TABLE_CAMERA_CONFIG}
-            />
-            <ActiveTurnCameraFocus
-              controllerRef={cameraControllerRef}
-              turnKey={`${match.matchId}:${match.round}:${match.activePlayerId}`}
-              position={activeHeroPosition}
-              reducedMotion={reducedMotion}
-              enabled={match.mission.status === "in_progress" && presentationQueue.length === 0}
-            />
-            <PresentationCameraFocus
-              controllerRef={cameraControllerRef}
-              activeItem={activePresentationItem}
-              zoneBoundsById={zoneBoundsById}
-              returnPosition={activeHeroPosition}
-              reducedMotion={reducedMotion}
-            />
-            <Atmosphere bounds={boardBounds} />
-            <BoardRenderer
-              tiles={boardTiles}
-              renderMode={floorRenderMode}
-              floorPlan={floorPlan}
-              floorManifest={floorManifest}
-              lighting={{ preset: "twilight" }}
-              showTableFrame={false}
-            >
-              <Scenery tiles={boardTiles} tileSize={DEFAULT_TILE_SIZE} />
-              <BoardDecalsLayer
-                bounds={boardBounds}
-                zoneBoundsById={zoneBoundsById}
-                spawnZones={match.spawnZones}
-                beaconZones={match.beaconZones}
-                seed={matchSeed}
-              />
-              <ActiveHeroLight position={activeHeroPosition} reducedMotion={reducedMotion} />
-              <RoomShadows
-                tiles={boardTiles}
-                dark={darkTiles}
-                darkZones={darkZones}
-                tileSize={DEFAULT_TILE_SIZE}
-              />
-              {cues.map((cue) => (
-                <EventEffects key={cue.id} cue={cue} finish={finish} />
-              ))}
-              {doorPlacements.slice(0, 4).map((door) => (
-                <pointLight
-                  key={door.doorId}
-                  position={[door.placement.position[0], 1.05, door.placement.position[2]]}
-                  color="#ff9340"
-                  intensity={door.state === "open" ? 6.8 : 3.4}
-                  distance={4.6 * getTileScaleRatio(DEFAULT_TILE_SIZE)}
-                  decay={1.65}
-                />
-              ))}
-              <NavigationLayer
-                boardView={boardView}
-                zoneBounds={zoneBoundsById}
-                hoveredZoneId={
-                  activeHoveredEnemyId !== null && activeHoveredEnemyId !== ""
-                    ? null
-                    : hoveredZoneId
-                }
-                selectedEntityId={activeCharacterId}
-                rangeZoneIds={rangeZoneIds}
-                movementCosts={movementCosts}
-                pathPreview={
-                  activeHoveredEnemyId !== null && activeHoveredEnemyId !== "" ? null : pathPreview
-                }
-                showDoorOverlays={false}
-                allowMoveOnClick={interactionMode === "move"}
-                themeOverrides={navigationThemeOverrides}
-                onHoverZone={setHoveredZoneId}
-                onSelectZone={handleSelectZone}
-                onRequestMove={handleRequestMove}
-                onRequestOpenDoor={handleRequestOpenDoor}
-              />
-
-              <SurvivorsLayer
-                survivors={survivorEntries}
-                zoneBoundsById={zoneBoundsById}
-                contestedZoneIds={contestedZoneIds}
-                onSelect={handleSelectSurvivor}
-              />
-
-              <EnemyHordeGroup
-                enemies={enemyInstances}
-                zoneBoundsById={zoneBoundsById}
-                definitions={match.enemyDefinitions}
-                occupiedSlotsByZone={survivorOccupiedSlotsByZone}
-                interactableEnemyIds={interactableEnemyIdSet}
-                hoveredEnemyId={activeHoveredEnemyId}
-                targetedEnemyIds={targetedEnemyIds}
-                onHoverEnemy={handleHoverEnemy}
-                onSelectEnemy={handleSelectEnemy}
-              />
-
-              {doorPlacements.map((door) => {
-                const isAdjacentClosed =
-                  door.state === "closed" &&
-                  activeZoneId !== null &&
-                  (door.fromZoneId === activeZoneId || door.toZoneId === activeZoneId);
-                return (
-                  <DoorMarker3D
-                    key={door.doorId}
-                    doorId={door.doorId}
-                    state={door.state}
-                    color={door.color}
-                    fromZone={door.fromZone}
-                    toZone={door.toZone}
-                    placementOverride={door.placement}
-                    tileSize={DEFAULT_TILE_SIZE}
-                    highlighted={isAdjacentClosed}
-                    onOpenDoorIntent={(intent) => {
-                      handleRequestOpenDoor(intent.doorId);
-                    }}
-                  />
-                );
-              })}
-
-              {match.beaconZones.map((zoneId) => {
-                if (!Object.hasOwn(zoneBoundsById, zoneId)) return null;
-                const bounds = zoneBoundsById[zoneId];
-                const isLit = match.mission.activeBeaconZones.includes(zoneId);
-                return (
-                  <ObjectiveBeacon3D
-                    key={`beacon-${zoneId}`}
-                    id={`beacon-${zoneId}`}
-                    zone={bounds}
-                    status={isLit ? "lit" : "unlit"}
-                    variant="beacon"
-                    objectiveKind="beacon"
-                    tileSize={DEFAULT_TILE_SIZE}
-                  />
-                );
-              })}
-
-              {Object.values(match.mission.objectiveTokens ?? {})
-                .filter((token) => !token.taken)
-                .map((token) => {
-                  if (!Object.hasOwn(zoneBoundsById, token.zoneId)) return null;
-                  const bounds = zoneBoundsById[token.zoneId];
-                  const isBlackBook = token.id === "q2-black-book";
-                  const displayColor = token.revealed ? token.color : "red";
-                  const isHeroHere = activeZoneId === token.zoneId;
-                  const colorSuffix = token.revealed
-                    ? token.color === "blue"
-                      ? " Azul"
-                      : token.color === "green"
-                        ? " Verde"
-                        : " Vermelho"
-                    : "";
-                  const baseLabel = isBlackBook
-                    ? "O Livro Negro (+5 XP)"
-                    : `Objetivo${colorSuffix} (+5 XP)`;
-                  const pickupPlan =
-                    interactionMode === "move" && match.mission.status === "in_progress"
-                      ? planMoveAndPickupObjective(soloState, token.id, activeCharacterId)
-                      : null;
-                  const tokenLabel = isHeroHere
-                    ? `${baseLabel} · Clique para coletar (1 PA)`
-                    : pickupPlan?.ok === true && pickupPlan.willPickup
-                      ? `${baseLabel} · Clique para ir e coletar (${pickupPlan.totalApCost} PA)`
-                      : pickupPlan?.ok === true
-                        ? `${baseLabel} · Clique para mover até aqui (${pickupPlan.totalApCost} PA)`
-                        : baseLabel;
-                  return (
-                    <ObjectiveBeacon3D
-                      key={`objective-token-${token.id}`}
-                      id={token.id}
-                      zone={bounds}
-                      status={isHeroHere ? "lit" : "unlit"}
-                      variant="beacon"
-                      objectiveColor={displayColor}
-                      objectiveKind={isBlackBook ? "black_book" : "token"}
-                      tileSize={DEFAULT_TILE_SIZE}
-                      label={tokenLabel}
-                      onSelect={() => {
-                        handleSelectObjectiveToken(token.id, token.zoneId);
-                      }}
-                    />
-                  );
-                })}
-
-              {match.necromancerSpawnZones?.map((zoneId) => {
-                if (!Object.hasOwn(zoneBoundsById, zoneId)) return null;
-                const bounds = zoneBoundsById[zoneId];
-                return (
-                  <SpawnZoneMarker3D
-                    key={`necromancer-spawn-${zoneId}`}
-                    id={`necromancer-spawn-${zoneId}`}
-                    zone={bounds}
-                    active
-                    variant="necromancer"
-                    tileSize={DEFAULT_TILE_SIZE}
-                    slot="center"
-                  />
-                );
-              })}
-
-              {soloState.spawnTokens
-                .filter((token) => token.kind !== "necromancer")
-                .map((token) => {
-                  if (!Object.hasOwn(zoneBoundsById, token.zoneId)) return null;
-                  const bounds = zoneBoundsById[token.zoneId];
-                  const markerColor =
-                    token.color === "blue" || token.color === "green" ? token.color : "red";
-                  return (
-                    <SpawnZoneMarker3D
-                      key={`spawn-token-${token.id}`}
-                      id={token.id}
-                      zone={bounds}
-                      matchSeed={matchSeed}
-                      tileSize={DEFAULT_TILE_SIZE}
-                      color={markerColor}
-                      active={token.active}
-                    />
-                  );
-                })}
-
-              {(match.missionDefinition.vaults ?? []).flatMap((vault) =>
-                vault.linkedBoardZones.map((entryZoneId, idx) => {
-                  if (!Object.hasOwn(zoneBoundsById, entryZoneId)) return null;
-                  const bounds = zoneBoundsById[entryZoneId];
-                  const doorId = vault.doorIds[idx] ?? `vault-door-${vault.color}-${idx + 1}`;
-                  const door = match.navigation.graph.doors[doorId];
-                  const isOpen = door?.state === "open";
-                  const kind =
-                    vault.color === "yellow"
-                      ? isOpen
-                        ? "cripta-amarela-aberta"
-                        : "cripta-amarela-fechada"
-                      : isOpen
-                        ? "cripta-violeta-aberta"
-                        : "cripta-violeta-fechada";
-                  const isHeroHere = activeZoneId === entryZoneId;
-                  return (
-                    <BoardToken3D
-                      key={`vault-${vault.id}-${entryZoneId}`}
-                      id={`${vault.id}-${entryZoneId}`}
-                      kind={kind}
-                      zone={bounds}
-                      slot="center"
-                      showLabel={isHeroHere}
-                      onSelect={() => {
-                        handleSelectVaultDoor(doorId, entryZoneId, isOpen, isHeroHere);
-                      }}
-                    />
-                  );
-                }),
-              )}
-
-              {noiseEntries.map((entry) => (
-                <BoardToken3D
-                  key={`noise-${entry.zoneId}`}
-                  id={`noise-${entry.zoneId}`}
-                  kind="barulho"
-                  zone={entry.bounds}
-                  slot="southwest"
-                />
-              ))}
-
-              {effectiveExitZoneId !== null &&
-                effectiveExitZoneId !== "" &&
-                Object.hasOwn(zoneBoundsById, effectiveExitZoneId) && (
-                  <ObjectiveBeacon3D
-                    id={`exit-${effectiveExitZoneId}`}
-                    zone={zoneBoundsById[effectiveExitZoneId]}
-                    status={
-                      match.missionDefinition.officialQuest
-                        ? activeZoneId === effectiveExitZoneId
-                          ? "lit"
-                          : "unlit"
-                        : match.mission.activeBeaconZones.length > 0
-                          ? "lit"
-                          : "unlit"
-                    }
-                    variant="exit"
-                    tileSize={DEFAULT_TILE_SIZE}
-                    slot="center"
-                    label={
-                      activeZoneId === effectiveExitZoneId
-                        ? "Saída · Clique para escapar"
-                        : "Zona de Saída"
-                    }
-                    onSelect={() => {
-                      handleSelectExitZone(effectiveExitZoneId);
-                    }}
-                  />
-                )}
-
-              {match.participants.length > 0 &&
-                Object.hasOwn(
-                  zoneBoundsById,
-                  match.navigation.entities[match.participants[0].characterId]?.zoneId ?? "",
-                ) && (
-                  <BoardToken3D
-                    id={`first-player-${match.participants[0].characterId}`}
-                    kind="primeiro-jogador"
-                    zone={
-                      zoneBoundsById[
-                        match.navigation.entities[match.participants[0].characterId].zoneId
-                      ]
-                    }
-                    slot="east"
-                  />
-                )}
-            </BoardRenderer>
-          </Canvas>
-        </CameraProvider>
-        {!isSceneReady ? (
-          <GameLoadingOverlay
-            variant="overlay"
-            title="Preparando a mesa 3D..."
-            subtitle={match.missionDefinition.name}
-          />
-        ) : null}
-      </div>
+      <GameBoardCanvas
+        soloState={soloState}
+        match={match}
+        floorRenderMode={floorRenderMode}
+        floorManifest={floorManifest}
+        shadowsEnabled={settings.shadowsEnabled}
+        graphicsQuality={settings.graphicsQuality}
+        cameraControllerRef={cameraControllerRef}
+        interactionMode={interactionMode}
+        presentationQueueLength={presentationQueue.length}
+        activePresentationItem={activePresentationItem}
+        isSceneReady={isSceneReady}
+        canvasCursor={canvasCursor}
+        boardTiles={boardTiles}
+        floorPlan={floorPlan}
+        boardBounds={boardBounds}
+        zoneBoundsById={zoneBoundsById}
+        cues={cues}
+        finish={finish}
+        activeCharacterId={activeCharacterId}
+        activeZoneId={activeZoneId}
+        activeHeroPosition={activeHeroPosition}
+        boardView={boardView}
+        interactableEnemyIdSet={interactableEnemyIdSet}
+        targetedEnemyIds={targetedEnemyIds}
+        rangeZoneIds={rangeZoneIds}
+        movementCosts={movementCosts}
+        survivorEntries={survivorEntries}
+        matchSeed={matchSeed}
+        enemyInstances={enemyInstances}
+        contestedZoneIds={contestedZoneIds}
+        survivorOccupiedSlotsByZone={survivorOccupiedSlotsByZone}
+        pathPreview={pathPreview}
+        reducedMotion={reducedMotion}
+        darkTiles={darkTiles}
+        darkZones={darkZones}
+        noiseEntries={noiseEntries}
+        navigationThemeOverrides={navigationThemeOverrides}
+        doorPlacements={doorPlacements}
+        effectiveExitZoneId={effectiveExitZoneId}
+        activeHoveredEnemyId={activeHoveredEnemyId}
+        hoveredZoneId={hoveredZoneId}
+        setIsDraggingBoard={setIsDraggingBoard}
+        setIsSceneReady={setIsSceneReady}
+        setHoveredZoneId={setHoveredZoneId}
+        onSelectZone={handleSelectZone}
+        onRequestMove={handleRequestMove}
+        onRequestOpenDoor={handleRequestOpenDoor}
+        onSelectSurvivor={handleSelectSurvivor}
+        onHoverEnemy={handleHoverEnemy}
+        onSelectEnemy={handleSelectEnemy}
+        onSelectObjectiveToken={handleSelectObjectiveToken}
+        onSelectVaultDoor={handleSelectVaultDoor}
+        onSelectExitZone={handleSelectExitZone}
+      />
 
       <GameHudLayout
         topLeftSlot={
