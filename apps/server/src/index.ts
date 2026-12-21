@@ -5,7 +5,7 @@ export {
   ROOM_CODE_PATTERN,
   isPlainObject,
   normalizeRoomCode,
-} from './types.ts'
+} from "./types.ts";
 export type {
   LobbySeat,
   MatchDomainEvent,
@@ -25,41 +25,41 @@ export type {
   RoomSetReadyPayload,
   RoomStartMatchPayload,
   ScenarioId,
-} from './types.ts'
+} from "./types.ts";
 
-export { SessionManager } from './sessionManager.ts'
+export { SessionManager } from "./sessionManager.ts";
 export type {
   PlayerSession,
   RegisterSessionInput,
   RegisterSessionResult,
   SessionManagerOptions,
-} from './sessionManager.ts'
+} from "./sessionManager.ts";
 
 export {
   CommandDispatcher,
   buildMatchStateMessage,
   hashCommandPayload,
   toPublicMatchState,
-} from './commandDispatcher.ts'
+} from "./commandDispatcher.ts";
 export type {
   CommandDispatcherOptions,
   DispatchCommandInput,
   DispatchCommandOutput,
   ProcessedCommandEntry,
   RoomRuntimeState,
-} from './commandDispatcher.ts'
+} from "./commandDispatcher.ts";
 
-export { RoomManager, createDefaultEquipmentDeck } from './roomManager.ts'
+export { RoomManager, createDefaultEquipmentDeck } from "./roomManager.ts";
 export type {
   DisconnectResult,
   JoinRoomResult,
   RoomManagerOptions,
   RoomStateBundle,
-} from './roomManager.ts'
+} from "./roomManager.ts";
 
-export { attachMultiplayerHandlers, toSocketRoomKey } from './socketBridge.ts'
+export { attachMultiplayerHandlers, toSocketRoomKey } from "./socketBridge.ts";
 export type {
   SocketIoEmitterLike,
   SocketIoServerLike,
   SocketIoSocketLike,
-} from './socketBridge.ts'
+} from "./socketBridge.ts";

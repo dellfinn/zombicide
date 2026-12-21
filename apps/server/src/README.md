@@ -14,24 +14,24 @@ Módulos puros e adaptador Socket.IO para salas isoladas, sessões persistentes 
 
 ### Cliente → Servidor
 
-| Evento | Payload |
-|---|---|
-| `room:join` | `{ roomCode: string; playerName: string; sessionToken?: string }` |
-| `room:select_character` | `{ roomCode: string; characterId: string }` |
-| `room:select_scenario` | `{ roomCode: string; scenarioId: string }` |
-| `room:set_ready` | `{ roomCode: string; ready: boolean }` |
-| `room:start_match` | `{ roomCode: string }` |
-| `room:command` | `{ roomCode: string; commandId: string; expectedRevision: number; payload: Record<string, unknown> }` |
-| `room:request_sync` | `{ roomCode: string }` |
+| Evento                  | Payload                                                                                               |
+| ----------------------- | ----------------------------------------------------------------------------------------------------- |
+| `room:join`             | `{ roomCode: string; playerName: string; sessionToken?: string }`                                     |
+| `room:select_character` | `{ roomCode: string; characterId: string }`                                                           |
+| `room:select_scenario`  | `{ roomCode: string; scenarioId: string }`                                                            |
+| `room:set_ready`        | `{ roomCode: string; ready: boolean }`                                                                |
+| `room:start_match`      | `{ roomCode: string }`                                                                                |
+| `room:command`          | `{ roomCode: string; commandId: string; expectedRevision: number; payload: Record<string, unknown> }` |
+| `room:request_sync`     | `{ roomCode: string }`                                                                                |
 
 ### Servidor → Cliente
 
-| Evento | Payload | Destinatário |
-|---|---|---|
-| `room:session` | `{ roomCode, playerId, sessionToken }` | Somente o socket que entrou |
-| `room:lobby_state` | `{ roomCode, hostPlayerId, scenarioId, started, seats, availableCharacters }` | Sala (`mp:<roomCode>`) ou solicitante em `room:request_sync` |
-| `room:match_state` | `{ roomCode, revision, state, lastEvent? }` | Sala (`mp:<roomCode>`) ou solicitante em replay idempotente / `room:request_sync` |
-| `room:command_rejected` | `{ commandId?, code, message, currentRevision? }` | Somente o socket solicitante |
+| Evento                  | Payload                                                                       | Destinatário                                                                      |
+| ----------------------- | ----------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `room:session`          | `{ roomCode, playerId, sessionToken }`                                        | Somente o socket que entrou                                                       |
+| `room:lobby_state`      | `{ roomCode, hostPlayerId, scenarioId, started, seats, availableCharacters }` | Sala (`mp:<roomCode>`) ou solicitante em `room:request_sync`                      |
+| `room:match_state`      | `{ roomCode, revision, state, lastEvent? }`                                   | Sala (`mp:<roomCode>`) ou solicitante em replay idempotente / `room:request_sync` |
+| `room:command_rejected` | `{ commandId?, code, message, currentRevision? }`                             | Somente o socket solicitante                                                      |
 
 ## Comandos suportados em `room:command`
 
@@ -48,13 +48,13 @@ Módulos puros e adaptador Socket.IO para salas isoladas, sessões persistentes 
 ## Integração em `apps/server/server.ts`
 
 ```ts
-import { FileMatchStore } from './persistence.ts'
-import { RoomManager, attachMultiplayerHandlers } from './src/index.ts'
+import { FileMatchStore } from "./persistence.ts";
+import { RoomManager, attachMultiplayerHandlers } from "./src/index.ts";
 
 const roomManager = new RoomManager({
-  store: new FileMatchStore('./data/matches'),
-})
-attachMultiplayerHandlers(io, roomManager)
+  store: new FileMatchStore("./data/matches"),
+});
+attachMultiplayerHandlers(io, roomManager);
 ```
 
 ## Validação local
