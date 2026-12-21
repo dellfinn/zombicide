@@ -382,6 +382,10 @@ class ColabPipelineTests(unittest.TestCase):
             "mesh_inpaint_processor",
             "-std=c++17",
             "_ZBC_TRIMESH_FALLBACK",
+            "_ZBC_DINO_KEY_REMAP",
+            "spandrel",
+            "trust_remote_code=True",
+            "face_count=target_count",
         ):
             self.assertIn(token, combined, f"Token esperado ausente no notebook Colab: {token}")
         self.assertNotIn("pip install -q -r requirements.txt", combined)
