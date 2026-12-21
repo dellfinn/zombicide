@@ -10,7 +10,7 @@ import { SceneEnvironmentAndPost } from "./visual/effects/SceneEnvironmentAndPos
 import { Canvas } from "@react-three/fiber";
 import * as THREE from "three";
 import { Menu, Volume2 } from "./visual/icons";
-import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   BoardRenderer,
   DEFAULT_FLOOR_MANIFEST,
@@ -41,7 +41,6 @@ import {
   resolveBoardDoorPlacement,
   SpawnZoneMarker3D,
   TILE_ZONE_REGIONS_BY_FACE,
-  type DiceTrayCombatSummary,
   type EdgeMidpointResult,
 } from "./visual/effects";
 import {
@@ -144,6 +143,19 @@ import {
 import { useGameAudio } from "./audio/useGameAudio";
 import { createAudioRevisionGate } from "./audio/soloEvents";
 import { RenderCounterProbe, useRenderCounter } from "./perf/renderProfiler";
+import {
+  DEFAULT_SOLO_CHARACTER_IDS,
+  GAME_TABLE_CAMERA_CONFIG,
+  buildCombatDiceRoll,
+  computeEnemyMovements,
+  hordeNotice,
+  wrapInitialMatchAsSoloState,
+  type ActiveDiceRoll,
+  type InteractionMode,
+} from "./gameTable/helpers";
+import { ActiveTurnCameraFocus, PresentationCameraFocus } from "./gameTable/CameraFocusControllers";
+
+const PRESET_KEYS = Object.keys(SURVIVOR_MODEL_PRESETS);
 
 export interface GameTable3DProps {
   readonly scenarioNumber: ScenarioNumber;
@@ -160,313 +172,6 @@ export interface GameTable3DProps {
   readonly floorRenderMode?: FloorRenderMode;
   readonly debugDirectorEnabled?: boolean;
   readonly onDebugScenarioChange?: (scenario: ScenarioNumber, presetState: SoloMatchState) => void;
-}
-
-type InteractionMode = "inspect" | "move" | "attack" | "door" | "skill";
-
-function hordeNotice(
-  round: NonNullable<SoloMatchState["lastRoundResolution"]>,
-  match: PlayableMatchState,
-) {
-  const damage = new Map<string, number>();
-  for (const hit of round.enemyAttacks) {
-    const id = hit.targetSurvivorId;
-    damage.set(id, (damage.get(id) ?? 0) + hit.damageApplied);
-  }
-  const wounds = Array.from(
-    damage,
-    ([id, amount]) => `${match.characterDefinitions[id]?.name ?? id} −${amount} PV`,
-  );
-  return [
-    `Horda · Rodada ${round.roundCompleted}`,
-    ...wounds,
-    `${round.enemyAttacks.length} ataque(s)`,
-    `${round.spawnedEnemies.length} reforço(s)`,
-  ].join(" · ");
-}
-
-interface ActiveDiceRoll {
-  readonly id: string;
-  readonly rolls: readonly number[];
-  readonly threshold: number;
-  readonly hits: number;
-  readonly title?: string;
-  readonly subtitle: string;
-  readonly combatSummary?: DiceTrayCombatSummary;
-}
-
-function buildCombatDiceRoll(
-  combat: {
-    readonly attackId: string;
-    readonly attackerName: string;
-    readonly weaponName: string;
-    readonly targetName: string;
-    readonly rolls: readonly number[];
-    readonly accuracy: number;
-    readonly hits: number;
-    readonly totalDamage: number;
-    readonly armorBlocked?: boolean;
-    readonly enemyDefeated: boolean;
-    readonly targetEnemyId: string;
-    readonly eliminatedEnemies?: readonly { readonly id: string; readonly name: string }[];
-    readonly xpGained: number;
-  },
-  skillName?: string,
-): ActiveDiceRoll {
-  const eliminated =
-    combat.eliminatedEnemies ??
-    (combat.enemyDefeated ? [{ id: combat.targetEnemyId, name: combat.targetName }] : []);
-  return {
-    id: combat.attackId,
-    rolls: combat.rolls,
-    threshold: combat.accuracy,
-    hits: combat.hits,
-    title: `${combat.attackerName} atacou ${combat.targetName} com ${combat.weaponName}`,
-    subtitle:
-      skillName !== undefined && skillName !== ""
-        ? `${combat.attackerName} (${skillName} · ${combat.weaponName}) → ${combat.targetName}`
-        : `${combat.attackerName} (${combat.weaponName}) → ${combat.targetName}`,
-    combatSummary: {
-      weaponName: combat.weaponName,
-      totalDamage: combat.totalDamage,
-      armorBlocked: combat.armorBlocked ?? false,
-      eliminatedCount: eliminated.length,
-      eliminatedNames: eliminated.map((e) => e.name),
-      xpGained: combat.xpGained,
-    },
-  };
-}
-
-const DEFAULT_SOLO_CHARACTER_IDS = DEFAULT_CHARACTER_CATALOG.slice(0, 3).map((char) => char.id);
-const PRESET_KEYS = Object.keys(SURVIVOR_MODEL_PRESETS);
-const GAME_TABLE_CAMERA_CONFIG = Object.freeze({
-  defaultPolarAngle: 0.83,
-  defaultAzimuthAngle: -0.49,
-  fitPadding: 1.29,
-});
-
-function wrapInitialMatchAsSoloState(initialMatch: PlayableMatchState): SoloMatchState {
-  const characterIds = initialMatch.participants.map((p) => p.characterId);
-  const base = createSoloMatch({
-    scenarioId: initialMatch.scenarioNumber,
-    characterIds: characterIds.length > 0 ? characterIds : DEFAULT_SOLO_CHARACTER_IDS,
-    difficulty: "normal",
-    seed: initialMatch.seed,
-    skipDifficultyInitialWave: true,
-  });
-  return {
-    ...base,
-    match: initialMatch,
-  };
-}
-
-function computeEnemyMovements(
-  prevEnemies: PlayableMatchState["enemies"],
-  nextEnemies: PlayableMatchState["enemies"],
-): Readonly<Record<string, ZoneId>> {
-  const prevZoneById = new Map<string, ZoneId>();
-  for (const enemy of prevEnemies) {
-    if (enemy.health > 0) {
-      prevZoneById.set(enemy.id, enemy.zoneId);
-    }
-  }
-  const moves: Record<string, ZoneId> = {};
-  for (const enemy of nextEnemies) {
-    if (enemy.health <= 0) continue;
-    const prevZone = prevZoneById.get(enemy.id);
-    if (prevZone !== undefined && prevZone !== "" && prevZone !== enemy.zoneId) {
-      moves[enemy.id] = prevZone;
-    }
-  }
-  return moves;
-}
-
-function ActiveTurnCameraFocus({
-  controllerRef,
-  turnKey,
-  position,
-  reducedMotion,
-  enabled,
-}: {
-  readonly controllerRef: RefObject<BoardCameraHandle | null>;
-  readonly turnKey: string;
-  readonly position: readonly [number, number, number] | null;
-  readonly reducedMotion: boolean;
-  readonly enabled: boolean;
-}) {
-  const lastFocusedTurnKeyRef = useRef<string | null>(null);
-
-  useEffect(() => {
-    if (!enabled || !position)
-      return () => {
-        /* no-op */
-      };
-    if (lastFocusedTurnKeyRef.current === turnKey)
-      return () => {
-        /* no-op */
-      };
-
-    const applyFocus = () => {
-      const handle = controllerRef.current;
-      if (!handle) return false;
-      lastFocusedTurnKeyRef.current = turnKey;
-      const currentZoom = handle.getPose().zoom;
-      handle.focusEntity(position, {
-        durationMs: reducedMotion ? 0 : 520,
-        easing: "easeInOutCubic",
-        zoom: currentZoom,
-        preserveZoomIfCloser: true,
-      });
-      return true;
-    };
-
-    if (applyFocus())
-      return () => {
-        /* no-op */
-      };
-    const rafId = window.requestAnimationFrame(() => {
-      applyFocus();
-    });
-    return () => {
-      window.cancelAnimationFrame(rafId);
-    };
-  }, [controllerRef, enabled, turnKey, position, reducedMotion]);
-
-  return null;
-}
-
-function computeCombinedZoneBounds(
-  zoneIds: readonly ZoneId[],
-  zoneBoundsById: Readonly<Record<string, ZoneWorldBounds>>,
-): ZoneWorldBounds | null {
-  let minX = Number.POSITIVE_INFINITY;
-  let maxX = Number.NEGATIVE_INFINITY;
-  let minZ = Number.POSITIVE_INFINITY;
-  let maxZ = Number.NEGATIVE_INFINITY;
-  let first: ZoneWorldBounds | null = null;
-
-  for (const zoneId of zoneIds) {
-    if (!Object.hasOwn(zoneBoundsById, zoneId)) continue;
-    const b = zoneBoundsById[zoneId];
-    first ??= b;
-    const halfW = b.width / 2;
-    const halfD = b.depth / 2;
-    if (b.center[0] - halfW < minX) minX = b.center[0] - halfW;
-    if (b.center[0] + halfW > maxX) maxX = b.center[0] + halfW;
-    if (b.center[2] - halfD < minZ) minZ = b.center[2] - halfD;
-    if (b.center[2] + halfD > maxZ) maxZ = b.center[2] + halfD;
-  }
-
-  if (!first) return null;
-  return {
-    zoneId: zoneIds.join("+"),
-    tileId: first.tileId,
-    center: [(minX + maxX) / 2, first.center[1], (minZ + maxZ) / 2],
-    width: Math.max(1, maxX - minX),
-    depth: Math.max(1, maxZ - minZ),
-  };
-}
-
-function PresentationCameraFocus({
-  controllerRef,
-  activeItem,
-  zoneBoundsById,
-  returnPosition,
-  reducedMotion,
-}: {
-  readonly controllerRef: RefObject<BoardCameraHandle | null>;
-  readonly activeItem: RoundPresentationItem | null;
-  readonly zoneBoundsById: Readonly<Record<string, ZoneWorldBounds>>;
-  readonly returnPosition: readonly [number, number, number] | null;
-  readonly reducedMotion: boolean;
-}) {
-  const lastFocusKeyRef = useRef<string | null>(null);
-  const preSequenceZoomRef = useRef<number | null>(null);
-
-  useEffect(() => {
-    const handle = controllerRef.current;
-    if (!activeItem) {
-      lastFocusKeyRef.current = null;
-      if (preSequenceZoomRef.current !== null && handle && returnPosition) {
-        const restoreZoom = preSequenceZoomRef.current;
-        preSequenceZoomRef.current = null;
-        handle.focusEntity(returnPosition, {
-          durationMs: reducedMotion ? 0 : 520,
-          easing: "easeInOutCubic",
-          zoom: restoreZoom,
-          preserveZoomIfCloser: false,
-        });
-      } else {
-        preSequenceZoomRef.current = null;
-      }
-      return () => {
-        /* no-op */
-      };
-    }
-    if (lastFocusKeyRef.current === activeItem.id)
-      return () => {
-        /* no-op */
-      };
-
-    const applyFocus = () => {
-      const currentHandle = controllerRef.current;
-      if (!currentHandle) return false;
-      preSequenceZoomRef.current ??= currentHandle.getPose().zoom;
-      lastFocusKeyRef.current = activeItem.id;
-
-      if (activeItem.kind === "zombie_movement") {
-        const combined = computeCombinedZoneBounds(activeItem.involvedZoneIds, zoneBoundsById);
-        if (combined) {
-          currentHandle.focusZone(combined, {
-            durationMs: reducedMotion ? 0 : 540,
-            easing: "easeInOutCubic",
-            padding: 1.55,
-          });
-        }
-        return true;
-      }
-
-      const targetPos =
-        activeItem.zoneId !== undefined && activeItem.zoneId !== ""
-          ? (zoneBoundsById[activeItem.zoneId]?.center ?? null)
-          : null;
-      if (!targetPos) return true;
-
-      if (activeItem.kind === "armor_roll" || activeItem.kind === "zombie_attack") {
-        currentHandle.focusEntity(targetPos, {
-          durationMs: reducedMotion ? 0 : 480,
-          easing: "easeInOutCubic",
-          zoomFactor: 2.35,
-          preserveZoomIfCloser: true,
-        });
-        if (!reducedMotion) {
-          currentHandle.shake?.(0.14, 280);
-        }
-        return true;
-      }
-
-      currentHandle.focusEntity(targetPos, {
-        durationMs: reducedMotion ? 0 : 620,
-        easing: "easeInOutCubic",
-        zoomFactor: 2.85,
-        preserveZoomIfCloser: true,
-      });
-      return true;
-    };
-
-    if (applyFocus())
-      return () => {
-        /* no-op */
-      };
-    const rafId = window.requestAnimationFrame(() => {
-      applyFocus();
-    });
-    return () => {
-      window.cancelAnimationFrame(rafId);
-    };
-  }, [controllerRef, activeItem, zoneBoundsById, returnPosition, reducedMotion]);
-
-  return null;
 }
 
 export function GameTable3D({
