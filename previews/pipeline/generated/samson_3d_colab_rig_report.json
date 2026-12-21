@@ -1,0 +1,22 @@
+{
+  "input": "/Volumes/SSD/Projects/zombicide/previews/pipeline/generated/samson_3d_colab_hq.glb",
+  "template_rig": "/Volumes/SSD/Projects/zombicide/previews/herois/samson.glb",
+  "output": "/Volumes/SSD/Projects/zombicide/previews/pipeline/generated/samson_3d_colab_rigged.glb",
+  "archetype": "humanoid_hero",
+  "armature_name": "Samson",
+  "bone_count": 53,
+  "missing_canonical_bones": [],
+  "vertex_count": 16006,
+  "unweighted_before_fill": 3,
+  "unweighted_after": 0,
+  "weight_method": "ARMATURE_AUTO_FILLED",
+  "max_influences_limit": 4,
+  "max_influences_observed": 4,
+  "after_tris": 32049,
+  "after_bytes": 1880480,
+  "height_m": 1.3671,
+  "min_y_m": 0.0,
+  "resized_textures": 0,
+  "draco": true,
+  "image_format": "WEBP"
+}

@@ -1,0 +1,22 @@
+{
+  "input": "/Volumes/SSD/Projects/zombicide/previews/pipeline/generated/abominacao_3d_colab_hq.glb",
+  "template_rig": "/Volumes/SSD/Projects/zombicide/previews/inimigos/abominacao.glb",
+  "output": "/Volumes/SSD/Projects/zombicide/previews/pipeline/generated/abominacao_3d_colab_rigged.glb",
+  "archetype": "humanoid_brute",
+  "armature_name": "Abominacao",
+  "bone_count": 19,
+  "missing_canonical_bones": [],
+  "vertex_count": 16515,
+  "unweighted_before_fill": 0,
+  "unweighted_after": 0,
+  "weight_method": "ARMATURE_AUTO",
+  "max_influences_limit": 4,
+  "max_influences_observed": 4,
+  "after_tris": 33149,
+  "after_bytes": 1998412,
+  "height_m": 2.45,
+  "min_y_m": 0.0,
+  "resized_textures": 0,
+  "draco": true,
+  "image_format": "WEBP"
+}

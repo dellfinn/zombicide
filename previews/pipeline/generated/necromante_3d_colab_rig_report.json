@@ -1,0 +1,22 @@
+{
+  "input": "/Volumes/SSD/Projects/zombicide/previews/pipeline/generated/necromante_3d_colab_hq.glb",
+  "template_rig": "/Volumes/SSD/Projects/zombicide/previews/inimigos/necromante.glb",
+  "output": "/Volumes/SSD/Projects/zombicide/previews/pipeline/generated/necromante_3d_colab_rigged.glb",
+  "archetype": "humanoid_zombie",
+  "armature_name": "Necromante",
+  "bone_count": 20,
+  "missing_canonical_bones": [],
+  "vertex_count": 16053,
+  "unweighted_before_fill": 0,
+  "unweighted_after": 0,
+  "weight_method": "ARMATURE_AUTO",
+  "max_influences_limit": 4,
+  "max_influences_observed": 4,
+  "after_tris": 32176,
+  "after_bytes": 1788896,
+  "height_m": 1.879,
+  "min_y_m": 0.0,
+  "resized_textures": 0,
+  "draco": true,
+  "image_format": "WEBP"
+}
