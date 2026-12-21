@@ -1,6 +1,7 @@
 # TASK_OBJECTIVES_02_BLENDER_VAULTS — Modelagem 3D no Blender: Alçapões de Vault (Amarelo & Violeta)
 
 ## Contexto
+
 - Leia `AGENTS.md`, `tools/blender-kit/README.md`, `references/objectives/README.md` e abra a imagem de referência:
   - `references/objectives/ref-objectives-vaults.jpg`
 - Use os MCPs disponíveis: `@Git` para todas as operações Git locais (crie e trabalhe em um **git worktree dedicado** na branch `feat/objectives-blender-vaults` — nunca faça `git checkout` na árvore principal) e `@desktop-commander` para executar o Blender em modo headless (`/Applications/Blender.app/Contents/MacOS/Blender --background`).
@@ -8,6 +9,7 @@
 - **Diretriz de fidelidade:** reproduzir a silhueta, proporções, materiais e leitura isométrica de `references/objectives/ref-objectives-vaults.jpg` seguindo 100% a paleta e padrões de `tools/blender-kit/style_kit.py`. Como são modelos 3D procedurais, priorize silhueta forte, bevels limpos, AO bem marcado e leitura imediata na câmera isométrica do jogo.
 
 ## Shared Contract (Contrato Compartilhado entre Agentes 1, 2 e 3)
+
 - **Kit Blender compartilhado:** `tools/blender-kit/` (`style_kit.py`, `compare_visual.py`, `render_studio_compare.py`).
 - **Referências visuais:** `references/objectives/`:
   - `ref-objectives-red-blue-green.jpg` (Objetivo Vermelho/Oculto, Azul, Verde)
@@ -24,6 +26,7 @@
 - **Padrão de escala:** `TILE_SIZE = 5.0`, orçamento máximo `MAX_TRIS_BY_CATEGORY["vault"] = 1800` triângulos por modelo.
 
 ## Exclusive File Ownership
+
 - **Permitido criar/editar:**
   - `tools/blender-objectives/build_vaults.py`
   - `tools/blender-objectives/blend/vault_yellow.blend`
@@ -39,6 +42,7 @@
   - `tools/blender-kit/**` (apenas importe dele!)
 
 ## Requisitos Detalhados
+
 1. **Importar obrigatoriamente de `tools/blender-kit/style_kit.py`:**
    - Usar `PALETTE`, `build_shared_materials()`, `apply_bevel`, `polish_mesh_normals`, `generate_consistent_uvs`, `bake_and_attach_ao`, `export_glb_objects`, `save_blend`, `render_and_compare`, `total_triangle_count`.
 2. **Hierarquia obrigatória para animação de abertura (`CryptMarker3D.tsx`):**
@@ -55,9 +59,11 @@
    - Verificar `total_triangle_count <= 1800` para cada Vault.
 
 ## Verificação Obrigatória
+
 ```bash
 export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
 /Applications/Blender.app/Contents/MacOS/Blender --background --python tools/blender-objectives/build_vaults.py
 ```
+
 - Confirmar saída sem erros, contagem de triângulos `<= 1800`, presença dos objetos `Alcapao_E` e `Alcapao_D` nos GLBs, e inspeção visual dos `*_compare.png` gerados.
 - Commitar todas as alterações na branch `feat/objectives-blender-vaults` via `@Git` (Conventional Commits), sem merge automático na `main`.

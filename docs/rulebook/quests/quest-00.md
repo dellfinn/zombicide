@@ -1,14 +1,14 @@
 # Quest 0: TUTORIAL: DANSE MACABRE
 
-| Campo | Valor |
-|---|---|
-| **ID** | `quest-00` |
-| **Dificuldade** | EASY |
-| **Sobreviventes** | 4+ SURVIVORS |
-| **Duração estimada** | 45 MINUTES |
-| **Páginas no manual** | 38, 39 |
-| **Peças necessárias** | 4V, 9R |
-| **Mapa (imagem)** | `../maps/quest-00-map.png` |
+| Campo                 | Valor                      |
+| --------------------- | -------------------------- |
+| **ID**                | `quest-00`                 |
+| **Dificuldade**       | EASY                       |
+| **Sobreviventes**     | 4+ SURVIVORS               |
+| **Duração estimada**  | 45 MINUTES                 |
+| **Páginas no manual** | 38, 39                     |
+| **Peças necessárias** | 4V, 9R                     |
+| **Mapa (imagem)**     | `../maps/quest-00-map.png` |
 
 ## Narrativa
 

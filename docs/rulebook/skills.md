@@ -2,9 +2,7 @@
 
 > Fonte: `docs/rulebook-black-plague.pdf` (páginas 51–54).
 
-
 Each Survivor in Zombicide: Black Plague has specific Skills with effects described in this section. In case of conflict with the general rules, the Skill rules have priority. The effects of the following Skills and/or bonuses are immediate and may be used the Turn in which they are acquired. This means that if one Action causes a Survivor to level up and gain a Skill, that Skill may be used immediately if the Survivor has any Actions remaining (or the Survivor may use any extra Actions the Skill grants).
-
 
 - **+1 Action** — The Survivor has an extra Action he may use as he pleases.
 - **+1 Damage: [Type]** — The Survivor gets a +1 Damage bonus with the specified type of Combat Action (Magic, Melee or Ranged).

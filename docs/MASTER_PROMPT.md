@@ -20,30 +20,30 @@ O marco de produto é: iniciar uma sala em dois navegadores, completar uma rodad
 
 ### Já implementado e testado (49 testes no motor e persistência)
 
-| Área / Entrega | Módulos na `main` | Status |
-|---|---|---|
-| PR 1 · C06 (Navegação isolada) | `packages/engine/navigation/` | ✅ Implementado e testado |
-| Entrega A · C05/C06 (Integração navegação no motor) | `packages/engine/engine.ts` | ✅ Implementado e testado |
-| Entrega C · C01/C02 (Montador modular de peças, 4 rotações e conectores) | `packages/engine/board/` | ✅ Motor pronto (falta renderizador 3D) |
-| Entrega D · C02/C03 (Seletores ViewModel de mesa, aglomeração, ficha e recusas PT-BR) | `packages/engine/view/` | ✅ Motor pronto (falta cena 3D e HUD) |
-| Entrega E · C03/C04 (Personagens, vida, XP, habilidades, baralho e início único) | `packages/engine/characters/`, `turns/`, `inventory/` | ✅ Motor pronto |
-| Entrega F · C05/C07 (Fases, turnos, busca, equipar, trocar, descartar) | `packages/engine/turns/`, `inventory/` | ✅ Motor pronto (falta integração Web/Server) |
-| Entrega G · C08 (Combate determinístico) | `packages/engine/combat/` | ✅ Motor pronto (falta integração Web/Server) |
-| Entrega H · C09/C10 (Ativação de horda e reforços/estoque por tipo) | `packages/engine/enemies/`, `spawning/` | ✅ Motor pronto (falta integração Web/Server) |
-| Entrega I · C11 (Encerramento de missão e farol) | `packages/engine/missions/` | ✅ Motor pronto (falta integração Web/Server) |
-| Entrega J · C12 (Snapshots versionados e adaptador de persistência em arquivo) | `packages/engine/persistence/`, `apps/server/persistence.ts` | ✅ Motor + adaptador prontos (falta ligar no Socket.IO) |
-| Entrega K · C13 (Cenários 1–3, escolta, faróis e pressão) | `packages/engine/missions/`, `characters/` | ✅ Motor pronto |
-| Entrega L · C14 (Massa sintética 71 peças / 125 cartas + spec Playwright) | `packages/engine/benchmark/`, `tests/benchmark-c14.spec.ts` | ✅ Gerador e spec prontos (falta medição real integrada) |
+| Área / Entrega                                                                        | Módulos na `main`                                            | Status                                                   |
+| ------------------------------------------------------------------------------------- | ------------------------------------------------------------ | -------------------------------------------------------- |
+| PR 1 · C06 (Navegação isolada)                                                        | `packages/engine/navigation/`                                | ✅ Implementado e testado                                |
+| Entrega A · C05/C06 (Integração navegação no motor)                                   | `packages/engine/engine.ts`                                  | ✅ Implementado e testado                                |
+| Entrega C · C01/C02 (Montador modular de peças, 4 rotações e conectores)              | `packages/engine/board/`                                     | ✅ Motor pronto (falta renderizador 3D)                  |
+| Entrega D · C02/C03 (Seletores ViewModel de mesa, aglomeração, ficha e recusas PT-BR) | `packages/engine/view/`                                      | ✅ Motor pronto (falta cena 3D e HUD)                    |
+| Entrega E · C03/C04 (Personagens, vida, XP, habilidades, baralho e início único)      | `packages/engine/characters/`, `turns/`, `inventory/`        | ✅ Motor pronto                                          |
+| Entrega F · C05/C07 (Fases, turnos, busca, equipar, trocar, descartar)                | `packages/engine/turns/`, `inventory/`                       | ✅ Motor pronto (falta integração Web/Server)            |
+| Entrega G · C08 (Combate determinístico)                                              | `packages/engine/combat/`                                    | ✅ Motor pronto (falta integração Web/Server)            |
+| Entrega H · C09/C10 (Ativação de horda e reforços/estoque por tipo)                   | `packages/engine/enemies/`, `spawning/`                      | ✅ Motor pronto (falta integração Web/Server)            |
+| Entrega I · C11 (Encerramento de missão e farol)                                      | `packages/engine/missions/`                                  | ✅ Motor pronto (falta integração Web/Server)            |
+| Entrega J · C12 (Snapshots versionados e adaptador de persistência em arquivo)        | `packages/engine/persistence/`, `apps/server/persistence.ts` | ✅ Motor + adaptador prontos (falta ligar no Socket.IO)  |
+| Entrega K · C13 (Cenários 1–3, escolta, faróis e pressão)                             | `packages/engine/missions/`, `characters/`                   | ✅ Motor pronto                                          |
+| Entrega L · C14 (Massa sintética 71 peças / 125 cartas + spec Playwright)             | `packages/engine/benchmark/`, `tests/benchmark-c14.spec.ts`  | ✅ Gerador e spec prontos (falta medição real integrada) |
 
 ### O que ainda precisa ser feito (fila ativa)
 
-| Frente / Entrega | Escopo pendente | Evidência de aceite |
-|---|---|---|
-| **Frente Visual 3D (C01–C03, C06 visual)** | Implementar módulos independentes em `apps/web/src/visual/{board,camera,survivors,navigation}/` seguindo `p1.md` e o Contrato Compartilhado 3D, depois integrar em `apps/web/src/`. | Build limpo (`npm run build -w @vigilia/web`), testes unitários por módulo e validação visual via Playwright. |
-| **Entrega B · C05 (Multiplayer / Lobby)** | Evoluir `apps/server/server.ts` e `apps/web/src/useRoom.ts` com código de sala, assentos persistentes independentes de `socket.id`, escolha de cenário, prontidão e início único. | Duas abas sincronizam rodada e jogador ativo; terceira aba em outra sala fica isolada; comando fora de turno não altera revisão. |
-| **Integração Motor ↔ Servidor ↔ Web (C07–C12)** | Ligar `turns`, `inventory`, `combat`, `enemies`, `spawning`, `missions` e `apps/server/persistence.ts` ao transporte Socket.IO e aos comandos vindos do frontend. | Partida completa jogável em dois navegadores com reconexão, persistência após reinício do servidor e encerramento (vitória/derrota). |
-| **Auditoria de conteúdo e arte** | Auditar `docs/cartas.csv`, `docs/entradas.csv`, `docs/galeria.csv` (preservando `E01–E71` e `Z01–Z54` e investigando divergência de `Z47`) e cenários 5–10. | Relatório de cobertura e testes individuais por cenário sem inventar elementos ausentes. |
-| **Validação C14 e publicação** | Executar `tests/benchmark-c14.spec.ts` com `npm run dev` ativo registrando FPS, memória e resolução; validar Docker/Compose, segurança de payloads e CI remota. | Métricas reais anexadas em `c14-metrics.json` e checklist de liberação verde. |
+| Frente / Entrega                                | Escopo pendente                                                                                                                                                                     | Evidência de aceite                                                                                                                  |
+| ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| **Frente Visual 3D (C01–C03, C06 visual)**      | Implementar módulos independentes em `apps/web/src/visual/{board,camera,survivors,navigation}/` seguindo `p1.md` e o Contrato Compartilhado 3D, depois integrar em `apps/web/src/`. | Build limpo (`npm run build -w @vigilia/web`), testes unitários por módulo e validação visual via Playwright.                        |
+| **Entrega B · C05 (Multiplayer / Lobby)**       | Evoluir `apps/server/server.ts` e `apps/web/src/useRoom.ts` com código de sala, assentos persistentes independentes de `socket.id`, escolha de cenário, prontidão e início único.   | Duas abas sincronizam rodada e jogador ativo; terceira aba em outra sala fica isolada; comando fora de turno não altera revisão.     |
+| **Integração Motor ↔ Servidor ↔ Web (C07–C12)** | Ligar `turns`, `inventory`, `combat`, `enemies`, `spawning`, `missions` e `apps/server/persistence.ts` ao transporte Socket.IO e aos comandos vindos do frontend.                   | Partida completa jogável em dois navegadores com reconexão, persistência após reinício do servidor e encerramento (vitória/derrota). |
+| **Auditoria de conteúdo e arte**                | Auditar `docs/cartas.csv`, `docs/entradas.csv`, `docs/galeria.csv` (preservando `E01–E71` e `Z01–Z54` e investigando divergência de `Z47`) e cenários 5–10.                         | Relatório de cobertura e testes individuais por cenário sem inventar elementos ausentes.                                             |
+| **Validação C14 e publicação**                  | Executar `tests/benchmark-c14.spec.ts` com `npm run dev` ativo registrando FPS, memória e resolução; validar Docker/Compose, segurança de payloads e CI remota.                     | Métricas reais anexadas em `c14-metrics.json` e checklist de liberação verde.                                                        |
 
 ## Contrato da integração (regras invariantes)
 

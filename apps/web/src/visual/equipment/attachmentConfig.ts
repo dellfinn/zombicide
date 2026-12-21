@@ -1,46 +1,46 @@
-import type { EquipmentAssetId } from '../assets/assetManifest.ts'
+import type { EquipmentAssetId } from "../assets/assetManifest.ts";
 
 export type SkeletonBoneName =
-  | 'RightHand'
-  | 'LeftHand'
-  | 'RightHandSocket'
-  | 'LeftHandSocket'
-  | 'Chest'
-  | 'Spine'
-  | 'Hips'
-  | 'Head'
+  | "RightHand"
+  | "LeftHand"
+  | "RightHandSocket"
+  | "LeftHandSocket"
+  | "Chest"
+  | "Spine"
+  | "Hips"
+  | "Head";
 
-export type EquipmentHandedness = 'right' | 'left' | 'either' | 'body' | 'back'
+export type EquipmentHandedness = "right" | "left" | "either" | "body" | "back";
 
 /**
  * Compatível estruturalmente com `EquipmentStance` do controlador de animações.
  */
 export type EquipmentAttachmentStance =
-  | 'unarmed'
-  | 'sword_1h'
-  | 'heavy_2h'
-  | 'sword_shield'
-  | 'bow'
-  | 'crossbow'
-  | 'magic'
+  | "unarmed"
+  | "sword_1h"
+  | "heavy_2h"
+  | "sword_shield"
+  | "bow"
+  | "crossbow"
+  | "magic";
 
 export interface EquipmentAttachmentConfig {
-  readonly boneName: SkeletonBoneName
-  readonly positionOffset: readonly [number, number, number]
-  readonly rotationOffset: readonly [number, number, number]
-  readonly scale: number
-  readonly handedness: EquipmentHandedness
+  readonly boneName: SkeletonBoneName;
+  readonly positionOffset: readonly [number, number, number];
+  readonly rotationOffset: readonly [number, number, number];
+  readonly scale: number;
+  readonly handedness: EquipmentHandedness;
   /**
    * Armaduras rígidas (couro, placas, cota de malha) ficam como `false` no corpo
    * para evitar clipping na malha do personagem e aparecem na ficha/inventário 3D.
    */
-  readonly visibleWhenEquipped: boolean
+  readonly visibleWhenEquipped: boolean;
 }
 
 export interface ResolvedEquippedSlot {
-  readonly equipmentId: EquipmentAssetId
-  readonly slotIndex: number
-  readonly config: EquipmentAttachmentConfig
+  readonly equipmentId: EquipmentAssetId;
+  readonly slotIndex: number;
+  readonly config: EquipmentAttachmentConfig;
 }
 
 /**
@@ -50,21 +50,21 @@ export interface ResolvedEquippedSlot {
 export const LEFT_HAND_MIRROR = {
   positionSign: [-1, 1, 1] as readonly [number, number, number],
   rotationSign: [1, -1, -1] as readonly [number, number, number],
-} as const
+} as const;
 
 /**
  * Nós de apresentação soltos nos GLBs originais que devem ser ocultados
  * antes do cálculo de bounds e da montagem de equipamentos reais.
  */
 export const DEFAULT_PRESENTATION_NODES: Readonly<Record<string, readonly string[]>> = {
-  baldric: ['Espada', 'Cajado'],
-  ann: ['Espada', 'Espada_2'],
-  silas: ['Espada', 'Arco', 'Aljava'],
-  nelly: ['Espada'],
-  samson: ['Martelo'],
-  clovis: ['Espada', 'Espada_2'],
-  necromante: ['Cajado', 'Caveira'],
-}
+  baldric: ["Espada", "Cajado"],
+  ann: ["Espada", "Espada_2"],
+  silas: ["Espada", "Arco", "Aljava"],
+  nelly: ["Espada"],
+  samson: ["Martelo"],
+  clovis: ["Espada", "Espada_2"],
+  necromante: ["Cajado", "Caveira"],
+};
 
 /**
  * Encaixes padrão calibrados contra os eixos locais reais de `RightHand` e `LeftHand`
@@ -79,254 +79,254 @@ export const DEFAULT_EQUIPMENT_ATTACHMENTS: Readonly<
   Record<EquipmentAssetId, EquipmentAttachmentConfig>
 > = {
   espada: {
-    boneName: 'RightHand',
+    boneName: "RightHand",
     positionOffset: [0.005, 0.025, 0.005],
     rotationOffset: [0.82, -0.1, 1.9],
     scale: 1,
-    handedness: 'either',
+    handedness: "either",
     visibleWhenEquipped: true,
   },
-  'espada-curta': {
-    boneName: 'RightHand',
+  "espada-curta": {
+    boneName: "RightHand",
     positionOffset: [0.005, 0.025, 0.005],
     rotationOffset: [0.82, -0.1, 1.9],
     scale: 1,
-    handedness: 'either',
+    handedness: "either",
     visibleWhenEquipped: true,
   },
-  'espada-longa': {
-    boneName: 'RightHand',
+  "espada-longa": {
+    boneName: "RightHand",
     positionOffset: [0, 0.028, 0.006],
     rotationOffset: [0.76, 0.04, 1.92],
     scale: 1,
-    handedness: 'right',
+    handedness: "right",
     visibleWhenEquipped: true,
   },
   adaga: {
-    boneName: 'RightHand',
+    boneName: "RightHand",
     positionOffset: [0.005, 0.022, 0.005],
     rotationOffset: [0.82, -0.1, 1.9],
     scale: 1,
-    handedness: 'either',
+    handedness: "either",
     visibleWhenEquipped: true,
   },
   machado: {
-    boneName: 'RightHand',
+    boneName: "RightHand",
     positionOffset: [0.005, 0.025, 0.005],
     rotationOffset: [0.82, -0.1, 1.9],
     scale: 1,
-    handedness: 'either',
+    handedness: "either",
     visibleWhenEquipped: true,
   },
-  'machado-duplo': {
-    boneName: 'RightHand',
+  "machado-duplo": {
+    boneName: "RightHand",
     positionOffset: [0, 0.028, 0.006],
     rotationOffset: [0.76, 0.04, 1.92],
     scale: 1.02,
-    handedness: 'right',
+    handedness: "right",
     visibleWhenEquipped: true,
   },
   martelo: {
-    boneName: 'RightHand',
+    boneName: "RightHand",
     positionOffset: [0, 0.028, 0.006],
     rotationOffset: [0.76, 0.04, 1.92],
     scale: 1,
-    handedness: 'right',
+    handedness: "right",
     visibleWhenEquipped: true,
   },
-  'arco-curto': {
-    boneName: 'LeftHand',
+  "arco-curto": {
+    boneName: "LeftHand",
     positionOffset: [0, 0.03, 0.008],
     rotationOffset: [2.42, -0.3, -0.84],
     scale: 1,
-    handedness: 'left',
+    handedness: "left",
     visibleWhenEquipped: true,
   },
-  'arco-longo': {
-    boneName: 'LeftHand',
+  "arco-longo": {
+    boneName: "LeftHand",
     positionOffset: [0, 0.03, 0.008],
     rotationOffset: [2.42, -0.3, -0.84],
     scale: 1,
-    handedness: 'left',
+    handedness: "left",
     visibleWhenEquipped: true,
   },
   besta: {
-    boneName: 'RightHand',
+    boneName: "RightHand",
     positionOffset: [0, 0.025, 0.008],
     rotationOffset: [1.05, -0.62, 2.05],
     scale: 1,
-    handedness: 'right',
+    handedness: "right",
     visibleWhenEquipped: true,
   },
-  'besta-de-mao': {
-    boneName: 'RightHand',
+  "besta-de-mao": {
+    boneName: "RightHand",
     positionOffset: [0.004, 0.024, 0.008],
     rotationOffset: [1.05, -0.62, 2.05],
     scale: 1,
-    handedness: 'either',
+    handedness: "either",
     visibleWhenEquipped: true,
   },
-  'besta-de-repeticao': {
-    boneName: 'RightHand',
+  "besta-de-repeticao": {
+    boneName: "RightHand",
     positionOffset: [0, 0.025, 0.008],
     rotationOffset: [1.05, -0.62, 2.05],
     scale: 1,
-    handedness: 'right',
+    handedness: "right",
     visibleWhenEquipped: true,
   },
-  'besta-orc': {
-    boneName: 'RightHand',
+  "besta-orc": {
+    boneName: "RightHand",
     positionOffset: [0, 0.025, 0.008],
     rotationOffset: [1.05, -0.62, 2.05],
     scale: 1,
-    handedness: 'right',
+    handedness: "right",
     visibleWhenEquipped: true,
   },
   flecha: {
-    boneName: 'Spine',
+    boneName: "Spine",
     positionOffset: [0.06, 0.12, -0.14],
     rotationOffset: [0.15, 0, -0.25],
     scale: 0.9,
-    handedness: 'back',
+    handedness: "back",
     visibleWhenEquipped: false,
   },
   virote: {
-    boneName: 'Hips',
+    boneName: "Hips",
     positionOffset: [0.1, 0, -0.05],
     rotationOffset: [0, 0, 0],
     scale: 0.9,
-    handedness: 'back',
+    handedness: "back",
     visibleWhenEquipped: false,
   },
   escudo: {
-    boneName: 'LeftHand',
+    boneName: "LeftHand",
     positionOffset: [-0.012, 0.028, 0.02],
     rotationOffset: [-2.46, 0.85, -1.26],
     scale: 1,
-    handedness: 'left',
+    handedness: "left",
     visibleWhenEquipped: true,
   },
-  'armadura-de-couro': {
-    boneName: 'Chest',
+  "armadura-de-couro": {
+    boneName: "Chest",
     positionOffset: [0, 0, 0],
     rotationOffset: [0, 0, 0],
     scale: 1,
-    handedness: 'body',
+    handedness: "body",
     visibleWhenEquipped: false,
   },
-  'armadura-de-placas': {
-    boneName: 'Chest',
+  "armadura-de-placas": {
+    boneName: "Chest",
     positionOffset: [0, 0, 0],
     rotationOffset: [0, 0, 0],
     scale: 1,
-    handedness: 'body',
+    handedness: "body",
     visibleWhenEquipped: false,
   },
-  'cota-de-malha': {
-    boneName: 'Chest',
+  "cota-de-malha": {
+    boneName: "Chest",
     positionOffset: [0, 0, 0],
     rotationOffset: [0, 0, 0],
     scale: 1,
-    handedness: 'body',
+    handedness: "body",
     visibleWhenEquipped: false,
   },
   grimorio: {
-    boneName: 'LeftHand',
+    boneName: "LeftHand",
     positionOffset: [0, 0.035, 0.015],
     rotationOffset: [0.7, -0.16, -1.96],
     scale: 0.92,
-    handedness: 'either',
+    handedness: "either",
     visibleWhenEquipped: true,
   },
-  'grimorio-azul': {
-    boneName: 'LeftHand',
+  "grimorio-azul": {
+    boneName: "LeftHand",
     positionOffset: [0, 0.035, 0.015],
     rotationOffset: [0.7, -0.16, -1.96],
     scale: 0.92,
-    handedness: 'either',
+    handedness: "either",
     visibleWhenEquipped: true,
   },
   pergaminho: {
-    boneName: 'LeftHand',
+    boneName: "LeftHand",
     positionOffset: [0, 0.03, 0.012],
     rotationOffset: [0.7, -0.16, -1.96],
     scale: 0.9,
-    handedness: 'either',
+    handedness: "either",
     visibleWhenEquipped: true,
   },
-  'pergaminho-feitico': {
-    boneName: 'LeftHand',
+  "pergaminho-feitico": {
+    boneName: "LeftHand",
     positionOffset: [0, 0.03, 0.012],
     rotationOffset: [0.7, -0.16, -1.96],
     scale: 0.92,
-    handedness: 'either',
+    handedness: "either",
     visibleWhenEquipped: true,
   },
-  'pergaminho-encantamento': {
-    boneName: 'LeftHand',
+  "pergaminho-encantamento": {
+    boneName: "LeftHand",
     positionOffset: [0, 0.03, 0.012],
     rotationOffset: [0.7, -0.16, -1.96],
     scale: 0.92,
-    handedness: 'either',
+    handedness: "either",
     visibleWhenEquipped: true,
   },
   tocha: {
-    boneName: 'LeftHand',
+    boneName: "LeftHand",
     positionOffset: [0, 0.028, 0.006],
     rotationOffset: [0.7, -0.16, -1.96],
     scale: 1,
-    handedness: 'either',
+    handedness: "either",
     visibleWhenEquipped: true,
   },
-  'bilis-de-dragao': {
-    boneName: 'LeftHand',
+  "bilis-de-dragao": {
+    boneName: "LeftHand",
     positionOffset: [0, 0.028, 0.012],
     rotationOffset: [0.7, -0.16, -1.96],
     scale: 0.85,
-    handedness: 'either',
+    handedness: "either",
     visibleWhenEquipped: true,
   },
   agua: {
-    boneName: 'Hips',
+    boneName: "Hips",
     positionOffset: [0.12, 0, 0],
     rotationOffset: [0, 0, 0],
     scale: 0.8,
-    handedness: 'body',
+    handedness: "body",
     visibleWhenEquipped: false,
   },
   macas: {
-    boneName: 'Hips',
+    boneName: "Hips",
     positionOffset: [0.12, 0, 0],
     rotationOffset: [0, 0, 0],
     scale: 0.8,
-    handedness: 'body',
+    handedness: "body",
     visibleWhenEquipped: false,
   },
-  'carne-seca': {
-    boneName: 'Hips',
+  "carne-seca": {
+    boneName: "Hips",
     positionOffset: [0.12, 0, 0],
     rotationOffset: [0, 0, 0],
     scale: 0.8,
-    handedness: 'body',
+    handedness: "body",
     visibleWhenEquipped: false,
   },
   pao: {
-    boneName: 'Hips',
+    boneName: "Hips",
     positionOffset: [0.12, 0, 0],
     rotationOffset: [0, 0, 0],
     scale: 0.8,
-    handedness: 'body',
+    handedness: "body",
     visibleWhenEquipped: false,
   },
   suprimentos: {
-    boneName: 'Hips',
+    boneName: "Hips",
     positionOffset: [0.12, 0, 0],
     rotationOffset: [0, 0, 0],
     scale: 0.8,
-    handedness: 'body',
+    handedness: "body",
     visibleWhenEquipped: false,
   },
-}
+};
 
 /**
  * Ajustes calibrados por postura animada (`repouso_*` em `previews/animacoes/*.glb`).
@@ -340,43 +340,89 @@ export const STANCE_ATTACHMENT_OVERRIDES: Readonly<
   >
 > = {
   sword_1h: {
-    espada: { positionOffset: [0.0291, -0.0081, -0.0174], rotationOffset: [-2.4477, 0.7528, 1.0742] },
-    'espada-curta': { positionOffset: [0.0291, -0.0081, -0.0174], rotationOffset: [-2.4477, 0.7528, 1.0742] },
+    espada: {
+      positionOffset: [0.0291, -0.0081, -0.0174],
+      rotationOffset: [-2.4477, 0.7528, 1.0742],
+    },
+    "espada-curta": {
+      positionOffset: [0.0291, -0.0081, -0.0174],
+      rotationOffset: [-2.4477, 0.7528, 1.0742],
+    },
     adaga: { positionOffset: [-0.04, -0.02, 0.02], rotationOffset: [-2.3455, 0.6772, 0.9457] },
-    machado: { positionOffset: [0.0291, -0.0081, -0.0174], rotationOffset: [-2.4477, 0.7528, 1.0742] },
+    machado: {
+      positionOffset: [0.0291, -0.0081, -0.0174],
+      rotationOffset: [-2.4477, 0.7528, 1.0742],
+    },
   },
   sword_shield: {
     espada: { positionOffset: [0.005, 0.025, 0.005], rotationOffset: [0.84, -0.39, 1.84] },
-    'espada-curta': { positionOffset: [0.005, 0.025, 0.005], rotationOffset: [0.84, -0.39, 1.84] },
+    "espada-curta": { positionOffset: [0.005, 0.025, 0.005], rotationOffset: [0.84, -0.39, 1.84] },
     adaga: { positionOffset: [0.005, 0.022, 0.005], rotationOffset: [0.84, -0.39, 1.84] },
     machado: { positionOffset: [0.005, 0.025, 0.005], rotationOffset: [0.84, -0.39, 1.84] },
     escudo: { positionOffset: [-0.012, 0.028, 0.02], rotationOffset: [-0.639, -0.567, -1.577] },
   },
   heavy_2h: {
-    'espada-longa': { positionOffset: [-0.04, -0.02, -0.04], rotationOffset: [-2.1012, 0.6053, 0.9737] },
+    "espada-longa": {
+      positionOffset: [-0.04, -0.02, -0.04],
+      rotationOffset: [-2.1012, 0.6053, 0.9737],
+    },
     martelo: { positionOffset: [-0.04, -0.02, -0.04], rotationOffset: [-2.1012, 0.6053, 0.9737] },
-    'machado-duplo': { positionOffset: [-0.04, -0.02, -0.04], rotationOffset: [-2.1012, 0.6053, 0.9737] },
+    "machado-duplo": {
+      positionOffset: [-0.04, -0.02, -0.04],
+      rotationOffset: [-2.1012, 0.6053, 0.9737],
+    },
   },
   bow: {
-    'arco-curto': { boneName: 'LeftHand', positionOffset: [0.008, -0.032, 0.034], rotationOffset: [-2.5757, -0.6445, -1.087] },
-    'arco-longo': { boneName: 'LeftHand', positionOffset: [0.008, -0.032, 0.034], rotationOffset: [-2.5757, -0.6445, -1.087] },
+    "arco-curto": {
+      boneName: "LeftHand",
+      positionOffset: [0.008, -0.032, 0.034],
+      rotationOffset: [-2.5757, -0.6445, -1.087],
+    },
+    "arco-longo": {
+      boneName: "LeftHand",
+      positionOffset: [0.008, -0.032, 0.034],
+      rotationOffset: [-2.5757, -0.6445, -1.087],
+    },
   },
   crossbow: {
     besta: { positionOffset: [0, 0.025, 0.008], rotationOffset: [-0.334, -1.019, -0.842] },
-    'besta-de-mao': { positionOffset: [0.004, 0.024, 0.008], rotationOffset: [-0.334, -1.019, -0.842] },
-    'besta-de-repeticao': { positionOffset: [0, 0.025, 0.008], rotationOffset: [-0.334, -1.019, -0.842] },
-    'besta-orc': { positionOffset: [0, 0.025, 0.008], rotationOffset: [-0.334, -1.019, -0.842] },
+    "besta-de-mao": {
+      positionOffset: [0.004, 0.024, 0.008],
+      rotationOffset: [-0.334, -1.019, -0.842],
+    },
+    "besta-de-repeticao": {
+      positionOffset: [0, 0.025, 0.008],
+      rotationOffset: [-0.334, -1.019, -0.842],
+    },
+    "besta-orc": { positionOffset: [0, 0.025, 0.008], rotationOffset: [-0.334, -1.019, -0.842] },
   },
   magic: {
-    grimorio: { positionOffset: [0.3947, -0.4679, 0.3638], rotationOffset: [3.046, -0.5805, 3.12], scale: 0.85 },
-    'grimorio-azul': { positionOffset: [0.3947, -0.4679, 0.3638], rotationOffset: [3.046, -0.5805, 3.12], scale: 0.85 },
+    grimorio: {
+      positionOffset: [0.3947, -0.4679, 0.3638],
+      rotationOffset: [3.046, -0.5805, 3.12],
+      scale: 0.85,
+    },
+    "grimorio-azul": {
+      positionOffset: [0.3947, -0.4679, 0.3638],
+      rotationOffset: [3.046, -0.5805, 3.12],
+      scale: 0.85,
+    },
     pergaminho: { positionOffset: [0, 0.03, 0.012], rotationOffset: [-1.613, -0.364, -1.438] },
-    'pergaminho-feitico': { positionOffset: [0, 0.03, 0.012], rotationOffset: [-1.613, -0.364, -1.438] },
-    'pergaminho-encantamento': { positionOffset: [0, 0.03, 0.012], rotationOffset: [-1.613, -0.364, -1.438] },
+    "pergaminho-feitico": {
+      positionOffset: [0, 0.03, 0.012],
+      rotationOffset: [-1.613, -0.364, -1.438],
+    },
+    "pergaminho-encantamento": {
+      positionOffset: [0, 0.03, 0.012],
+      rotationOffset: [-1.613, -0.364, -1.438],
+    },
     tocha: { positionOffset: [0, 0.028, 0.006], rotationOffset: [-1.613, -0.364, -1.438] },
-    'bilis-de-dragao': { positionOffset: [0, 0.028, 0.012], rotationOffset: [-1.613, -0.364, -1.438] },
+    "bilis-de-dragao": {
+      positionOffset: [0, 0.028, 0.012],
+      rotationOffset: [-1.613, -0.364, -1.438],
+    },
   },
-}
+};
 
 /**
  * Escala proporcional por personagem calibrada pelas alturas reais dos GLBs
@@ -390,7 +436,7 @@ export const CHARACTER_SCALE_OVERRIDES: Readonly<Record<string, number>> = {
   baldric: 1,
   clovis: 1,
   silas: 1.02,
-}
+};
 
 /**
  * Mantido para compatibilidade com a API pública anterior.
@@ -398,10 +444,10 @@ export const CHARACTER_SCALE_OVERRIDES: Readonly<Record<string, number>> = {
  */
 export const CHARACTER_EQUIPMENT_OVERRIDES: Readonly<
   Record<string, Readonly<Partial<Record<EquipmentAssetId, Partial<EquipmentAttachmentConfig>>>>>
-> = {}
+> = {};
 
 function normalizeZero(value: number): number {
-  return value === 0 ? 0 : value
+  return value === 0 ? 0 : value;
 }
 
 function mirrorForOppositeHand(config: EquipmentAttachmentConfig): EquipmentAttachmentConfig {
@@ -417,31 +463,31 @@ function mirrorForOppositeHand(config: EquipmentAttachmentConfig): EquipmentAtta
       normalizeZero(config.rotationOffset[1] * LEFT_HAND_MIRROR.rotationSign[1]),
       normalizeZero(config.rotationOffset[2] * LEFT_HAND_MIRROR.rotationSign[2]),
     ],
-  }
+  };
 }
 
 function applyHandBone(
   config: EquipmentAttachmentConfig,
-  targetBone: 'RightHand' | 'LeftHand',
+  targetBone: "RightHand" | "LeftHand",
 ): EquipmentAttachmentConfig {
   if (config.boneName === targetBone) {
-    return config
+    return config;
   }
-  const mirrored = mirrorForOppositeHand(config)
+  const mirrored = mirrorForOppositeHand(config);
   return {
     ...mirrored,
     boneName: targetBone,
-  }
+  };
 }
 
 const FALLBACK_UNKNOWN_ATTACHMENT: EquipmentAttachmentConfig = {
-  boneName: 'RightHand',
+  boneName: "RightHand",
   positionOffset: [0, 0.02, 0.02],
   rotationOffset: [0, 0, 0],
   scale: 1,
-  handedness: 'either',
+  handedness: "either",
   visibleWhenEquipped: false,
-}
+};
 
 export function resolveEquipmentAttachment(
   characterId: string,
@@ -449,27 +495,27 @@ export function resolveEquipmentAttachment(
   slotIndex = 0,
   stance?: EquipmentAttachmentStance,
 ): EquipmentAttachmentConfig {
-  const characterKey = characterId.toLowerCase()
-  const base = DEFAULT_EQUIPMENT_ATTACHMENTS[equipmentId]
-  if (!base) {
-    return FALLBACK_UNKNOWN_ATTACHMENT
+  const characterKey = characterId.toLowerCase();
+  const base: EquipmentAttachmentConfig | undefined = DEFAULT_EQUIPMENT_ATTACHMENTS[equipmentId];
+  if (base === undefined) {
+    return FALLBACK_UNKNOWN_ATTACHMENT;
   }
-  const stanceOverride = stance ? STANCE_ATTACHMENT_OVERRIDES[stance]?.[equipmentId] : undefined
-  const charOverride = CHARACTER_EQUIPMENT_OVERRIDES[characterKey]?.[equipmentId]
-  const heroScale = CHARACTER_SCALE_OVERRIDES[characterKey] ?? 1
+  const stanceOverride = stance ? STANCE_ATTACHMENT_OVERRIDES[stance]?.[equipmentId] : undefined;
+  const charOverride = CHARACTER_EQUIPMENT_OVERRIDES[characterKey]?.[equipmentId];
+  const heroScale = CHARACTER_SCALE_OVERRIDES[characterKey] ?? 1;
 
   const merged: EquipmentAttachmentConfig = {
     ...base,
     ...stanceOverride,
     ...charOverride,
     scale: charOverride?.scale ?? (stanceOverride?.scale ?? base.scale) * heroScale,
-  }
+  };
 
   // Se o item puder ir em qualquer mão e estiver no 2º slot (mão esquerda), direciona para LeftHand com espelhamento
-  if (merged.handedness === 'either' && slotIndex === 1) {
-    return applyHandBone(merged, 'LeftHand')
+  if (merged.handedness === "either" && slotIndex === 1) {
+    return applyHandBone(merged, "LeftHand");
   }
-  return merged
+  return merged;
 }
 
 /**
@@ -483,57 +529,59 @@ export function resolveEquipmentLoadout(
   equippedItemIds: readonly EquipmentAssetId[],
   stance?: EquipmentAttachmentStance,
 ): readonly ResolvedEquippedSlot[] {
-  const resolved: Array<ResolvedEquippedSlot | undefined> = new Array(equippedItemIds.length)
-  const occupiedHands = new Set<'RightHand' | 'LeftHand'>()
+  const resolved: Array<ResolvedEquippedSlot | undefined> = Array.from<
+    ResolvedEquippedSlot | undefined
+  >({ length: equippedItemIds.length });
+  const occupiedHands = new Set<"RightHand" | "LeftHand">();
 
   const baseConfigs = equippedItemIds.map((equipmentId) =>
     resolveEquipmentAttachment(characterId, equipmentId, 0, stance),
-  )
+  );
 
   // Passo 1: itens com mão fixa ou não-manuais
   for (let slotIndex = 0; slotIndex < equippedItemIds.length; slotIndex += 1) {
-    const equipmentId = equippedItemIds[slotIndex]
-    const config = baseConfigs[slotIndex]
+    const equipmentId = equippedItemIds[slotIndex];
+    const config = baseConfigs[slotIndex];
 
-    if (!config.visibleWhenEquipped || config.handedness !== 'either') {
-      resolved[slotIndex] = { equipmentId, slotIndex, config }
+    if (!config.visibleWhenEquipped || config.handedness !== "either") {
+      resolved[slotIndex] = { equipmentId, slotIndex, config };
       if (
         config.visibleWhenEquipped &&
-        (config.boneName === 'RightHand' || config.boneName === 'LeftHand')
+        (config.boneName === "RightHand" || config.boneName === "LeftHand")
       ) {
-        occupiedHands.add(config.boneName)
+        occupiedHands.add(config.boneName);
       }
     }
   }
 
   // Passo 2: itens flexíveis ('either') sem sobrepor mãos já ocupadas
   for (let slotIndex = 0; slotIndex < equippedItemIds.length; slotIndex += 1) {
-    if (resolved[slotIndex] !== undefined) continue
+    if (resolved[slotIndex] !== undefined) continue;
 
-    const equipmentId = equippedItemIds[slotIndex]
-    const config = baseConfigs[slotIndex]
-    const preferred: 'RightHand' | 'LeftHand' =
-      config.boneName === 'LeftHand' ? 'LeftHand' : 'RightHand'
-    const alternate: 'RightHand' | 'LeftHand' =
-      preferred === 'RightHand' ? 'LeftHand' : 'RightHand'
+    const equipmentId = equippedItemIds[slotIndex];
+    const config = baseConfigs[slotIndex];
+    const preferred: "RightHand" | "LeftHand" =
+      config.boneName === "LeftHand" ? "LeftHand" : "RightHand";
+    const alternate: "RightHand" | "LeftHand" =
+      preferred === "RightHand" ? "LeftHand" : "RightHand";
 
-    let finalConfig: EquipmentAttachmentConfig
+    let finalConfig: EquipmentAttachmentConfig;
     if (!occupiedHands.has(preferred)) {
-      finalConfig = applyHandBone(config, preferred)
-      occupiedHands.add(preferred)
+      finalConfig = applyHandBone(config, preferred);
+      occupiedHands.add(preferred);
     } else if (!occupiedHands.has(alternate)) {
-      finalConfig = applyHandBone(config, alternate)
-      occupiedHands.add(alternate)
+      finalConfig = applyHandBone(config, alternate);
+      occupiedHands.add(alternate);
     } else {
       // Fallback defensivo caso mais de 2 itens de mão visíveis sejam enviados
       finalConfig = {
         ...config,
-        boneName: 'Spine',
-      }
+        boneName: "Spine",
+      };
     }
 
-    resolved[slotIndex] = { equipmentId, slotIndex, config: finalConfig }
+    resolved[slotIndex] = { equipmentId, slotIndex, config: finalConfig };
   }
 
-  return resolved as ResolvedEquippedSlot[]
+  return resolved.filter((slot): slot is ResolvedEquippedSlot => slot !== undefined);
 }

@@ -8,11 +8,7 @@
     "digitalTextPdfs": 10,
     "scanPdfsNeedingOcr": 1,
     "boxesWithPtBrGuide": 29,
-    "boxesWithoutImages": [
-      "Celestial Knights",
-      "Virtues of Bushido",
-      "Warlords of the Rising Sun"
-    ],
+    "boxesWithoutImages": ["Celestial Knights", "Virtues of Bushido", "Warlords of the Rising Sun"],
     "totalImagesCounted": 528,
     "totalSurvivorsInCsv": 317,
     "totalEnemiesInCsv": 97,
@@ -670,17 +666,13 @@
     {
       "id": "fatty-bursters",
       "name": "Fatty Bursters",
-      "aliases": [
-        "Fatty Bursters Box"
-      ],
+      "aliases": ["Fatty Bursters Box"],
       "origin": "lista dos 40 manuais",
       "category": "enemies_pack",
       "manualStatus": "regras dentro do booklet da Horde Box",
       "manualKind": "pdf_digital",
       "notes": "ver references/manuals/03-stretch-goals-kickstarter/Horde-Box_rules.pdf",
-      "alerts": [
-        "nome da caixa nas imagens: Fatty Bursters Box"
-      ],
+      "alerts": ["nome da caixa nas imagens: Fatty Bursters Box"],
       "counts": {
         "survivors": 0,
         "enemies": 1,
@@ -894,9 +886,7 @@
         "title": "B-Sieged Crossover Pack",
         "summary": "O que é / como entra. Pack crossover do Kickstarter de *B-Sieged: Sons of the Abyss*: quem apoiou no nível Defender ou acima recebeu cartas de identidade para usar os heróis de *B-Sieged* como sobreviventes em *Zombicide: Black Plague*. É um pack só de cartas — não traz miniaturas (usa-se as do *B-Sieged*), nem cartas ",
         "hasUnconfirmedGaps": true,
-        "sources": [
-          "https://zombicide.fandom.com/wiki/B-Sieged_Crossover_Pack"
-        ],
+        "sources": ["https://zombicide.fandom.com/wiki/B-Sieged_Crossover_Pack"],
         "sections": [
           {
             "heading": "Visão Geral",
@@ -964,9 +954,7 @@
       "manualStatus": "folheto existe, sem scan localizado",
       "manualKind": "guide_ptbr",
       "notes": "busca em BGG/Scribd/archive.org/tesera/1jour-1jeu sem resultado acessivel",
-      "alerts": [
-        "sem imagens no ZBC_DB"
-      ],
+      "alerts": ["sem imagens no ZBC_DB"],
       "counts": {
         "survivors": 0,
         "enemies": 0,
@@ -1281,17 +1269,13 @@
     {
       "id": "la-compagnia-della-forca",
       "name": "La Compagnia della Forca",
-      "aliases": [
-        "La Compagnia Della Forca"
-      ],
+      "aliases": ["La Compagnia Della Forca"],
       "origin": "lista dos 40 manuais",
       "category": "heroes_crossover",
       "manualStatus": "sem folheto separado",
       "manualKind": "guide_ptbr",
       "notes": "Correção de 19/12: tem folheto de missão além da reference card, sem texto público transcrito; regras resumidas na referência em português.",
-      "alerts": [
-        "nome da caixa nas imagens: La Compagnia Della Forca"
-      ],
+      "alerts": ["nome da caixa nas imagens: La Compagnia Della Forca"],
       "counts": {
         "survivors": 12,
         "enemies": 0,
@@ -1357,9 +1341,7 @@
         "sections": [
           {
             "heading": "Visão Geral",
-            "paragraphs": [
-              "Existem **dois packs diferentes** com nomes parecidos; vale separar."
-            ]
+            "paragraphs": ["Existem **dois packs diferentes** com nomes parecidos; vale separar."]
           },
           {
             "heading": "A) MD2: Zombicide Fantasy Crossover Pack (2021, código MD-KS12)",
@@ -1428,17 +1410,13 @@
     {
       "id": "thundercats-pack-1",
       "name": "ThunderCats Pack 1",
-      "aliases": [
-        "Thundercats Pack 1"
-      ],
+      "aliases": ["Thundercats Pack 1"],
       "origin": "lista dos 40 manuais",
       "category": "heroes_crossover",
       "manualStatus": "sem folheto separado",
       "manualKind": "guide_ptbr",
       "notes": "1 reference card",
-      "alerts": [
-        "nome da caixa nas imagens: Thundercats Pack 1"
-      ],
+      "alerts": ["nome da caixa nas imagens: Thundercats Pack 1"],
       "counts": {
         "survivors": 4,
         "enemies": 0,
@@ -1451,9 +1429,7 @@
         "title": "ThunderCats Pack 1",
         "summary": "O que é / como entra. Primeiro dos três packs promocionais ThunderCats para *Zombicide: Black Plague* (linha Fantasy). Traz 4 personagens jogáveis como sobreviventes — incluindo o vilão Slithe, que aqui joga do lado dos sobreviventes — cada um com sua arma característica em carta de equipamento. Entram como sobrevivent",
         "hasUnconfirmedGaps": true,
-        "sources": [
-          "https://zombicide.fandom.com/wiki/Thundercats_Pack_1"
-        ],
+        "sources": ["https://zombicide.fandom.com/wiki/Thundercats_Pack_1"],
         "sections": [
           {
             "heading": "Visão Geral",
@@ -1474,17 +1450,13 @@
     {
       "id": "thundercats-pack-2",
       "name": "ThunderCats Pack 2",
-      "aliases": [
-        "Thundercats Pack 2"
-      ],
+      "aliases": ["Thundercats Pack 2"],
       "origin": "lista dos 40 manuais",
       "category": "heroes_crossover",
       "manualStatus": "sem folheto separado",
       "manualKind": "guide_ptbr",
       "notes": "1 reference card",
-      "alerts": [
-        "nome da caixa nas imagens: Thundercats Pack 2"
-      ],
+      "alerts": ["nome da caixa nas imagens: Thundercats Pack 2"],
       "counts": {
         "survivors": 0,
         "enemies": 0,
@@ -1497,9 +1469,7 @@
         "title": "ThunderCats Pack 2",
         "summary": "O que é / como entra. Segundo pack ThunderCats para *Black Plague*: mais 5 personagens jogáveis como sobreviventes (incluindo o vilão Jackalman do lado dos sobreviventes), com armas características em cartas de equipamento. Mesma observação do Pack 1 quanto à entrega das armas na preparação: não confirmado o procedimen",
         "hasUnconfirmedGaps": true,
-        "sources": [
-          "https://zombicide.fandom.com/wiki/Thundercats_Pack_2"
-        ],
+        "sources": ["https://zombicide.fandom.com/wiki/Thundercats_Pack_2"],
         "sections": [
           {
             "heading": "Visão Geral",
@@ -1520,17 +1490,13 @@
     {
       "id": "thundercats-pack-3",
       "name": "ThunderCats Pack 3",
-      "aliases": [
-        "Thundercats Pack 3"
-      ],
+      "aliases": ["Thundercats Pack 3"],
       "origin": "lista dos 40 manuais",
       "category": "heroes_crossover",
       "manualStatus": "sem folheto separado",
       "manualKind": "guide_ptbr",
       "notes": "1 reference card",
-      "alerts": [
-        "nome da caixa nas imagens: Thundercats Pack 3"
-      ],
+      "alerts": ["nome da caixa nas imagens: Thundercats Pack 3"],
       "counts": {
         "survivors": 0,
         "enemies": 1,
@@ -1623,9 +1589,7 @@
       "manualStatus": "sem folheto separado",
       "manualKind": "guide_ptbr",
       "notes": "1 reference card; sem folheto",
-      "alerts": [
-        "sem imagens no ZBC_DB"
-      ],
+      "alerts": ["sem imagens no ZBC_DB"],
       "counts": {
         "survivors": 0,
         "enemies": 0,
@@ -1725,9 +1689,7 @@
       "manualStatus": "folheto existe, sem scan localizado",
       "manualKind": "guide_ptbr",
       "notes": "busca em BGG/Scribd/archive.org/tesera/1jour-1jeu sem resultado acessivel",
-      "alerts": [
-        "sem imagens no ZBC_DB"
-      ],
+      "alerts": ["sem imagens no ZBC_DB"],
       "counts": {
         "survivors": 0,
         "enemies": 0,
@@ -2266,9 +2228,7 @@
     {
       "id": "special-guest-sean-a-murray",
       "name": "Special Guest Sean A. Murray",
-      "aliases": [
-        "Special Guest Sean A Murray"
-      ],
+      "aliases": ["Special Guest Sean A Murray"],
       "origin": "só nas imagens do ZBC_DB",
       "category": "special_guest_promo",
       "manualStatus": "fora da lista dos 40 manuais",

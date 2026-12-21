@@ -1,6 +1,7 @@
 # TASK 01 — Modelagem 3D Independente: Armas Corpo a Corpo, Escudo e Armaduras (Black Plague)
 
 ## Contexto e Regras Obrigatórias
+
 - Leia `AGENTS.md`, `docs/MASTER_PROMPT.md` e `previews/equipamentos/README.md` antes de começar.
 - Use o MCP `@Git` para todas as operações Git locais (e `@desktop-commander` / `@codebase-memory-mcp` conforme necessário).
 - Crie e trabalhe em um **git worktree dedicado** na branch `feat/equip-full-01-melee-shields-3d` (nunca dê `git checkout` simultaneamente na árvore principal).
@@ -12,6 +13,7 @@
 ## Contrato Compartilhado (Shared Contract — Idêntico nas 5 Frentes)
 
 ### 1. Independência Total dos Equipamentos 3D
+
 - **Todo equipamento é um arquivo `.glb` independente** em `previews/equipamentos/<id>.glb`, com textura PBR embutida e dimensões em metros.
 - Nenhum equipamento pode ser fundido à geometria dos personagens.
 - **Convenção de origem e orientação (obrigatória para encaixe em `RightHand` / `LeftHand`)**:
@@ -20,16 +22,19 @@
   - Armaduras (`armadura-de-couro`, `cota-de-malha`, `armadura-de-placas`): origem centrada no torso para exibição em ficha/inventário 3D.
 
 ### 2. Novos IDs de Equipamentos Reservados
+
 - `espada-longa` (`previews/equipamentos/espada-longa.glb`) — **dono: Task 01**
 - `pergaminho-feitico` (`previews/equipamentos/pergaminho-feitico.glb`) — **dono: Task 02**
 - `pergaminho-encantamento` (`previews/equipamentos/pergaminho-encantamento.glb`) — **dono: Task 02**
 
 ### 3. Mapeamento de Posturas / Animações por Armamento
+
 - `unarmed`, `sword_1h` (`espada`, `espada-curta`, `adaga`, `machado`), `heavy_2h` (`martelo`, `machado-duplo`, `espada-longa`), `sword_shield` (`escudo` + 1M), `bow` (`arco-curto`, `arco-longo`), `crossbow` (`besta`, `besta-de-mao`, `besta-de-repeticao`, `besta-orc`), `magic` (`pergaminho-feitico`, `pergaminho-encantamento`, `pergaminho`, `grimorio`, `grimorio-azul`, `tocha`, `bilis-de-dragao`).
 
 ## Ownership Exclusivo de Arquivos
 
 ### Permitido criar / editar
+
 - `tools/blender-equipment/build_melee_and_defense.py`
 - `tools/blender-equipment/tests/melee_defense_glb.test.mjs`
 - `previews/equipamentos/espada-longa.glb`
@@ -44,12 +49,14 @@
 - `previews/equipamentos/armadura-de-placas.glb`
 
 ### PROIBIDO tocar
+
 - `previews/equipamentos/{arco-*,besta*,pergaminho*,tocha,bilis-de-dragao,flecha,virote,agua,carne-seca,macas}.glb` (Task 02)
 - `previews/animacoes/*`, `apps/web/src/visual/animations/*` (Task 03)
 - `apps/web/src/visual/assets/*`, `apps/web/src/visual/equipment/*`, `packages/engine/*` (Task 04)
 - `apps/web/src/visual/studio/*`, `apps/web/src/visual/survivors/*` (Task 05)
 
 ## Requisitos Detalhados
+
 1. Inspecione todas as artes de referência em `references/cards/clean/equipment/`:
    - `melee/great-sword.webp` → **`espada-longa.glb`**: espada longa de duas mãos (~1.25m), lâmina reta longa de aço com canal central, guarda metálica suavemente curvada, punho longo enrolado em couro escuro e pomo arredondado de bronze.
    - `melee/sword.webp` → **`espada.glb`**: espada medieval de 1 mão (~0.92m), guarda reta retorcida, punho em couro escuro e pomo facetado de aço.
@@ -65,6 +72,7 @@
    - Bounding boxes em metros dentro das faixas esperadas e origem coerente com a empunhadura.
 
 ## Verificação Obrigatória
+
 ```bash
 export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
 node --test tools/blender-equipment/tests/melee_defense_glb.test.mjs

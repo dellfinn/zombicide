@@ -1,14 +1,14 @@
 # Quest 8: THE EVIL TEMPLE
 
-| Campo | Valor |
-|---|---|
-| **ID** | `quest-08` |
-| **Dificuldade** | HARD |
-| **Sobreviventes** | 6+ SURVIVORS |
-| **Duração estimada** | 120 MINUTES |
-| **Páginas no manual** | 47 |
-| **Peças necessárias** | 1V, 2R, 4R, 5R, 8R, 9V |
-| **Mapa (imagem)** | `../maps/quest-08-map.png` |
+| Campo                 | Valor                      |
+| --------------------- | -------------------------- |
+| **ID**                | `quest-08`                 |
+| **Dificuldade**       | HARD                       |
+| **Sobreviventes**     | 6+ SURVIVORS               |
+| **Duração estimada**  | 120 MINUTES                |
+| **Páginas no manual** | 47                         |
+| **Peças necessárias** | 1V, 2R, 4R, 5R, 8R, 9V     |
+| **Mapa (imagem)**     | `../maps/quest-08-map.png` |
 
 ## Narrativa
 
@@ -53,4 +53,4 @@ Exorcism, survivors’ style: Zombicide! Take both Vault weapons and kill the Ab
 - Player starting area
 - 2 Vault artifacts
 - Dragon Bile
-- + Torch
+- - Torch

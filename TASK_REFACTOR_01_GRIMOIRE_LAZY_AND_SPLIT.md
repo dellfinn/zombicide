@@ -20,16 +20,19 @@ Todas as 5 frentes operam com propriedade estritamente disjunta de arquivos:
 - **Frente 05 (`feat/refactor-web-hud-css`)**: `apps/web/src/visual/hud/ActionBar.tsx`, `apps/web/src/visual/hud/actionBar/**`, `apps/web/src/visual/ui/uiKit.module.css` (+ parciais em `apps/web/src/visual/ui/styles/**`) e `apps/web/src/visual/ui/screenKit/screenKit.module.css` (+ parciais em `apps/web/src/visual/ui/screenKit/styles/**`).
 
 **Regra de estabilidade de contratos**:
+
 - `apps/web/src/visual/grimoire/index.ts` deve continuar exportando `GrimoireScreen`, `GrimoireScreenProps` e todos os helpers/catálogos usados por testes existentes (`apps/web/src/visual/grimoire/tests/grimoire.test.ts`).
 - `apps/web/src/main.tsx` deve carregar `GrimoireScreen` via `React.lazy(() => import('./visual/grimoire/GrimoireScreen').then(m => ({ default: m.GrimoireScreen })))` (e opcionalmente `DebugStudio` via `React.lazy(() => import('./visual/studio/DebugStudio').then(m => ({ default: m.DebugStudio })))`, mantendo `buildStudioUrl`, `isDebugStudioPath` e `parseStudioModelIdFromSearch` leves).
 
 ## Propriedade Exclusiva de Arquivos
 
 **Permitido editar/criar:**
+
 - `apps/web/src/main.tsx` (apenas para lazy-loading de `GrimoireScreen` e `DebugStudio` com `<Suspense>`)
 - `apps/web/src/visual/grimoire/**` (refatoração de `GrimoireScreen.tsx`, `grimoireData.ts`, `index.ts`, criação de `tabs/**`, `components/**`, `catalogLoader.ts` e novos testes em `apps/web/src/visual/grimoire/tests/**`)
 
 **NÃO tocar em:**
+
 - `packages/engine/**`
 - `apps/server/**`
 - `apps/web/src/GameTable3D.tsx`

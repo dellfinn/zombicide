@@ -5,6 +5,7 @@
 O projeto adotou a stack unificada `oxlint@1.98.0` + `oxfmt@0.83.0` + `tsrs@7.1.0` (commit `c5e8354` em `main`). Esta frente elimina os erros e warnings em `survivors/`, `enemies/`, `assets/`, `animations/`, `studio/` (exceto `StudioViewport3D.tsx`), arquivos de config de `apps/web/`, e adiciona o override de JS puro para `scripts/**/*.mjs` no `.oxlintrc.json` (eliminando ~1.500 warnings de ruído `no-unsafe-*` em scripts JS sem tipagem).
 
 Regras obrigatórias do projeto:
+
 - Leia `AGENTS.md` e `docs/MASTER_PROMPT.md` antes de alterar qualquer código.
 - Use o MCP `@Git` para todas as operações Git locais (status, diff, log, stage, commit).
 - **Trabalho paralelo via `git worktree` dedicado**: crie sua própria árvore e branch a partir de `main` antes de editar qualquer arquivo:
@@ -31,6 +32,7 @@ Regras obrigatórias do projeto:
 ## Posse Exclusiva de Arquivos (Agente 5)
 
 ### Permitido editar:
+
 - `apps/web/src/visual/survivors/**`
 - `apps/web/src/visual/enemies/**`
 - `apps/web/src/visual/assets/**`
@@ -40,6 +42,7 @@ Regras obrigatórias do projeto:
 - `.oxlintrc.json` (**posse exclusiva do Agente 5** — somente para adicionar o override de `scripts/**/*.mjs`!)
 
 ### PROIBIDO tocar:
+
 - `apps/web/src/visual/studio/StudioViewport3D.tsx`
 - `apps/web/src/visual/equipment/**`
 - `apps/web/src/visual/effects/**`, `board/**`, `navigation/**`, `camera/**` (posse do Agente 4)
@@ -50,7 +53,7 @@ Regras obrigatórias do projeto:
 
 Linha de base auditada no seu escopo: **~116 erros e ~300 warnings (~416 diagnósticos)** em `apps/web` + **~1.500 warnings de ruído JS puro** em `scripts/**/*.mjs`.
 
-1. **Ajuste cirúrgico em `.oxlintrc.json`**: adicione um override específico para `["scripts/**/*.{js,mjs,cjs}"]` desabilitando apenas as regras *type-aware* de `any` implícito que geram falsos positivos em JavaScript puro sem tipagem (`typescript/no-unsafe-member-access`, `typescript/no-unsafe-assignment`, `typescript/no-unsafe-call`, `typescript/no-unsafe-argument`, `typescript/no-unsafe-return`), mantendo `correctness`, `suspicious`, `perf` e `node` 100% ativos. Não relaxe nenhuma regra em arquivos `.ts`/`.tsx`!
+1. **Ajuste cirúrgico em `.oxlintrc.json`**: adicione um override específico para `["scripts/**/*.{js,mjs,cjs}"]` desabilitando apenas as regras _type-aware_ de `any` implícito que geram falsos positivos em JavaScript puro sem tipagem (`typescript/no-unsafe-member-access`, `typescript/no-unsafe-assignment`, `typescript/no-unsafe-call`, `typescript/no-unsafe-argument`, `typescript/no-unsafe-return`), mantendo `correctness`, `suspicious`, `perf` e `node` 100% ativos. Não relaxe nenhuma regra em arquivos `.ts`/`.tsx`!
 2. Rode o diagnóstico inicial nos caminhos do seu escopo (excluindo `StudioViewport3D.tsx`):
    ```bash
    export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"

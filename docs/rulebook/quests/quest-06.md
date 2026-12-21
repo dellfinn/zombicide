@@ -1,14 +1,14 @@
 # Quest 6: IN CALIGINE ABDITUS
 
-| Campo | Valor |
-|---|---|
-| **ID** | `quest-06` |
-| **Dificuldade** | MEDIUM |
-| **Sobreviventes** | 6+ SURVIVORS |
-| **Duração estimada** | 120 MINUTES |
-| **Páginas no manual** | 45 |
-| **Peças necessárias** | 2R, 3R, 5R, 6R, 8R, 9V |
-| **Mapa (imagem)** | `../maps/quest-06-map.png` |
+| Campo                 | Valor                      |
+| --------------------- | -------------------------- |
+| **ID**                | `quest-06`                 |
+| **Dificuldade**       | MEDIUM                     |
+| **Sobreviventes**     | 6+ SURVIVORS               |
+| **Duração estimada**  | 120 MINUTES                |
+| **Páginas no manual** | 45                         |
+| **Peças necessárias** | 2R, 3R, 5R, 6R, 8R, 9V     |
+| **Mapa (imagem)**     | `../maps/quest-06-map.png` |
 
 ## Narrativa
 

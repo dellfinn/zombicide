@@ -1,14 +1,14 @@
 # Quest 7: DEAD TRAIL
 
-| Campo | Valor |
-|---|---|
-| **ID** | `quest-07` |
-| **Dificuldade** | MEDIUM |
-| **Sobreviventes** | 6+ SURVIVORS |
-| **Duração estimada** | 150 MINUTES |
-| **Páginas no manual** | 46 |
-| **Peças necessárias** | 1R, 2R, 3V, 4R, 5V, 6V |
-| **Mapa (imagem)** | `../maps/quest-07-map.png` |
+| Campo                 | Valor                      |
+| --------------------- | -------------------------- |
+| **ID**                | `quest-07`                 |
+| **Dificuldade**       | MEDIUM                     |
+| **Sobreviventes**     | 6+ SURVIVORS               |
+| **Duração estimada**  | 150 MINUTES                |
+| **Páginas no manual** | 46                         |
+| **Peças necessárias** | 1R, 2R, 3V, 4R, 5V, 6V     |
+| **Mapa (imagem)**     | `../maps/quest-07-map.png` |
 
 ## Narrativa
 
@@ -27,6 +27,7 @@ There is no way we can get any further unnoticed. That’s good, for my fingers 
 ## Objetivos
 
 Hinder the ritual. Here is the plan. You can achieve the first two objectives in any order.
+
 - Ruin the ritual. Destroy the impious scriptures by taking all Objectives.
 - Get the artifacts. Get both Vault artifacts. Then, Reach the Exit Zone with all Survivors. Any Survivor may escape through this Zone at the end of his turn, as long as there are no Zombies in it.
 

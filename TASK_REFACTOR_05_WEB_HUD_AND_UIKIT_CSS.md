@@ -21,12 +21,14 @@ Todas as 5 frentes operam com propriedade estritamente disjunta de arquivos:
 - **Frente 05 (`feat/refactor-web-hud-css`)**: `apps/web/src/visual/hud/ActionBar.tsx`, `apps/web/src/visual/hud/actionBar/**`, `apps/web/src/visual/ui/uiKit.module.css` (+ parciais em `apps/web/src/visual/ui/styles/**`) e `apps/web/src/visual/ui/screenKit/screenKit.module.css` (+ parciais em `apps/web/src/visual/ui/screenKit/styles/**`).
 
 **Regra de estabilidade de contratos**:
+
 - `ActionBar` deve preservar 100% da sua assinatura de props, atalhos de teclado, `aria-label`s, `data-testid`s e estética dark medieval.
 - **Invariante crítico de CSS Modules**: TODOS os nomes de classes exportados por `uiKit.module.css` e `screenKit.module.css` devem continuar existindo exatamente com os mesmos nomes e na mesma ordem de cascata (via `@import` de parciais CSS dentro dos respectivos `.module.css`), garantindo **zero alteração** nos 6–7 arquivos consumidores fora do escopo.
 
 ## Propriedade Exclusiva de Arquivos
 
 **Permitido editar/criar:**
+
 - `apps/web/src/visual/hud/ActionBar.tsx`
 - `apps/web/src/visual/hud/actionBar/**` (novos subcomponentes e helpers puros)
 - `apps/web/src/visual/hud/tests/actionbar-refactor.test.ts` (novos testes unitários)
@@ -37,6 +39,7 @@ Todas as 5 frentes operam com propriedade estritamente disjunta de arquivos:
 - `apps/web/src/visual/ui/tests/css-modules-contract.test.ts` (teste de regressão garantindo preservação de 100% dos seletores de classe)
 
 **NÃO tocar em:**
+
 - `apps/web/src/main.tsx` (Frente 01)
 - `apps/web/src/visual/grimoire/**` (Frente 01)
 - `apps/web/src/visual/ui/EventOverlays.tsx` e `apps/web/src/visual/ui/eventOverlays/**` (Frente 04)

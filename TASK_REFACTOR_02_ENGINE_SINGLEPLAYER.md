@@ -20,12 +20,14 @@ Todas as 5 frentes operam com propriedade estritamente disjunta de arquivos:
 - **Frente 05 (`feat/refactor-web-hud-css`)**: `apps/web/src/visual/hud/ActionBar.tsx`, `apps/web/src/visual/hud/actionBar/**`, `apps/web/src/visual/ui/uiKit.module.css` (+ parciais em `apps/web/src/visual/ui/styles/**`) e `apps/web/src/visual/ui/screenKit/screenKit.module.css` (+ parciais em `apps/web/src/visual/ui/screenKit/styles/**`).
 
 **Regra de estabilidade de contratos**:
+
 - Todos os exports públicos atuais de `packages/engine/singleplayer/solo.ts` e `packages/engine/singleplayer/debugSimulation.ts` devem permanecer idênticos em nome, tipo e semântica, funcionando como fachadas estáveis para `packages/engine/singleplayer/index.ts` e consumidores externos.
 - Regra arquitetural inviolável: zero imports de DOM, React, Three.js ou Socket.IO em `packages/engine/**`. Preserve invariantes de conservação de cartas/miniaturas, determinismo de seed e revisão monotônica.
 
 ## Propriedade Exclusiva de Arquivos
 
 **Permitido editar/criar:**
+
 - `packages/engine/singleplayer/solo.ts`
 - `packages/engine/singleplayer/debugSimulation.ts`
 - `packages/engine/singleplayer/solo/**` (novos submódulos internos)
@@ -33,6 +35,7 @@ Todas as 5 frentes operam com propriedade estritamente disjunta de arquivos:
 - `packages/engine/singleplayer/tests/solo-refactor.test.ts` (novos testes unitários focados nos submódulos extraídos)
 
 **NÃO tocar em:**
+
 - `packages/engine/singleplayer/index.ts`
 - `packages/engine/singleplayer/tacticalClickPlan.ts`
 - `packages/engine/singleplayer/tests/objectives.test.ts`

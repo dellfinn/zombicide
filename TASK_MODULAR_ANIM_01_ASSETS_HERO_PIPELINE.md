@@ -1,6 +1,7 @@
 # TASK 01 — Pipeline Modular de Modelos Limpos e Animações Individuais dos Heróis
 
 ## Contexto e Regras Obrigatórias
+
 - Leia `AGENTS.md`, `docs/MASTER_PROMPT.md` e `tools/blender-characters/PIPELINE_SPEC.md` antes de começar.
 - Use o MCP `@Git` para todas as operações Git locais.
 - Crie e trabalhe em um **git worktree dedicado** com branch própria: `feat/modular-anim-01-hero-assets` (nunca dê `git checkout` simultaneamente na árvore principal).
@@ -9,25 +10,29 @@
 - Ao concluir, faça commits pequenos em Conventional Commits via `@Git`, sem merge automático na `main` e sem force push.
 
 ## Problema a Resolver
+
 As animações anteriores dos 6 heróis (`ann`, `baldric`, `clovis`, `nelly`, `samson`, `silas`) ficaram estranhas porque:
+
 1. Os GLBs dos heróis (`previews/herois/*.glb`) ainda continham nós de apresentação/armas embutidos (`Espada`, `Espada_2`, `Cajado`, `Arco`, `Aljava`, `Martelo`), acoplando visualmente corpo e arma.
 2. Cada personagem pode equipar **qualquer equipamento** no jogo (arco, espada, escudo, adaga, martelo, besta, magia), mas as animações antigas assumiam uma única postura fixa por herói.
 
 ## Contrato Compartilhado (Shared Contract — Idêntico nos 4 Agentes)
 
 ### 1. Posturas de Equipamento (`EquipmentStance`)
+
 ```ts
 export type EquipmentStance =
-  | 'unarmed'       // Sem arma equipada
-  | 'sword_1h'      // espada, espada-curta, adaga, machado (1 mão)
-  | 'heavy_2h'      // martelo, machado-duplo (arma pesada)
-  | 'sword_shield'  // qualquer arma 1M + escudo, ou apenas escudo na mão esquerda
-  | 'bow'           // arco-curto, arco-longo (arco na LeftHand, saque na RightHand)
-  | 'crossbow'      // besta, besta-de-mao, besta-de-repeticao, besta-orc
-  | 'magic'         // grimorio, grimorio-azul, pergaminho, tocha, bilis-de-dragao ou conjuração
+  | "unarmed" // Sem arma equipada
+  | "sword_1h" // espada, espada-curta, adaga, machado (1 mão)
+  | "heavy_2h" // martelo, machado-duplo (arma pesada)
+  | "sword_shield" // qualquer arma 1M + escudo, ou apenas escudo na mão esquerda
+  | "bow" // arco-curto, arco-longo (arco na LeftHand, saque na RightHand)
+  | "crossbow" // besta, besta-de-mao, besta-de-repeticao, besta-orc
+  | "magic"; // grimorio, grimorio-azul, pergaminho, tocha, bilis-de-dragao ou conjuração
 ```
 
 ### 2. Convenção de Nomes de Clipes nos GLBs dos Heróis (`previews/animacoes/{hero}.glb`)
+
 - **Clipes base obrigatórios** (fallback universal / retrocompatibilidade):
   - `repouso`, `andar`, `correr`, `atacar`, `dano`, `morrer`, `abrir`, `magia`, `beber_pocao`, `comer`, `buscar`
 - **Clipes modulares por postura** (padrão `<base>_<stance>`, sempre em minúsculas):
@@ -36,11 +41,13 @@ export type EquipmentStance =
   - Opcionais de locomoção: `andar_<stance>`, `correr_<stance>` (se ausentes, o `CharacterAnimationController` faz fallback para `andar` / `correr`).
 
 ### 3. Sockets Canônicos do Esqueleto (21 ossos)
+
 - Ossos de acoplamento obrigatórios em todos os 6 heróis: `RightHand`, `LeftHand`, `Spine`, `Chest`, `Hips`, `Head`.
 - **Regra de pulso limpo**: durante o retargeting/geração de animações dos heróis, `RightHand` e `LeftHand` devem preservar orientação consistente e sem torção anômala para que qualquer equipamento acoplado pelos offsets do Agente 3 aponte corretamente.
 - **Regra de corpo sem armas**: nenhum `previews/herois/{hero}.glb` pode conter malhas ou nós fixos de armas incorporadas ao corpo (`Espada`, `Espada_2`, `Cajado`, `Arco`, `Aljava`, `Martelo`).
 
 ### 4. Exportações de Referência entre Agentes
+
 - Agente 2 (`apps/web/src/visual/animations`): exporta `EquipmentStance`, `resolveEquipmentStance(equippedItemIds)`, `resolveClipNameForStance(state, stance, hasClip)` e `CharacterAnimationController.setStance(stance)`.
 - Agente 3 (`apps/web/src/visual/equipment`): exporta `resolveEquipmentAttachment(characterId, equipmentId, slotIndex?, stance?)` e `attachEquipmentLoadout(...)`.
 - Agente 4 (`apps/web/src/visual/survivors` e `studio`): consome os contratos acima em `GltfSurvivorModel.tsx`, `StudioViewport3D.tsx` e `DebugStudio.tsx`.
@@ -48,6 +55,7 @@ export type EquipmentStance =
 ## Ownership Exclusivo de Arquivos
 
 ### Permitido criar / editar
+
 - `previews/herois/ann.glb`
 - `previews/herois/baldric.glb`
 - `previews/herois/clovis.glb`
@@ -66,6 +74,7 @@ export type EquipmentStance =
 - `tools/blender-characters/tests/hero_modular_assets.test.mjs` (novo)
 
 ### PROIBIDO tocar
+
 - Qualquer GLB de zumbi ou necromante em `previews/animacoes/` (`lerdo*`, `corredor*`, `balofo*`, `abominacao`, `aberracao`, `necromante`).
 - `previews/equipamentos/*`
 - `apps/web/src/visual/animations/*` (Agente 2)
@@ -74,6 +83,7 @@ export type EquipmentStance =
 - `packages/engine/*`, `apps/server/*`, `package.json`.
 
 ## Requisitos Detalhados
+
 1. **Desacoplar totalmente armas da malha dos 6 heróis (`strip_hero_weapons.mjs`)**:
    - Inspecionar a hierarquia real de nós e malhas dos 6 arquivos em `previews/herois/*.glb` (e verificar `references/characters/` se existir).
    - Remover definitivamente da cena/hierarquia os nós de armas fixas (`Espada`, `Espada_2`, `Cajado`, `Arco`, `Aljava`, `Martelo`) preservando intactos a malha corporal, roupas, capa, materiais, skinning e os 21 ossos do esqueleto.
@@ -95,6 +105,7 @@ export type EquipmentStance =
    - Validar os 6 `previews/animacoes/*.glb`: 0 `NaN`, todos os clipes base + todos os 14 clipes `<repouso|atacar>_<stance>` presentes, durações > 0, e verificação geométrica de que `RightHand`/`LeftHand` não colidem com `Head` em nenhuma postura `repouso_*`.
 
 ## Verificação Obrigatória
+
 ```bash
 export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
 node tools/blender-characters/strip_hero_weapons.mjs

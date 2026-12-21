@@ -1,14 +1,14 @@
 # Quest 4: FAMINE
 
-| Campo | Valor |
-|---|---|
-| **ID** | `quest-04` |
-| **Dificuldade** | MEDIUM |
-| **Sobreviventes** | 6 SURVIVORS |
-| **Duração estimada** | VARIABLE |
-| **Páginas no manual** | 43 |
-| **Peças necessárias** | 1R, 2R, 3R, 5R, 6R, 8R |
-| **Mapa (imagem)** | `../maps/quest-04-map.png` |
+| Campo                 | Valor                      |
+| --------------------- | -------------------------- |
+| **ID**                | `quest-04`                 |
+| **Dificuldade**       | MEDIUM                     |
+| **Sobreviventes**     | 6 SURVIVORS                |
+| **Duração estimada**  | VARIABLE                   |
+| **Páginas no manual** | 43                         |
+| **Peças necessárias** | 1R, 2R, 3R, 5R, 6R, 8R     |
+| **Mapa (imagem)**     | `../maps/quest-04-map.png` |
 
 ## Narrativa
 
@@ -27,9 +27,10 @@ Afew days have passed. These zombies are, for the most part, stupid as hell. But
 ## Objetivos
 
 Reach the objectives in this order to win the game: 1– Find enough food. Gather the following 6 food cards in your team’s inventories:
-  - Apples x2
-  - Salted Meat x2
-  - Water x2 2– Lock yourself in the Vault. You win the game when all starting Survivors are in the yellow Vault during an End Phase, without any Zombies with them. This Quest is played with 6 Survivors. Considering the objectives, the duration can vary.
+
+- Apples x2
+- Salted Meat x2
+- Water x2 2– Lock yourself in the Vault. You win the game when all starting Survivors are in the yellow Vault during an End Phase, without any Zombies with them. This Quest is played with 6 Survivors. Considering the objectives, the duration can vary.
 
 ## Regras Especiais
 

@@ -1,14 +1,14 @@
 # Quest 10: TRIAL BY FIRE
 
-| Campo | Valor |
-|---|---|
-| **ID** | `quest-10` |
-| **Dificuldade** | HARD |
-| **Sobreviventes** | 6+ SURVIVORS |
-| **Duração estimada** | 180 MINUTES |
-| **Páginas no manual** | 49, 50 |
+| Campo                 | Valor                              |
+| --------------------- | ---------------------------------- |
+| **ID**                | `quest-10`                         |
+| **Dificuldade**       | HARD                               |
+| **Sobreviventes**     | 6+ SURVIVORS                       |
+| **Duração estimada**  | 180 MINUTES                        |
+| **Páginas no manual** | 49, 50                             |
 | **Peças necessárias** | 1V, 2R, 3R, 4V, 5R, 6R, 7R, 8V, 9V |
-| **Mapa (imagem)** | `../maps/quest-10-map.png` |
+| **Mapa (imagem)**     | `../maps/quest-10-map.png`         |
 
 ## Narrativa
 

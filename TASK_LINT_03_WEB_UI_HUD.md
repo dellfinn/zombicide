@@ -5,6 +5,7 @@
 O projeto adotou a stack unificada `oxlint@1.98.0` + `oxfmt@0.83.0` + `tsrs@7.1.0` (commit `c5e8354` em `main`). Esta frente elimina os erros e warnings de React 19 / React Compiler, acessibilidade (`jsx-a11y`), tipagem e formatação na camada de interface, HUD, grimoire, lobby, áudio e arquivos raiz de `apps/web/src/`.
 
 Regras obrigatórias do projeto:
+
 - Leia `AGENTS.md` e `docs/MASTER_PROMPT.md` antes de alterar qualquer código.
 - Use o MCP `@Git` para todas as operações Git locais (status, diff, log, stage, commit).
 - **Trabalho paralelo via `git worktree` dedicado**: crie sua própria árvore e branch a partir de `main` antes de editar qualquer arquivo:
@@ -33,6 +34,7 @@ Regras obrigatórias do projeto:
 ## Posse Exclusiva de Arquivos (Agente 3)
 
 ### Permitido editar:
+
 - Todos os arquivos diretamente em `apps/web/src/*.{ts,tsx}` (como `GameTable3D.tsx`, `main.tsx`, `GameSettingsModal.tsx`, `Collection.tsx`, `Mission.tsx`, `Board.tsx`, `useRoom.ts`, `navigation.ts`, `gameSettings.ts`, `uiKitPreview.tsx`, `AppErrorBoundary.tsx`, `localParty.ts`, `devLogger.ts`, `Portrait.tsx`, `vinishZombiePreview.tsx`, `necromancerPreview.tsx`, `blackPlagueParty.ts`)
 - `apps/web/src/audio/**`
 - `apps/web/src/tests/**`
@@ -46,6 +48,7 @@ Regras obrigatórias do projeto:
 - `apps/web/src/visual/singleplayer/**`
 
 ### PROIBIDO tocar:
+
 - `apps/web/src/visual/effects/**`, `board/**`, `navigation/**`, `camera/**` (posse do Agente 4)
 - `apps/web/src/visual/survivors/**`, `enemies/**`, `assets/**`, `animations/**`, `studio/**`, `apps/web/vite.config.ts` (posse do Agente 5)
 - `apps/web/src/visual/equipment/**` (alterações locais em andamento na `main`)

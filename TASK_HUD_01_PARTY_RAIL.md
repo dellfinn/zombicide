@@ -18,12 +18,14 @@ Refatorar a coluna esquerda da HUD (`PartyTurnRail` e `SurvivorPips`) para ficar
 ## 3. Propriedade Exclusiva de Arquivos
 
 **Permitido editar/criar:**
+
 - `apps/web/src/visual/hud/PartyTurnRail.tsx`
 - `apps/web/src/visual/hud/PartyTurnRail.module.css`
 - `apps/web/src/visual/ui/SurvivorPips.tsx` (apenas `HealthPips` e `ActionPips`; preserve `DangerBadge` e `DangerTrackBar` sem quebrar exports)
 - Novos assets em `apps/web/src/visual/ui/assets/party/*` (PNG/WebP/SVG)
 
 **PROIBIDO tocar:**
+
 - `MissionStatusHud.*`, `GameHudLayout.*`, `ActionBar.*`, `EquipmentCardArt.tsx`, `EndTurnButton.tsx`, `OrnateFrame.tsx`, `OrnatePopover.tsx`, `EventOverlays.tsx`, `uiKit.module.css`, `CombatResultBanner.*`, `EventLogPanel.*`, `GameTable3D.tsx`, `types.ts`.
 
 ## 4. Requisitos Visuais Detalhados (Comparar com `references/ui/crops/ref-party-rail.png`)
@@ -50,10 +52,10 @@ Refatorar a coluna esquerda da HUD (`PartyTurnRail` e `SurvivorPips`) para ficar
 2. Rode `export PATH="/opt/homebrew/bin:$PATH" && node --test apps/web/src/visual/hud/tests/hud.test.ts apps/web/src/visual/ui/tests/uiKit.test.ts`.
 3. **O Google Chrome já está aberto fora do sandbox na porta `9222`** (NÃO tente usar `chromium.launch` em `/Applications/Google Chrome.app`, pois dá `spawn EPERM`). Conecte via Playwright CDP abrindo sua própria aba:
    ```js
-   const browser = await chromium.connectOverCDP('http://localhost:9222');
+   const browser = await chromium.connectOverCDP("http://localhost:9222");
    const page = await browser.contexts()[0].newPage();
    await page.setViewportSize({ width: 1600, height: 960 });
-   await page.goto('http://localhost:5173', { waitUntil: 'networkidle' });
+   await page.goto("http://localhost:5173", { waitUntil: "networkidle" });
    // capture o print em /tmp/hud-task-01.png e feche apenas a sua aba com `await page.close()` (NUNCA feche o browser!)
    ```
 4. Inspecione `/tmp/hud-task-01.png` com `view_file` lado a lado com `references/ui/crops/ref-party-rail.png`. Itere até ficar visualmente fiel à referência.

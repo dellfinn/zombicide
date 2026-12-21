@@ -1,14 +1,14 @@
 # Quest 9: THE HELLHOLE
 
-| Campo | Valor |
-|---|---|
-| **ID** | `quest-09` |
-| **Dificuldade** | HARD |
-| **Sobreviventes** | 6+ SURVIVORS |
-| **Duração estimada** | 150 MINUTES |
-| **Páginas no manual** | 48 |
-| **Peças necessárias** | 1V, 2R, 6V, 7R, 8V, 9R |
-| **Mapa (imagem)** | `../maps/quest-09-map.png` |
+| Campo                 | Valor                      |
+| --------------------- | -------------------------- |
+| **ID**                | `quest-09`                 |
+| **Dificuldade**       | HARD                       |
+| **Sobreviventes**     | 6+ SURVIVORS               |
+| **Duração estimada**  | 150 MINUTES                |
+| **Páginas no manual** | 48                         |
+| **Peças necessárias** | 1V, 2R, 6V, 7R, 8V, 9R     |
+| **Mapa (imagem)**     | `../maps/quest-09-map.png` |
 
 ## Narrativa
 

@@ -53,13 +53,13 @@ Abra /mapas.html no servidor local. Importe de uma a nove imagens quadradas pró
 
 O [manual consultado](https://tablegames.com.br/wp-content/uploads/2017/10/zombicide_black_plague_manual_table_games.pdf) identifica as faces das peças por número e sufixo. Lista para conferência de inventário, sem indicar posição ou orientação
 
-| Missão | Peças |
-|---|---|
-| 0 | 4V, 9R |
-| 1 | 1V, 2R, 8V, 9V |
-| 2 | 4V, 5R, 7V, 8R |
-| 3 | 1R, 2R, 3V, 4V, 5R, 9V |
-| 4 | 1R, 2R, 3R, 5R, 6R, 8R |
+| Missão | Peças                  |
+| ------ | ---------------------- |
+| 0      | 4V, 9R                 |
+| 1      | 1V, 2R, 8V, 9V         |
+| 2      | 4V, 5R, 7V, 8R         |
+| 3      | 1R, 2R, 3V, 4V, 5R, 9V |
+| 4      | 1R, 2R, 3R, 5R, 6R, 8R |
 
 Para o C01, siga o [guia de comparação visual](../../references/map/README.md). A cena procedural atual é provisória e ainda usa uma zona por peça.
 

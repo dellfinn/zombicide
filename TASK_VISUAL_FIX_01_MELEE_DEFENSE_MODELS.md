@@ -1,6 +1,7 @@
 # TASK 01 — Correção Visual e Geométrica: Armas Corpo a Corpo, Escudo e Armaduras 3D
 
 ## Contexto e Regras Obrigatórias
+
 - Leia `AGENTS.md`, `docs/MASTER_PROMPT.md` e `previews/equipamentos/README.md` antes de começar.
 - Use `@Git` para todas as operações Git locais, `@codebase-memory-mcp` para inspecionar referências e `@desktop-commander` para build/testes.
 - Crie e trabalhe em um **git worktree dedicado** na branch `feat/visual-fix-01-melee-defense-models` (nunca dê `git checkout` simultaneamente na árvore principal).
@@ -9,9 +10,11 @@
 - Inspecione as cartas oficiais correspondentes em `references/cards/clean/equipment/{melee,shields,armor}/` antes de ajustar cada modelo.
 
 ## Problema Identificado na Auditoria Visual
+
 Os modelos procedurais iniciais em `tools/blender-equipment/build_all_equipment.mjs` ficaram com proporções exageradas, silhuetas simplificadas e detalhes geométricos desconectados/desproporcionais em relação aos 6 heróis (`samson` 1.37m até `silas` 1.92m).
 
 ## Contrato Compartilhado (Shared Contract — Idêntico nos 4 Agentes)
+
 1. **Unidades e escala real em metros (coerentes com os heróis de `1.37m`–`1.92m`)**:
    - `adaga`: comprimento total `0.32m–0.40m`
    - `espada-curta`: comprimento total `0.58m–0.68m`
@@ -30,6 +33,7 @@ Os modelos procedurais iniciais em `tools/blender-equipment/build_all_equipment.
 ## Ownership Exclusivo de Arquivos
 
 ### Permitido criar / editar
+
 - `tools/blender-equipment/build_melee_defense_models.mjs`
 - `tools/blender-equipment/tests/melee_defense_models.test.mjs`
 - `previews/equipamentos/espada-longa.glb`
@@ -44,12 +48,14 @@ Os modelos procedurais iniciais em `tools/blender-equipment/build_all_equipment.
 - `previews/equipamentos/armadura-de-placas.glb`
 
 ### PROIBIDO tocar
+
 - `previews/equipamentos/{arco-*,besta*,pergaminho*,tocha,bilis-de-dragao,flecha,virote,agua,carne-seca,macas}.glb` (Task 02)
 - `apps/web/src/visual/equipment/*` (Task 03)
 - `tools/blender-characters/*`, `previews/animacoes/*`, `tests/visual-equipment-qa.spec.ts`, `previews/qa-visual/*` (Task 04)
 - `packages/engine/*`, `apps/server/*`
 
 ## Requisitos Detalhados
+
 1. Inspecione cada carta oficial correspondente em `references/cards/clean/equipment/` (`great-sword`, `sword`, `short-sword`, `dagger`, `axe`, `hammer`, `shield`, `leather-armor`, `chainmail-armor`, `plate-armor`).
 2. Refaça as proporções e conectividade geométrica de todos os 10 GLBs em `tools/blender-equipment/build_melee_defense_models.mjs`:
    - Reduzir grossura exagerada de lâminas, guardas, pomos, cabeças de martelo e rebites do escudo.
@@ -59,6 +65,7 @@ Os modelos procedurais iniciais em `tools/blender-equipment/build_all_equipment.
 4. Fazer commit em Conventional Commits via `@Git` na branch `feat/visual-fix-01-melee-defense-models`.
 
 ## Verificação Obrigatória
+
 ```bash
 export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
 node tools/blender-equipment/build_melee_defense_models.mjs

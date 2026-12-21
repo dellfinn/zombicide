@@ -1,6 +1,7 @@
 # TASK 03 — Calibração Real de Sockets, Orientação e Escala de Equipamentos nos 6 Heróis
 
 ## Contexto e Regras Obrigatórias
+
 - Leia `AGENTS.md`, `docs/MASTER_PROMPT.md` e `apps/web/src/visual/equipment/README.md` antes de começar.
 - Use `@Git` para todas as operações Git locais, `@codebase-memory-mcp` para inspecionar referências e `@desktop-commander` para build/testes.
 - Crie e trabalhe em um **git worktree dedicado** na branch `feat/visual-fix-03-sockets-and-calibration` (nunca dê `git checkout` simultaneamente na árvore principal).
@@ -8,9 +9,11 @@
 - Prefixe comandos de shell com `export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"`.
 
 ## Problema Identificado na Auditoria Visual
+
 No print do usuário (`Baldric` com `besta-orc` no `Debug Studio`), a besta aparece **flutuando/desalinhada fora do eixo natural da palma da mão e apontando para o lado/baixo**. O motivo raiz é que `apps/web/src/visual/equipment/attachmentConfig.ts` usa rotações genéricas (`[Math.PI * 0.45, 0, 0]` / `[Math.PI * 0.5, 0, 0]`) sem calibrar contra os eixos locais reais de `RightHand` / `LeftHand` dos rigs dos 6 heróis (`ann`, `baldric`, `clovis`, `nelly`, `samson`, `silas`).
 
 ## Contrato Compartilhado (Shared Contract — Idêntico nos 4 Agentes)
+
 1. **Convenção dos GLBs de equipamento** (Tasks 01 e 02):
    - Armas corpo a corpo, bestas, pergaminhos, tocha e bilis: origem `(0, 0, 0)` na empunhadura, eixo longo / direção de disparo em **`+Y`**.
    - Arcos: origem `(0, 0, 0)` na empunhadura, lâminas em `±Y`, corda em **`-X`**.
@@ -23,18 +26,21 @@ No print do usuário (`Baldric` com `besta-orc` no `Debug Studio`), a besta apar
 ## Ownership Exclusivo de Arquivos
 
 ### Permitido criar / editar
+
 - `apps/web/src/visual/equipment/attachmentConfig.ts`
 - `apps/web/src/visual/equipment/attachEquipment.ts`
 - `apps/web/src/visual/equipment/tests/equipment.test.ts`
 - `apps/web/src/visual/equipment/tests/socketOrientation.test.ts`
 
 ### PROIBIDO tocar
+
 - `previews/equipamentos/*`, `tools/blender-equipment/*` (Tasks 01 e 02)
 - `previews/animacoes/*`, `tools/blender-characters/*`, `tests/visual-equipment-qa.spec.ts`, `previews/qa-visual/*` (Task 04)
 - `apps/web/src/visual/studio/*`, `apps/web/src/visual/survivors/*`
 - `packages/engine/*`, `apps/server/*`
 
 ## Requisitos Detalhados
+
 1. Inspecionar os vetores locais e mundiais (`restLocalQuat` / `restWorldQuat` / `bone.scale`) de `RightHand` e `LeftHand` nos 6 GLBs de `previews/herois/*.glb` e `previews/animacoes/*.glb`.
 2. Recalibrar `DEFAULT_EQUIPMENT_ATTACHMENTS`, `STANCE_ATTACHMENT_OVERRIDES` e `CHARACTER_SCALE_OVERRIDES` em `attachmentConfig.ts` para cada família de equipamento:
    - **Espadas / Adaga / Machado / Martelo / Espada Longa** (`sword_1h`, `heavy_2h`): empunhadura encaixada dentro da palma, lâmina saindo para frente/cima no prolongamento natural do punho (sem atravessar o antebraço).
@@ -50,6 +56,7 @@ No print do usuário (`Baldric` com `besta-orc` no `Debug Studio`), a besta apar
 5. Fazer commit em Conventional Commits via `@Git` na branch `feat/visual-fix-03-sockets-and-calibration`.
 
 ## Verificação Obrigatória
+
 ```bash
 export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
 node --test apps/web/src/visual/equipment/tests/equipment.test.ts apps/web/src/visual/equipment/tests/socketOrientation.test.ts

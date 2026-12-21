@@ -5,6 +5,7 @@
 O projeto adotou a stack unificada `oxlint@1.98.0` + `oxfmt@0.83.0` + `tsrs@7.1.0` (commit `c5e8354` em `main`). Esta frente elimina os erros e warnings em `packages/engine/singleplayer/`, `apps/server/`, `tests/` e `playwright.config.ts` — incluindo os **9 erros reais de compilação TypeScript (`tsrs`)** já detectados no repositório.
 
 Regras obrigatórias do projeto:
+
 - Leia `AGENTS.md` e `docs/MASTER_PROMPT.md` antes de alterar qualquer código.
 - Use o MCP `@Git` para todas as operações Git locais (status, diff, log, stage, commit).
 - **Trabalho paralelo via `git worktree` dedicado**: crie sua própria árvore e branch a partir de `main` antes de editar qualquer arquivo:
@@ -33,12 +34,14 @@ Regras obrigatórias do projeto:
 ## Posse Exclusiva de Arquivos (Agente 2)
 
 ### Permitido editar:
+
 - `packages/engine/singleplayer/**`
 - `apps/server/**`
 - `tests/**`
 - `playwright.config.ts`
 
 ### PROIBIDO tocar:
+
 - Qualquer outro diretório de `packages/engine/**` fora de `singleplayer/` (posse do Agente 1)
 - `apps/web/**` (posse dos Agentes 3, 4 e 5)
 - `.oxlintrc.json`, `.oxfmtrc.json`, `package.json`, `AGENTS.md`, `scripts/**`
@@ -46,6 +49,7 @@ Regras obrigatórias do projeto:
 ## Requisitos Detalhados
 
 Linha de base auditada no seu escopo: **194 erros e 416 warnings (610 diagnósticos)**, sendo:
+
 - `packages/engine/singleplayer`: 118 erros, 226 warnings (inclui 2 erros reais de compilação `TS2322` e `TS2769` em `packages/engine/singleplayer/tests/objectives.test.ts` linhas 202 e 313!).
 - `apps/server`: 30 erros, 112 warnings.
 - `tests`: 46 erros, 73 warnings (inclui 7 erros reais de compilação `TS2352` em `tests/audio.spec.ts`!).

@@ -5,6 +5,7 @@
 O projeto adotou a stack unificada `oxlint@1.98.0` + `oxfmt@0.83.0` + `tsrs@7.1.0` (commit `c5e8354` em `main`). Esta frente elimina os erros e warnings de tipagem, performance Three.js/R3F, React 19 e formatação nos módulos de cena 3D do tabuleiro, iluminação/efeitos, navegação e câmera.
 
 Regras obrigatórias do projeto:
+
 - Leia `AGENTS.md` e `docs/MASTER_PROMPT.md` antes de alterar qualquer código.
 - Use o MCP `@Git` para todas as operações Git locais (status, diff, log, stage, commit).
 - **Trabalho paralelo via `git worktree` dedicado**: crie sua própria árvore e branch a partir de `main` antes de editar qualquer arquivo:
@@ -33,12 +34,14 @@ Regras obrigatórias do projeto:
 ## Posse Exclusiva de Arquivos (Agente 4)
 
 ### Permitido editar:
+
 - `apps/web/src/visual/effects/**`
 - `apps/web/src/visual/board/**`
 - `apps/web/src/visual/navigation/**`
 - `apps/web/src/visual/camera/**`
 
 ### PROIBIDO tocar:
+
 - `apps/web/src/*.{ts,tsx}`, `audio/**`, `tests/**`, `visual/HtmlOverlay.tsx`, `visual/hud/**`, `visual/ui/**`, `visual/grimoire/**`, `visual/lobby/**`, `visual/home/**`, `visual/icons/**`, `visual/singleplayer/**` (posse do Agente 3)
 - `apps/web/src/visual/survivors/**`, `enemies/**`, `assets/**`, `animations/**`, `studio/**`, `apps/web/vite.config.ts` (posse do Agente 5)
 - `apps/web/src/visual/equipment/**` (alterações locais em andamento na `main`)
@@ -47,6 +50,7 @@ Regras obrigatórias do projeto:
 ## Requisitos Detalhados
 
 Linha de base auditada no seu escopo: **170 erros e 420 warnings (590 diagnósticos)**, sendo:
+
 - `apps/web/src/visual/effects`: 80 erros, 170 warnings
 - `apps/web/src/visual/board`: 45 erros, 117 warnings
 - `apps/web/src/visual/navigation`: 26 erros, 102 warnings

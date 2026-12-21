@@ -5,6 +5,7 @@
 O projeto adotou a stack unificada `oxlint@1.98.0` + `oxfmt@0.83.0` + `tsrs@7.1.0` (commit `c5e8354` em `main`). Esta frente elimina os erros e warnings de lint, tipagem e formatação em todos os módulos core de `packages/engine/` (exceto `packages/engine/singleplayer/`), mantendo 100% do comportamento determinístico do motor intacto.
 
 Regras obrigatórias do projeto:
+
 - Leia `AGENTS.md` e `docs/MASTER_PROMPT.md` antes de alterar qualquer código.
 - Use o MCP `@Git` para todas as operações Git locais (status, diff, log, stage, commit).
 - **Trabalho paralelo via `git worktree` dedicado**: crie sua própria árvore e branch a partir de `main` antes de editar qualquer arquivo:
@@ -33,6 +34,7 @@ Regras obrigatórias do projeto:
 ## Posse Exclusiva de Arquivos (Agente 1)
 
 ### Permitido editar:
+
 - `packages/engine/engine.ts`
 - `packages/engine/engine.test.ts`
 - `packages/engine/benchmark/**`
@@ -52,6 +54,7 @@ Regras obrigatórias do projeto:
 - `packages/engine/view/**`
 
 ### PROIBIDO tocar:
+
 - `packages/engine/singleplayer/**` (posse do Agente 2)
 - `apps/server/**` e `tests/**` (posse do Agente 2)
 - `apps/web/**` (posse dos Agentes 3, 4 e 5)

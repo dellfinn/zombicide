@@ -1,14 +1,14 @@
 # Quest 5: THE COMMANDRY
 
-| Campo | Valor |
-|---|---|
-| **ID** | `quest-05` |
-| **Dificuldade** | MEDIUM |
-| **Sobreviventes** | 6+ SURVIVORS |
-| **Duração estimada** | 120 MINUTES |
-| **Páginas no manual** | 44 |
-| **Peças necessárias** | 4R, 5R, 6R, 7R, 8R, 9R |
-| **Mapa (imagem)** | `../maps/quest-05-map.png` |
+| Campo                 | Valor                      |
+| --------------------- | -------------------------- |
+| **ID**                | `quest-05`                 |
+| **Dificuldade**       | MEDIUM                     |
+| **Sobreviventes**     | 6+ SURVIVORS               |
+| **Duração estimada**  | 120 MINUTES                |
+| **Páginas no manual** | 44                         |
+| **Peças necessárias** | 4R, 5R, 6R, 7R, 8R, 9R     |
+| **Mapa (imagem)**     | `../maps/quest-05-map.png` |
 
 ## Narrativa
 

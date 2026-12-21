@@ -1,6 +1,7 @@
 # TASK 04 — Correção de Poses/Animações dos 6 Heróis e Auditoria Visual Multi-Frame via Playwright
 
 ## Contexto e Regras Obrigatórias
+
 - Leia `AGENTS.md`, `docs/MASTER_PROMPT.md` e `tools/blender-characters/PIPELINE_SPEC.md` antes de começar.
 - Use `@Git` para todas as operações Git locais, `@desktop-commander` para shell/arquivos e `@Playwright` (em **aba própria via `browser_tabs`**, Chrome headless porta `9222`) para validação visual em `http://localhost:5173/?studio=1`.
 - Crie e trabalhe em um **git worktree dedicado** na branch `feat/visual-fix-04-hero-anims-and-visual-qa` (nunca dê `git checkout` simultaneamente na árvore principal).
@@ -8,9 +9,11 @@
 - Prefixe comandos de shell com `export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"`.
 
 ## Problema Identificado na Auditoria Visual
+
 No print do usuário (`Baldric` com `besta-orc` no clipe `repouso`), a pose dos braços/mãos está aberta em gesto genérico de conjuração, sem segurar/sustentar o equipamento de forma natural. É necessário revisar **todos os 6 heróis × 7 posturas** (`unarmed`, `sword_1h`, `heavy_2h`, `sword_shield`, `bow`, `crossbow`, `magic`) nos clipes `repouso_*`, `andar`, `correr` e `atacar_*`, e validar visualmente com frames capturados antes e depois.
 
 ## Contrato Compartilhado (Shared Contract — Idêntico nos 4 Agentes)
+
 1. **Clipes obrigatórios em `previews/animacoes/{hero}.glb`** (25 clipes por herói):
    - 11 base: `repouso`, `andar`, `correr`, `atacar`, `dano`, `morrer`, `abrir`, `magia`, `beber_pocao`, `comer`, `buscar`
    - 14 modulares: `repouso_<stance>` e `atacar_<stance>` para `unarmed`, `sword_1h`, `heavy_2h`, `sword_shield`, `bow`, `crossbow`, `magic`.
@@ -27,6 +30,7 @@ No print do usuário (`Baldric` com `besta-orc` no clipe `repouso`), a pose dos 
 ## Ownership Exclusivo de Arquivos
 
 ### Permitido criar / editar
+
 - `tools/blender-characters/build_hero_modular_animations.mjs`
 - `tools/blender-characters/tests/hero_modular_assets.test.mjs`
 - `previews/animacoes/ann.glb`
@@ -39,12 +43,14 @@ No print do usuário (`Baldric` com `besta-orc` no clipe `repouso`), a pose dos 
 - `previews/qa-visual/*` (screenshots antes/depois para auditoria)
 
 ### PROIBIDO tocar
+
 - Qualquer GLB de zumbi/necromante em `previews/animacoes/`
 - `previews/equipamentos/*`, `tools/blender-equipment/*` (Tasks 01 e 02)
 - `apps/web/src/visual/equipment/*` (Task 03)
 - `packages/engine/*`, `apps/server/*`
 
 ## Requisitos Detalhados
+
 1. **Fase 1 — Captura Baseline (ANTES)**: com `npm run dev` ativo em `http://localhost:5173`, usar `@Playwright` em aba própria (`browser_tabs`) para capturar screenshots em `previews/qa-visual/before/` de pelo menos:
    - `baldric` com `besta-orc` (`repouso`, `atacar`)
    - `clovis` com `espada-longa` (`repouso`, `atacar`)
@@ -59,6 +65,7 @@ No print do usuário (`Baldric` com `besta-orc` no clipe `repouso`), a pose dos 
 4. Fazer commit em Conventional Commits via `@Git` na branch `feat/visual-fix-04-hero-anims-and-visual-qa`.
 
 ## Verificação Obrigatória
+
 ```bash
 export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
 node tools/blender-characters/build_hero_modular_animations.mjs

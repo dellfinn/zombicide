@@ -12,7 +12,7 @@ export {
   type EquipmentHandedness,
   type ResolvedEquippedSlot,
   type SkeletonBoneName,
-} from './attachmentConfig'
+} from "./attachmentConfig";
 
 export {
   attachEquipmentToSkeleton,
@@ -20,4 +20,4 @@ export {
   clearAttachedEquipment,
   findSkeletonBone,
   prepareCharacterGltfHierarchy,
-} from './attachEquipment'
+} from "./attachEquipment";

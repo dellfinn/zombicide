@@ -1,90 +1,172 @@
-<!doctype html><html lang="pt-BR"><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Montador de mapas</title>
-<style>
-body{margin:4vh auto;width:min(94%,960px);background:#121815;color:#eee4cc;font:16px/1.5 system-ui}
-h1,a{font-family:Georgia;color:#efc074}button,select,::file-selector-button{background:#25332f;border:1px solid #957241;border-radius:5px;padding:8px;color:#ffe2a2;cursor:pointer}
-input{max-width:100%}main{display:grid;margin-top:24px}figure{margin:0;min-width:0;position:relative}
-img{display:block;width:100%;aspect-ratio:1}figcaption{background:#101815eb;padding:5px;font-size:13px}
-footer{margin-top:20px}button:disabled{opacity:.45}p{max-width:70ch}
-</style>
-<a href="/">← Mesa</a><h1>Montador de mapas</h1>
-<p>Selecione até nove imagens quadradas. O nome do arquivo identifica a peça. Ajuste a ordem e a rotação, depois salve a montagem sem as legendas. Os arquivos ficam nesta aba até você sair.</p>
-<input type="file" accept="image/*" multiple>
-<label>Colunas <select><option>1</option><option selected>2</option><option>3</option></select></label>
-<button id="save" disabled>Exportar PNG</button>
-<p role="status"></p><main></main>
-<script type="module">
-const board=document.querySelector('main'), columns=document.querySelector('select')
-const save=document.querySelector('#save'), status=document.querySelector('[role=status]')
-let tiles=[]
-function render(){
-  board.replaceChildren()
-  board.style.gridTemplateColumns='repeat('+columns.value+',1fr)'
-  tiles.forEach((tile,i)=>{
-    const frame=document.createElement('figure'), caption=document.createElement('figcaption')
-    tile.image.style.transform='rotate('+tile.angle+'deg)'
-    caption.append(tile.image.alt+' · '+tile.angle+'° ')
-    for(const label of ['Girar','Avançar']){
-      const button=document.createElement('button')
-      button.textContent=label
-      button.onclick=()=>{
-        if(label==='Girar') tile.angle=(tile.angle+90)%360
-        else {const j=(i+1)%tiles.length; [tiles[i],tiles[j]]=[tiles[j],tiles[i]]}
-        render()
-      }
-      caption.append(button)
+<!doctype html>
+<html lang="pt-BR">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Montador de mapas</title>
+  <style>
+    body {
+      margin: 4vh auto;
+      width: min(94%, 960px);
+      background: #121815;
+      color: #eee4cc;
+      font: 16px/1.5 system-ui;
     }
-    frame.append(tile.image,caption)
-    board.append(frame)
-  })
-}
-columns.onchange=render
-document.querySelector('input').onchange=async event=>{
-  const input=event.target,files=[...input.files]
-  if(!files.length)return
-  if(files.length>9){status.textContent='Escolha até nove peças.';return}
-  input.disabled=true
-  const urls=files.map(file=>URL.createObjectURL(file))
-  try{
-    const next=await Promise.all(files.map(async(file,i)=>{
-      const image=new Image()
-      image.alt=file.name.replace(/\.[^.]+$/,'')
-      image.src=urls[i]
-      await image.decode()
-      if(!image.naturalWidth || image.naturalWidth!==image.naturalHeight)throw Error()
-      return {image,angle:0}
-    }))
-    tiles.forEach(t=>URL.revokeObjectURL(t.image.src))
-    tiles=next
-    status.textContent=''
-    save.disabled=false
-    render()
-  }catch{
-    urls.forEach(url=>URL.revokeObjectURL(url))
-    status.textContent='Confira se todas as imagens são válidas e quadradas.'
-  }finally{input.disabled=false;input.value=''}
-}
-save.onclick=()=>{
-  const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d')
-  const size=Math.min(1536,Math.max(...tiles.map(t=>t.image.naturalWidth)))
-  const count=Math.min(Number(columns.value),tiles.length)
-  canvas.width=count*size
-  canvas.height=Math.ceil(tiles.length/count)*size
-  tiles.forEach(({image,angle},i)=>{
-    ctx.save()
-    ctx.translate((i%count+.5)*size,(Math.floor(i/count)+.5)*size)
-    ctx.rotate(angle*Math.PI/180)
-    ctx.drawImage(image,-size/2,-size/2,size,size)
-    ctx.restore()
-  })
-  canvas.toBlob(blob=>{
-    if(!blob){status.textContent='Falha ao exportar.';return}
-    const link=document.createElement('a')
-    link.href=URL.createObjectURL(blob)
-    link.download='mapa.png'
-    link.click()
-    setTimeout(()=>URL.revokeObjectURL(link.href),10000)
-  })
-}
-</script></html>
+    h1,
+    a {
+      font-family: Georgia;
+      color: #efc074;
+    }
+    button,
+    select,
+    ::file-selector-button {
+      background: #25332f;
+      border: 1px solid #957241;
+      border-radius: 5px;
+      padding: 8px;
+      color: #ffe2a2;
+      cursor: pointer;
+    }
+    input {
+      max-width: 100%;
+    }
+    main {
+      display: grid;
+      margin-top: 24px;
+    }
+    figure {
+      margin: 0;
+      min-width: 0;
+      position: relative;
+    }
+    img {
+      display: block;
+      width: 100%;
+      aspect-ratio: 1;
+    }
+    figcaption {
+      background: #101815eb;
+      padding: 5px;
+      font-size: 13px;
+    }
+    footer {
+      margin-top: 20px;
+    }
+    button:disabled {
+      opacity: 0.45;
+    }
+    p {
+      max-width: 70ch;
+    }
+  </style>
+  <a href="/">← Mesa</a>
+  <h1>Montador de mapas</h1>
+  <p>
+    Selecione até nove imagens quadradas. O nome do arquivo identifica a peça. Ajuste a ordem e a
+    rotação, depois salve a montagem sem as legendas. Os arquivos ficam nesta aba até você sair.
+  </p>
+  <input type="file" accept="image/*" multiple />
+  <label
+    >Colunas
+    <select>
+      <option>1</option>
+      <option selected>2</option>
+      <option>3</option>
+    </select></label
+  >
+  <button id="save" disabled>Exportar PNG</button>
+  <p role="status"></p>
+  <main></main>
+  <script type="module">
+    const board = document.querySelector("main"),
+      columns = document.querySelector("select");
+    const save = document.querySelector("#save"),
+      status = document.querySelector("[role=status]");
+    let tiles = [];
+    function render() {
+      board.replaceChildren();
+      board.style.gridTemplateColumns = "repeat(" + columns.value + ",1fr)";
+      tiles.forEach((tile, i) => {
+        const frame = document.createElement("figure"),
+          caption = document.createElement("figcaption");
+        tile.image.style.transform = "rotate(" + tile.angle + "deg)";
+        caption.append(tile.image.alt + " · " + tile.angle + "° ");
+        for (const label of ["Girar", "Avançar"]) {
+          const button = document.createElement("button");
+          button.textContent = label;
+          button.onclick = () => {
+            if (label === "Girar") tile.angle = (tile.angle + 90) % 360;
+            else {
+              const j = (i + 1) % tiles.length;
+              [tiles[i], tiles[j]] = [tiles[j], tiles[i]];
+            }
+            render();
+          };
+          caption.append(button);
+        }
+        frame.append(tile.image, caption);
+        board.append(frame);
+      });
+    }
+    columns.onchange = render;
+    document.querySelector("input").onchange = async (event) => {
+      const input = event.target,
+        files = [...input.files];
+      if (!files.length) return;
+      if (files.length > 9) {
+        status.textContent = "Escolha até nove peças.";
+        return;
+      }
+      input.disabled = true;
+      const urls = files.map((file) => URL.createObjectURL(file));
+      try {
+        const next = await Promise.all(
+          files.map(async (file, i) => {
+            const image = new Image();
+            image.alt = file.name.replace(/\.[^.]+$/, "");
+            image.src = urls[i];
+            await image.decode();
+            if (!image.naturalWidth || image.naturalWidth !== image.naturalHeight) throw Error();
+            return { image, angle: 0 };
+          }),
+        );
+        tiles.forEach((t) => URL.revokeObjectURL(t.image.src));
+        tiles = next;
+        status.textContent = "";
+        save.disabled = false;
+        render();
+      } catch {
+        urls.forEach((url) => URL.revokeObjectURL(url));
+        status.textContent = "Confira se todas as imagens são válidas e quadradas.";
+      } finally {
+        input.disabled = false;
+        input.value = "";
+      }
+    };
+    save.onclick = () => {
+      const canvas = document.createElement("canvas"),
+        ctx = canvas.getContext("2d");
+      const size = Math.min(1536, Math.max(...tiles.map((t) => t.image.naturalWidth)));
+      const count = Math.min(Number(columns.value), tiles.length);
+      canvas.width = count * size;
+      canvas.height = Math.ceil(tiles.length / count) * size;
+      tiles.forEach(({ image, angle }, i) => {
+        ctx.save();
+        ctx.translate(((i % count) + 0.5) * size, (Math.floor(i / count) + 0.5) * size);
+        ctx.rotate((angle * Math.PI) / 180);
+        ctx.drawImage(image, -size / 2, -size / 2, size, size);
+        ctx.restore();
+      });
+      canvas.toBlob((blob) => {
+        if (!blob) {
+          status.textContent = "Falha ao exportar.";
+          return;
+        }
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = "mapa.png";
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+      });
+    };
+  </script>
+</html>

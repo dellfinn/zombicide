@@ -48,7 +48,7 @@
 
 .title {
   margin: 0;
-  font-family: Georgia, 'Times New Roman', serif;
+  font-family: Georgia, "Times New Roman", serif;
   font-size: 18px;
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -206,7 +206,9 @@
   height: 14px;
   border-radius: 999px;
   background: #a49378;
-  transition: transform 140ms ease, background 140ms ease;
+  transition:
+    transform 140ms ease,
+    background 140ms ease;
 }
 
 .switchBtnChecked .switchThumb {

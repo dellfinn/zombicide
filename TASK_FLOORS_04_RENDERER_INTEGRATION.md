@@ -4,6 +4,7 @@
 
 Leia `AGENTS.md` e `apps/web/src/visual/board/modular/README.md` antes de começar.
 As referências visuais aprovadas estão salvas em:
+
 - `references/floors/concept_roads_sheet.jpg`
 - `references/floors/concept_interiors_sheet.jpg`
 - `references/floors/concept_isometric_preview.jpg`
@@ -39,6 +40,7 @@ Todas as 4 frentes de `FLOORS` seguem exatamente estes identificadores, caminhos
 ## Propriedade Exclusiva de Arquivos
 
 **Permitido criar/editar:**
+
 - `apps/web/src/visual/board/modular/roadOverlayMath.ts` (novo — funções puras testáveis em Node sem WebGL)
 - `apps/web/src/visual/board/modular/RoadNetworkLayer.tsx` (novo — camada R3F resiliente)
 - `apps/web/src/visual/board/modular/ModularFloorRenderer.tsx` (montar `<RoadNetworkLayer />`)
@@ -46,6 +48,7 @@ Todas as 4 frentes de `FLOORS` seguem exatamente estes identificadores, caminhos
 - `apps/web/src/visual/board/modular/tests/road-network-layer.test.ts` (novo)
 
 **NÃO tocar em:**
+
 - `tools/floor-pipeline/**` (Agentes 1 e 2)
 - `apps/web/public/textures/**` (Agentes 1 e 2)
 - `apps/web/src/visual/board/floor/**` (Agente 3)

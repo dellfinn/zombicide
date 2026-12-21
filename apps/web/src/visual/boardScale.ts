@@ -10,18 +10,18 @@
  * `REFERENCE_TILE_SIZE` (5u) permanece fixo como unidade de referência na qual
  * miniaturas, alturas arquitetônicas e selos base foram calibrados.
  */
-export const REFERENCE_TILE_SIZE = 5
-export const BOARD_TILE_SCALE = 1.5
-export const DEFAULT_TILE_SIZE = REFERENCE_TILE_SIZE * BOARD_TILE_SCALE
-export const DEFAULT_TILE_THICKNESS = 0.16
+export const REFERENCE_TILE_SIZE = 5;
+export const BOARD_TILE_SCALE = 1.5;
+export const DEFAULT_TILE_SIZE = REFERENCE_TILE_SIZE * BOARD_TILE_SCALE;
+export const DEFAULT_TILE_THICKNESS = 0.16;
 
 /**
  * Razão linear do `tileSize` atual em relação ao `REFERENCE_TILE_SIZE` (5u).
  * Usada em comprimentos, posicionamento e vãos que acompanham exatamente o tamanho da célula.
  */
 export function getTileScaleRatio(tileSize: number = DEFAULT_TILE_SIZE): number {
-  const safe = Number.isFinite(tileSize) && tileSize > 0 ? tileSize : DEFAULT_TILE_SIZE
-  return safe / REFERENCE_TILE_SIZE
+  const safe = Number.isFinite(tileSize) && tileSize > 0 ? tileSize : DEFAULT_TILE_SIZE;
+  return safe / REFERENCE_TILE_SIZE;
 }
 
 /**
@@ -30,5 +30,5 @@ export function getTileScaleRatio(tileSize: number = DEFAULT_TILE_SIZE): number 
  * miniaturas quando os quadrados do tabuleiro são ampliados (1.0→1.0, 1.5→~1.225, 2.0→~1.414).
  */
 export function getArchitecturalScale(tileSize: number = DEFAULT_TILE_SIZE): number {
-  return Math.sqrt(getTileScaleRatio(tileSize))
+  return Math.sqrt(getTileScaleRatio(tileSize));
 }

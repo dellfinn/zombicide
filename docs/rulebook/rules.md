@@ -2,9 +2,7 @@
 
 > Fonte: `docs/rulebook-black-plague.pdf` (páginas 2–37 e 56). Texto normalizado para leitura direta por IA.
 
-
 ## Table of Contents (p. 2)
-
 
 <!-- page 2 -->
 
@@ -99,9 +97,7 @@ QUEST 10 TRIAL BY FIRE......................49
 hard / 6+ survivors / 180 minutes
 SKILLS.............................51
 
-
 ## Game Components (pp. 3–4)
-
 
 <!-- page 3 -->
 
@@ -125,7 +121,6 @@ Ann
 35 walkers
 14 Fatties 14 Runners
 1 Necromancer
-
 
 <!-- page 4 -->
 
@@ -201,9 +196,7 @@ Water.....................x2
 54 Zombie cards (#01 to #54)
 68 TOKENS
 
-
 ## Get Medieval! (p. 5)
-
 
 <!-- page 5 -->
 
@@ -260,38 +253,29 @@ them to create your own setting (boomstick,
 anyone?). There are many rules twists, however,
 giving Zombicide: Black Plague a unique flavor!
 
-
 ## Setup (pp. 6–7)
-
 
 <!-- page 6 -->
 
-SETUP
-1.
-Choose a Quest.
-2.
-Place the tiles.
-3.
+SETUP 1.
+Choose a Quest. 2.
+Place the tiles. 3.
 Place the doors, Objectives, and all tokens as indicated
-by the Quest.
-4.
+by the Quest. 4.
 Each player gathers 1 to 6 Survivors for him to play. Players sit around the table in any order they choose. As they
-cooperate against the game, all players form a single team.
-5.
+cooperate against the game, all players form a single team. 5.
 Players take one Dashboard for each of their Survivors,
 placing the Survivor’s ID Card on it. They take a colored
 plastic base and attach it to the Survivor’s miniature to help
 identify it. They also take the 5 plastic trackers in the same
-color.
-6.
+color. 6.
 Put aside all Equipment cards with the “Starting
 Equipment” keyword: a Hammer, a Mana Blast, a
 Short Bow and three Short Swords. These cards are identified
 by a grey back.
 Also set aside the Equipment cards with the “Vault” keyword:
 Inferno and Orcish Crossbow. These cards are identified by a
-blue back.
-7.
+blue back. 7.
 Deal the Starting Equipment as you see fit amongst
 Survivors. Zombicide: Black Plague is a cooperative game,
 so decide as a team. Each Survivor starts the game with at
@@ -308,22 +292,19 @@ These are your team’s Starting Equipment cards.
 The potent Vault cards are usually hidden
 on the board as treasures.
 
-
 <!-- page 7 -->
 
 8.
+
 Shuffle the Zombie cards into one deck and the Equipment cards into another. Place both decks face down
-close to the board.
-9.
+close to the board. 9.
 Place the miniatures representing the chosen Survivors
-on the starting Zone(s) indicated by the Quest.
-10.
+on the starting Zone(s) indicated by the Quest. 10.
 Each player places his Survivors’ Dashboard(s) in
 front of him. He makes sure the sliding arrow is
 on the “0” space in the blue area of the Danger Bar. He then
 places a tracker in the “0” slot of the Wound Bar and another
-tracker in the slot for the first (blue) Skill. Place 3 more trackers in the reserve slots on the top of the Dashboard.
-11.
+tracker in the slot for the first (blue) Skill. Place 3 more trackers in the reserve slots on the top of the Dashboard. 11.
 Decide who will be the first player, and give him
 the first player token.
 3 trackers
@@ -339,9 +320,7 @@ Clovis has
 a Starting
 Equipment card.
 
-
 ## Game Overview (p. 8)
-
 
 <!-- page 8 -->
 
@@ -383,9 +362,7 @@ The game is won immediately when all of the Quest objectives have been accomplis
 cooperative game, so all players win if the Quest objectives
 are fulfilled.
 
-
 ## The Basics (Definitions, Line of Sight, Movement) (pp. 9–11)
-
 
 <!-- page 9 -->
 
@@ -417,7 +394,6 @@ These two building
 Zones are separated
 by a wall, with
 an opening.
-
 
 <!-- page 10 -->
 
@@ -465,7 +441,6 @@ way through the street,
 up to the first Zone
 inside the building.
 
-
 <!-- page 11 -->
 
 MOVEMENT
@@ -497,9 +472,7 @@ Clovis has
 to open the
 door first.
 
-
 ## Equipment Cards, Combat Characteristics, Noise, Experience & Inventory (pp. 12–17)
-
 
 <!-- page 12 -->
 
@@ -525,7 +498,6 @@ be used in the same Zone as the Survivor. They are used with
 Melee Actions (see P. 33).
 Axe or Sword? There are many ways
 to hack and slice Zombies!
-
 
 <!-- page 13 -->
 
@@ -562,7 +534,6 @@ You’ll soon drop your starting Short Bow
 in favor of more potent Ranged weapons.
 Fireball and Mana Blast
 are Combat Spells.
-
 
 <!-- page 14 -->
 
@@ -648,7 +619,6 @@ reach. A max Range of “1”
 or more indicates the Short
 Bow is a Ranged weapon.
 
-
 <!-- page 15 -->
 
 The shufflers hunt by sight and sound. If they
@@ -725,7 +695,6 @@ as this value when a
 Magic Action is spent
 to use this spell.
 
-
 <!-- page 16 -->
 
 EXPERIENCE, DANGER LEVEL, AND SKILLS
@@ -774,7 +743,6 @@ Yellow Level:
 2 Runners
 Blue Level:
 No Zombies
-
 
 <!-- page 17 -->
 
@@ -828,9 +796,7 @@ Both Hands are primarily for combat.
 They can only hold cards bearing the
 Hand symbol, like weapons and spells.
 
-
 ## The Zombies (p. 18)
-
 
 <!-- page 18 -->
 
@@ -912,9 +878,7 @@ depth on Page 29.
 This token marks a Necromancer’s entry Zone.
 It is called a Necromancer Spawn token.
 
-
 ## Players' Phase (pp. 19–22)
-
 
 <!-- page 19 -->
 
@@ -985,7 +949,6 @@ Open a door
 symbol without
 die icon
 
-
 <!-- page 20 -->
 
 Many Quests feature colored doors. Usually, these cannot
@@ -1013,39 +976,39 @@ Buildings that are open at the start of the game are never
 spawned in.
 REORGANIZE/TRADE
 Give me that spell, you don’t even know how to read!
-- Then give me that crossbow before you hurt
-someone.
-– Baldric and Silas
-At the cost of one Action, a Survivor can reorganize the cards
-in his inventory in any way he wishes. The Survivor can
-simultaneously exchange any number of cards with one (and
-only one) other Survivor currently in the same Zone. This
-other Survivor reorganizes his own inventory for free.
-A Trade Action doesn’t have to be fair; you can trade everything for nothing, if both parties agree!
-Don’t spawn Zombies
-here. The closed
-door keeps the
-room unrevealed.
-Zombies will spawn
-in this building
-as soon as the
-door is opened.
-Zombie
-spawn!
-Zombie
-spawn!
-Zombie
-spawn!
-Zombie
-spawn!
-No closed door here, this
-building was revealed
-from the start. Don’t
-spawn Zombies here.
-Nelly opens the door,
-revealing the building
-for the first time.
 
+- Then give me that crossbow before you hurt
+  someone.
+  – Baldric and Silas
+  At the cost of one Action, a Survivor can reorganize the cards
+  in his inventory in any way he wishes. The Survivor can
+  simultaneously exchange any number of cards with one (and
+  only one) other Survivor currently in the same Zone. This
+  other Survivor reorganizes his own inventory for free.
+  A Trade Action doesn’t have to be fair; you can trade everything for nothing, if both parties agree!
+  Don’t spawn Zombies
+  here. The closed
+  door keeps the
+  room unrevealed.
+  Zombies will spawn
+  in this building
+  as soon as the
+  door is opened.
+  Zombie
+  spawn!
+  Zombie
+  spawn!
+  Zombie
+  spawn!
+  Zombie
+  spawn!
+  No closed door here, this
+  building was revealed
+  from the start. Don’t
+  spawn Zombies here.
+  Nelly opens the door,
+  revealing the building
+  for the first time.
 
 <!-- page 21 -->
 
@@ -1063,34 +1026,34 @@ page 32).
 Ranged Action
 Where did you learn to use a
 crossbow?
-- Back in the day, I used to
-go hunting with my father.
-- Isn’t poaching forbidden on
-the lord’s hunting grounds?
-- I think I just shot the
-sheriff.
-– Ann and Nelly
-The Survivor uses a Ranged weapon he is holding in Hand to
-fire at a single Zone within the Range shown on the weapon’s
-card (see Combat, page 32). In Zombicide: Black Plague, people
-shoot at Zones, not Actors. This is especially important for
-Targeting Priority Order (see page 34).
-Remember, using a Ranged weapon at Range 0 is still a
-Ranged Action.
-Magic Action
-For years, we convinced people
-that magic was reserved to an
-elite few. Sure, some rituals
-require some skill, but we created
-fireballs to be cast by our dumbest
-students in case of emergency.
-These days, these spells are the
-only ones that matter.
-– Baldric
-The Survivor uses a Combat spell (a spell with combat
-characteristics) he is holding in Hand to attack Zombies. This attack follows the same rules as Ranged
-Actions.
 
+- Back in the day, I used to
+  go hunting with my father.
+- Isn’t poaching forbidden on
+  the lord’s hunting grounds?
+- I think I just shot the
+  sheriff.
+  – Ann and Nelly
+  The Survivor uses a Ranged weapon he is holding in Hand to
+  fire at a single Zone within the Range shown on the weapon’s
+  card (see Combat, page 32). In Zombicide: Black Plague, people
+  shoot at Zones, not Actors. This is especially important for
+  Targeting Priority Order (see page 34).
+  Remember, using a Ranged weapon at Range 0 is still a
+  Ranged Action.
+  Magic Action
+  For years, we convinced people
+  that magic was reserved to an
+  elite few. Sure, some rituals
+  require some skill, but we created
+  fireballs to be cast by our dumbest
+  students in case of emergency.
+  These days, these spells are the
+  only ones that matter.
+  – Baldric
+  The Survivor uses a Combat spell (a spell with combat
+  characteristics) he is holding in Hand to attack Zombies. This attack follows the same rules as Ranged
+  Actions.
 
 <!-- page 22 -->
 
@@ -1113,22 +1076,21 @@ and cast it as their Turns go by.
 TAKE OR ACTIVATE
 AN OBJECTIVE
 How many nuns are needed to light a torch?
-- One. We are efficient and have no humor.
-– Ann and Clovis
-The Survivor takes an Objective or activates an Objective in
-the same Zone. The game effects are explained in the Quest’s
-description.
-MAKE SOME NOISE!
-The Survivor makes Noise in an attempt to attract Zombies.
-Place one Noise token in his Zone.
-DO NOTHING
-The Survivor does nothing and prematurely ends his Turn.
-His remaining Actions are lost.
-These are Enchantments.
 
+- One. We are efficient and have no humor.
+  – Ann and Clovis
+  The Survivor takes an Objective or activates an Objective in
+  the same Zone. The game effects are explained in the Quest’s
+  description.
+  MAKE SOME NOISE!
+  The Survivor makes Noise in an attempt to attract Zombies.
+  Place one Noise token in his Zone.
+  DO NOTHING
+  The Survivor does nothing and prematurely ends his Turn.
+  His remaining Actions are lost.
+  These are Enchantments.
 
 ## Zombies' Phase & Spawning (pp. 23–28)
-
 
 <!-- page 23 -->
 
@@ -1186,15 +1148,15 @@ Walkers. Both Survivors have full health and Clovis wears a
 Chainmail Armor (Armor 4+). The Walkers attack, each one
 inflicting one Wound. The players decide about the way these
 three Wounds are distributed among the Survivors:
-- One of them could endure them all. Clovis is the obvious choice
-as a buffer, as his Chainmail Armor can negate Wounds.
-- They can also share the Wounds in any way they please. They
-choose to give one to Baldric, and two to Clovis. Baldric has no
-Armor, and thus can’t negate the Wound he receives. Clovis rolls
-two dice for Armor (one for each Wound), obtaining • and •.
-One success! A Wound is negated, and Clovis takes the Wound his
-Armor failed to prevent.
 
+- One of them could endure them all. Clovis is the obvious choice
+  as a buffer, as his Chainmail Armor can negate Wounds.
+- They can also share the Wounds in any way they please. They
+  choose to give one to Baldric, and two to Clovis. Baldric has no
+  Armor, and thus can’t negate the Wound he receives. Clovis rolls
+  two dice for Armor (one for each Wound), obtaining • and •.
+  One success! A Wound is negated, and Clovis takes the Wound his
+  Armor failed to prevent.
 
 <!-- page 24 -->
 
@@ -1270,7 +1232,6 @@ Seeing several Survivor groups, a
 Zombie always goes for the noisiest
 (Baldric being closest doesn’t matter).
 
-
 <!-- page 25 -->
 
 PLAYING RUNNERS
@@ -1329,7 +1290,6 @@ Yellow Level:
 Blue Level:
 No Zombies
 
-
 <!-- page 26 -->
 
 Colored Spawn Zones
@@ -1380,7 +1340,6 @@ cards are
 drawn for this
 Spawn Zone.
 
-
 <!-- page 27 -->
 
 • If another Double Spawn card is then drawn, apply it to the
@@ -1429,7 +1388,6 @@ is drawn here, for
 the last Spawn Zone.
 Back to the first!
 
-
 <!-- page 28 -->
 
 Running Out of Miniatures
@@ -1461,9 +1419,7 @@ building Zone. Draw
 two Zombie cards for
 the first building Zone!
 
-
 ## Necromancers & Necromancer Cabals (pp. 29–31)
-
 
 <!-- page 29 -->
 
@@ -1520,7 +1476,6 @@ on their way
 to fight Clovis
 and Silas.
 
-
 <!-- page 30 -->
 
 • A Necromancer escapes the board as soon as he activates on his
@@ -1558,7 +1513,6 @@ with a regular
 red Zombie
 Spawn token.
 STEP 3: Evil ending
-
 
 <!-- page 31 -->
 
@@ -1607,9 +1561,7 @@ rules written on their Zombie cards. These rules are
 in effect from the moment they enter the board, until
 they flee or die.
 
-
 ## Combat (Melee, Ranged, Magic, Dragon Fire, Dual Wield, Reloading) (pp. 32–35)
-
 
 <!-- page 32 -->
 
@@ -1666,13 +1618,11 @@ Dice value: 3
 Dual
 Symbol
 
-
 <!-- page 33 -->
 
 • Abominations are killed with a 3 Damage hit (or more). As
 no weapon naturally has Damage 3 in Zombicide: Black Plague,
-you have to destroy the monster with Dragon Fire (see page
-35) or with Samson using a Damage 2 Melee weapon in conjunction with his +1 Damage: Melee Skill.
+you have to destroy the monster with Dragon Fire (see page 35) or with Samson using a Damage 2 Melee weapon in conjunction with his +1 Damage: Melee Skill.
 EXAMPLE: Silas unloads his two Repeating Crossbows on three
 Walkers guarding a Fatty and scores five hits. The first three shots
 easily blow away the Walkers. However, the Fatty takes the two
@@ -1703,27 +1653,27 @@ Range of “1” or more) in Hand can shoot at a Zone he can see
 (see Line of Sight, page 10) and that is within the weapon’s
 Range.
 Remember:
-- Inside a building, the Line of Sight is limited to the Zones
-that share an opening and just one Zone away.
-- Missed shots can cause Friendly Fire (see Page 34), so aim
-carefully!
-The Range of a weapon, indicated by the Range
-value on its card, is the number of Zones it can
-shoot across.
-The first of the two values shows the minimum Range. The
-weapon may not shoot at Zones closer than the minimum. In
-some cases this is 0, meaning the Survivor can shoot at targets
-in the Zone he currently occupies (it is still a Ranged Action).
-The second value shows the maximum Range of the weapon.
-A weapon cannot fire at Zones beyond the maximum Range.
-EXAMPLE: The Longbow has a Range of 1-3, which means it can
-shoot up to three Zones away but can’t be used in the same Zone
-as the Survivor. The Hand Crossbow has a Range of 0-1, which
-means it can shoot targets in its owner’s current Zone or at an
-adjacent Zone.
-Range
-symbol
 
+- Inside a building, the Line of Sight is limited to the Zones
+  that share an opening and just one Zone away.
+- Missed shots can cause Friendly Fire (see Page 34), so aim
+  carefully!
+  The Range of a weapon, indicated by the Range
+  value on its card, is the number of Zones it can
+  shoot across.
+  The first of the two values shows the minimum Range. The
+  weapon may not shoot at Zones closer than the minimum. In
+  some cases this is 0, meaning the Survivor can shoot at targets
+  in the Zone he currently occupies (it is still a Ranged Action).
+  The second value shows the maximum Range of the weapon.
+  A weapon cannot fire at Zones beyond the maximum Range.
+  EXAMPLE: The Longbow has a Range of 1-3, which means it can
+  shoot up to three Zones away but can’t be used in the same Zone
+  as the Survivor. The Hand Crossbow has a Range of 0-1, which
+  means it can shoot targets in its owner’s current Zone or at an
+  adjacent Zone.
+  Range
+  symbol
 
 <!-- page 34 -->
 
@@ -1818,7 +1768,6 @@ require Reloading, a single Action reloads both.
 and then execute another Ranged Action to fire at another
 Zone with the other Dual reloadable weapon.
 
-
 <!-- page 35 -->
 
 EXAMPLE: Nelly holds two Hand Crossbows at the beginning of
@@ -1853,9 +1802,7 @@ Step 2: All Zombies moved to chase Ann. The nun now throws her
 Torch in the Dragon Bile: Dragon Fire! All Zombies in the token’s
 Zone are eliminated. Burn! Ann earns all experience points!
 
-
 ## Vaults & Vault Artifacts (pp. 36–37)
-
 
 <!-- page 36 -->
 
@@ -1888,7 +1835,6 @@ Zombie Spawn in the building. Two Walkers are here!
 The Elf has no Line of Sight on the other side, and thus
 can’t shoot to kill the Zombie standing right there.
 
-
 <!-- page 37 -->
 
 VAULT ARTIFACTS
@@ -1920,7 +1866,9 @@ some Zones will double or even triple their spawn rate!
 tokens on the board, the game is over if a Necromancer
 escapes. This Spawn token limit is increased by 1 for every 2
 Survivors above the sixth (rounded up).
+
 # SURVIVORS
+
 ADDITIONAL
 SPAWN TOKENS
 SPAWN
@@ -1935,9 +1883,7 @@ through the open door. Silas killed him, then Moved into the
 building, and finally killed the second Walker. The way to the
 Objective is clear as the Abomination is about to enter the Vault!
 
-
 ## Game Round Summary (Quick Reference) (p. 56)
-
 
 <!-- page 56 -->
 

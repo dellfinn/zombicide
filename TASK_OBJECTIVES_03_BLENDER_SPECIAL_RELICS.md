@@ -1,6 +1,7 @@
 # TASK_OBJECTIVES_03_BLENDER_SPECIAL_RELICS — Modelagem 3D no Blender: Livro Negro (Quest 2) & Farol de Vigília
 
 ## Contexto
+
 - Leia `AGENTS.md`, `tools/blender-kit/README.md`, `references/objectives/README.md` e abra a imagem de referência:
   - `references/objectives/ref-objectives-black-book-beacon.jpg`
 - Use os MCPs disponíveis: `@Git` para todas as operações Git locais (crie e trabalhe em um **git worktree dedicado** na branch `feat/objectives-blender-special` — nunca faça `git checkout` na árvore principal) e `@desktop-commander` para executar o Blender em modo headless (`/Applications/Blender.app/Contents/MacOS/Blender --background`).
@@ -8,6 +9,7 @@
 - **Diretriz de fidelidade:** reproduzir a silhueta, proporções, materiais e leitura isométrica de `references/objectives/ref-objectives-black-book-beacon.jpg` usando exclusivamente a paleta e utilitários de `tools/blender-kit/style_kit.py`. Como são modelos 3D procedurais, priorize silhueta icônica, bevels limpos, AO bem marcado e contraste imediato sobre piso escuro.
 
 ## Shared Contract (Contrato Compartilhado entre Agentes 1, 2 e 3)
+
 - **Kit Blender compartilhado:** `tools/blender-kit/` (`style_kit.py`, `compare_visual.py`, `render_studio_compare.py`).
 - **Referências visuais:** `references/objectives/`:
   - `ref-objectives-red-blue-green.jpg` (Objetivo Vermelho/Oculto, Azul, Verde)
@@ -24,6 +26,7 @@
 - **Padrão de escala:** `TILE_SIZE = 5.0`, orçamento máximo `MAX_TRIS_BY_CATEGORY["objective"] = 1600` (Livro Negro) e `MAX_TRIS_BY_CATEGORY["beacon"] = 1800` (Farol de Vigília).
 
 ## Exclusive File Ownership
+
 - **Permitido criar/editar:**
   - `tools/blender-objectives/build_special_objectives.py`
   - `tools/blender-objectives/blend/objective_black_book.blend`
@@ -39,6 +42,7 @@
   - `tools/blender-kit/**` (apenas importe dele!)
 
 ## Requisitos Detalhados
+
 1. **Importar obrigatoriamente de `tools/blender-kit/style_kit.py`:**
    - Usar `PALETTE`, `build_shared_materials()`, `apply_bevel`, `polish_mesh_normals`, `generate_consistent_uvs`, `bake_and_attach_ao`, `finalize_and_ground`, `export_glb`, `save_blend`, `render_and_compare`, `triangle_count`.
 2. **Modelo 1 — O Livro Negro (`previews/pecas/objetivo-livro-negro.glb`):**
@@ -57,9 +61,11 @@
    - Validar orçamento de triângulos (`<= 1600` e `<= 1800`).
 
 ## Verificação Obrigatória
+
 ```bash
 export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
 /Applications/Blender.app/Contents/MacOS/Blender --background --python tools/blender-objectives/build_special_objectives.py
 ```
+
 - Confirmar saída sem erros, contagem de triângulos dentro do limite, GLBs válidos em `previews/pecas/objetivo-livro-negro.glb` e `previews/pecas/farol-vigilia.glb`, e inspeção visual dos `*_compare.png`.
 - Commitar todas as alterações na branch `feat/objectives-blender-special` via `@Git` (Conventional Commits), sem merge automático na `main`.

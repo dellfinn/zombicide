@@ -14,6 +14,7 @@ Sistema modular de encaixe de equipamentos 3D (`previews/equipamentos/*.glb`) no
 - `prepareCharacterGltfHierarchy`, `findSkeletonBone`, `clearAttachedEquipment`, `attachEquipmentToSkeleton`, `attachNecromancerSignatureProps`.
 
 ## Convenções de Orientação e Regras
+
 - Empunhadura na origem `(0, 0, 0)`:
   - Armas corpo a corpo (`espada`, `espada-curta`, `adaga`, `machado`, `machado-duplo`, `martelo`): eixo longo em `+Y`.
   - Arcos (`arco-curto`, `arco-longo`): lâminas em `±Y`, corda voltada para `-X`, sempre em `LeftHand`.

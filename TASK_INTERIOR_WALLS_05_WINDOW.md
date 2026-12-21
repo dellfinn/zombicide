@@ -1,6 +1,7 @@
 # TASK_INTERIOR_WALLS_05_WINDOW — Parede Interna com Janela Gradeada (Blender 5.3)
 
 ## Context
+
 - Leia `AGENTS.md` e `docs/MASTER_PROMPT.md` antes de iniciar.
 - Use um git worktree dedicado com branch própria `feat/interior-wall-window` (nunca faça `git checkout` na árvore principal).
 - Preserve intactos todos os arquivos locais não relacionados (especialmente `.agents/skills/parallel-task-dispatcher/`).
@@ -9,6 +10,7 @@
 - Use `@Git` para commit final em Conventional Commits (sem merge automático na `main` e sem force push).
 
 ## Shared Contract (Idêntico para todos os 6 agentes)
+
 - **Escala do tabuleiro:** `DEFAULT_TILE_SIZE = 5.0`, `DEFAULT_GRID_SIZE = 3` → **1 célula = `1.6667` m**.
 - **Dimensões modulares (Blender Z-up → Three.js Y-up via `export_yup=True`):**
   - Base exatamente em `Z = 0` e centrada em XY (`finalize_and_ground`).
@@ -27,7 +29,9 @@
   - Agente 6: `apps/web/src/visual/board/modular/interiorWallLayout.ts`, `InteriorWallLayer.tsx`, `ModularFloorRenderer.tsx`, `tests/interior-wall-layout.test.ts`
 
 ## Exclusive File Ownership
+
 **Allowed to edit/create:**
+
 - `tools/blender-interior-walls/build_interior_wall_window.py`
 - `tools/blender-interior-walls/blend/interior_wall_window.blend`
 - `tools/blender-interior-walls/previews/ao/interior_wall_window_ao.png`
@@ -36,12 +40,15 @@
 - `apps/web/public/models/interior-walls/interior_wall_window.glb`
 
 **Do NOT touch:**
+
 - Arquivos de outros agentes (`straight`, `doorway`, `arch`, `corner`)
 - Qualquer arquivo em `apps/web/src/` ou `packages/engine/`
 - `tools/blender-outskirts/style_kit.py`
 
 ## Detailed Requirements
+
 Modele `interior_wall_window` fiel à imagem `references/interior-walls/interior_wall_window.jpg`:
+
 1. Corpo de alvenaria de pedra escura (`Mat_Outskirts_StoneDark` / `Mat_Outskirts_StoneMid` / toques de `Mat_Outskirts_StoneMoss`) com plinto moldurado na base (`Y = 0.26 m`, `Z = 0.11 m`).
 2. Vão central vazado em arco gótico com peitoril de pedra chanfrado (`Mat_Outskirts_StoneMid`) e moldura interna rebaixada.
 3. Grade de ferro enferrujado (`Mat_Outskirts_IronDark`) com barras verticais pontiagudas, travessa horizontal e arcos góticos no topo do vão.
@@ -49,6 +56,7 @@ Modele `interior_wall_window` fiel à imagem `references/interior-walls/interior
 5. Garanta `<= 1600` triângulos, base em `Z = 0`, `UVMap` + `UVMap_AO` e AO 1024px assado no Cycles.
 
 ## Verification Steps
+
 1. Execute o script no Blender 5.3+:
    ```bash
    /Applications/Blender.app/Contents/MacOS/Blender --background --python tools/blender-interior-walls/build_interior_wall_window.py

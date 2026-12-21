@@ -17,6 +17,7 @@ Elevar o acabamento visual dos componentes compartilhados (`OrnatePopover`, `Orn
 ## 3. Propriedade Exclusiva de Arquivos
 
 **Permitido editar/criar:**
+
 - `apps/web/src/visual/ui/OrnatePopover.tsx`
 - `apps/web/src/visual/ui/OrnateFrame.tsx`
 - `apps/web/src/visual/ui/EventOverlays.tsx`
@@ -27,6 +28,7 @@ Elevar o acabamento visual dos componentes compartilhados (`OrnatePopover`, `Orn
 - Novos assets em `apps/web/src/visual/ui/assets/overlays/*` (PNG/WebP/SVG)
 
 **PROIBIDO tocar:**
+
 - `PartyTurnRail.*`, `SurvivorPips.tsx`, `MissionStatusHud.*`, `GameHudLayout.*`, `ActionBar.*`, `EquipmentCardArt.tsx`, `EndTurnButton.tsx`, `GameTable3D.tsx`, `types.ts`.
 
 ## 4. Requisitos Visuais Detalhados
@@ -48,10 +50,10 @@ Elevar o acabamento visual dos componentes compartilhados (`OrnatePopover`, `Orn
 2. Rode `export PATH="/opt/homebrew/bin:$PATH" && node --test apps/web/src/visual/hud/tests/hud.test.ts apps/web/src/visual/ui/tests/uiKit.test.ts`.
 3. **O Google Chrome já está aberto fora do sandbox na porta `9222`** (NÃO tente usar `chromium.launch` em `/Applications/Google Chrome.app`, pois dá `spawn EPERM`). Conecte via Playwright CDP abrindo sua própria aba:
    ```js
-   const browser = await chromium.connectOverCDP('http://localhost:9222');
+   const browser = await chromium.connectOverCDP("http://localhost:9222");
    const page = await browser.contexts()[0].newPage();
    await page.setViewportSize({ width: 1600, height: 960 });
-   await page.goto('http://localhost:5173/preview-ui-kit.html', { waitUntil: 'networkidle' });
+   await page.goto("http://localhost:5173/preview-ui-kit.html", { waitUntil: "networkidle" });
    // capture o print em /tmp/hud-task-04.png e feche apenas a sua aba com `await page.close()` (NUNCA feche o browser!)
    ```
 4. Inspecione `/tmp/hud-task-04.png` com `view_file` lado a lado com `references/ui/crops/ref-top-objective-backpack.png e references/ui/states/*.jpg`. Itere até ficar visualmente fiel à referência.

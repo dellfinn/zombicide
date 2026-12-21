@@ -140,7 +140,7 @@ function resolveEquipTarget(state: SoloMatchState, characterId: string, definiti
   const survivor = state.match.characters[characterId];
   const inventory = state.match.inventories[characterId];
   if (survivor === undefined || inventory === undefined) {
-    return { error: `Sobrevivente "${characterId}" não encontrado.` } as const;
+    return { ok: false, error: `Sobrevivente "${characterId}" não encontrado.` } as const;
   }
   const normalizedDefId = definitionId.trim();
   const definition =
@@ -148,10 +148,11 @@ function resolveEquipTarget(state: SoloMatchState, characterId: string, definiti
     DEFAULT_ITEM_DEFINITIONS[normalizedDefId];
   if (definition === undefined || isTrapDefinition(definition)) {
     return {
+      ok: false,
       error: `Equipamento "${definitionId}" não encontrado no catálogo equipável.`,
     } as const;
   }
-  return { survivor, inventory, definition } as const;
+  return { ok: true, survivor, inventory, definition } as const;
 }
 
 /**
@@ -169,7 +170,7 @@ export function debugEquipSurvivorItem(
 ): DebugStepSummary {
   const { characterId } = options;
   const resolved = resolveEquipTarget(state, characterId, options.definitionId);
-  if ("error" in resolved) return emptyDebugStep(state, resolved.error, false);
+  if (!resolved.ok) return emptyDebugStep(state, resolved.error, false);
   const { survivor, inventory, definition } = resolved;
 
   const { targetSlot } = classifyItemDefinition(definition);

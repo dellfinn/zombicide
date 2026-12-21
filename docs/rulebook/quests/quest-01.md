@@ -1,14 +1,14 @@
 # Quest 1: BIG GAME HUNTING
 
-| Campo | Valor |
-|---|---|
-| **ID** | `quest-01` |
-| **Dificuldade** | EASY |
-| **Sobreviventes** | 6+ SURVIVORS |
-| **Duração estimada** | 60 MINUTES |
-| **Páginas no manual** | 40 |
-| **Peças necessárias** | 1V, 2R, 8V, 9V |
-| **Mapa (imagem)** | `../maps/quest-01-map.png` |
+| Campo                 | Valor                      |
+| --------------------- | -------------------------- |
+| **ID**                | `quest-01`                 |
+| **Dificuldade**       | EASY                       |
+| **Sobreviventes**     | 6+ SURVIVORS               |
+| **Duração estimada**  | 60 MINUTES                 |
+| **Páginas no manual** | 40                         |
+| **Peças necessárias** | 1V, 2R, 8V, 9V             |
+| **Mapa (imagem)**     | `../maps/quest-01-map.png` |
 
 ## Narrativa
 
@@ -26,6 +26,7 @@ We quickly discovered the starting point of the zombie invasion. Other survivors
 ## Objetivos
 
 Reach these objectives in any order to win the game:
+
 - Slay the beast and its master. Kill at least one Abomination and one Necromancer.
 - Raid the laboratory. Take all Objectives.
 

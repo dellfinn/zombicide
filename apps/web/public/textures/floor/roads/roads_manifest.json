@@ -7,10 +7,7 @@
   "variants": [
     {
       "id": "road_cobble_straight",
-      "connectors": [
-        "N",
-        "S"
-      ],
+      "connectors": ["N", "S"],
       "connectorMask": 5,
       "albedo": "/textures/floor/roads/road_cobble_straight_albedo.webp",
       "normal": "/textures/floor/roads/road_cobble_straight_normal.webp",
@@ -23,10 +20,7 @@
     },
     {
       "id": "road_cobble_curve",
-      "connectors": [
-        "E",
-        "S"
-      ],
+      "connectors": ["E", "S"],
       "connectorMask": 6,
       "albedo": "/textures/floor/roads/road_cobble_curve_albedo.webp",
       "normal": "/textures/floor/roads/road_cobble_curve_normal.webp",
@@ -39,11 +33,7 @@
     },
     {
       "id": "road_cobble_tee",
-      "connectors": [
-        "E",
-        "W",
-        "S"
-      ],
+      "connectors": ["E", "W", "S"],
       "connectorMask": 14,
       "albedo": "/textures/floor/roads/road_cobble_tee_albedo.webp",
       "normal": "/textures/floor/roads/road_cobble_tee_normal.webp",
@@ -56,12 +46,7 @@
     },
     {
       "id": "road_cobble_cross",
-      "connectors": [
-        "N",
-        "E",
-        "S",
-        "W"
-      ],
+      "connectors": ["N", "E", "S", "W"],
       "connectorMask": 15,
       "albedo": "/textures/floor/roads/road_cobble_cross_albedo.webp",
       "normal": "/textures/floor/roads/road_cobble_cross_normal.webp",
@@ -74,9 +59,7 @@
     },
     {
       "id": "road_cobble_to_dirt",
-      "connectors": [
-        "N"
-      ],
+      "connectors": ["N"],
       "connectorMask": 1,
       "albedo": "/textures/floor/roads/road_cobble_to_dirt_albedo.webp",
       "normal": "/textures/floor/roads/road_cobble_to_dirt_normal.webp",
@@ -89,10 +72,7 @@
     },
     {
       "id": "road_cobble_moss_alley",
-      "connectors": [
-        "N",
-        "S"
-      ],
+      "connectors": ["N", "S"],
       "connectorMask": 5,
       "albedo": "/textures/floor/roads/road_cobble_moss_alley_albedo.webp",
       "normal": "/textures/floor/roads/road_cobble_moss_alley_normal.webp",

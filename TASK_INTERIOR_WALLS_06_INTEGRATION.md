@@ -1,6 +1,7 @@
 # TASK_INTERIOR_WALLS_06_INTEGRATION — Integração das Paredes Internas 3D no Tabuleiro Modular
 
 ## Context
+
 - Leia `AGENTS.md`, `docs/MASTER_PROMPT.md` e `apps/web/src/visual/board/modular/README.md` antes de alterar código.
 - Use um git worktree dedicado com branch própria `feat/interior-walls-integration` (nunca faça `git checkout` na árvore principal).
 - Preserve intactos todos os arquivos locais não relacionados (especialmente `.agents/skills/parallel-task-dispatcher/`).
@@ -8,6 +9,7 @@
 - Use `@Git` para commit final em Conventional Commits (sem merge automático na `main` e sem force push).
 
 ## Shared Contract (Idêntico para todos os 6 agentes)
+
 - **Escala do tabuleiro:** `DEFAULT_TILE_SIZE = 5.0`, `DEFAULT_GRID_SIZE = 3` → **1 célula = `1.6667` m** (`cellSize = boardMetrics.tileSize / gridSize`).
 - **Base de URL dos modelos:** `INTERIOR_WALL_MODEL_BASE_URL = '/models/interior-walls'`.
 - **Peças reservadas (produzidas em paralelo pelos Agentes 1–5):**
@@ -19,7 +21,9 @@
 - **Materiais compartilhados:** todos os 5 GLBs usam nomes `Mat_Outskirts_*` compatíveis com `applyOutskirtsThemeMaterials` (`apps/web/src/visual/effects/outskirtsMaterials.ts`), preservando `aoMap` assado.
 
 ## Exclusive File Ownership
+
 **Allowed to edit/create:**
+
 - `apps/web/src/visual/board/modular/interiorWallLayout.ts` (novo — lógica pura e determinística, sem React/Three.js)
 - `apps/web/src/visual/board/modular/InteriorWallLayer.tsx` (novo — componente React Three Fiber)
 - `apps/web/src/visual/board/modular/ModularFloorRenderer.tsx` (editar para montar `<InteriorWallLayer />`)
@@ -27,11 +31,13 @@
 - `apps/web/src/visual/board/modular/tests/interior-wall-layout.test.ts` (novo — testes de regressão)
 
 **Do NOT touch:**
+
 - Qualquer arquivo em `tools/blender-interior-walls/` ou `apps/web/public/models/interior-walls/`
 - `apps/web/src/visual/effects/outskirtsLayout.ts`
 - `packages/engine/`
 
 ## Detailed Requirements
+
 1. **`interiorWallLayout.ts` (puro e determinístico, zero `Math.random`):**
    - Exporte `INTERIOR_WALL_MODEL_BASE_URL = '/models/interior-walls'` e `INTERIOR_WALL_MODELS` listando os 5 arquivos `.glb`.
    - Exporte `computeInteriorWallPlacements(transitions, boardMetrics, gridSize, seed?)`:
@@ -56,6 +62,7 @@
    - Base sempre em `Y = 0` e URLs válidas começando em `/models/interior-walls/interior_wall_`.
 
 ## Verification Steps
+
 1. Execute:
    ```bash
    export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"

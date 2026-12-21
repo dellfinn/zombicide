@@ -4,6 +4,7 @@
 
 Leia `AGENTS.md` e `tools/floor-pipeline/README.md` antes de começar.
 As referências visuais aprovadas estão salvas em:
+
 - `references/floors/concept_interiors_sheet.jpg` (prancha 2×2 dos 4 pisos internos harmonizados)
 - `references/floors/concept_isometric_preview.jpg` (prévia integrada com as paredes 3D)
 
@@ -32,6 +33,7 @@ Todas as 4 frentes de `FLOORS` seguem exatamente estes identificadores, caminhos
 ## Propriedade Exclusiva de Arquivos
 
 **Permitido criar/editar:**
+
 - `tools/floor-pipeline/internal/pbr/materials.go` (ajustar APENAS os 4 avaliadores internos listados acima)
 - `tools/floor-pipeline/internal/pbr/materials_interior_test.go` (novo)
 - `apps/web/public/textures/floor/building_wood_dark_albedo.webp`
@@ -48,6 +50,7 @@ Todas as 4 frentes de `FLOORS` seguem exatamente estes identificadores, caminhos
 - `apps/web/public/textures/floor/vault_carved_slate_roughness.webp`
 
 **NÃO tocar em:**
+
 - `tools/floor-pipeline/internal/pbr/roads.go` ou `cmd/roadgen/**` (Agente 1)
 - `apps/web/public/textures/floor/roads/**` (Agente 1)
 - `apps/web/public/textures/floor/manifest.json` (mantenha compatível com `floorgen validate`)

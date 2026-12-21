@@ -1,14 +1,14 @@
 # Quest 3: THE SHEPHERDS
 
-| Campo | Valor |
-|---|---|
-| **ID** | `quest-03` |
-| **Dificuldade** | MEDIUM |
-| **Sobreviventes** | 6+ SURVIVORS |
-| **Duração estimada** | 90 MINUTES |
-| **Páginas no manual** | 42 |
-| **Peças necessárias** | 1R, 2R, 3V, 4V, 5R, 9V |
-| **Mapa (imagem)** | `../maps/quest-03-map.png` |
+| Campo                 | Valor                      |
+| --------------------- | -------------------------- |
+| **ID**                | `quest-03`                 |
+| **Dificuldade**       | MEDIUM                     |
+| **Sobreviventes**     | 6+ SURVIVORS               |
+| **Duração estimada**  | 90 MINUTES                 |
+| **Páginas no manual** | 42                         |
+| **Peças necessárias** | 1R, 2R, 3V, 4V, 5R, 9V     |
+| **Mapa (imagem)**     | `../maps/quest-03-map.png` |
 
 ## Narrativa
 

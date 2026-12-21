@@ -24,18 +24,21 @@ Todas as 5 frentes operam com propriedade estritamente disjunta de arquivos:
 - **Frente 05 (`feat/refactor-web-hud-css`)**: `apps/web/src/visual/hud/ActionBar.tsx`, `apps/web/src/visual/hud/actionBar/**`, `apps/web/src/visual/ui/uiKit.module.css` (+ parciais em `apps/web/src/visual/ui/styles/**`) e `apps/web/src/visual/ui/screenKit/screenKit.module.css` (+ parciais em `apps/web/src/visual/ui/screenKit/styles/**`).
 
 **Regra de estabilidade de contratos**:
+
 - Preservar 100% dos exports públicos dos barrels `packages/engine/inventory/index.ts`, `packages/engine/missions/index.ts`, `packages/engine/characters/index.ts` e `packages/engine/enemies/index.ts`, bem como dos arquivos fachada (`inventory.ts`, `missions.ts`, `resolvers.ts`, `phase.ts`).
 - Regra arquitetural inviolável: zero DOM, React, Three.js ou Socket.IO. Preservar invariantes de conservação exata de cartas e miniaturas.
 
 ## Propriedade Exclusiva de Arquivos
 
 **Permitido editar/criar:**
+
 - `packages/engine/inventory/**`
 - `packages/engine/missions/**`
 - `packages/engine/characters/**`
 - `packages/engine/enemies/**`
 
 **NÃO tocar em:**
+
 - `packages/engine/singleplayer/**` (Frente 02)
 - `packages/engine/engine.ts`
 - `apps/**`

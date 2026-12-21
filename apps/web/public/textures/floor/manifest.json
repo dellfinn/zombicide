@@ -188,10 +188,7 @@
   "decals": [
     {
       "id": "decal_puddle",
-      "allowedCategories": [
-        "street",
-        "corridor"
-      ],
+      "allowedCategories": ["street", "corridor"],
       "albedo": "/textures/floor/decals/decal_puddle.webp",
       "minScale": 0.25,
       "maxScale": 0.55,
@@ -199,11 +196,7 @@
     },
     {
       "id": "decal_moss_patch",
-      "allowedCategories": [
-        "street",
-        "corridor",
-        "vault"
-      ],
+      "allowedCategories": ["street", "corridor", "vault"],
       "albedo": "/textures/floor/decals/decal_moss_patch.webp",
       "minScale": 0.22,
       "maxScale": 0.5,
@@ -211,13 +204,7 @@
     },
     {
       "id": "decal_cracks",
-      "allowedCategories": [
-        "street",
-        "building",
-        "corridor",
-        "vault",
-        "exit"
-      ],
+      "allowedCategories": ["street", "building", "corridor", "vault", "exit"],
       "albedo": "/textures/floor/decals/decal_cracks.webp",
       "minScale": 0.2,
       "maxScale": 0.48,
@@ -225,12 +212,7 @@
     },
     {
       "id": "decal_soot",
-      "allowedCategories": [
-        "street",
-        "building",
-        "corridor",
-        "vault"
-      ],
+      "allowedCategories": ["street", "building", "corridor", "vault"],
       "albedo": "/textures/floor/decals/decal_soot.webp",
       "minScale": 0.24,
       "maxScale": 0.52,
@@ -238,11 +220,7 @@
     },
     {
       "id": "decal_leaves",
-      "allowedCategories": [
-        "street",
-        "corridor",
-        "exit"
-      ],
+      "allowedCategories": ["street", "corridor", "exit"],
       "albedo": "/textures/floor/decals/decal_leaves.webp",
       "minScale": 0.25,
       "maxScale": 0.55,
@@ -250,9 +228,7 @@
     },
     {
       "id": "decal_cart_tracks",
-      "allowedCategories": [
-        "street"
-      ],
+      "allowedCategories": ["street"],
       "albedo": "/textures/floor/decals/decal_cart_tracks.webp",
       "minScale": 0.35,
       "maxScale": 0.65,

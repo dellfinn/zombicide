@@ -30,8 +30,12 @@
     "playwright-report/**"
   ],
   "rules": {
+    "import/max-dependencies": "off",
     "import/no-cycle": "error",
     "import/no-unassigned-import": "off",
+    "max-depth": "off",
+    "max-lines": "off",
+    "max-lines-per-function": "off",
     "no-console": "off",
     "no-inline-comments": "off",
     "no-negated-condition": "off",

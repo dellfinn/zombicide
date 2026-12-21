@@ -4,6 +4,7 @@
 
 Leia `AGENTS.md` e `tools/floor-pipeline/README.md` antes de começar.
 As referências visuais aprovadas estão salvas em:
+
 - `references/floors/concept_roads_sheet.jpg` (prancha 3×2 das 6 estradas modulares)
 - `references/floors/concept_isometric_preview.jpg` (prévia integrada com as paredes 3D)
 
@@ -40,12 +41,14 @@ Todas as 4 frentes de `FLOORS` seguem exatamente estes identificadores, caminhos
 ## Propriedade Exclusiva de Arquivos
 
 **Permitido criar/editar:**
+
 - `tools/floor-pipeline/internal/pbr/roads.go` (novo)
 - `tools/floor-pipeline/internal/pbr/roads_test.go` (novo)
 - `tools/floor-pipeline/cmd/roadgen/main.go` (novo CLI independente)
 - `apps/web/public/textures/floor/roads/**` (18 arquivos `.webp` + `roads_manifest.json`)
 
 **NÃO tocar em:**
+
 - `tools/floor-pipeline/internal/pbr/materials.go` (Agente 2)
 - `tools/floor-pipeline/internal/manifest/manifest.go`
 - `apps/web/public/textures/floor/*.webp` ou `manifest.json` (Agente 2)

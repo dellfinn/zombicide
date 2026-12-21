@@ -1,6 +1,7 @@
 # TASK_OBJECTIVES_01_SVG_SEALS_AND_SCENE — Selos Rúnicos SVG (≥ 90% Fidelidade) e Integração na Cena 3D
 
 ## Contexto
+
 - Leia `AGENTS.md`, `references/objectives/README.md` e abra as imagens de referência:
   - `references/objectives/ref-objectives-red-blue-green.jpg`
   - `references/objectives/ref-objective-exit-zone.jpg`
@@ -11,6 +12,7 @@
 - **Meta de fidelidade:** para todos os selos e emblemas feitos em SVG/shader no piso (Vermelho, Azul, Verde, Saída e anel base de Vaults/Livro Negro/Farol), a semelhança visual com as imagens de referência deve ser **no mínimo 90% idêntica**, acompanhando a linguagem visual do círculo rúnico de Spawn de Zumbi (`PortalAura.tsx` + `spawnSealConfig.ts`).
 
 ## Shared Contract (Contrato Compartilhado entre Agentes 1, 2 e 3)
+
 - **Kit Blender compartilhado:** `tools/blender-kit/` (`style_kit.py`, `compare_visual.py`, `render_studio_compare.py`).
 - **Referências visuais:** `references/objectives/`:
   - `ref-objectives-red-blue-green.jpg` (Objetivo Vermelho/Oculto, Azul, Verde)
@@ -33,6 +35,7 @@
 - **Padrão de escala:** `DEFAULT_TILE_SIZE = 5.0`, diâmetro seguro do selo respeitando `wallClearance` (mesma lógica de `computeSpawnSealMetrics` em `spawnSealConfig.ts`).
 
 ## Exclusive File Ownership
+
 - **Permitido criar/editar:**
   - `apps/web/public/assets/effects/objective-seal-red.svg`
   - `apps/web/public/assets/effects/objective-seal-blue.svg`
@@ -54,6 +57,7 @@
   - `apps/web/src/visual/effects/Scenery.tsx`, `tileArchitecture.ts`, `Dice*`
 
 ## Requisitos Detalhados
+
 1. **SVGs de altíssima fidelidade (≥ 90% idênticos às referências):**
    - `objective-seal-red.svg`: círculo rúnico duplo com 4 pontas cardeais afiadas (estilo bússola gótica), runas medievais entre os anéis, e no centro um **selo de cera carmesim com borda irregular orgânica e um `X` chanfrado em relevo**, com gradientes/glow rubi-alaranjado (`#ff5a45`, `#c9382e`, `#ffd0a8`).
    - `objective-seal-blue.svg`: mesmo anel rúnico cardeal em azul-safira/ciano (`#58b8ff`, `#2c6ec9`, `#d9f4ff`) com **escudo medieval ornamentado e chave antiga vertical em relevo** no centro.
@@ -80,11 +84,13 @@
    - Validar paletas de todos os tipos (`red`, `blue`, `green`, `exit`, `vault_yellow`, `vault_violet`, `black_book`, `beacon`), cálculo determinístico de métricas com `wallClearance`, geração determinística de faíscas e existência dos 5 arquivos SVG.
 
 ## Verificação Obrigatória
+
 ```bash
 export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
 npx tsc --noEmit -p apps/web/tsconfig.json
 npm --workspace=@vigilia/web exec -- vite build
 node --test apps/web/src/visual/effects/tests/objectiveSeal.test.ts apps/web/src/visual/hud/tests/hud.test.ts
 ```
+
 - Validar visualmente no `@Playwright` (`http://localhost:5173/`, aba própria) em Quest 1 (tokens de objetivo) e comparar screenshot com `references/objectives/ref-objectives-red-blue-green.jpg` usando `python3 tools/blender-kit/compare_visual.py scene`.
 - Commitar todas as alterações na branch `feat/objectives-svg-seals` via `@Git` (Conventional Commits), sem merge automático na `main`.

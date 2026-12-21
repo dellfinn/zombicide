@@ -21,12 +21,14 @@ Todas as 5 frentes operam com propriedade estritamente disjunta de arquivos:
 - **Frente 05 (`feat/refactor-web-hud-css`)**: `apps/web/src/visual/hud/ActionBar.tsx`, `apps/web/src/visual/hud/actionBar/**`, `apps/web/src/visual/ui/uiKit.module.css` (+ parciais em `apps/web/src/visual/ui/styles/**`) e `apps/web/src/visual/ui/screenKit/screenKit.module.css` (+ parciais em `apps/web/src/visual/ui/screenKit/styles/**`).
 
 **Regra de estabilidade de contratos**:
+
 - `apps/web/src/visual/ui/EventOverlays.tsx` deve continuar exportando exatamente todos os 6 componentes e todos os tipos/interfaces públicos atuais (re-exportando de `./eventOverlays`).
 - `apps/web/src/visual/studio/DebugStudio.tsx` deve continuar exportando `DebugStudio`, `DebugStudioProps`, `StudioLoadoutPreset` e `STUDIO_LOADOUT_PRESETS` (para manter compatibilidade com `apps/web/src/visual/studio/index.ts` e `main.tsx`).
 
 ## Propriedade Exclusiva de Arquivos
 
 **Permitido editar/criar:**
+
 - `apps/web/src/visual/ui/EventOverlays.tsx` (virar fachada de re-export)
 - `apps/web/src/visual/ui/eventOverlays/**` (novos arquivos de componentes e tipos)
 - `apps/web/src/visual/ui/tests/eventOverlays.test.ts` (novos testes unitários de regressão)
@@ -36,6 +38,7 @@ Todas as 5 frentes operam com propriedade estritamente disjunta de arquivos:
 - `apps/web/src/visual/studio/tests/debugStudioRefactor.test.ts` (novos testes unitários de regressão)
 
 **NÃO tocar em:**
+
 - `apps/web/src/main.tsx` (Frente 01)
 - `apps/web/src/visual/ui/uiKit.module.css` e `apps/web/src/visual/ui/screenKit/**` (Frente 05)
 - `apps/web/src/visual/hud/**` (Frente 05)

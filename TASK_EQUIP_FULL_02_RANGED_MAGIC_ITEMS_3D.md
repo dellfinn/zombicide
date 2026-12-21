@@ -1,6 +1,7 @@
 # TASK 02 — Modelagem 3D Independente: Arcos, Bestas, Feitiços/Pergaminhos e Itens (Black Plague)
 
 ## Contexto e Regras Obrigatórias
+
 - Leia `AGENTS.md`, `docs/MASTER_PROMPT.md` e `previews/equipamentos/README.md` antes de começar.
 - Use o MCP `@Git` para todas as operações Git locais (e `@desktop-commander` / `@codebase-memory-mcp` conforme necessário).
 - Crie e trabalhe em um **git worktree dedicado** na branch `feat/equip-full-02-ranged-magic-items-3d` (nunca dê `git checkout` simultaneamente na árvore principal).
@@ -12,6 +13,7 @@
 ## Contrato Compartilhado (Shared Contract — Idêntico nas 5 Frentes)
 
 ### 1. Independência Total dos Equipamentos 3D
+
 - **Todo equipamento é um arquivo `.glb` independente** em `previews/equipamentos/<id>.glb`, com textura PBR embutida e dimensões em metros.
 - Nenhum equipamento pode ser fundido à geometria dos personagens.
 - **Convenção de origem e orientação (obrigatória para encaixe em `RightHand` / `LeftHand`)**:
@@ -21,16 +23,19 @@
   - Munições (`flecha`, `virote`): origem na cauda, ponta em `+Y`.
 
 ### 2. Novos IDs de Equipamentos Reservados
+
 - `espada-longa` (`previews/equipamentos/espada-longa.glb`) — **dono: Task 01**
 - `pergaminho-feitico` (`previews/equipamentos/pergaminho-feitico.glb`) — **dono: Task 02**
 - `pergaminho-encantamento` (`previews/equipamentos/pergaminho-encantamento.glb`) — **dono: Task 02**
 
 ### 3. Mapeamento de Posturas / Animações por Armamento
+
 - `unarmed`, `sword_1h`, `heavy_2h`, `sword_shield`, `bow`, `crossbow`, `magic`.
 
 ## Ownership Exclusivo de Arquivos
 
 ### Permitido criar / editar
+
 - `tools/blender-equipment/build_ranged_magic_items.py`
 - `tools/blender-equipment/tests/ranged_magic_items_glb.test.mjs`
 - `previews/equipamentos/arco-curto.glb`
@@ -51,12 +56,14 @@
 - `previews/equipamentos/macas.glb`
 
 ### PROIBIDO tocar
+
 - `previews/equipamentos/{espada-longa,espada,espada-curta,adaga,machado,martelo,escudo,armadura-*,cota-de-malha}.glb` (Task 01)
 - `previews/animacoes/*`, `apps/web/src/visual/animations/*` (Task 03)
 - `apps/web/src/visual/assets/*`, `apps/web/src/visual/equipment/*`, `packages/engine/*` (Task 04)
 - `apps/web/src/visual/studio/*`, `apps/web/src/visual/survivors/*` (Task 05)
 
 ## Requisitos Detalhados
+
 1. Inspecione todas as artes oficiais em `references/cards/clean/equipment/` e modele fielmente:
    - `ranged/short-bow.webp` → **`arco-curto.glb`**: arco recurvo compacto (~1.0m) com empunhadura de couro costurado e amarrações claras nas pontas.
    - `ranged/longbow.webp` → **`arco-longo.glb`**: arco longo tradicional (~1.45m) de madeira curvada, empunhadura de couro costurado e pontas reforçadas.
@@ -73,6 +80,7 @@
 3. Crie `tools/blender-equipment/tests/ranged_magic_items_glb.test.mjs` validando header mágico `glTF`, tamanho e bounds dos 16 arquivos.
 
 ## Verificação Obrigatória
+
 ```bash
 export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
 node --test tools/blender-equipment/tests/ranged_magic_items_glb.test.mjs

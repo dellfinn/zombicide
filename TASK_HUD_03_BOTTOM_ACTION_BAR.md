@@ -19,6 +19,7 @@ Refatorar a barra inferior completa (`ActionBar`, `EquipmentCardArt` e `EndTurnB
 ## 3. Propriedade Exclusiva de Arquivos
 
 **Permitido editar/criar:**
+
 - `apps/web/src/visual/hud/ActionBar.tsx`
 - `apps/web/src/visual/hud/ActionBar.module.css`
 - `apps/web/src/visual/hud/EquipmentCardArt.tsx`
@@ -26,6 +27,7 @@ Refatorar a barra inferior completa (`ActionBar`, `EquipmentCardArt` e `EndTurnB
 - Novos assets em `apps/web/src/visual/ui/assets/bottom/*` (PNG/WebP/SVG — gerados com **Nano Banana**, **Blender** ou **SVG esculpido** com fundo transparente)
 
 **PROIBIDO tocar:**
+
 - `PartyTurnRail.*`, `SurvivorPips.tsx`, `MissionStatusHud.*`, `GameHudLayout.*`, `OrnateFrame.tsx`, `OrnatePopover.tsx`, `EventOverlays.tsx`, `uiKit.module.css`, `CombatResultBanner.*`, `EventLogPanel.*`, `GameTable3D.tsx`, `types.ts`.
 
 ## 4. Requisitos Visuais Detalhados (Comparar com `references/ui/crops/ref-bottom-bar.png`)
@@ -41,7 +43,7 @@ Refatorar a barra inferior completa (`ActionBar`, `EquipmentCardArt` e `EndTurnB
 3. **Trilha de Perigo 4 Cores Integrada ao Topo + Medalhão Flutuante `XP: N`**:
    - Integre a barra 4 cores (`AZUL 0–6` | `AMARELO 7–18` | `LARANJA 19–42` | `VERMELHO 43+`) diretamente na borda superior chanfrada acima dos botões de ação (sem o texto extra `"TRILHA DE PERIGO"` ocupando espaço vertical).
    - Acima da barra, posicione o **escudo/tag pontudo `XP: N`** flutuando dinamicamente sobre a posição exata do XP atual!
-4. **Botões de Ação Esculpidos com Rótulo *Abaixo* do Quadrado**:
+4. **Botões de Ação Esculpidos com Rótulo _Abaixo_ do Quadrado**:
    - Cada botão (`MOVER`, `ATACAR`, `BUSCAR`, `PORTA`, `TROCAR`, `FAROL`, `MOCHILA (x/5)`) deve ser um **quadrado chanfrado em bronze escuro** contendo apenas o **ícone dourado em relevo** (bota, espadas cruzadas, lupa, porta aberta, aperto de mãos, trompa/farol, mochila) e a **tecla de atalho** (`M`, `A`, `B`, `P`, `T`, `F`, `I`) em um quadradinho sobreposto no canto superior direito.
    - O **texto do rótulo** (`MOVER`, `ATACAR`, `MOCHILA (0/3)`, etc.) fica **embaixo da moldura quadrada**, exatamente como na referência — nunca espremido dentro do botão!
 5. **Medalhão Circular Dourado `ENCERRAR TURNO` com Relevo de Dragão**:
@@ -53,10 +55,10 @@ Refatorar a barra inferior completa (`ActionBar`, `EquipmentCardArt` e `EndTurnB
 2. Rode `export PATH="/opt/homebrew/bin:$PATH" && node --test apps/web/src/visual/hud/tests/hud.test.ts apps/web/src/visual/ui/tests/uiKit.test.ts`.
 3. **O Google Chrome já está aberto fora do sandbox na porta `9222`** (NÃO tente usar `chromium.launch` em `/Applications/Google Chrome.app`, pois dá `spawn EPERM`). Conecte via Playwright CDP abrindo sua própria aba:
    ```js
-   const browser = await chromium.connectOverCDP('http://localhost:9222');
+   const browser = await chromium.connectOverCDP("http://localhost:9222");
    const page = await browser.contexts()[0].newPage();
    await page.setViewportSize({ width: 1600, height: 960 });
-   await page.goto('http://localhost:5173', { waitUntil: 'networkidle' });
+   await page.goto("http://localhost:5173", { waitUntil: "networkidle" });
    // capture o print em /tmp/hud-task-03.png e feche apenas a sua aba com `await page.close()` (NUNCA feche o browser!)
    ```
 4. Inspecione `/tmp/hud-task-03.png` com `view_file` lado a lado com `references/ui/crops/ref-bottom-bar.png`. Itere até ficar visualmente fiel à referência.
