@@ -57,6 +57,7 @@ import {
   type SurvivorVisualEntry,
 } from "../visual/survivors";
 import { resolveGameCursor } from "../visual/ui/cursor";
+import { resolvePresentationGate } from "./presentationGate";
 import type { GameTableState } from "./useGameTableState";
 import { buildVaultZoneBounds, expandBoundsForVaults } from "./vaultHelpers";
 import {
@@ -102,6 +103,7 @@ export function useGameTableViewModels(params: {
     enemyMovements,
     movementSeq,
     presentationQueue,
+    diceRoll,
     selectedZoneId,
     hoveredZoneId,
     hoveredEnemyId,
@@ -389,15 +391,16 @@ export function useGameTableViewModels(params: {
   const matchSeed = roomCode ?? `solo-${effectiveScenarioNumber}`;
 
   const reducedMotion = useReducedMotion();
-  const activePresentationItem = presentationQueue[0] ?? null;
   const [revealedPresentationItemId, setRevealedPresentationItemId] = useState<string | null>(null);
-  const activeSpawnRevealId =
-    activePresentationItem !== null &&
-    (activePresentationItem.kind === "spawn_card" || activePresentationItem.kind === "necromancer")
-      ? activePresentationItem.id
-      : null;
-  const isHeadSpawnRevealed =
-    activeSpawnRevealId !== null && revealedPresentationItemId === activeSpawnRevealId;
+  const { activePresentationItem, activeSpawnRevealId, isHeadSpawnRevealed } = useMemo(
+    () =>
+      resolvePresentationGate({
+        diceRoll,
+        presentationQueue,
+        revealedPresentationItemId,
+      }),
+    [diceRoll, presentationQueue, revealedPresentationItemId],
+  );
 
   useEffect(() => {
     if (activeSpawnRevealId === null) {

@@ -1,0 +1,56 @@
+import type { RoundPresentationItem } from "../visual/studio/RoundEventPresentation.tsx";
+import type { ActiveDiceRoll } from "./helpers.ts";
+
+export interface PresentationGateInput {
+  readonly diceRoll: ActiveDiceRoll | null;
+  readonly presentationQueue: readonly RoundPresentationItem[];
+  readonly revealedPresentationItemId: string | null;
+}
+
+export interface PresentationGateState {
+  /** Verdadeiro quando existe fila pendente, mas aguardando o fechamento do dialog de dados. */
+  readonly isDeferredByDiceDialog: boolean;
+  /** Verdadeiro somente quando o componente RoundEventPresentation deve ser montado e avançar. */
+  readonly shouldRenderPresentation: boolean;
+  /** Item ativo para foco de câmera e efeitos (null enquanto o dialog de dados está aberto). */
+  readonly activePresentationItem: RoundPresentationItem | null;
+  /** ID do item de spawn/necromante cujo timer de reveal deve rodar agora (null se adiado). */
+  readonly activeSpawnRevealId: string | null;
+  /** Verdadeiro somente quando a cabeça da fila já revelou (sempre false enquanto adiado). */
+  readonly isHeadSpawnRevealed: boolean;
+}
+
+/**
+ * Garante que a apresentação de spawns/eventos de rodada não comece (nem revele
+ * miniaturas, nem mova a câmera, nem toque áudio de horda) enquanto houver um
+ * dialog de rolagem de dados aberto na tela.
+ */
+export function resolvePresentationGate(input: PresentationGateInput): PresentationGateState {
+  const { diceRoll, presentationQueue, revealedPresentationItemId } = input;
+  const hasQueue = presentationQueue.length > 0;
+  const isDeferredByDiceDialog = hasQueue && diceRoll !== null;
+
+  if (!hasQueue || isDeferredByDiceDialog) {
+    return {
+      isDeferredByDiceDialog,
+      shouldRenderPresentation: false,
+      activePresentationItem: null,
+      activeSpawnRevealId: null,
+      isHeadSpawnRevealed: false,
+    };
+  }
+
+  const head = presentationQueue[0] ?? null;
+  const activeSpawnRevealId =
+    head !== null && (head.kind === "spawn_card" || head.kind === "necromancer") ? head.id : null;
+  const isHeadSpawnRevealed =
+    activeSpawnRevealId !== null && revealedPresentationItemId === activeSpawnRevealId;
+
+  return {
+    isDeferredByDiceDialog: false,
+    shouldRenderPresentation: head !== null,
+    activePresentationItem: head,
+    activeSpawnRevealId,
+    isHeadSpawnRevealed,
+  };
+}

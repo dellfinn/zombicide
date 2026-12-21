@@ -389,7 +389,7 @@ export const GameTableHudLayer = memo(function GameTableHudLayer({
         />
       ) : null}
 
-      {presentationQueue.length > 0 ? (
+      {presentationQueue.length > 0 && diceRoll === null ? (
         <RoundEventPresentation
           queue={presentationQueue}
           onAdvance={onAdvancePresentation}
