@@ -13,6 +13,7 @@ import { SOLO_DIFFICULTY_META } from "../../../../../packages/engine/singleplaye
 import { getSurvivorCardAsset } from "../hud/survivorCardAssets";
 import type { SavedSoloMatchSummary } from "../singleplayer";
 import homeHeroArt from "./home-hero-art.jpg";
+import { useRenderCounter } from "../../perf/renderProfiler";
 import styles from "./HomeScreen.module.css";
 
 export interface HomeScreenProps {
@@ -174,6 +175,7 @@ export function HomeScreen({
   onOpenDebugStudio,
   onOpenSettings,
 }: HomeScreenProps) {
+  useRenderCounter("HomeScreen");
   const hasActiveRoom = activeRoomCode !== null && activeRoomCode.length > 0;
 
   return (

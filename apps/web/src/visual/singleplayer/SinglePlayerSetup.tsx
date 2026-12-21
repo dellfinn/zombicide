@@ -26,6 +26,7 @@ import {
   toggleSoloCharacterSelection,
   type SavedSoloMatchSummary,
 } from "./soloStorage";
+import { useRenderCounter } from "../../perf/renderProfiler";
 import styles from "./SinglePlayerSetup.module.css";
 
 export interface SinglePlayerSetupProps {
@@ -156,6 +157,7 @@ export function SinglePlayerSetup({
   onOpenMultiplayer,
   onBackHome,
 }: SinglePlayerSetupProps) {
+  useRenderCounter("SinglePlayerSetup");
   const scenarios = useMemo(() => listScenarioSummaries(), []);
   const [selectedCharacterIds, setSelectedCharacterIds] = useState<readonly string[]>([
     "clovis",

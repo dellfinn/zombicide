@@ -143,6 +143,7 @@ import {
 } from "./visual/studio/RoundEventPresentation";
 import { useGameAudio } from "./audio/useGameAudio";
 import { createAudioRevisionGate } from "./audio/soloEvents";
+import { RenderCounterProbe, useRenderCounter } from "./perf/renderProfiler";
 
 export interface GameTable3DProps {
   readonly scenarioNumber: ScenarioNumber;
@@ -484,6 +485,7 @@ export function GameTable3D({
   debugDirectorEnabled = false,
   onDebugScenarioChange,
 }: GameTable3DProps) {
+  useRenderCounter("GameTable3D");
   const isSinglePlayer = roomCode === undefined || roomCode === "";
 
   const [soloState, setSoloState] = useState<SoloMatchState>(() => {
@@ -2449,6 +2451,7 @@ export function GameTable3D({
               });
             }}
           >
+            <RenderCounterProbe id="GameBoardCanvasTree" />
             <color attach="background" args={["#0c0a09"]} />
             <SceneEnvironmentAndPost />
             <CameraController
@@ -2828,6 +2831,7 @@ export function GameTable3D({
       <GameHudLayout
         topLeftSlot={
           <>
+            <RenderCounterProbe id="GameTableHudTree" />
             {onOpenSystemMenu ? (
               <button
                 type="button"

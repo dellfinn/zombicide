@@ -1,0 +1,42 @@
+{
+  "capturedAt": "2026-12-21T10:13:05.000Z",
+  "phase": "before_tier_c_refactor",
+  "commit": "4e63fc3",
+  "gameTable3DLoc": 1988,
+  "engineBenchmarkFile": "benchmarks/tier-c-engine-baseline.json",
+  "screenRenders": {
+    "home_initial": {
+      "HomeScreen": 1
+    },
+    "solo_setup": {
+      "SinglePlayerSetup": 2
+    },
+    "lobby": {
+      "LobbyView": 1
+    },
+    "grimoire_tab_switch": {
+      "GrimoireScreen": 5
+    },
+    "debug_studio_mount": {
+      "DebugStudio": 14
+    },
+    "table3d_mount": {
+      "SinglePlayerSetup": 1,
+      "GameTable3D": 4,
+      "GameTableHudTree": 4,
+      "GameBoardCanvasTree": 2
+    },
+    "table3d_hud_only_10_interactions": {
+      "description": "4 toggles de Ficha do Personagem + 4 toggles de Log de Eventos + 2 toggles de Áudio",
+      "GameTable3D": 9,
+      "GameTableHudTree": 8,
+      "GameBoardCanvasTree": 8
+    },
+    "table3d_gameplay_round_3_turns": {
+      "description": "3 encerramentos de turno (rodada completa + fase zumbi + spawn)",
+      "GameTable3D": 7,
+      "GameTableHudTree": 4,
+      "GameBoardCanvasTree": 4
+    }
+  }
+}

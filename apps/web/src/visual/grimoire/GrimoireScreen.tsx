@@ -8,6 +8,7 @@ import { EquipmentTab } from "./tabs/EquipmentTab";
 import { ExpansionsTab } from "./tabs/ExpansionsTab";
 import { RulesTab } from "./tabs/RulesTab";
 import { SurvivorsTab } from "./tabs/SurvivorsTab";
+import { useRenderCounter } from "../../perf/renderProfiler";
 import type { GrimoireTab } from "./types";
 
 export interface GrimoireScreenProps {
@@ -16,6 +17,7 @@ export interface GrimoireScreenProps {
 }
 
 export function GrimoireScreen({ onBackHome, onOpenLegacy2D }: GrimoireScreenProps) {
+  useRenderCounter("GrimoireScreen");
   const baseUrl = import.meta.env.BASE_URL ?? "/";
   const equipmentEntries = useMemo(() => buildGrimoireEquipmentEntries(baseUrl), [baseUrl]);
 

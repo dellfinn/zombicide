@@ -9,6 +9,7 @@ import {
   useStudioViewportControls,
 } from "./hooks";
 import { resolveWeaponTestClip, type StudioLoadoutPreset } from "./studioCatalog";
+import { useRenderCounter } from "../../perf/renderProfiler";
 import styles from "./DebugStudio.module.css";
 
 export interface DebugStudioProps {
@@ -194,6 +195,7 @@ function useDebugStudioController(initialModelId: string | null | undefined) {
 }
 
 export function DebugStudio({ initialModelId, onBack }: DebugStudioProps) {
+  useRenderCounter("DebugStudio");
   const c = useDebugStudioController(initialModelId);
   const { activeStance } = c.loadout;
   return (

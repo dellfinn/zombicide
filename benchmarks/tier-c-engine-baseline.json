@@ -1,0 +1,300 @@
+{
+  "generatedAt": "2026-12-21T10:09:41.093Z",
+  "nodeVersion": "v26.15.1",
+  "scales": [
+    {
+      "scale": {
+        "id": "small",
+        "label": "Pequeno (3 heróis · 6 zumbis · ~10 itens)",
+        "survivorIds": ["clovis", "nelly", "baldric"],
+        "zombieCount": 6,
+        "itemTargetCount": 10,
+        "iterations": 60
+      },
+      "actualCounts": {
+        "survivors": 3,
+        "zombies": 6,
+        "itemsEquippedOrCarried": 10,
+        "zones": 55
+      },
+      "phases": [
+        {
+          "phase": "1_setup_bootstrap",
+          "iterations": 60,
+          "meanMs": 1.18,
+          "medianMs": 1.14,
+          "p95Ms": 1.57,
+          "minMs": 0.99,
+          "maxMs": 1.86,
+          "opsPerSec": 848.93
+        },
+        {
+          "phase": "2_movement_pathfinding",
+          "iterations": 60,
+          "meanMs": 0.02,
+          "medianMs": 0.02,
+          "p95Ms": 0.04,
+          "minMs": 0.02,
+          "maxMs": 0.06,
+          "opsPerSec": 40549.77
+        },
+        {
+          "phase": "3_search_inventory_items",
+          "iterations": 60,
+          "meanMs": 0,
+          "medianMs": 0,
+          "p95Ms": 0.01,
+          "minMs": 0,
+          "maxMs": 0.01,
+          "opsPerSec": 269918.89
+        },
+        {
+          "phase": "4_combat_dice",
+          "iterations": 60,
+          "meanMs": 0.28,
+          "medianMs": 0.27,
+          "p95Ms": 0.4,
+          "minMs": 0.24,
+          "maxMs": 0.41,
+          "opsPerSec": 3528.6
+        },
+        {
+          "phase": "5_zombie_phase_activation",
+          "iterations": 60,
+          "meanMs": 0.44,
+          "medianMs": 0.4,
+          "p95Ms": 0.77,
+          "minMs": 0.36,
+          "maxMs": 1.51,
+          "opsPerSec": 2266.73
+        },
+        {
+          "phase": "6_zombie_spawn_step",
+          "iterations": 60,
+          "meanMs": 0.02,
+          "medianMs": 0.02,
+          "p95Ms": 0.08,
+          "minMs": 0.01,
+          "maxMs": 0.11,
+          "opsPerSec": 42289.29
+        },
+        {
+          "phase": "7_full_round_resolution",
+          "iterations": 60,
+          "meanMs": 0.41,
+          "medianMs": 0.39,
+          "p95Ms": 0.55,
+          "minMs": 0.37,
+          "maxMs": 0.66,
+          "opsPerSec": 2422.65
+        },
+        {
+          "phase": "8_board_view_projection",
+          "iterations": 60,
+          "meanMs": 0.02,
+          "medianMs": 0.02,
+          "p95Ms": 0.04,
+          "minMs": 0.02,
+          "maxMs": 0.1,
+          "opsPerSec": 40227.93
+        }
+      ]
+    },
+    {
+      "scale": {
+        "id": "medium",
+        "label": "Médio (4 heróis · 25 zumbis · ~24 itens)",
+        "survivorIds": ["clovis", "nelly", "baldric", "samson"],
+        "zombieCount": 25,
+        "itemTargetCount": 24,
+        "iterations": 45
+      },
+      "actualCounts": {
+        "survivors": 4,
+        "zombies": 23,
+        "itemsEquippedOrCarried": 21,
+        "zones": 55
+      },
+      "phases": [
+        {
+          "phase": "1_setup_bootstrap",
+          "iterations": 45,
+          "meanMs": 1.07,
+          "medianMs": 1.04,
+          "p95Ms": 1.24,
+          "minMs": 0.99,
+          "maxMs": 1.36,
+          "opsPerSec": 934.79
+        },
+        {
+          "phase": "2_movement_pathfinding",
+          "iterations": 45,
+          "meanMs": 0.02,
+          "medianMs": 0.02,
+          "p95Ms": 0.03,
+          "minMs": 0.02,
+          "maxMs": 0.03,
+          "opsPerSec": 53701.46
+        },
+        {
+          "phase": "3_search_inventory_items",
+          "iterations": 45,
+          "meanMs": 0,
+          "medianMs": 0,
+          "p95Ms": 0,
+          "minMs": 0,
+          "maxMs": 0.01,
+          "opsPerSec": 406945.2
+        },
+        {
+          "phase": "4_combat_dice",
+          "iterations": 45,
+          "meanMs": 1.47,
+          "medianMs": 1.44,
+          "p95Ms": 1.61,
+          "minMs": 1.42,
+          "maxMs": 1.76,
+          "opsPerSec": 679.42
+        },
+        {
+          "phase": "5_zombie_phase_activation",
+          "iterations": 45,
+          "meanMs": 2.83,
+          "medianMs": 2.8,
+          "p95Ms": 3.02,
+          "minMs": 2.72,
+          "maxMs": 3.19,
+          "opsPerSec": 352.73
+        },
+        {
+          "phase": "6_zombie_spawn_step",
+          "iterations": 45,
+          "meanMs": 0.01,
+          "medianMs": 0.01,
+          "p95Ms": 0.02,
+          "minMs": 0.01,
+          "maxMs": 0.02,
+          "opsPerSec": 72776.55
+        },
+        {
+          "phase": "7_full_round_resolution",
+          "iterations": 45,
+          "meanMs": 3.19,
+          "medianMs": 3.19,
+          "p95Ms": 3.29,
+          "minMs": 3.11,
+          "maxMs": 3.43,
+          "opsPerSec": 313.48
+        },
+        {
+          "phase": "8_board_view_projection",
+          "iterations": 45,
+          "meanMs": 0.02,
+          "medianMs": 0.02,
+          "p95Ms": 0.03,
+          "minMs": 0.02,
+          "maxMs": 0.08,
+          "opsPerSec": 42857.1
+        }
+      ]
+    },
+    {
+      "scale": {
+        "id": "heavy",
+        "label": "Pesado (6 heróis · 65 zumbis · ~36 itens)",
+        "survivorIds": ["clovis", "nelly", "baldric", "samson", "silas", "ann"],
+        "zombieCount": 65,
+        "itemTargetCount": 36,
+        "iterations": 30
+      },
+      "actualCounts": {
+        "survivors": 6,
+        "zombies": 55,
+        "itemsEquippedOrCarried": 27,
+        "zones": 55
+      },
+      "phases": [
+        {
+          "phase": "1_setup_bootstrap",
+          "iterations": 30,
+          "meanMs": 1.06,
+          "medianMs": 1.03,
+          "p95Ms": 1.22,
+          "minMs": 1,
+          "maxMs": 1.29,
+          "opsPerSec": 944.17
+        },
+        {
+          "phase": "2_movement_pathfinding",
+          "iterations": 30,
+          "meanMs": 0.02,
+          "medianMs": 0.02,
+          "p95Ms": 0.03,
+          "minMs": 0.01,
+          "maxMs": 0.04,
+          "opsPerSec": 58012.83
+        },
+        {
+          "phase": "3_search_inventory_items",
+          "iterations": 30,
+          "meanMs": 0,
+          "medianMs": 0,
+          "p95Ms": 0,
+          "minMs": 0,
+          "maxMs": 0,
+          "opsPerSec": 543832.93
+        },
+        {
+          "phase": "4_combat_dice",
+          "iterations": 30,
+          "meanMs": 3.84,
+          "medianMs": 3.84,
+          "p95Ms": 3.9,
+          "minMs": 3.79,
+          "maxMs": 3.9,
+          "opsPerSec": 260.64
+        },
+        {
+          "phase": "5_zombie_phase_activation",
+          "iterations": 30,
+          "meanMs": 6.96,
+          "medianMs": 6.94,
+          "p95Ms": 7.21,
+          "minMs": 6.84,
+          "maxMs": 7.24,
+          "opsPerSec": 143.72
+        },
+        {
+          "phase": "6_zombie_spawn_step",
+          "iterations": 30,
+          "meanMs": 0.01,
+          "medianMs": 0.01,
+          "p95Ms": 0.02,
+          "minMs": 0.01,
+          "maxMs": 0.02,
+          "opsPerSec": 69457.95
+        },
+        {
+          "phase": "7_full_round_resolution",
+          "iterations": 30,
+          "meanMs": 11.7,
+          "medianMs": 11.63,
+          "p95Ms": 12.43,
+          "minMs": 11.46,
+          "maxMs": 12.67,
+          "opsPerSec": 85.48
+        },
+        {
+          "phase": "8_board_view_projection",
+          "iterations": 30,
+          "meanMs": 0.02,
+          "medianMs": 0.02,
+          "p95Ms": 0.03,
+          "minMs": 0.02,
+          "maxMs": 0.03,
+          "opsPerSec": 43921.04
+        }
+      ]
+    }
+  ]
+}

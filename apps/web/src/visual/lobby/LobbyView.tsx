@@ -16,6 +16,7 @@ import {
 } from "./lobbyRules";
 import { ReconnectBanner } from "./ReconnectBanner";
 import { buildShareableRoomUrl } from "./roomCode";
+import { useRenderCounter } from "../../perf/renderProfiler";
 import type { LobbyViewProps } from "./types";
 
 export type { LobbyViewProps } from "./types";
@@ -39,6 +40,7 @@ export function LobbyView({
   minPlayers = 1,
   className,
 }: LobbyViewProps) {
+  useRenderCounter("LobbyView");
   const detectedCode = useMemo(() => detectInitialRoomCode(initialRoomCode), [initialRoomCode]);
   const lobby = snapshot.lobby;
 
