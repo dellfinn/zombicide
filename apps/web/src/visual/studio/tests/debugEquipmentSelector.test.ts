@@ -177,10 +177,13 @@ describe("Debug UI Selector — Catálogo completo, presets e animação por arm
       "utf8",
     );
     const combinedStudioSrc = `${debugStudioSrc}\n${loadoutBarSrc}`;
-    const viewportSrc = readFileSync(
-      fileURLToPath(new URL("../StudioViewport3D.tsx", import.meta.url)),
-      "utf8",
-    );
+    const viewportSrc = [
+      readFileSync(fileURLToPath(new URL("../StudioViewport3D.tsx", import.meta.url)), "utf8"),
+      readFileSync(
+        fileURLToPath(new URL("../viewport/StudioCharacterStage.tsx", import.meta.url)),
+        "utf8",
+      ),
+    ].join("\n");
 
     for (const label of REQUIRED_PRESET_LABELS) {
       assert.ok(
@@ -204,11 +207,11 @@ describe("Debug UI Selector — Catálogo completo, presets e animação por arm
     );
     assert.ok(
       viewportSrc.includes("resolveStudioEquipmentAssetId"),
-      "StudioViewport3D.tsx deve usar resolveStudioEquipmentAssetId para fallback seguro",
+      "StudioViewport3D / StudioCharacterStage deve usar resolveStudioEquipmentAssetId para fallback seguro",
     );
     assert.ok(
       viewportSrc.includes("clipReplayVersion"),
-      "StudioViewport3D.tsx deve suportar clipReplayVersion para reiniciar clipe ao testar arma",
+      "StudioViewport3D / StudioCharacterStage deve suportar clipReplayVersion para reiniciar clipe ao testar arma",
     );
   });
 

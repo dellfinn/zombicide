@@ -1,0 +1,22 @@
+@media (max-width: 1120px) {
+  .workspace {
+    grid-template-columns: 220px minmax(0, 1fr) 280px;
+  }
+  .workspacePipeline {
+    grid-template-columns: 200px minmax(0, 1fr) 380px;
+  }
+}
+
+@media (max-width: 860px) {
+  .workspace,
+  .workspacePipeline {
+    grid-template-columns: 1fr;
+    grid-template-rows: 200px 420px auto;
+    overflow-y: auto;
+  }
+  .studioShell {
+    height: auto;
+    min-height: 100vh;
+    overflow: auto;
+  }
+}
