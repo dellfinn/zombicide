@@ -10,27 +10,23 @@ import { SceneEnvironmentAndPost } from "./visual/effects/SceneEnvironmentAndPos
 import { Canvas } from "@react-three/fiber";
 import * as THREE from "three";
 import { Menu, Volume2 } from "./visual/icons";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   BoardRenderer,
-  DEFAULT_FLOOR_MANIFEST,
   DEFAULT_GAME_FLOOR_RENDER_MODE,
   DEFAULT_REFERENCE_TEXTURES,
   DEFAULT_TILE_SIZE,
   DEFAULT_TILE_THICKNESS,
   getTileScaleRatio,
-  FLOOR_MANIFEST_PATH,
   buildBoardZonesWorldBounds,
   computeBoardBounds,
   createBoardTilesFromPlacements,
-  parseFloorManifest,
   resolveMatchFloorPlan,
   type BoardBounds,
   type FloorRenderMode,
-  type FloorTextureManifest,
   type ZoneWorldBounds,
 } from "./visual/board";
-import { CameraController, CameraProvider, type BoardCameraHandle } from "./visual/camera";
+import { CameraController, CameraProvider } from "./visual/camera";
 import { resolveEnemyVariantAsset, resolveEntryUrls } from "./visual/assets";
 import {
   BoardToken3D,
@@ -61,7 +57,6 @@ import {
   type EquippedItemView,
   type HudActionIntent,
   type HudInventoryAction,
-  type HudLogEntry,
   type MissionStatusView,
 } from "./visual/hud";
 import { NavigationLayer } from "./visual/navigation";
@@ -75,18 +70,15 @@ import {
   type SurvivorVisualEntry,
 } from "./visual/survivors";
 import {
-  DEFAULT_CHARACTER_CATALOG,
   DEFAULT_ITEM_DEFINITIONS,
   TILE_DEFINITIONS,
-  getScenarioSpec,
   type PlayableMatchState,
   type ScenarioNumber,
 } from "../../../packages/engine/scenarios";
-import type { SkillId, SpecialSkillActionRequest } from "../../../packages/engine/characters";
+import type { SpecialSkillActionRequest } from "../../../packages/engine/characters";
 import {
   SOLO_DIFFICULTY_META,
   canSurvivorSearch,
-  createSoloMatch,
   dispatchSoloCommand,
   executeSoloCommandSequence,
   formatZombieCardEffect,
@@ -138,22 +130,16 @@ import {
   buildRoundPresentationQueue,
   computeHiddenSpawnEnemyIds,
   computePresentationEnemyState,
-  type RoundPresentationItem,
 } from "./visual/studio/RoundEventPresentation";
-import { useGameAudio } from "./audio/useGameAudio";
-import { createAudioRevisionGate } from "./audio/soloEvents";
 import { RenderCounterProbe, useRenderCounter } from "./perf/renderProfiler";
 import {
-  DEFAULT_SOLO_CHARACTER_IDS,
   GAME_TABLE_CAMERA_CONFIG,
   buildCombatDiceRoll,
   computeEnemyMovements,
   hordeNotice,
-  wrapInitialMatchAsSoloState,
-  type ActiveDiceRoll,
-  type InteractionMode,
 } from "./gameTable/helpers";
 import { ActiveTurnCameraFocus, PresentationCameraFocus } from "./gameTable/CameraFocusControllers";
+import { useGameTableState } from "./gameTable/useGameTableState";
 
 const PRESET_KEYS = Object.keys(SURVIVOR_MODEL_PRESETS);
 
@@ -191,181 +177,63 @@ export function GameTable3D({
   onDebugScenarioChange,
 }: GameTable3DProps) {
   useRenderCounter("GameTable3D");
-  const isSinglePlayer = roomCode === undefined || roomCode === "";
-
-  const [soloState, setSoloState] = useState<SoloMatchState>(() => {
-    if (initialSoloState) {
-      return initialSoloState;
-    }
-    if (initialMatch) {
-      return wrapInitialMatchAsSoloState(initialMatch);
-    }
-    if (soloConfig) {
-      return createSoloMatch(soloConfig);
-    }
-    const fallbackCount =
-      playerNames && playerNames.length > 0 ? Math.min(6, playerNames.length) : 3;
-    const fallbackIds = DEFAULT_CHARACTER_CATALOG.slice(0, fallbackCount).map((c) => c.id);
-    return createSoloMatch({
-      scenarioId: scenarioNumber,
-      characterIds: fallbackIds.length > 0 ? fallbackIds : DEFAULT_SOLO_CHARACTER_IDS,
-      difficulty: "normal",
-      seed: 2026 + scenarioNumber * 97,
-    });
+  const {
+    soloState,
+    setSoloState,
+    match,
+    effectiveScenarioNumber,
+    scenarioSpec,
+    audio,
+    emitAudio,
+    audioRevisionGate,
+    cameraControllerRef,
+    interactionMode,
+    setInteractionMode,
+    activeSkillId,
+    setActiveSkillId,
+    zombiePhaseNotice,
+    setZombiePhaseNotice,
+    enemyMovements,
+    setEnemyMovements,
+    movementSeq,
+    setMovementSeq,
+    presentationQueue,
+    setPresentationQueue,
+    handleAdvancePresentation,
+    handleDismissAllPresentation,
+    selectedZoneId,
+    setSelectedZoneId,
+    hoveredZoneId,
+    setHoveredZoneId,
+    hoveredEnemyId,
+    setHoveredEnemyId,
+    selectedCharacterId,
+    setSelectedCharacterId,
+    targetedEnemyId,
+    setTargetedEnemyId,
+    isDraggingBoard,
+    setIsDraggingBoard,
+    isSceneReady,
+    setIsSceneReady,
+    diceRoll,
+    setDiceRoll,
+    isTradeModalOpen,
+    setIsTradeModalOpen,
+    logs,
+    appendLog,
+    floorManifest,
+  } = useGameTableState({
+    scenarioNumber,
+    roomCode,
+    playerNames,
+    soloConfig,
+    initialSoloState,
+    initialMatch,
+    onSoloStateChange,
+    settings,
   });
-
-  const match = soloState.match;
-  const audio = useGameAudio(
-    match.mission.status,
-    match.enemies.filter((enemy) => enemy.health > 0).length,
-    Object.values(match.characters).some(
-      (character) => character.health > 0 && character.health <= 1,
-    ),
-    match.enemies.filter((enemy) => enemy.health > 0).map((enemy) => enemy.typeId),
-  );
-  const { changeVolume: changeAudioVolume, emit: emitAudio } = audio;
-  useEffect(() => {
-    changeAudioVolume(Math.max(0, Math.min(1, settings.masterVolume / 100)));
-  }, [settings.masterVolume, changeAudioVolume]);
-  const audioRevisionGate = useRef(createAudioRevisionGate());
-  const cameraControllerRef = useRef<BoardCameraHandle | null>(null);
-  const effectiveScenarioNumber = match.scenarioNumber;
-
-  useEffect(() => {
-    if (isSinglePlayer && onSoloStateChange) {
-      onSoloStateChange(soloState);
-    }
-  }, [isSinglePlayer, onSoloStateChange, soloState]);
-
-  const [interactionMode, setInteractionMode] = useState<InteractionMode>("inspect");
-  const [activeSkillId, setActiveSkillId] = useState<SkillId | null>(null);
-  const [zombiePhaseNotice, setZombiePhaseNotice] = useState<string | null>(null);
-  const [enemyMovements, setEnemyMovements] = useState<Readonly<Record<string, ZoneId>>>({});
-  const [movementSeq, setMovementSeq] = useState(0);
-  const [presentationQueue, setPresentationQueue] = useState<readonly RoundPresentationItem[]>([]);
-  const handleAdvancePresentation = useCallback(() => {
-    setPresentationQueue((prev) => prev.slice(1));
-  }, []);
-  const handleDismissAllPresentation = useCallback(() => {
-    setPresentationQueue([]);
-  }, []);
-  const [selectedZoneId, setSelectedZoneId] = useState<ZoneId | null>(null);
-  const [hoveredZoneId, setHoveredZoneId] = useState<ZoneId | null>(null);
-  const [hoveredEnemyId, setHoveredEnemyId] = useState<string | null>(null);
-  const [selectedCharacterId, setSelectedCharacterId] = useState<string>(
-    () => match.participants[0]?.characterId ?? DEFAULT_CHARACTER_CATALOG[0].id,
-  );
-  const [targetedEnemyId, setTargetedEnemyId] = useState<string | null>(null);
-  const [isDraggingBoard, setIsDraggingBoard] = useState(false);
-  const [isSceneReady, setIsSceneReady] = useState(false);
-  const [diceRoll, setDiceRoll] = useState<ActiveDiceRoll | null>(null);
   const [isSheetOpen, setIsSheetOpen] = useState(false);
-  const [isTradeModalOpen, setIsTradeModalOpen] = useState(false);
   const [isLogCollapsed, setIsLogCollapsed] = useState(true);
-  const [logs, setLogs] = useState<readonly HudLogEntry[]>(() => [
-    {
-      id: "log-init",
-      sequence: 1,
-      timestamp: new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }),
-      category: "mission",
-      message: isSinglePlayer
-        ? `Modo Solo (${SOLO_DIFFICULTY_META[soloState.difficulty].label}) iniciado — ${match.missionDefinition.name} com ${match.participants.length} sobrevivente(s) e ${match.enemies.length} zumbi(s) à espreita.`
-        : `Cenário ${effectiveScenarioNumber} iniciado (${match.missionDefinition.name}).`,
-      round: match.round,
-    },
-  ]);
-
-  const scenarioSpec = useMemo(
-    () => getScenarioSpec(effectiveScenarioNumber),
-    [effectiveScenarioNumber],
-  );
-
-  const appendLog = useCallback(
-    (
-      category: HudLogEntry["category"],
-      message: string,
-      actorName?: string,
-      rejectionCode?: string,
-      roundOverride?: number,
-    ) => {
-      setLogs((prev) => [
-        ...prev,
-        {
-          id: `log-${prev.length + 1}-${Date.now()}`,
-          sequence: prev.length + 1,
-          timestamp: new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }),
-          category,
-          actorName,
-          message,
-          rejectionCode,
-          round: roundOverride ?? match.round,
-        },
-      ]);
-    },
-    [match.round],
-  );
-
-  // Volta à inspeção ao trocar de turno ativo (sem setState em effect)
-  const turnResetKey = `${match.activePlayerId}:${match.round}`;
-  const [prevTurnResetKey, setPrevTurnResetKey] = useState(turnResetKey);
-  if (prevTurnResetKey !== turnResetKey) {
-    setPrevTurnResetKey(turnResetKey);
-    setInteractionMode("inspect");
-    setActiveSkillId(null);
-    setTargetedEnemyId(null);
-    setHoveredEnemyId(null);
-    setIsTradeModalOpen(false);
-  }
-
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setInteractionMode("inspect");
-        setActiveSkillId(null);
-        setTargetedEnemyId(null);
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => {
-      window.removeEventListener("keydown", onKeyDown);
-    };
-  }, []);
-
-  // Limpa o aviso breve da Fase dos Zumbis automaticamente após 4.5s
-  useEffect(() => {
-    if (zombiePhaseNotice === null || zombiePhaseNotice === "")
-      return () => {
-        /* no-op */
-      };
-    const timer = window.setTimeout(() => {
-      setZombiePhaseNotice(null);
-    }, 4500);
-    return () => {
-      window.clearTimeout(timer);
-    };
-  }, [zombiePhaseNotice]);
-
-  const [floorManifest, setFloorManifest] = useState<FloorTextureManifest>(DEFAULT_FLOOR_MANIFEST);
-
-  useEffect(() => {
-    let cancelled = false;
-    const manifestUrl = `${import.meta.env.BASE_URL}${FLOOR_MANIFEST_PATH.replace(/^\//, "")}`;
-    const loadManifest = async () => {
-      try {
-        const res = await fetch(manifestUrl);
-        if (!res.ok) return;
-        const raw: unknown = await res.json();
-        if (cancelled || raw === null || raw === undefined) return;
-        setFloorManifest(parseFloorManifest(raw));
-      } catch {
-        // Mantém DEFAULT_FLOOR_MANIFEST como fallback seguro
-      }
-    };
-    void loadManifest();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
 
   const boardTiles = useMemo(
     () =>
@@ -880,7 +748,7 @@ export function GameTable3D({
         setPresentationQueue(queue);
       }
     },
-    [],
+    [setEnemyMovements, setPresentationQueue],
   );
 
   const handleDebugApplyStep = useCallback(
@@ -933,7 +801,17 @@ export function GameTable3D({
         setPresentationQueue(queue);
       }
     },
-    [soloState.match.enemies, selectedCharacterId, appendLog],
+    [
+      soloState.match.enemies,
+      selectedCharacterId,
+      appendLog,
+      setEnemyMovements,
+      setPresentationQueue,
+      setMovementSeq,
+      setSoloState,
+      setSelectedCharacterId,
+      setZombiePhaseNotice,
+    ],
   );
 
   useEffect(() => {
@@ -991,6 +869,12 @@ export function GameTable3D({
     appendLog,
     emitAudio,
     enqueueRoundResolutionPresentation,
+    audioRevisionGate,
+    setEnemyMovements,
+    setMovementSeq,
+    setZombiePhaseNotice,
+    setSoloState,
+    setSelectedCharacterId,
   ]);
 
   const executeCommand = useCallback(
@@ -1115,6 +999,16 @@ export function GameTable3D({
       appendLog,
       emitAudio,
       enqueueRoundResolutionPresentation,
+      audioRevisionGate,
+      setDiceRoll,
+      setEnemyMovements,
+      setMovementSeq,
+      setSoloState,
+      setSelectedCharacterId,
+      setZombiePhaseNotice,
+      setSelectedZoneId,
+      setInteractionMode,
+      setTargetedEnemyId,
     ],
   );
 
@@ -1275,6 +1169,16 @@ export function GameTable3D({
       appendLog,
       emitAudio,
       enqueueRoundResolutionPresentation,
+      audioRevisionGate,
+      setInteractionMode,
+      setDiceRoll,
+      setTargetedEnemyId,
+      setSelectedZoneId,
+      setEnemyMovements,
+      setMovementSeq,
+      setSoloState,
+      setSelectedCharacterId,
+      setZombiePhaseNotice,
     ],
   );
 
@@ -1504,6 +1408,17 @@ export function GameTable3D({
       appendLog,
       emitAudio,
       enqueueRoundResolutionPresentation,
+      audioRevisionGate,
+      setInteractionMode,
+      setActiveSkillId,
+      setSelectedZoneId,
+      setEnemyMovements,
+      setMovementSeq,
+      setSoloState,
+      setZombiePhaseNotice,
+      setDiceRoll,
+      setTargetedEnemyId,
+      setSelectedCharacterId,
     ],
   );
 
@@ -1550,6 +1465,9 @@ export function GameTable3D({
       activeSkillId,
       executeActiveSkillOnZone,
       appendLog,
+      setInteractionMode,
+      setActiveSkillId,
+      setTargetedEnemyId,
     ],
   );
 
@@ -1560,7 +1478,7 @@ export function GameTable3D({
       setInteractionMode("inspect");
       executeCommand({ type: "move", targetZoneId });
     },
-    [interactionMode, executeCommand],
+    [interactionMode, executeCommand, setInteractionMode],
   );
 
   const handleMoveToZone = useCallback(
@@ -1658,6 +1576,7 @@ export function GameTable3D({
       activeCharacterId,
       appendLog,
       activeCharacterName,
+      setSelectedZoneId,
     ],
   );
 
@@ -1696,6 +1615,8 @@ export function GameTable3D({
       executeCommandSequence,
       soloState,
       activeCharacterId,
+      setTargetedEnemyId,
+      setSelectedZoneId,
     ],
   );
 
@@ -2033,6 +1954,9 @@ export function GameTable3D({
       contextualInteraction.command,
       executeCommand,
       appendLog,
+      setInteractionMode,
+      setTargetedEnemyId,
+      setIsTradeModalOpen,
     ],
   );
 
@@ -2046,7 +1970,7 @@ export function GameTable3D({
         giveToActor: payload.giveToActor,
       });
     },
-    [executeCommand],
+    [executeCommand, setIsTradeModalOpen],
   );
 
   const effectiveExitZoneId = useMemo<ZoneId | null>(() => {
