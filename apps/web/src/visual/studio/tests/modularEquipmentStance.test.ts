@@ -157,8 +157,12 @@ describe("Debug Studio — posturas e presets modulares de equipamento", () => {
       fileURLToPath(new URL("../DebugStudio.tsx", import.meta.url)),
       "utf8",
     );
-    const viewportSrc = readFileSync(
-      fileURLToPath(new URL("../StudioViewport3D.tsx", import.meta.url)),
+    const gltfLoaderSrc = readFileSync(
+      fileURLToPath(new URL("../viewport/useStudioGltfLoader.ts", import.meta.url)),
+      "utf8",
+    );
+    const stageSrc = readFileSync(
+      fileURLToPath(new URL("../viewport/StudioCharacterStage.tsx", import.meta.url)),
       "utf8",
     );
 
@@ -180,7 +184,9 @@ describe("Debug Studio — posturas e presets modulares de equipamento", () => {
     );
 
     // O efeito de carregamento do GLB não pode depender de equippedItemIds ou activeStance
-    const glbEffectMatch = viewportSrc.match(/loadModelWithAnimations\([\s\S]*?\}, \[([^\]]+)\]\)/);
+    const glbEffectMatch = gltfLoaderSrc.match(
+      /loadModelWithAnimations\([\s\S]*?\}, \[([^\]]+)\]\)/,
+    );
     assert.ok(glbEffectMatch, "Efeito de carregamento do GLB não encontrado");
     const glbDeps = glbEffectMatch[1];
     assert.ok(
@@ -188,15 +194,15 @@ describe("Debug Studio — posturas e presets modulares de equipamento", () => {
         !glbDeps.includes("equippedKey") &&
         !glbDeps.includes("activeStance") &&
         !glbDeps.includes("effectiveStance"),
-      `Troca de equipamento/postura não deve recarregar o GLB em StudioViewport3D.tsx (deps: ${glbDeps})`,
+      `Troca de equipamento/postura não deve recarregar o GLB em useStudioGltfLoader.ts (deps: ${glbDeps})`,
     );
     assert.ok(
-      viewportSrc.includes("resolveEquipmentLoadoutWithFallback"),
-      "StudioViewport3D.tsx deve usar resolveEquipmentLoadoutWithFallback",
+      stageSrc.includes("resolveEquipmentLoadoutWithFallback"),
+      "StudioCharacterStage.tsx deve usar resolveEquipmentLoadoutWithFallback",
     );
     assert.ok(
-      viewportSrc.includes("crossFadeTo"),
-      "StudioViewport3D.tsx deve usar crossFadeTo ao alternar postura/clipe",
+      stageSrc.includes("crossFadeTo"),
+      "StudioCharacterStage.tsx deve usar crossFadeTo ao alternar postura/clipe",
     );
   });
 });

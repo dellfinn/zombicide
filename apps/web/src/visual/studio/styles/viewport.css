@@ -1,0 +1,166 @@
+.stageColumn {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  min-width: 0;
+  min-height: 0;
+  position: relative;
+}
+
+.viewportWrap {
+  position: relative;
+  min-height: 0;
+  width: 100%;
+  height: 100%;
+  background: radial-gradient(circle at 50% 42%, #26211b 0%, #110e0b 78%);
+  overflow: hidden;
+}
+
+.canvasBox {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.viewportOverlayTop {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  right: 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.overlayCard {
+  pointer-events: auto;
+  background: rgba(14, 11, 8, 0.78);
+  backdrop-filter: blur(6px);
+  border: 1px solid rgba(217, 180, 108, 0.24);
+  border-radius: 8px;
+  padding: 8px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.overlayModelTitle {
+  font-size: 15px;
+  font-weight: 700;
+  color: #f7deb0;
+  margin: 0;
+}
+
+.overlayModelSub {
+  font-size: 11px;
+  color: #b7a88e;
+}
+
+.overlayStatus {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 5px 10px;
+  border-radius: 6px;
+  background: rgba(14, 11, 8, 0.84);
+  border: 1px solid rgba(217, 180, 108, 0.28);
+  color: #f3d79b;
+}
+
+.overlayError {
+  border-color: rgba(235, 92, 92, 0.6);
+  color: #ffb2b2;
+}
+
+.viewportHint {
+  position: absolute;
+  bottom: 10px;
+  left: 12px;
+  font-size: 11px;
+  color: rgba(216, 202, 178, 0.72);
+  background: rgba(12, 10, 8, 0.65);
+  padding: 4px 8px;
+  border-radius: 5px;
+  pointer-events: none;
+}
+
+.transportBar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 14px;
+  background: rgba(16, 13, 10, 0.96);
+  border-top: 1px solid rgba(217, 180, 108, 0.22);
+}
+
+.transportRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.transportButtons {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ctrlBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  border: 1px solid rgba(217, 180, 108, 0.28);
+  background: rgba(31, 25, 18, 0.9);
+  color: #efe2ca;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ctrlBtn:hover:not(:disabled) {
+  background: rgba(50, 40, 27, 0.95);
+  border-color: rgba(245, 213, 139, 0.6);
+}
+
+.ctrlBtn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.ctrlBtnPrimary {
+  background: linear-gradient(180deg, rgba(217, 180, 108, 0.34), rgba(145, 107, 45, 0.42));
+  border-color: rgba(245, 213, 139, 0.68);
+  color: #fff6df;
+}
+
+.ctrlBtnActive {
+  background: rgba(94, 168, 114, 0.25);
+  border-color: rgba(124, 212, 146, 0.65);
+  color: #d6fbe0;
+}
+
+.timelineRow {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) 56px;
+  align-items: center;
+  gap: 10px;
+}
+
+.timeReadout {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  color: #d8c6a6;
+  text-align: center;
+}
+
+.scrubber {
+  width: 100%;
+  accent-color: #e6bd70;
+  cursor: pointer;
+}
