@@ -24,6 +24,7 @@
 ## 3. Propriedade Exclusiva de Arquivos
 
 ### Permitido editar / criar
+
 - `packages/engine/scenarios/factory.ts` e novos submódulos em `packages/engine/scenarios/internal/`
 - `packages/engine/scenarios/tests/`
 - `packages/engine/characters/internal/specialSkills.ts`, `packages/engine/characters/internal/combatModifiers.ts` e novos submódulos em `packages/engine/characters/internal/`
@@ -32,6 +33,7 @@
 - `packages/engine/spawning/tests/`
 
 ### PROIBIDO tocar
+
 - `packages/engine/engine.ts`, `packages/engine/combat/**`, `packages/engine/inventory/**`, `packages/engine/singleplayer/**`, `packages/engine/missions/**`, `packages/engine/enemies/**`, `packages/engine/navigation/**`
 - `packages/engine/scenarios/catalog.ts`, `packages/engine/scenarios/defaults.ts`, `packages/engine/scenarios/tiles.ts` (catálogos estáticos fora do escopo)
 - Qualquer arquivo em `apps/web/**`, `apps/server/**` ou `package.json` raiz.
@@ -39,6 +41,7 @@
 ## 4. Requisitos Detalhados de Refatoração
 
 ### 4.1 `packages/engine/scenarios/factory.ts` (588 LOC → orquestrador enxuto + helpers)
+
 - Extrair para `packages/engine/scenarios/internal/`:
   1. `participants.ts`: `createExtraSurvivorDefinition`, `resolveParticipants`.
   2. `vaultsAndDoors.ts`: `resolveColoredDoorId`, `attachVaultsAndColoredDoors`.
@@ -46,6 +49,7 @@
 - Manter `createPlayableMatch` em `factory.ts` como orquestrador limpo (<= 150 LOC se possível, delegando etapas de inicialização de mapa/entidades).
 
 ### 4.2 `packages/engine/characters/internal/specialSkills.ts` (575 LOC · 66 branches)
+
 - Separar cada domínio de habilidade ativa em submódulo dedicado sob `packages/engine/characters/internal/skills/`:
   1. `movementSkills.ts`: `BLOODLUST_FREE_ACTION_MAP`, `resolveMovementSpecialSkill`.
   2. `crowdControlSkills.ts`: `resolveCrowdControlSpecialSkill`.
@@ -54,15 +58,18 @@
 - Manter `specialSkills.ts` como dispatcher fino expondo `resolveSpecialSkillAction` (e re-exportando símbolos usados por testes internos).
 
 ### 4.3 `packages/engine/characters/internal/combatModifiers.ts` (404 LOC · 71 branches)
+
 - Quebrar `applyCombatSkillToAccumulator` (164 LOC, alta densidade de branches) em resolvers coesos por categoria de modificador sob `packages/engine/characters/internal/modifiers/` (ex.: `accumulator.ts`, `offenseModifiers.ts`, `defenseAndHooks.ts`).
 - Preservar `getSurvivorCombatModifiers`, `getSurvivorDefenseModifiers` e `resolveAfterAttackHook` via `combatModifiers.ts`.
 
 ### 4.4 `packages/engine/spawning/spawnStep.ts` (493 LOC)
+
 - Extrair tipos/eventos (`SpawnStepState`, `SpawnStepOptions`, `SpawnStepEvent`, `SpawnStepResult`, `BuildingSpawn*`, etc.) para `packages/engine/spawning/internal/spawnTypes.ts`.
 - Decompor `resolveSpawnSequence` (243 LOC) em helpers puros sob `packages/engine/spawning/internal/spawnSequence.ts` (compra de carta, tratamento de ativação extra, alocação de estoque por tipo preservando totais exatos de miniaturas).
 - Manter `spawnStep.ts` re-exportando 100% dos tipos e funções (`resolveSpawnStep`, `resolveBuildingSpawn`).
 
 ### 4.5 Testes de Regressão
+
 - Adicionar testes unitários cobrindo os novos submódulos de `scenarios/internal/`, `characters/internal/{skills,modifiers}/` e `spawning/internal/`, validando invariantes de contagem de cartas e reserva de miniaturas.
 
 ## 5. Verificação Obrigatória

@@ -23,6 +23,7 @@
 ## 3. Propriedade Exclusiva de Arquivos
 
 ### Permitido editar / criar
+
 - `apps/web/src/visual/hud/itemDetails.ts` e novos submódulos em `apps/web/src/visual/hud/details/`
 - `apps/web/src/visual/hud/formatters.ts` e novos submódulos em `apps/web/src/visual/hud/formatters/`
 - `apps/web/src/visual/hud/CharacterSheetPanel.tsx` e novos subcomponentes em `apps/web/src/visual/hud/sheet/`
@@ -31,6 +32,7 @@
 - Testes de regressão em `apps/web/src/visual/hud/tests/` e novos testes focados em `apps/web/src/tests/` (ex.: `appShell.test.ts`, mantendo `screens-and-settings.test.ts` e `gameSettings.test.ts` verdes)
 
 ### PROIBIDO tocar
+
 - `apps/web/src/GameTable3D.tsx`
 - `apps/web/src/visual/studio/**`, `apps/web/src/visual/lobby/**`, `apps/web/src/visual/equipment/**`, `apps/web/src/visual/grimoire/**`
 - `apps/web/src/visual/hud/equipmentCardCatalog.ts` (catálogo estático fora do escopo)
@@ -39,6 +41,7 @@
 ## 4. Requisitos Detalhados de Refatoração
 
 ### 4.1 `apps/web/src/visual/hud/itemDetails.ts` (716 LOC · 78 branches → barrel + 4 submódulos)
+
 - Separar sob `apps/web/src/visual/hud/details/`:
   1. `types.ts`: todos os tipos/interfaces (`ItemSlotLocation`, `EnchantmentKind`, `ItemWeaponStats`, `ItemDetailTag`, `ItemDetailInfo`, `InventoryActionOption`, `ComputeItemActionsOptions`, `ItemActionModel`, `InventoryDragSource`, `InventoryDropTarget`).
   2. `itemInfo.ts`: `BACKPACK_ONLY_IDS`, `ENCHANTMENT_IDS`, `formatRange`, `getSlotLabelPt`, `resolveItemDetails`, `formatItemSummaryText`.
@@ -47,6 +50,7 @@
 - Manter `itemDetails.ts` re-exportando 100% dos símbolos.
 
 ### 4.2 `apps/web/src/visual/hud/formatters.ts` (622 LOC → barrel + 4 submódulos)
+
 - Separar sob `apps/web/src/visual/hud/formatters/`:
   1. `labels.ts`: mapas de rótulos PT-BR (`DEFAULT_REJECTION_MESSAGES`, `DANGER_LEVEL_MAP`, `PHASE_LABELS`, `MISSION_STATUS_LABELS`, `EVENT_CATEGORY_LABELS`, `ENEMY_TYPE_LABELS`, `normalizeSearchText`, `resolveRejectionMessage`).
   2. `characterSheetFormatter.ts`: `selectSurvivorSheet`, `formatCharacterSheet`.
@@ -55,12 +59,15 @@
 - Manter `formatters.ts` re-exportando 100% dos símbolos.
 
 ### 4.3 `apps/web/src/visual/hud/CharacterSheetPanel.tsx` (498 LOC)
+
 - Extrair `EquipmentCard` (e helpers `XP_TICKS`, `WOUND_HOLES`, `dangerRank`, `getTickZoneClass`) e a trilha de XP/ferimentos para subcomponentes coesos em `apps/web/src/visual/hud/sheet/`, preservando exatamente as classes de `CharacterSheetPanel.module.css` e o comportamento de drag-and-drop.
 
 ### 4.4 `apps/web/src/GameSettingsModal.tsx` (447 LOC)
+
 - Extrair o conteúdo das abas do modal (gráficos/áudio, controles/atalhos, cenário/partida) para subcomponentes em `apps/web/src/settings/`, mantendo `GameSettingsModal` como container acessível (fechamento por `Escape`, foco e props idênticas).
 
 ### 4.5 `apps/web/src/main.tsx` (507 LOC · 31 hooks)
+
 - Extrair para `apps/web/src/app/`:
   1. `viewMode.ts`: `ViewMode`, `detectInitialMode` e sincronização `popstate`/URL.
   2. `lobbySocketFactory.ts`: `createLobbySocket`.
@@ -68,6 +75,7 @@
 - Manter `main.tsx` limpo e previsível sem alterar os imports lazy de `GrimoireScreen` e `DebugStudio` nem o contrato de props passadas para `GameTable3D` ou `LobbyView`.
 
 ### 4.6 Testes de Regressão e Validação Visual
+
 - Adicionar testes unitários cobrindo `details/inventoryDrop.ts`, `formatters/actionBarMapper.ts`, `formatters/missionAndLogFormatters.ts` e `app/viewMode.ts`.
 - Validar visualmente em `http://localhost:5173` com `@Playwright` em aba própria (`browser_tabs`): abertura do jogo, ficha do personagem, modal de configurações e ausência de erros no console.
 
@@ -88,6 +96,7 @@ node --test \
   apps/web/src/tests/gameSettings.test.ts \
   apps/web/src/tests/screens-and-settings.test.ts
 ```
-*(Inclua também quaisquer novos arquivos `.test.ts` criados na frente.)*
+
+_(Inclua também quaisquer novos arquivos `.test.ts` criados na frente.)_
 
 Finalize commitando via `@Git` em Conventional Commits (ex.: `refactor(web-hud): decompose itemDetails, formatters, CharacterSheetPanel, settings modal and app shell`), sem merge na `main` e sem push.

@@ -24,18 +24,21 @@
 ## 3. Propriedade Exclusiva de Arquivos
 
 ### Permitido editar / criar
+
 - `apps/web/src/visual/lobby/LobbyView.tsx`
 - `apps/web/src/visual/lobby/roomClientAdapter.ts`
 - Novos submódulos em `apps/web/src/visual/lobby/components/`, `apps/web/src/visual/lobby/helpers/` e `apps/web/src/visual/lobby/adapter/`
 - `apps/web/src/visual/lobby/tests/` (expandir ou adicionar testes de regressão)
 
 ### PROIBIDO tocar
+
 - `apps/web/src/main.tsx`, `apps/web/src/GameTable3D.tsx`, `apps/web/src/visual/studio/**`, `apps/web/src/visual/hud/**`
 - `apps/server/**`, `packages/engine/**` ou `package.json`.
 
 ## 4. Requisitos Detalhados de Refatoração
 
 ### 4.1 `apps/web/src/visual/lobby/LobbyView.tsx` (790 LOC → tela composta por subcomponentes)
+
 - Extrair helpers puros para `apps/web/src/visual/lobby/helpers/lobbyUrl.ts`:
   - `detectInitialRoomCode`, `resolveDefaultShareBaseUrl`.
 - Extrair subcomponentes coesos sob `apps/web/src/visual/lobby/components/` (usando `React.memo` onde relevante para isolar re-renders do chat e toggles de prontidão):
@@ -47,6 +50,7 @@
 - Manter `LobbyView.tsx` como container coordenador enxuto (~120–180 LOC), preservando 100% das classes de `LobbyView.module.css` e acessibilidade.
 
 ### 4.2 `apps/web/src/visual/lobby/roomClientAdapter.ts` (533 LOC → adapter modular)
+
 - Extrair para `apps/web/src/visual/lobby/adapter/`:
   1. `eventGuards.ts`: `isObjectRecord`, `isRoomSessionEvent`, `isRoomLobbyStateEvent`, `isRoomMatchStateEvent`, `isRoomCommandRejectedEvent`, `emitJoinPayload`.
   2. `defaultSocket.ts`: `createDefaultSocket`.
@@ -54,6 +58,7 @@
 - Manter `createRoomClientAdapter` em `roomClientAdapter.ts` enxuto e com API pública idêntica.
 
 ### 4.3 Testes de Regressão e Validação Visual
+
 - Adicionar testes unitários em `apps/web/src/visual/lobby/tests/` para:
   - `eventGuards.ts` (payloads válidos, inválidos e malformados).
   - `lobbyUrl.ts` (`detectInitialRoomCode`, `resolveDefaultShareBaseUrl`).
@@ -70,6 +75,7 @@ npm run build -w @vigilia/web
 npm run check
 node --test apps/web/src/visual/lobby/tests/lobby.test.ts
 ```
-*(Inclua no `node --test` quaisquer novos arquivos `.test.ts` criados em `apps/web/src/visual/lobby/tests/`.)*
+
+_(Inclua no `node --test` quaisquer novos arquivos `.test.ts` criados em `apps/web/src/visual/lobby/tests/`.)_
 
 Finalize commitando via `@Git` em Conventional Commits (ex.: `refactor(web-lobby): split LobbyView components and modularize roomClientAdapter`), sem merge na `main` e sem push.

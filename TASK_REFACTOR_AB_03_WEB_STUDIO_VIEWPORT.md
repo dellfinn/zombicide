@@ -24,12 +24,14 @@
 ## 3. Propriedade Exclusiva de Arquivos
 
 ### Permitido editar / criar
+
 - `apps/web/src/visual/studio/StudioViewport3D.tsx`
 - Novos submódulos em `apps/web/src/visual/studio/viewport/`
 - `apps/web/src/visual/studio/DebugStudio.module.css` e novos parciais em `apps/web/src/visual/studio/styles/` (se modularizado via `@import` preservando exatamente o contrato CSS Module)
 - `apps/web/src/visual/studio/tests/` (novos testes de regressão)
 
 ### PROIBIDO tocar
+
 - `apps/web/src/visual/equipment/**` (rig/sockets/hand grip já estabilizados)
 - `apps/web/src/GameTable3D.tsx`, `apps/web/src/main.tsx`, `apps/web/src/visual/lobby/**`, `apps/web/src/visual/hud/**`
 - Qualquer arquivo em `packages/engine/**`, `apps/server/**`, `previews/**`, `scripts/**` ou `package.json`.
@@ -37,6 +39,7 @@
 ## 4. Requisitos Detalhados de Refatoração
 
 ### 4.1 `apps/web/src/visual/studio/StudioViewport3D.tsx` (821 LOC → shell fino + submódulos em `viewport/`)
+
 - Extrair as responsabilidades claramente delimitadas encontradas no arquivo:
   1. `viewport/types.ts`: `StudioQaBridge`, `StudioViewport3DProps` e declaração global `Window`.
   2. `viewport/modelMetrics.ts`: `hasWireframe`, `applyWireframeToScene`, `collectModelMetrics` (funções puras testáveis sem DOM/Canvas).
@@ -48,10 +51,12 @@
 - Manter `StudioViewport3D.tsx` enxuto (~80–120 LOC) compondo `StudioCanvasErrorBoundary` + `<Canvas>` + `StudioLights` + `CameraRig` + `StudioCharacterStage` e re-exportando todos os tipos públicos.
 
 ### 4.2 `apps/web/src/visual/studio/DebugStudio.module.css` (782 LOC)
+
 - Organizar o CSS em parciais temáticos sob `apps/web/src/visual/studio/styles/` (ex.: layout/shell, sidebar/controls, viewport/hud, responsive) importados por `DebugStudio.module.css`, preservando **100% dos nomes de classes** sem regressão visual.
 - Verificar que o Vite build empacota corretamente o CSS Module sem warnings.
 
 ### 4.3 Testes de Regressão e Validação Visual
+
 - Adicionar testes unitários em `apps/web/src/visual/studio/tests/` cobrindo `modelMetrics` (`hasWireframe`, `applyWireframeToScene`, `collectModelMetrics`), contrato da `studioQaBridge` e integridade dos exports de `StudioViewport3D.tsx`.
 - Validar visualmente o Debug Studio 3D em `http://localhost:5173/?mode=studio` (ou rota equivalente do Studio) usando `@Playwright` em aba própria (`browser_tabs`), conferindo ausência de erros de console e renderização correta de personagem + equipamento + troca de animação.
 

@@ -24,6 +24,7 @@
 ## 3. Propriedade Exclusiva de Arquivos
 
 ### Permitido editar / criar
+
 - `packages/engine/engine.ts` (transformar em fachada/barrel limpa)
 - `packages/engine/internal/` (novos submódulos de `engine.ts`)
 - `packages/engine/engine.test.ts`
@@ -33,12 +34,14 @@
 - `packages/engine/inventory/tests/` (novos testes de regressão)
 
 ### PROIBIDO tocar
+
 - `packages/engine/scenarios/**`, `packages/engine/characters/**`, `packages/engine/spawning/**`, `packages/engine/singleplayer/**`, `packages/engine/missions/**`, `packages/engine/enemies/**`, `packages/engine/navigation/**`
 - Qualquer arquivo em `apps/web/**`, `apps/server/**` ou `package.json` raiz.
 
 ## 4. Requisitos Detalhados de Refatoração
 
 ### 4.1 `packages/engine/engine.ts` (861 LOC → fachada + 2 submódulos)
+
 - Hoje o arquivo mistura duas gerações distintas de API:
   1. **Motor clássico** (linhas ~37–455): `arsenal`, `supply`, `capacity`, `defaultActionsPerTurn`, `DEFAULT_GAME_SETTINGS`, `createDefaultGridGraph`, `createGame`, `snapshot`, `getPlayerZoneId`, `getPlayerActionsRemaining`, `getPlayerAccessibleDestinations`, `join`, `leave`, `finishTurnTransition`, `maybeAutoEndTurn`, `act` e seus tipos.
   2. **Adaptador Black Plague Multiplayer** (linhas ~461–840): `BlackPlagueSeat*`, `BlackPlagueMultiplayer*`, `findActiveSeat`, `createBlackPlagueGame`, `joinBlackPlagueGame`, `leaveBlackPlagueGame`, `dispatchBlackPlagueCommand`, `snapshotBlackPlagueGame`, `serializeBlackPlagueGame`, `deserializeBlackPlagueGame`.
@@ -46,6 +49,7 @@
 - Manter `packages/engine/engine.ts` como barrel re-exportando 100% dos símbolos públicos sem alterar o comportamento.
 
 ### 4.2 `packages/engine/combat/zone-combat.ts` (757 LOC → 3–4 submódulos coesos)
+
 - Separar:
   1. `packages/engine/combat/weaponProfiles.ts`: `DEFAULT_MIN_DAMAGE_BY_CATEGORY`, `DEFAULT_XP_BY_CATEGORY`, `BLACK_PLAGUE_WEAPON_PROFILES` (~225 LOC) e `resolveActiveWeaponMode`.
   2. `packages/engine/combat/targeting.ts`: `getZombieTargetingPriority`, `sortEnemiesByTargetingPriority` e validação/seleção de alvos.
@@ -53,6 +57,7 @@
 - Preservar todos os exports de `zone-combat.ts` e `packages/engine/combat/index.ts`.
 
 ### 4.3 `packages/engine/inventory/internal/trade.ts` (692 LOC → 2–3 submódulos coesos)
+
 - Separar:
   1. `packages/engine/inventory/internal/reorganize.ts`: `WorkingInventory`, `findInWorking`, `validateFinalWorkingInventory`, `applyReorganizeOperations`, `reorganizeInventory`.
   2. `packages/engine/inventory/internal/tradeTransfer.ts`: `removeItemsById`, `placeIncomingItems`, `spillOverflowFromBackpack`, `tradeItems` e helpers de `tradeAndReorganize`.
@@ -60,6 +65,7 @@
 - Preservar rigorosamente a invariante de unicidade de cartas (pilha + mãos + equipados + mochila + descarte).
 
 ### 4.4 Testes de Regressão
+
 - Adicionar testes unitários focados cobrindo:
   - Contratos re-exportados de `engine.ts` (clássico + Black Plague MP + serialização/deserialização).
   - Novos submódulos puros de `combat/` (`weaponProfiles`, `targeting`, `resolveCombatAttack` com fogo amigo e prioridade de alvo).
