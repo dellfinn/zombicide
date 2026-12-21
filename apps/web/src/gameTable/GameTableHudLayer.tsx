@@ -41,6 +41,7 @@ export interface GameTableHudLayerProps {
   readonly interactionMode: InteractionMode;
   readonly activeSkillId: string | null;
   readonly zombiePhaseNotice: string | null;
+  readonly rejectionNotice: { readonly id: number; readonly message: string } | null;
   readonly modeHint: string;
   readonly presentationQueue: readonly RoundPresentationItem[];
   readonly selectedZoneId: ZoneId | null;
@@ -82,6 +83,7 @@ export const GameTableHudLayer = memo(function GameTableHudLayer({
   interactionMode,
   activeSkillId,
   zombiePhaseNotice,
+  rejectionNotice,
   modeHint,
   presentationQueue,
   selectedZoneId,
@@ -286,6 +288,26 @@ export const GameTableHudLayer = memo(function GameTableHudLayer({
             >
               {modeHint}
             </output>
+            {rejectionNotice !== null ? (
+              <div
+                key={rejectionNotice.id}
+                role="alert"
+                style={{
+                  padding: "5px 14px",
+                  borderRadius: 8,
+                  fontSize: 12,
+                  fontWeight: 600,
+                  color: "#ffe9d6",
+                  background: "rgba(92, 26, 20, 0.95)",
+                  border: "1px solid #e07a52",
+                  boxShadow: "0 4px 14px rgba(0, 0, 0, 0.6)",
+                  maxWidth: 520,
+                  textAlign: "center",
+                }}
+              >
+                {rejectionNotice.message}
+              </div>
+            ) : null}
             {presentationQueue.length === 0 &&
             zombiePhaseNotice !== null &&
             zombiePhaseNotice !== "" ? (

@@ -83,6 +83,8 @@ export function GameTable3D({
         cues={viewModels.cues}
         finish={viewModels.finish}
         activeCharacterId={viewModels.activeCharacterId}
+        activeCharacterActions={viewModels.activeCharacterActions}
+        canOpenDoor={viewModels.activeDoorOpener !== null}
         activeZoneId={viewModels.activeZoneId}
         activeHeroPosition={viewModels.activeHeroPosition}
         boardView={viewModels.boardView}
@@ -128,6 +130,7 @@ export function GameTable3D({
         interactionMode={state.interactionMode}
         activeSkillId={state.activeSkillId}
         zombiePhaseNotice={state.zombiePhaseNotice}
+        rejectionNotice={state.rejectionNotice}
         modeHint={viewModels.modeHint}
         presentationQueue={state.presentationQueue}
         selectedZoneId={state.selectedZoneId}

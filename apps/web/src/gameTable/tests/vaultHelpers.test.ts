@@ -9,6 +9,7 @@ import {
   buildVaultDoorLabel,
   buildVaultZoneBounds,
   expandBoundsForVaults,
+  isVaultDoorLocked,
   resolveVaultDoorClickAction,
 } from "../vaultHelpers.ts";
 
@@ -171,6 +172,84 @@ describe("gameTable/vaultHelpers — travessia completa de Criptas (Vaults)", ()
         isHeroInVault: false,
       }),
       undefined,
+    );
+  });
+
+  it("buildVaultDoorLabel não sugere 'Clique para abrir' quando falta arma, ação ou objetivo", () => {
+    // Regressão: Baldric (somente Explosão de Mana) na Cripta Amarela fechada
+    assert.equal(
+      buildVaultDoorLabel({
+        color: "yellow",
+        isOpen: false,
+        isHeroHere: true,
+        isHeroInVault: false,
+        canOpenDoor: false,
+        hasActionsRemaining: true,
+      }),
+      "Cripta Amarela (Fechada) · Requer arma corpo a corpo",
+    );
+    // Porta trancada por objetivo da Quest
+    assert.equal(
+      buildVaultDoorLabel({
+        color: "violet",
+        isOpen: false,
+        isHeroHere: true,
+        isHeroInVault: false,
+        isLocked: true,
+        canOpenDoor: true,
+        hasActionsRemaining: true,
+      }),
+      "Cripta Violeta (Trancada) · Cumpra o objetivo",
+    );
+    // Sem ações restantes
+    assert.equal(
+      buildVaultDoorLabel({
+        color: "yellow",
+        isOpen: false,
+        isHeroHere: true,
+        isHeroInVault: false,
+        canOpenDoor: true,
+        hasActionsRemaining: false,
+      }),
+      "Cripta Amarela (Fechada) · Sem ações",
+    );
+    assert.equal(
+      buildVaultDoorLabel({
+        color: "yellow",
+        isOpen: true,
+        isHeroHere: true,
+        isHeroInVault: false,
+        hasActionsRemaining: false,
+      }),
+      "Cripta Amarela (Aberta) · Sem ações",
+    );
+  });
+
+  it("isVaultDoorLocked respeita estado locked e desbloqueio via missão", () => {
+    assert.equal(
+      isVaultDoorLocked({
+        doorState: "closed",
+        doorId: "vault-door-yellow-1",
+      }),
+      false,
+    );
+    assert.equal(
+      isVaultDoorLocked({
+        doorState: "locked",
+        doorId: "vault-door-yellow-1",
+        coloredDoors: [{ doorId: "vault-door-yellow-1", unlockCondition: { kind: "objective" } }],
+        unlockedDoorIds: [],
+      }),
+      true,
+    );
+    assert.equal(
+      isVaultDoorLocked({
+        doorState: "locked",
+        doorId: "vault-door-yellow-1",
+        coloredDoors: [{ doorId: "vault-door-yellow-1", unlockCondition: { kind: "objective" } }],
+        unlockedDoorIds: ["vault-door-yellow-1"],
+      }),
+      false,
     );
   });
 

@@ -111,22 +111,63 @@ export function resolveVaultDoorClickAction(params: VaultDoorClickParams): Vault
   return { kind: "none" };
 }
 
+export function isVaultDoorLocked(params: {
+  readonly doorState: string | undefined;
+  readonly doorId: DoorId;
+  readonly coloredDoors?: readonly {
+    readonly doorId: DoorId;
+    readonly unlockCondition: { readonly kind: string };
+  }[];
+  readonly unlockedDoorIds?: readonly DoorId[];
+}): boolean {
+  if (params.doorState !== "locked") return false;
+  const coloredDef = params.coloredDoors?.find((d) => d.doorId === params.doorId);
+  const isColoredUnlocked =
+    coloredDef !== undefined &&
+    (coloredDef.unlockCondition.kind === "always_openable" ||
+      (params.unlockedDoorIds?.includes(params.doorId) ?? false));
+  return !isColoredUnlocked;
+}
+
 export function buildVaultDoorLabel(params: {
   readonly color: "yellow" | "violet";
   readonly isOpen: boolean;
   readonly isHeroHere: boolean;
   readonly isHeroInVault: boolean;
+  readonly isLocked?: boolean;
+  readonly canOpenDoor?: boolean;
+  readonly hasActionsRemaining?: boolean;
 }): string | undefined {
   const name = params.color === "yellow" ? "Cripta Amarela" : "Cripta Violeta";
-  if (params.isHeroHere) {
-    return params.isOpen
-      ? `${name} (Aberta) · Clique para entrar (1 PA)`
-      : `${name} (Fechada) · Clique para abrir`;
+  const isLocked = params.isLocked === true;
+  const canOpenDoor = params.canOpenDoor ?? true;
+  const hasActionsRemaining = params.hasActionsRemaining ?? true;
+
+  if (!params.isHeroHere && !params.isHeroInVault) {
+    return undefined;
   }
-  if (params.isHeroInVault) {
-    return params.isOpen
-      ? `Saída da ${name} · Clique para sair (1 PA)`
-      : `Saída da ${name} (Fechada) · Clique para abrir`;
+
+  const prefix = params.isHeroInVault ? `Saída da ${name}` : name;
+
+  if (params.isOpen) {
+    const actionText = hasActionsRemaining
+      ? params.isHeroInVault
+        ? "Clique para sair (1 PA)"
+        : "Clique para entrar (1 PA)"
+      : "Sem ações";
+    return params.isHeroInVault
+      ? `${prefix} · ${actionText}`
+      : `${prefix} (Aberta) · ${actionText}`;
   }
-  return undefined;
+
+  if (isLocked) {
+    return `${prefix} (Trancada) · Cumpra o objetivo`;
+  }
+  if (!hasActionsRemaining) {
+    return `${prefix} (Fechada) · Sem ações`;
+  }
+  if (!canOpenDoor) {
+    return `${prefix} (Fechada) · Requer arma corpo a corpo`;
+  }
+  return `${prefix} (Fechada) · Clique para abrir`;
 }

@@ -42,7 +42,7 @@ import { ActiveTurnCameraFocus, PresentationCameraFocus } from "./CameraFocusCon
 import { GAME_TABLE_CAMERA_CONFIG, type InteractionMode } from "./helpers";
 import type { GameTableState } from "./useGameTableState";
 import type { GameTableViewModels } from "./useGameTableViewModels";
-import { buildVaultDoorLabel } from "./vaultHelpers";
+import { buildVaultDoorLabel, isVaultDoorLocked } from "./vaultHelpers";
 
 const CAMERA_SETTINGS = { position: [8, 22, 16] as [number, number, number], near: 0.1, far: 150 };
 const BOARD_LIGHTING = { preset: "twilight" as const };
@@ -98,6 +98,8 @@ export interface GameBoardCanvasProps {
   readonly cues: GameTableViewModels["cues"];
   readonly finish: GameTableViewModels["finish"];
   readonly activeCharacterId: string;
+  readonly activeCharacterActions: number;
+  readonly canOpenDoor: boolean;
   readonly activeZoneId: ZoneId | null;
   readonly activeHeroPosition: GameTableViewModels["activeHeroPosition"];
   readonly boardView: GameTableViewModels["boardView"];
@@ -161,6 +163,8 @@ export const GameBoardCanvas = memo(function GameBoardCanvas({
   cues,
   finish,
   activeCharacterId,
+  activeCharacterActions,
+  canOpenDoor,
   activeZoneId,
   activeHeroPosition,
   boardView,
@@ -525,11 +529,20 @@ export const GameBoardCanvas = memo(function GameBoardCanvas({
                       : "cripta-violeta-fechada";
                 const isHeroHere = activeZoneId === entryZoneId;
                 const isHeroInVault = activeZoneId === vault.zoneId;
+                const isLocked = isVaultDoorLocked({
+                  doorState: door?.state,
+                  doorId,
+                  coloredDoors: match.missionDefinition.coloredDoors,
+                  unlockedDoorIds: match.mission.unlockedDoorIds,
+                });
                 const labelOverride = buildVaultDoorLabel({
                   color: vault.color,
                   isOpen,
                   isHeroHere,
                   isHeroInVault,
+                  isLocked,
+                  canOpenDoor,
+                  hasActionsRemaining: activeCharacterActions > 0,
                 });
                 return (
                   <BoardToken3D

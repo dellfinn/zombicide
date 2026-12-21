@@ -96,6 +96,11 @@ export function useGameTableState({
   const [interactionMode, setInteractionMode] = useState<InteractionMode>("inspect");
   const [activeSkillId, setActiveSkillId] = useState<SkillId | null>(null);
   const [zombiePhaseNotice, setZombiePhaseNotice] = useState<string | null>(null);
+  const [rejectionNotice, setRejectionNotice] = useState<{
+    readonly id: number;
+    readonly message: string;
+  } | null>(null);
+  const rejectionSeqRef = useRef(0);
   const [enemyMovements, setEnemyMovements] = useState<Readonly<Record<string, ZoneId>>>({});
   const [movementSeq, setMovementSeq] = useState(0);
   const [presentationQueue, setPresentationQueue] = useState<readonly RoundPresentationItem[]>([]);
@@ -147,6 +152,14 @@ export function useGameTableState({
           round: roundOverride ?? match.round,
         }),
       ]);
+      if (category === "rejection") {
+        rejectionSeqRef.current += 1;
+        const formatted =
+          actorName !== undefined && actorName !== "" ? `${actorName}: ${message}` : message;
+        setRejectionNotice({ id: rejectionSeqRef.current, message: formatted });
+      } else if (category === "action" || category === "combat" || category === "mission") {
+        setRejectionNotice(null);
+      }
     },
     [match.round],
   );
@@ -161,6 +174,7 @@ export function useGameTableState({
     setTargetedEnemyId(null);
     setHoveredEnemyId(null);
     setIsTradeModalOpen(false);
+    setRejectionNotice(null);
   }
 
   useEffect(() => {
@@ -190,6 +204,20 @@ export function useGameTableState({
       window.clearTimeout(timer);
     };
   }, [zombiePhaseNotice]);
+
+  // Limpa o aviso breve de rejeição automaticamente após 4s
+  useEffect(() => {
+    if (rejectionNotice === null)
+      return () => {
+        /* no-op */
+      };
+    const timer = window.setTimeout(() => {
+      setRejectionNotice(null);
+    }, 4000);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [rejectionNotice]);
 
   const [floorManifest, setFloorManifest] = useState<FloorTextureManifest>(DEFAULT_FLOOR_MANIFEST);
 
@@ -230,6 +258,8 @@ export function useGameTableState({
     setActiveSkillId,
     zombiePhaseNotice,
     setZombiePhaseNotice,
+    rejectionNotice,
+    setRejectionNotice,
     enemyMovements,
     setEnemyMovements,
     movementSeq,

@@ -209,8 +209,18 @@ export function useGameTableViewModels(params: {
   );
 
   const activeDoorOpener = useMemo(
-    () => getBestDoorOpener(match.inventories[activeCharacterId], match.equipmentDeck.definitions),
-    [match.inventories, match.equipmentDeck.definitions, activeCharacterId],
+    () =>
+      getBestDoorOpener(
+        match.inventories[activeCharacterId],
+        match.equipmentDeck.definitions,
+        match.characterDefinitions[activeCharacterId]?.bodySlotEquipmentId,
+      ),
+    [
+      match.inventories,
+      match.equipmentDeck.definitions,
+      match.characterDefinitions,
+      activeCharacterId,
+    ],
   );
 
   const activatableSkills = useMemo(
@@ -307,7 +317,11 @@ export function useGameTableViewModels(params: {
         participant.playerId === match.activePlayerId && match.mission.status === "in_progress";
       const charDoors = isTurn ? getAdjacentClosedDoors(soloState, charId) : [];
       const charOpener = isTurn
-        ? getBestDoorOpener(inventory, match.equipmentDeck.definitions)
+        ? getBestDoorOpener(
+            inventory,
+            match.equipmentDeck.definitions,
+            charDef?.bodySlotEquipmentId,
+          )
         : null;
       const charTargets = isTurn ? getValidAttackTargetIds(soloState, charId) : [];
       const charSearch = isTurn ? canSurvivorSearch(soloState, charId) : { allowed: false };
