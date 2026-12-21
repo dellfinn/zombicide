@@ -43,6 +43,7 @@ import {
 } from "./actionHelpers";
 import type { GameTableState } from "./useGameTableState";
 import type { GameTableViewModels } from "./useGameTableViewModels";
+import { recordDevFlightEvent } from "./flightRecorder";
 import { resolveObjectiveTokenClickAction } from "./objectiveHelpers";
 import { resolveVaultDoorClickAction } from "./vaultHelpers";
 
@@ -269,6 +270,11 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
   const executeCommand = useCallback(
     (command: SoloCommand) => {
       const actorName = match.characterDefinitions[activeCharacterId]?.name ?? activeCharacterId;
+      const beforeChar = soloState.match.characters[activeCharacterId];
+      const beforeZone =
+        soloState.match.navigation.entities[activeCharacterId]?.zoneId ??
+        beforeChar?.zoneId ??
+        null;
       const { result, autoEndResult, finalState } = dispatchSoloCommandWithAutoEnd(
         soloState,
         command,
@@ -281,9 +287,34 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
           result.errorCode !== undefined && result.errorCode !== ""
             ? explainCommandRejection(result.errorCode, result.message)
             : result.message;
+        recordDevFlightEvent("rejection", `${actorName}: ${command.type} rejeitado (${msg})`, {
+          command,
+          actorId: activeCharacterId,
+          beforeZone,
+          actionsBefore: beforeChar?.actionsRemaining ?? 0,
+          errorCode: result.errorCode ?? null,
+          rawMessage: result.message,
+          explainedMessage: msg,
+        });
         appendLog("rejection", msg, actorName, result.errorCode);
         return;
       }
+
+      const afterChar = finalState.match.characters[activeCharacterId];
+      const afterZone =
+        finalState.match.navigation.entities[activeCharacterId]?.zoneId ??
+        afterChar?.zoneId ??
+        null;
+      recordDevFlightEvent("command", `${actorName}: ${command.type} ok`, {
+        command,
+        actorId: activeCharacterId,
+        beforeZone,
+        afterZone,
+        actionsBefore: beforeChar?.actionsRemaining ?? 0,
+        actionsAfter: afterChar?.actionsRemaining ?? 0,
+        autoEndedTurn: autoEndResult !== null,
+        message: result.message,
+      });
 
       const doorQueue =
         command.type === "open_door" && result.doorAttempt
@@ -845,12 +876,19 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
 
   const handleRequestMove = useCallback(
     (targetZoneId: ZoneId) => {
+      recordDevFlightEvent("ui_click", `Clique mover para ${targetZoneId}`, {
+        target: "zone_move",
+        targetZoneId,
+        interactionMode,
+        activeCharacterId,
+        activeZoneId,
+      });
       // Proteção definitiva contra Bug #7: em modo ataque, porta ou habilidade, clique em zona NUNCA move!
       if (interactionMode !== "move") return;
       setInteractionMode("inspect");
       executeCommand({ type: "move", targetZoneId });
     },
-    [interactionMode, executeCommand, setInteractionMode],
+    [interactionMode, activeCharacterId, activeZoneId, executeCommand, setInteractionMode],
   );
 
   const handleMoveToZone = useCallback(
@@ -888,6 +926,14 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
 
   const handleSelectZone = useCallback(
     (zoneId: ZoneId) => {
+      recordDevFlightEvent("ui_click", `Clique zona ${zoneId}`, {
+        target: "zone",
+        zoneId,
+        interactionMode,
+        activeCharacterId,
+        activeZoneId,
+        isAccessibleDestination: boardView.accessibleDestinationIds.includes(zoneId),
+      });
       setSelectedZoneId(zoneId);
       if (interactionMode === "skill" && activeSkill) {
         if (activeSkillZoneSet.has(zoneId)) {
@@ -1013,9 +1059,16 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
 
   const handleRequestOpenDoor = useCallback(
     (doorId: DoorId) => {
+      recordDevFlightEvent("ui_click", `Clique porta ${doorId}`, {
+        target: "door",
+        doorId,
+        interactionMode,
+        activeCharacterId,
+        activeZoneId,
+      });
       executeCommand({ type: "open_door", doorId });
     },
-    [executeCommand],
+    [interactionMode, activeCharacterId, activeZoneId, executeCommand],
   );
 
   const handleSelectObjectiveToken = useCallback(
@@ -1029,6 +1082,20 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
         tokenZoneId,
         isAccessibleDestination,
       });
+      recordDevFlightEvent(
+        "ui_click",
+        `Clique objetivo ${tokenId} (${tokenZoneId}) -> ${action.kind}`,
+        {
+          target: "objective",
+          tokenId,
+          tokenZoneId,
+          interactionMode,
+          activeCharacterId,
+          activeZoneId,
+          isAccessibleDestination,
+          resolvedAction: action.kind,
+        },
+      );
       if (action.kind === "none") return;
       if (action.kind === "pickup") {
         executeCommand({ type: "pickup_objective", objectiveId: action.objectiveId });
@@ -1084,6 +1151,21 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
         isOpen,
         activeZoneId,
       });
+      recordDevFlightEvent(
+        "ui_click",
+        `Clique cripta ${doorId} (${entryZoneId} -> ${vaultZoneId}) -> ${action.kind}`,
+        {
+          target: "vault_door",
+          doorId,
+          entryZoneId,
+          vaultZoneId,
+          isOpen,
+          interactionMode,
+          activeCharacterId,
+          activeZoneId,
+          resolvedAction: action.kind,
+        },
+      );
       if (action.kind === "open_door") {
         handleRequestOpenDoor(action.doorId);
       } else if (action.kind === "move") {
@@ -1096,6 +1178,7 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
     [
       match.mission.status,
       interactionMode,
+      activeCharacterId,
       activeZoneId,
       handleRequestOpenDoor,
       setInteractionMode,
@@ -1218,6 +1301,13 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
   const handleHudAction = useCallback(
     (intent: HudActionIntent) => {
       const actorName = match.characterDefinitions[activeCharacterId]?.name ?? activeCharacterId;
+      recordDevFlightEvent("ui_click", `HUD: ${intent.type}`, {
+        target: "hud",
+        intentType: intent.type,
+        interactionMode,
+        activeCharacterId,
+        activeZoneId,
+      });
       if (match.mission.status !== "in_progress") return;
 
       if (intent.type === "move") {
@@ -1331,7 +1421,9 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
       match.characterDefinitions,
       match.mission.status,
       match.inventories,
+      interactionMode,
       activeCharacterId,
+      activeZoneId,
       boardView.accessibleDestinationIds.length,
       adjacentClosedDoorIds,
       activeDoorOpener,

@@ -9,6 +9,7 @@ import { GameTableHudLayer } from "./gameTable/GameTableHudLayer";
 import { useGameTableState } from "./gameTable/useGameTableState";
 import { useGameTableViewModels } from "./gameTable/useGameTableViewModels";
 import { useGameTableActions } from "./gameTable/useGameTableActions";
+import { useFlightRecorder } from "./gameTable/useFlightRecorder";
 
 export interface GameTable3DProps {
   readonly scenarioNumber: ScenarioNumber;
@@ -57,6 +58,7 @@ export function GameTable3D({
 
   const viewModels = useGameTableViewModels({ state, roomCode, initialMatch });
   const actions = useGameTableActions({ state, viewModels, settings });
+  useFlightRecorder({ state, viewModels });
 
   return (
     <div className={styles.stage}>

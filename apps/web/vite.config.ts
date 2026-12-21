@@ -229,8 +229,117 @@ function clientLogBridgePlugin(): Plugin {
   };
 }
 
+const DEBUG_DIR = path.join(rootDir, ".debug");
+const DEBUG_LOG_FILE = path.join(DEBUG_DIR, "session.jsonl");
+const MAX_DEBUG_LOG_BYTES = 2 * 1024 * 1024;
+const KEEP_DEBUG_LOG_LINES = 1500;
+
+function ensureDebugDir(): void {
+  if (!fs.existsSync(DEBUG_DIR)) {
+    fs.mkdirSync(DEBUG_DIR, { recursive: true });
+  }
+}
+
+function appendFlightRecorderLine(rawBody: string): void {
+  ensureDebugDir();
+  const parsed: unknown = JSON.parse(rawBody);
+  const line = isRecord(parsed)
+    ? JSON.stringify({ ...parsed, serverTs: new Date().toISOString() })
+    : JSON.stringify({ payload: parsed, serverTs: new Date().toISOString() });
+  fs.appendFileSync(DEBUG_LOG_FILE, `${line}\n`, "utf8");
+
+  const stat = fs.statSync(DEBUG_LOG_FILE);
+  if (stat.size > MAX_DEBUG_LOG_BYTES) {
+    const lines = fs.readFileSync(DEBUG_LOG_FILE, "utf8").split("\n").filter(Boolean);
+    const trimmed = lines.slice(-KEEP_DEBUG_LOG_LINES).join("\n");
+    fs.writeFileSync(DEBUG_LOG_FILE, `${trimmed}\n`, "utf8");
+  }
+}
+
+function readRecentFlightRecorderEvents(limit: number): unknown[] {
+  if (!fs.existsSync(DEBUG_LOG_FILE)) return [];
+  const lines = fs.readFileSync(DEBUG_LOG_FILE, "utf8").split("\n").filter(Boolean);
+  return lines.slice(-limit).map((line) => {
+    try {
+      return JSON.parse(line) as unknown;
+    } catch {
+      return { raw: line };
+    }
+  });
+}
+
+function flightRecorderPlugin(): Plugin {
+  return {
+    name: "vigilia-flight-recorder",
+    configureServer(server) {
+      server.middlewares.use("/__debug/event", (req, res, next): void => {
+        if (req.method !== "POST") {
+          next();
+          return;
+        }
+        let raw = "";
+        req.on("data", (chunk) => {
+          raw += chunk;
+          if (raw.length > 256_000) raw = raw.slice(0, 256_000);
+        });
+        req.on("end", () => {
+          try {
+            if (raw.length > 0) appendFlightRecorderLine(raw);
+          } catch {
+            // Ignora payload malformado
+          }
+          res.statusCode = 204;
+          res.end();
+        });
+      });
+
+      server.middlewares.use("/__debug/clear", (req, res, next): void => {
+        if (req.method !== "POST") {
+          next();
+          return;
+        }
+        try {
+          ensureDebugDir();
+          const marker = JSON.stringify({
+            seq: 0,
+            ts: new Date().toISOString(),
+            serverTs: new Date().toISOString(),
+            kind: "session_start",
+            summary: "Sessão de diagnóstico limpa",
+          });
+          fs.writeFileSync(DEBUG_LOG_FILE, `${marker}\n`, "utf8");
+        } catch {
+          // Ignora erro de disco em dev
+        }
+        res.statusCode = 204;
+        res.end();
+      });
+
+      server.middlewares.use("/__debug/events", (req, res, next): void => {
+        if (req.method !== "GET") {
+          next();
+          return;
+        }
+        const url = new URL(req.url ?? "/", "http://localhost");
+        const rawLimit = Number(url.searchParams.get("limit") ?? "50");
+        const limit = Number.isFinite(rawLimit) && rawLimit > 0 ? Math.min(rawLimit, 500) : 50;
+        const events = readRecentFlightRecorderEvents(limit);
+        res.setHeader("Content-Type", "application/json; charset=utf-8");
+        res.setHeader("Cache-Control", "no-store");
+        res.end(JSON.stringify({ count: events.length, events }, null, 2));
+      });
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react(), servePreviewsPlugin(), serveDracoDecodersPlugin(), clientLogBridgePlugin()],
+  plugins: [
+    react(),
+    servePreviewsPlugin(),
+    serveDracoDecodersPlugin(),
+    clientLogBridgePlugin(),
+    flightRecorderPlugin(),
+  ],
   build: {
     rollupOptions: {
       input: {
@@ -245,7 +354,7 @@ export default defineConfig({
       allow: [rootDir],
     },
     watch: {
-      ignored: ["**/node_modules/**", "**/dist/**"],
+      ignored: ["**/node_modules/**", "**/dist/**", "**/.debug/**"],
     },
     proxy: {
       "/socket.io": {
