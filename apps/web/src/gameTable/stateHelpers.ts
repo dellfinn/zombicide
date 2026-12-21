@@ -12,6 +12,10 @@ import {
 import type { HudLogEntry } from "../visual/hud/index.ts";
 import { DEFAULT_SOLO_CHARACTER_IDS, wrapInitialMatchAsSoloState } from "./helpers.ts";
 
+export function isSinglePlayerRoomCode(roomCode?: string | null): boolean {
+  return roomCode === undefined || roomCode === null || roomCode.trim() === "";
+}
+
 export interface InitialSoloStateOptions {
   readonly scenarioNumber: ScenarioNumber;
   readonly playerNames?: readonly string[];

@@ -25,6 +25,7 @@ import {
   computeAudioContextInputs,
   createInitialLogEntry,
   createNextLogEntry,
+  isSinglePlayerRoomCode,
   resolveInitialSoloState,
 } from "./stateHelpers";
 
@@ -49,7 +50,7 @@ export function useGameTableState({
   onSoloStateChange,
   settings,
 }: UseGameTableStateParams) {
-  const isSinglePlayer = roomCode === undefined || roomCode === "";
+  const isSinglePlayer = isSinglePlayerRoomCode(roomCode);
 
   const [soloState, setSoloState] = useState<SoloMatchState>(() =>
     resolveInitialSoloState({

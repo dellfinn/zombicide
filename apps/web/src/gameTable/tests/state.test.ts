@@ -5,10 +5,19 @@ import {
   computeAudioContextInputs,
   createInitialLogEntry,
   createNextLogEntry,
+  isSinglePlayerRoomCode,
   resolveInitialSoloState,
 } from "../stateHelpers.ts";
 
 describe("gameTable/stateHelpers (Camada 2)", () => {
+  it("isSinglePlayerRoomCode trata null, undefined e string vazia como solo para garantir persistência", () => {
+    assert.equal(isSinglePlayerRoomCode(), true);
+    assert.equal(isSinglePlayerRoomCode(null), true);
+    assert.equal(isSinglePlayerRoomCode(""), true);
+    assert.equal(isSinglePlayerRoomCode("   "), true);
+    assert.equal(isSinglePlayerRoomCode("AB12"), false);
+  });
+
   it("resolveInitialSoloState prioriza initialSoloState > initialMatch > soloConfig > fallback", () => {
     const explicit = createSoloMatch({
       scenarioId: 2,

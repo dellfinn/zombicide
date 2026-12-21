@@ -29,6 +29,7 @@ import {
   type RoundPresentationItem,
 } from "../visual/studio/RoundEventPresentation";
 import type { InteractionMode } from "./helpers";
+import { isSinglePlayerRoomCode } from "./stateHelpers";
 import type { GameTableState } from "./useGameTableState";
 import type { GameTableViewModels } from "./useGameTableViewModels";
 
@@ -408,9 +409,7 @@ export const GameTableHudLayer = memo(function GameTableHudLayer({
           round={match.round}
           stats={soloState.stats}
           survivorSummaries={survivorSummaries}
-          backLabel={
-            roomCode !== undefined && roomCode !== "" ? "Voltar ao Lobby" : "Alterar Setup Solo"
-          }
+          backLabel={!isSinglePlayerRoomCode(roomCode) ? "Voltar ao Lobby" : "Alterar Setup Solo"}
           onRestart={onRestartSolo}
           onBackToSetup={onBackToSoloSetup}
         />

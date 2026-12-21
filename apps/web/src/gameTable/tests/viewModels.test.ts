@@ -50,6 +50,15 @@ describe("gameTable/viewModelHelpers (Camada 3)", () => {
     assert.equal(soloView.phase, "players");
     assert.equal(soloView.activePlayerName, "Clovis");
 
+    const nullRoomView = buildMissionStatusView({
+      match: solo.match,
+      activeCharacterName: "Clovis",
+      roomCode: null,
+      difficulty: "veteran",
+    });
+    assert.match(nullRoomView.missionName, /Solo/);
+    assert.equal(nullRoomView.missionName.includes("Sala null"), false);
+
     const roomView = buildMissionStatusView({
       match: solo.match,
       activeCharacterName: "Clovis",

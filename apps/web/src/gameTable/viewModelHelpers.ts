@@ -7,6 +7,7 @@ import {
 } from "../../../../packages/engine/singleplayer/index.ts";
 import type { MissionStatusView } from "../visual/hud/index.ts";
 import type { InteractionMode } from "./helpers.ts";
+import { isSinglePlayerRoomCode } from "./stateHelpers.ts";
 
 export interface ContextualInteractionView {
   readonly enabled: boolean;
@@ -142,10 +143,9 @@ export function buildMissionStatusView(params: {
   const { match, activeCharacterName, roomCode, difficulty } = params;
   return {
     missionId: match.missionDefinition.id,
-    missionName:
-      roomCode !== undefined && roomCode !== ""
-        ? `${match.missionDefinition.name} · Sala ${roomCode}`
-        : `${match.missionDefinition.name} · Solo (${SOLO_DIFFICULTY_META[difficulty].label})`,
+    missionName: !isSinglePlayerRoomCode(roomCode)
+      ? `${match.missionDefinition.name} · Sala ${roomCode}`
+      : `${match.missionDefinition.name} · Solo (${SOLO_DIFFICULTY_META[difficulty].label})`,
     round: match.round,
     phase: match.mission.status === "in_progress" ? "players" : "ended",
     activePlayerId: match.activePlayerId,
