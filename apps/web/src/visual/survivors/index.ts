@@ -1,9 +1,9 @@
 // Componentes 3D públicos
-export { SurvivorMiniature } from './SurvivorMiniature'
-export { SurvivorGroup, SurvivorsLayer } from './SurvivorGroup'
-export { SurvivorIndicators, ZoneCrowdBadge } from './SurvivorIndicators'
-export { ProceduralSurvivorMesh } from './ProceduralSurvivorMesh'
-export { GltfSurvivorModel } from './GltfSurvivorModel'
+export { SurvivorMiniature } from "./SurvivorMiniature";
+export { SurvivorGroup, SurvivorsLayer } from "./SurvivorGroup";
+export { SurvivorIndicators, ZoneCrowdBadge } from "./SurvivorIndicators";
+export { ProceduralSurvivorMesh } from "./ProceduralSurvivorMesh";
+export { GltfSurvivorModel } from "./GltfSurvivorModel";
 
 // Utilitários puros (layout de zona, estado visual, animações e recursos WebGL)
 export {
@@ -11,7 +11,7 @@ export {
   buildSurvivorOccupiedSlotsByZone,
   computeZoneSlotOffsets,
   type SurvivorOccupiedSlot,
-} from './zoneLayout'
+} from "./zoneLayout";
 export {
   adaptCharacterSheetToVisualState,
   computeAnimationSample,
@@ -19,13 +19,13 @@ export {
   isValidModelUrl,
   resolveFacingRadians,
   resolveSurvivorVisualFlags,
-} from './visualState'
+} from "./visualState";
 export {
   createProceduralResourcePool,
   disposeObject3DResources,
   type ProceduralGeometryLibrary,
   type ProceduralResourcePool,
-} from './proceduralAssets'
+} from "./proceduralAssets";
 
 // Constantes, presets e fixtures
 export {
@@ -41,12 +41,8 @@ export {
   MINIATURE_BASE_Y,
   quarterTurnToRotationY,
   SURVIVOR_MODEL_PRESETS,
-} from './constants'
-export {
-  createCrowdedZoneFixture,
-  SAMPLE_SURVIVOR_ENTRIES,
-  SAMPLE_ZONE_BOUNDS,
-} from './fixtures'
+} from "./constants";
+export { createCrowdedZoneFixture, SAMPLE_SURVIVOR_ENTRIES, SAMPLE_ZONE_BOUNDS } from "./fixtures";
 
 // Contratos TypeScript
 export type {
@@ -77,4 +73,4 @@ export type {
   ZoneSlotLayoutResult,
   ZoneSlotOffset,
   ZoneWorldBounds,
-} from './types'
+} from "./types";

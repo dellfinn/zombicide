@@ -21,12 +21,14 @@ Responsável pela renderização tridimensional, posicionamento anti-sobreposiç
 ## Contratos Públicos (`index.ts`)
 
 ### Componentes
+
 - `SurvivorMiniature` — miniatura individual com animação suave, indicadores e fallback GLB/procedural.
 - `SurvivorGroup` — agrupa e distribui os sobreviventes de uma zona específica (`ZoneWorldBounds`), compartilhando um único `ProceduralResourcePool` e exibindo `ZoneCrowdBadge` quando aglomerada.
 - `SurvivorsLayer` — camada de conveniência que agrupa sobreviventes em múltiplas zonas a partir de `zoneBoundsById`.
 - `GltfSurvivorModel`, `ProceduralSurvivorMesh`, `SurvivorIndicators`, `ZoneCrowdBadge`.
 
 ### Utilitários Puros
+
 - `computeZoneSlotOffsets(count, zoneBounds, baseRadius?, options?)` — calcula offsets determinísticos anti-sobreposição e `ZoneCrowdSummary`.
 - `assignEntitiesToZoneSlots(entityIds, zoneBounds, baseRadius?, options?)` — ordena `entityIds` de forma estável e atribui slots sem saltos ao re-renderizar.
 - `resolveSurvivorVisualFlags(state, model?)` — deriva indicadores visuais (`isDefeated`, `isWounded`, `isCritical`, `isExhausted`, `shortTag`, `statusHaloColor`, `facingRad`, `modelSource`).
@@ -36,12 +38,14 @@ Responsável pela renderização tridimensional, posicionamento anti-sobreposiç
 - `createProceduralResourcePool(baseRadius?)` / `disposeObject3DResources(root)` — gerenciamento e limpeza de geometrias, materiais e texturas WebGL sem estado global mutável.
 
 ### Presets e Fixtures
+
 - `SURVIVOR_MODEL_PRESETS` — paletas e arquétipos medievais inspirados nas referências reais em `references/characters/` (`clovis`, `ann`, `nelly`, `baldric`, `samson`, `ranger`).
 - `SAMPLE_ZONE_BOUNDS`, `SAMPLE_SURVIVOR_ENTRIES`, `createCrowdedZoneFixture`.
 
 ## Dependências
 
 Usa apenas dependências já presentes em `apps/web/package.json`:
+
 - `react` 19
 - `three` 0.180 (`three/examples/jsm/loaders/GLTFLoader.js`)
 - `@react-three/fiber` 9.4
@@ -50,12 +54,8 @@ Usa apenas dependências já presentes em `apps/web/package.json`:
 ## Exemplo de Uso
 
 ```tsx
-import { Canvas } from '@react-three/fiber'
-import {
-  SAMPLE_SURVIVOR_ENTRIES,
-  SAMPLE_ZONE_BOUNDS,
-  SurvivorsLayer,
-} from './visual/survivors'
+import { Canvas } from "@react-three/fiber";
+import { SAMPLE_SURVIVOR_ENTRIES, SAMPLE_ZONE_BOUNDS, SurvivorsLayer } from "./visual/survivors";
 
 export function SurvivorsScene() {
   return (
@@ -66,14 +66,14 @@ export function SurvivorsScene() {
         survivors={SAMPLE_SURVIVOR_ENTRIES}
         zoneBoundsById={SAMPLE_ZONE_BOUNDS}
         onSelect={(entityId, zoneId) => {
-          console.log('Selecionar sobrevivente:', entityId, zoneId)
+          console.log("Selecionar sobrevivente:", entityId, zoneId);
         }}
         onInspectZoneCrowd={(zoneId, summary) => {
-          console.log('Inspecionar aglomeração:', zoneId, summary.totalCount)
+          console.log("Inspecionar aglomeração:", zoneId, summary.totalCount);
         }}
       />
     </Canvas>
-  )
+  );
 }
 ```
 

@@ -1,15 +1,11 @@
-import * as THREE from 'three'
-import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js'
-import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js'
-import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js'
-import {
-  getCachedGltf,
-  getCachedGltfPromise,
-  setCachedGltfPromise,
-} from './assetCache'
+import * as THREE from "three";
+import { DRACOLoader } from "three/examples/jsm/loaders/DRACOLoader.js";
+import { GLTFLoader, type GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js";
+import { getCachedGltf, getCachedGltfPromise, setCachedGltfPromise } from "./assetCache.ts";
 
-let sharedLoader: GLTFLoader | null = null
-let sharedDracoLoader: DRACOLoader | null = null
+let sharedLoader: GLTFLoader | null = null;
+let sharedDracoLoader: DRACOLoader | null = null;
 
 /**
  * Resolve o caminho local do decoder Draco respeitando `BASE_URL` do Vite.
@@ -17,23 +13,23 @@ let sharedDracoLoader: DRACOLoader | null = null
  */
 export function resolveDracoDecoderPath(baseUrl?: string): string {
   const envBase =
-    typeof import.meta !== 'undefined' &&
-    typeof (import.meta as { env?: { BASE_URL?: string } }).env?.BASE_URL === 'string'
+    import.meta !== undefined &&
+    typeof (import.meta as { env?: { BASE_URL?: string } }).env?.BASE_URL === "string"
       ? (import.meta as { env: { BASE_URL: string } }).env.BASE_URL
-      : '/'
-  const rawBase = baseUrl ?? envBase
-  const normalizedBase = rawBase.endsWith('/') ? rawBase : `${rawBase}/`
-  return `${normalizedBase}draco/`
+      : "/";
+  const rawBase = baseUrl ?? envBase;
+  const normalizedBase = rawBase.endsWith("/") ? rawBase : `${rawBase}/`;
+  return `${normalizedBase}draco/`;
 }
 
 function getSharedLoader(): GLTFLoader {
   if (!sharedLoader) {
-    sharedLoader = new GLTFLoader()
-    sharedDracoLoader = new DRACOLoader()
-    sharedDracoLoader.setDecoderPath(resolveDracoDecoderPath())
-    sharedLoader.setDRACOLoader(sharedDracoLoader)
+    sharedLoader = new GLTFLoader();
+    sharedDracoLoader = new DRACOLoader();
+    sharedDracoLoader.setDecoderPath(resolveDracoDecoderPath());
+    sharedLoader.setDRACOLoader(sharedDracoLoader);
   }
-  return sharedLoader
+  return sharedLoader;
 }
 
 /**
@@ -41,21 +37,21 @@ function getSharedLoader(): GLTFLoader {
  * Múltiplos componentes solicitando o mesmo URL compartilham uma única requisição HTTP e parse.
  */
 export function loadGltfAsset(url: string): Promise<GLTF> {
-  const existing = getCachedGltfPromise(url)
+  const existing = getCachedGltfPromise(url);
   if (existing) {
-    return existing
+    return existing;
   }
 
-  const loader = getSharedLoader()
+  const loader = getSharedLoader();
   const promise = new Promise<GLTF>((resolve, reject) => {
-    loader.load(url, resolve, undefined, reject)
-  })
-  setCachedGltfPromise(url, promise)
-  return promise
+    loader.load(url, resolve, undefined, reject);
+  });
+  setCachedGltfPromise(url, promise);
+  return promise;
 }
 
 export function getLoadedGltfSync(url: string): GLTF | undefined {
-  return getCachedGltf(url)
+  return getCachedGltf(url);
 }
 
 /**
@@ -63,14 +59,14 @@ export function getLoadedGltfSync(url: string): GLTF | undefined {
  * via SkeletonUtils.clone para que cada instância tenha seu próprio AnimationMixer.
  */
 export function cloneSkinnedGltfScene(gltf: GLTF): THREE.Object3D {
-  const cloned = cloneSkinned(gltf.scene)
+  const cloned = cloneSkinned(gltf.scene);
   cloned.traverse((node) => {
     if (node instanceof THREE.Mesh) {
-      node.castShadow = true
-      node.receiveShadow = true
+      node.castShadow = true;
+      node.receiveShadow = true;
     }
-  })
-  return cloned
+  });
+  return cloned;
 }
 
 /**
@@ -80,21 +76,21 @@ export async function loadModelWithAnimations(
   modelUrl: string,
   animationUrl?: string,
 ): Promise<{
-  readonly scene: THREE.Object3D
-  readonly animations: readonly THREE.AnimationClip[]
+  readonly scene: THREE.Object3D;
+  readonly animations: readonly THREE.AnimationClip[];
 }> {
   const [modelGltf, animGltf] = await Promise.all([
     loadGltfAsset(modelUrl),
-    animationUrl ? loadGltfAsset(animationUrl).catch(() => null) : Promise.resolve(null),
-  ])
+    animationUrl !== undefined && animationUrl.length > 0
+      ? loadGltfAsset(animationUrl).catch(() => null)
+      : Promise.resolve(null),
+  ]);
 
-  const scene = cloneSkinnedGltfScene(modelGltf)
+  const scene = cloneSkinnedGltfScene(modelGltf);
   const animations =
-    animGltf && animGltf.animations.length > 0
-      ? animGltf.animations
-      : modelGltf.animations
+    animGltf && animGltf.animations.length > 0 ? animGltf.animations : modelGltf.animations;
 
-  return { scene, animations }
+  return { scene, animations };
 }
 
 /**
@@ -102,5 +98,5 @@ export async function loadModelWithAnimations(
  * compartilhadas no cache global).
  */
 export function detachClonedScene(root: THREE.Object3D): void {
-  root.removeFromParent()
+  root.removeFromParent();
 }

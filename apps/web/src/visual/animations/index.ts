@@ -1,14 +1,14 @@
 export {
   CharacterAnimationController,
   type AnimationControllerOptions,
-} from './AnimationController.ts'
+} from "./AnimationController.ts";
 
 export {
   EQUIPMENT_STANCES,
   resolveEquipmentStance,
   resolveClipNameForStance,
   resolveWeaponClipName,
-} from './stanceResolver.ts'
+} from "./stanceResolver.ts";
 
 export {
   LOOPING_CLIP_NAMES,
@@ -19,4 +19,4 @@ export {
   type ObjectClipName,
   type PlayAnimationOptions,
   type VisualAnimationState,
-} from './types.ts'
+} from "./types.ts";

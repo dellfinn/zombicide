@@ -1,70 +1,115 @@
-import { Html } from '../HtmlOverlay'
-import styles from './survivors.module.css'
-import { useEffect, useMemo } from 'react'
-import { DEFAULT_MINIATURE_BASE_RADIUS } from './constants'
-import { createProceduralResourcePool } from './proceduralAssets'
-import { ZoneCrowdBadge } from './SurvivorIndicators'
-import { SurvivorMiniature } from './SurvivorMiniature'
+import { Html } from "../HtmlOverlay";
+import styles from "./survivors.module.css";
+import { useEffect, useMemo } from "react";
+import { DEFAULT_MINIATURE_BASE_RADIUS } from "./constants";
+import { createProceduralResourcePool } from "./proceduralAssets";
+import { ZoneCrowdBadge } from "./SurvivorIndicators";
+import { SurvivorMiniature } from "./SurvivorMiniature";
 import type {
   SurvivorGroupProps,
   SurvivorsLayerProps,
   SurvivorVisualEntry,
-} from './types'
-import { assignEntitiesToZoneSlots } from './zoneLayout'
+  WorldVec3,
+  ZoneWorldBounds,
+} from "./types";
+import { assignEntitiesToZoneSlots } from "./zoneLayout";
 
-/**
- * Agrupa e posiciona todos os sobreviventes de uma mesma zona sem sobreposição,
- * compartilhando um único pool de geometrias procedurais (com dispose no unmount)
- * e exibindo o badge de aglomeração quando aplicável (C02).
- */
-export function SurvivorGroup({
-  zoneBounds,
+function sortZoneGroups(
+  items: readonly (readonly [string, SurvivorVisualEntry[]])[],
+): (readonly [string, SurvivorVisualEntry[]])[] {
+  if (items.length <= 1) return [...items];
+  const mid = Math.floor(items.length / 2);
+  const left = sortZoneGroups(items.slice(0, mid));
+  const right = sortZoneGroups(items.slice(mid));
+  const merged: (readonly [string, SurvivorVisualEntry[]])[] = [];
+  let i = 0;
+  let j = 0;
+  while (i < left.length && j < right.length) {
+    if (left[i][0] <= right[j][0]) {
+      merged.push(left[i++]);
+    } else {
+      merged.push(right[j++]);
+    }
+  }
+  return [...merged, ...left.slice(i), ...right.slice(j)];
+}
+
+function SurvivorPartyNames({
+  center,
   survivors,
-  baseRadius = DEFAULT_MINIATURE_BASE_RADIUS,
-  layoutOptions,
-  labelMode = 'always',
-  reducedMotion = false,
-  moveLerpSpeed = 10,
-  showCrowdBadge = true,
-  onSelect,
-  onHoverChange,
-  onInspectZoneCrowd,
-  onModelStatusChange,
-}: SurvivorGroupProps) {
-  const pool = useMemo(
-    () => createProceduralResourcePool(baseRadius),
-    [baseRadius],
-  )
+}: {
+  readonly center: WorldVec3;
+  readonly survivors: readonly SurvivorVisualEntry[];
+}) {
+  return (
+    <Html
+      position={[center[0], 1.28, center[2]]}
+      zIndexRange={[15, 0]}
+      style={{ pointerEvents: "none" }}
+    >
+      <div className={styles.partyNames}>
+        {survivors.map(({ state }) => (
+          <span key={state.entityId} data-turn={state.isActiveTurn} data-ko={state.health <= 0}>
+            <i style={{ backgroundColor: state.playerColor }} />
+            {state.name}
+            {state.health <= 0 ? " KO" : ""}
+          </span>
+        ))}
+      </div>
+    </Html>
+  );
+}
 
-  useEffect(() => {
-    return () => {
-      pool.dispose()
-    }
-  }, [pool])
+function useSurvivorGroupData(
+  survivors: readonly SurvivorVisualEntry[],
+  zoneBounds: ZoneWorldBounds,
+  baseRadius: number,
+  layoutOptions: SurvivorGroupProps["layoutOptions"],
+) {
+  const pool = useMemo(() => createProceduralResourcePool(baseRadius), [baseRadius]);
+  useEffect(
+    () => () => {
+      pool.dispose();
+    },
+    [pool],
+  );
+  const entryById = useMemo(
+    () => new Map(survivors.map((entry) => [entry.state.entityId, entry])),
+    [survivors],
+  );
+  const layout = useMemo(
+    () =>
+      assignEntitiesToZoneSlots(
+        survivors.map((e) => e.state.entityId),
+        zoneBounds,
+        baseRadius,
+        layoutOptions,
+      ),
+    [survivors, zoneBounds, baseRadius, layoutOptions],
+  );
+  return { pool, entryById, layout };
+}
 
-  const entryById = useMemo(() => {
-    const map = new Map<string, SurvivorVisualEntry>()
-    for (const entry of survivors) {
-      map.set(entry.state.entityId, entry)
-    }
-    return map
-  }, [survivors])
-
-  const layout = useMemo(() => {
-    const ids = survivors.map((entry) => entry.state.entityId)
-    return assignEntitiesToZoneSlots(ids, zoneBounds, baseRadius, layoutOptions)
-  }, [survivors, zoneBounds, baseRadius, layoutOptions])
-
-  if (survivors.length === 0) return null
-  const groupedNames = labelMode === 'always' && survivors.length > 1
+export function SurvivorGroup(props: SurvivorGroupProps) {
+  const { zoneBounds, survivors, baseRadius = DEFAULT_MINIATURE_BASE_RADIUS } = props;
+  const { labelMode = "always", reducedMotion = false, moveLerpSpeed = 10 } = props;
+  const { showCrowdBadge = true, layoutOptions, onInspectZoneCrowd } = props;
+  const { pool, entryById, layout } = useSurvivorGroupData(
+    survivors,
+    zoneBounds,
+    baseRadius,
+    layoutOptions,
+  );
+  if (survivors.length === 0) return null;
+  const groupedNames = labelMode === "always" && survivors.length > 1;
+  const visibleSlots = layout.assignments.filter(
+    (slot) => slot.visible && entryById.has(slot.entityId),
+  );
 
   return (
     <group name={`survivor-zone-group-${zoneBounds.zoneId}`}>
-      {layout.assignments.map((slot) => {
-        if (!slot.visible) return null
-        const entry = entryById.get(slot.entityId)
-        if (!entry) return null
-
+      {visibleSlots.map((slot) => {
+        const entry = entryById.get(slot.entityId)!;
         return (
           <SurvivorMiniature
             key={slot.entityId}
@@ -72,34 +117,18 @@ export function SurvivorGroup({
             model={entry.model}
             position={slot.worldPosition}
             scale={slot.scaleFactor}
-            labelMode={groupedNames ? 'none' : labelMode}
+            labelMode={groupedNames ? "none" : labelMode}
             reducedMotion={reducedMotion}
             moveLerpSpeed={moveLerpSpeed}
             resourcePool={pool}
-            onSelect={onSelect}
-            onHoverChange={onHoverChange}
-            onModelStatusChange={onModelStatusChange}
+            onSelect={props.onSelect}
+            onHoverChange={props.onHoverChange}
+            onModelStatusChange={props.onModelStatusChange}
           />
-        )
+        );
       })}
-
-      {groupedNames && (
-        <Html
-          position={[zoneBounds.center[0], 1.28, zoneBounds.center[2]]}
-          zIndexRange={[15, 0]}
-          style={{ pointerEvents: 'none' }}
-        >
-          <div className={styles.partyNames}>
-            {survivors.map(({ state }) => (
-              <span key={state.entityId} data-turn={state.isActiveTurn} data-ko={state.health <= 0}>
-                <i style={{ backgroundColor: state.playerColor }} />
-                {state.name}{state.health <= 0 ? ' KO' : ''}
-              </span>
-            ))}
-          </div>
-        </Html>
-      )}
-      {showCrowdBadge && (!groupedNames || onInspectZoneCrowd) && (
+      {groupedNames && <SurvivorPartyNames center={zoneBounds.center} survivors={survivors} />}
+      {showCrowdBadge && (!groupedNames || onInspectZoneCrowd !== undefined) && (
         <ZoneCrowdBadge
           summary={layout.summary}
           anchorPosition={zoneBounds.center}
@@ -107,20 +136,31 @@ export function SurvivorGroup({
         />
       )}
     </group>
-  )
+  );
 }
 
-/**
- * Camada de conveniência para renderizar sobreviventes distribuídos em múltiplas zonas
- * do tabuleiro dentro do mesmo <Canvas> React Three Fiber.
- */
+function groupSurvivorsByZone(
+  survivors: readonly SurvivorVisualEntry[],
+  zoneBoundsById: Readonly<Record<string, ZoneWorldBounds>>,
+): (readonly [string, SurvivorVisualEntry[]])[] {
+  const groups = new Map<string, SurvivorVisualEntry[]>();
+  for (const entry of survivors) {
+    const zoneId = entry.state.zoneId;
+    if (!(zoneId in zoneBoundsById)) continue;
+    const list = groups.get(zoneId);
+    if (list) list.push(entry);
+    else groups.set(zoneId, [entry]);
+  }
+  return sortZoneGroups(Array.from(groups.entries()));
+}
+
 export function SurvivorsLayer({
   survivors,
   zoneBoundsById,
   contestedZoneIds,
   baseRadius = DEFAULT_MINIATURE_BASE_RADIUS,
   layoutOptions,
-  labelMode = 'always',
+  labelMode = "always",
   reducedMotion = false,
   moveLerpSpeed = 10,
   showCrowdBadge = true,
@@ -129,22 +169,10 @@ export function SurvivorsLayer({
   onInspectZoneCrowd,
   onModelStatusChange,
 }: SurvivorsLayerProps) {
-  const groupedByZone = useMemo(() => {
-    const groups = new Map<string, SurvivorVisualEntry[]>()
-    for (const entry of survivors) {
-      const zoneId = entry.state.zoneId
-      if (!zoneBoundsById[zoneId]) continue
-      const list = groups.get(zoneId)
-      if (list) {
-        list.push(entry)
-      } else {
-        groups.set(zoneId, [entry])
-      }
-    }
-    return Array.from(groups.entries()).sort(([a], [b]) =>
-      a < b ? -1 : a > b ? 1 : 0,
-    )
-  }, [survivors, zoneBoundsById])
+  const groupedByZone = useMemo(
+    () => groupSurvivorsByZone(survivors, zoneBoundsById),
+    [survivors, zoneBoundsById],
+  );
 
   return (
     <group name="survivors-board-layer">
@@ -155,7 +183,7 @@ export function SurvivorsLayer({
           survivors={entries}
           baseRadius={baseRadius}
           layoutOptions={
-            contestedZoneIds?.has(zoneId)
+            contestedZoneIds?.has(zoneId) === true
               ? { ...layoutOptions, leaveRoomForEnemies: true }
               : layoutOptions
           }
@@ -170,5 +198,5 @@ export function SurvivorsLayer({
         />
       ))}
     </group>
-  )
+  );
 }

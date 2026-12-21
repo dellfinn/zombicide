@@ -5,4 +5,4 @@ export {
   DEFAULT_SLOT_PADDING,
   DEFAULT_ZONE_MARGIN,
   summarizeEnemyCrowd,
-} from './core'
+} from "./core";

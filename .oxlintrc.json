@@ -129,6 +129,17 @@
       }
     },
     {
+      "files": ["scripts/**/*.{js,mjs,cjs}"],
+      "rules": {
+        "typescript/no-unsafe-member-access": "off",
+        "typescript/no-unsafe-assignment": "off",
+        "typescript/no-unsafe-call": "off",
+        "typescript/no-unsafe-argument": "off",
+        "typescript/no-unsafe-return": "off",
+        "typescript/strict-boolean-expressions": "off"
+      }
+    },
+    {
       "files": ["apps/web/**/*.{ts,tsx,js,jsx}"],
       "plugins": ["react", "jsx-a11y"],
       "jsPlugins": [

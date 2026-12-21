@@ -1,378 +1,274 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { useFrame, useThree } from '@react-three/fiber'
-import * as THREE from 'three'
-import * as animationsModule from '../animations'
+import { useEffect, useMemo, useRef } from "react";
+import { useFrame, useThree } from "@react-three/fiber";
+import type * as THREE from "three";
+import type { VisualAnimationState } from "../animations";
+import { loadModelWithAnimations } from "../assets";
+import { resolveEquipmentLoadoutWithFallback } from "../equipment/handModels";
+export {
+  resolveEquipmentLoadoutWithFallback,
+  type EquipmentLoadoutEntry,
+} from "../equipment/handModels";
+import { ProceduralSurvivorMesh } from "./ProceduralSurvivorMesh";
 import {
-  CharacterAnimationController,
-  type VisualAnimationState,
-} from '../animations'
-import {
-  cloneSkinnedGltfScene,
-  getEquipmentAsset,
-  loadGltfAsset,
-  loadModelWithAnimations,
-  resolveAssetUrl,
-} from '../assets'
-import { resolveEquipmentLoadoutWithFallback } from '../equipment/handModels'
-export { resolveEquipmentLoadoutWithFallback, type EquipmentLoadoutEntry } from '../equipment/handModels'
-import {
-  attachEquipmentToSkeleton,
+  attachLoadoutToScene,
+  buildNormalizedSurvivorScene,
   clearAttachedEquipment,
-  prepareCharacterGltfHierarchy,
-} from '../equipment'
-import { DEFAULT_MINIATURE_BASE_HEIGHT } from './constants'
-import { ProceduralSurvivorMesh } from './ProceduralSurvivorMesh'
-import type { ProceduralResourcePool } from './proceduralAssets'
-import type {
-  ModelLoadStatus,
-  ResolvedSurvivorVisualFlags,
-  SurvivorModelSpec,
-} from './types'
-import { isValidModelUrl } from './visualState'
+  EQUIPMENT_STANCE_LABELS,
+  isValidModelUrl,
+  resolveEquipmentStanceWithFallback,
+  type AnimationControllerWithStance,
+  type EquipmentStance,
+  type GltfSurvivorModelProps,
+} from "./survivorGltfHelpers";
+import { useState } from "react";
 
-/**
- * Contrato compartilhado de posturas de equipamento (`EquipmentStance`).
- * Compatível estruturalmente com `../animations` (Agente 2).
- */
-export type EquipmentStance =
-  | 'unarmed'
-  | 'sword_1h'
-  | 'heavy_2h'
-  | 'sword_shield'
-  | 'bow'
-  | 'crossbow'
-  | 'magic'
+export {
+  EQUIPMENT_STANCE_LABELS,
+  resolveEquipmentStanceWithFallback,
+  type EquipmentStance,
+  type GltfSurvivorModelProps,
+};
 
-export const EQUIPMENT_STANCE_LABELS: Readonly<Record<EquipmentStance, string>> = {
-  unarmed: 'Desarmado',
-  sword_1h: 'Espada 1M',
-  heavy_2h: 'Arma Pesada 2M',
-  sword_shield: 'Espada + Escudo',
-  bow: 'Arco',
-  crossbow: 'Besta',
-  magic: 'Magia',
+interface SurvivorMutableRefs {
+  characterScene: THREE.Object3D | null;
+  controller: AnimationControllerWithStance | null;
+  lastAnimState: VisualAnimationState | null;
+  lastStance: EquipmentStance | null;
+  latestAnimState: VisualAnimationState;
+  latestStance: EquipmentStance;
 }
 
-type AnimationControllerWithStance = CharacterAnimationController & {
-  setStance?: (stance: EquipmentStance) => unknown
-}
-
-const SWORD_1H_ITEMS = new Set(['espada', 'espada-curta', 'adaga', 'machado'])
-const HEAVY_2H_ITEMS = new Set(['martelo', 'machado-duplo'])
-const BOW_ITEMS = new Set(['arco-curto', 'arco-longo'])
-const CROSSBOW_ITEMS = new Set([
-  'besta',
-  'besta-de-mao',
-  'besta-de-repeticao',
-  'besta-orc',
-])
-const MAGIC_ITEMS = new Set([
-  'grimorio',
-  'grimorio-azul',
-  'pergaminho',
-  'tocha',
-  'bilis-de-dragao',
-])
-
-/**
- * Deriva a postura ativa (`EquipmentStance`) a partir dos itens equipados nas mãos.
- * Usa `resolveEquipmentStance` de `../animations` quando disponível (Agente 2),
- * com fallback local compatível para builds isolados.
- */
-export function resolveEquipmentStanceWithFallback(
-  equippedItemIds: readonly string[] | undefined,
-): EquipmentStance {
-  const items = (equippedItemIds ?? [])
-    .map((id) => {
-      const trimmed = id.trim()
-      if (!trimmed) return ''
-      return getEquipmentAsset(trimmed)?.id ?? trimmed.toLowerCase()
-    })
-    .filter(Boolean)
-
-  const externalFn = (
-    animationsModule as unknown as {
-      resolveEquipmentStance?: (ids: readonly string[]) => EquipmentStance
-    }
-  ).resolveEquipmentStance
-  if (typeof externalFn === 'function') {
-    return externalFn(items)
+function applyControllerStance(
+  controller: AnimationControllerWithStance,
+  stance: EquipmentStance,
+  animationState: VisualAnimationState,
+): void {
+  if ("setStance" in controller && typeof controller.setStance === "function") {
+    controller.setStance(stance);
+  } else if (animationState === "IDLE" || animationState === "ATTACKING") {
+    controller.transitionTo(animationState, { fadeInSec: 0.16 });
   }
-
-  if (items.length === 0) return 'unarmed'
-  if (items.some((id) => CROSSBOW_ITEMS.has(id))) return 'crossbow'
-  if (items.some((id) => BOW_ITEMS.has(id))) return 'bow'
-  if (items.some((id) => HEAVY_2H_ITEMS.has(id))) return 'heavy_2h'
-  if (items.includes('escudo')) return 'sword_shield'
-  if (items.some((id) => MAGIC_ITEMS.has(id))) return 'magic'
-  if (items.some((id) => SWORD_1H_ITEMS.has(id))) return 'sword_1h'
-  return 'unarmed'
 }
 
-export interface GltfSurvivorModelProps {
-  readonly model: SurvivorModelSpec
-  readonly flags: ResolvedSurvivorVisualFlags
-  readonly pool: ProceduralResourcePool
-  readonly damageFlash: number
-  readonly animationState?: VisualAnimationState
-  readonly equippedHandItemIds?: readonly string[]
-  readonly reducedMotion?: boolean
-  readonly onStatusChange?: (status: ModelLoadStatus) => void
+function initSurvivorController(
+  controller: AnimationControllerWithStance | null,
+  state: SurvivorMutableRefs,
+): void {
+  if (!controller) return;
+  if ("setStance" in controller && typeof controller.setStance === "function") {
+    controller.setStance(state.latestStance);
+  }
+  controller.transitionTo(state.latestAnimState, { fadeInSec: 0 });
+  controller.update(0);
+  state.lastAnimState = state.latestAnimState;
+  state.lastStance = state.latestStance;
 }
 
-/**
- * Carrega o modelo GLB do herói via cache compartilhado + SkeletonUtils.clone,
- * oculta nós de apresentação soltos e a base duplicada, apoia os pés exatamente
- * sobre a base da mesa (Y = DEFAULT_MINIATURE_BASE_HEIGHT), deriva a postura ativa
- * (`EquipmentStance`), encaixa equipamentos reais nos ossos RightHand/LeftHand
- * sem colisão e atualiza o AnimationMixer sem recarregar a malha corporal.
- */
-export function GltfSurvivorModel({
-  model,
-  flags,
-  pool,
-  damageFlash,
-  animationState = 'IDLE',
-  equippedHandItemIds,
-  reducedMotion = false,
-  onStatusChange,
-}: GltfSurvivorModelProps) {
-  const invalidate = useThree((state) => state.invalidate)
-  const [loadedRoot, setLoadedRoot] = useState<THREE.Group | null>(null)
-  const characterSceneRef = useRef<THREE.Object3D | null>(null)
-  const controllerRef = useRef<AnimationControllerWithStance | null>(null)
-  const lastAnimStateRef = useRef<VisualAnimationState | null>(null)
-  const lastStanceRef = useRef<EquipmentStance | null>(null)
+function disposeSurvivorState(state: SurvivorMutableRefs): void {
+  state.controller?.dispose();
+  state.controller = null;
+  if (state.characterScene) {
+    clearAttachedEquipment(state.characterScene);
+    state.characterScene = null;
+  }
+  state.lastAnimState = null;
+  state.lastStance = null;
+}
 
-  const validUrl = isValidModelUrl(model.modelUrl) ? model.modelUrl!.trim() : null
-  const validAnimUrl = isValidModelUrl(model.animationUrl)
-    ? model.animationUrl!.trim()
-    : undefined
+function finalizeLoadedSurvivor(
+  scene: THREE.Object3D,
+  animations: readonly THREE.AnimationClip[],
+  model: GltfSurvivorModelProps["model"],
+  state: SurvivorMutableRefs,
+): THREE.Group {
+  const { root, controller } = buildNormalizedSurvivorScene({
+    scene,
+    animations: [...animations],
+    presentationNodes: model.presentationNodes,
+    baseNodeName: model.baseNodeName,
+    modelScale: model.modelScale,
+    modelYOffset: model.modelYOffset,
+    facingOffsetRad: model.facingOffsetRad,
+  });
+  initSurvivorController(controller, state);
+  state.characterScene = scene;
+  state.controller = controller;
+  return root;
+}
 
-  const equippedKey = (equippedHandItemIds ?? []).join('|')
-  const activeStance = useMemo(
-    () => resolveEquipmentStanceWithFallback(equippedHandItemIds),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [equippedKey],
-  )
+function useGltfSurvivorLoader(
+  model: GltfSurvivorModelProps["model"],
+  validUrl: string | null,
+  validAnimUrl: string | undefined,
+  stateRef: React.RefObject<SurvivorMutableRefs>,
+  invalidate: () => void,
+  onStatusChange?: GltfSurvivorModelProps["onStatusChange"],
+): THREE.Group | null {
+  const [loadedEntry, setLoadedEntry] = useState<{ url: string; root: THREE.Group } | null>(null);
 
-  // 1. Carrega malha clonada (SkeletonUtils.clone) + clipes de animação (sem depender de equippedHandItemIds)
   useEffect(() => {
-    if (!validUrl) {
-      setLoadedRoot(null)
-      characterSceneRef.current = null
-      onStatusChange?.(model.modelUrl ? 'fallback' : 'procedural')
-      return
+    let cancelled = false;
+    const state = stateRef.current;
+    if (validUrl === null) {
+      state.characterScene = null;
+      const hasUrl =
+        model.modelUrl !== undefined && model.modelUrl !== null && model.modelUrl.length > 0;
+      onStatusChange?.(hasUrl ? "fallback" : "procedural");
+    } else {
+      onStatusChange?.("loading");
+      loadModelWithAnimations(validUrl, validAnimUrl)
+        .then(({ scene, animations }) => {
+          if (cancelled) return null;
+          const root = finalizeLoadedSurvivor(scene, animations, model, state);
+          setLoadedEntry({ url: validUrl, root });
+          onStatusChange?.("loaded");
+          invalidate();
+          return root;
+        })
+        .catch(() => {
+          if (cancelled) return;
+          setLoadedEntry(null);
+          disposeSurvivorState(state);
+          onStatusChange?.("fallback");
+          invalidate();
+        });
     }
-
-    let cancelled = false
-    onStatusChange?.('loading')
-
-    loadModelWithAnimations(validUrl, validAnimUrl)
-      .then(({ scene, animations }) => {
-        if (cancelled) return
-
-        prepareCharacterGltfHierarchy(scene, {
-          presentationNodes: model.presentationNodes,
-          hideBaseNode: Boolean(model.baseNodeName),
-          baseNodeName: model.baseNodeName,
-        })
-
-        scene.updateMatrixWorld(true)
-        const box = new THREE.Box3()
-        scene.traverse((node) => {
-          if (node instanceof THREE.Mesh && node.visible) {
-            box.expandByObject(node)
-          }
-        })
-
-        if (!box.isEmpty()) {
-          const center = new THREE.Vector3()
-          box.getCenter(center)
-          scene.position.x -= center.x
-          scene.position.z -= center.z
-          scene.position.y -= box.min.y
-        }
-
-        const root = new THREE.Group()
-        const scale = model.modelScale ?? 1
-        root.scale.set(scale, scale, scale)
-        root.position.y = DEFAULT_MINIATURE_BASE_HEIGHT + (model.modelYOffset ?? 0)
-        if (model.facingOffsetRad) {
-          root.rotation.y = model.facingOffsetRad
-        }
-        root.add(scene)
-
-        const controller: AnimationControllerWithStance | null =
-          animations.length > 0
-            ? new CharacterAnimationController(scene, animations, {
-                defaultFadeSec: 0.14,
-              })
-            : null
-
-        if (controller) {
-          if ('setStance' in controller && typeof controller.setStance === 'function') {
-            controller.setStance(activeStance)
-          }
-          controller.transitionTo(animationState, { fadeInSec: 0 })
-          controller.update(0)
-          lastAnimStateRef.current = animationState
-          lastStanceRef.current = activeStance
-        }
-
-        characterSceneRef.current = scene
-        controllerRef.current = controller
-        setLoadedRoot(root)
-        onStatusChange?.('loaded')
-        invalidate()
-      })
-      .catch(() => {
-        if (cancelled) return
-        setLoadedRoot(null)
-        characterSceneRef.current = null
-        controllerRef.current = null
-        onStatusChange?.('fallback')
-        invalidate()
-      })
-
     return () => {
-      cancelled = true
-      if (controllerRef.current) {
-        controllerRef.current.dispose()
-        controllerRef.current = null
+      cancelled = true;
+      disposeSurvivorState(state);
+    };
+  }, [validUrl, validAnimUrl, model, invalidate, onStatusChange, stateRef]);
+
+  return validUrl !== null && loadedEntry?.url === validUrl ? loadedEntry.root : null;
+}
+
+function useSurvivorSyncEffects(
+  stateRef: React.RefObject<SurvivorMutableRefs>,
+  activeStance: EquipmentStance,
+  animationState: VisualAnimationState,
+  reducedMotion: boolean,
+  invalidate: () => void,
+): void {
+  useEffect(() => {
+    const state = stateRef.current;
+    state.latestStance = activeStance;
+    if (!state.controller || state.lastStance === activeStance) return;
+    state.lastStance = activeStance;
+    applyControllerStance(state.controller, activeStance, animationState);
+    if (reducedMotion) state.controller.update(0);
+    invalidate();
+  }, [activeStance, animationState, reducedMotion, invalidate, stateRef]);
+
+  useEffect(() => {
+    const state = stateRef.current;
+    state.latestAnimState = animationState;
+    if (!state.controller || state.lastAnimState === animationState) return;
+    state.lastAnimState = animationState;
+    state.controller.transitionTo(animationState);
+    if (reducedMotion) state.controller.update(0);
+    invalidate();
+  }, [animationState, reducedMotion, invalidate, stateRef]);
+}
+
+function useSurvivorEquipmentAttachment(
+  stateRef: React.RefObject<SurvivorMutableRefs>,
+  loadedRoot: THREE.Group | null,
+  equippedIds: readonly string[],
+  activeStance: EquipmentStance,
+  heroId: string,
+  invalidate: () => void,
+): void {
+  useEffect(() => {
+    let cancelled = false;
+    const scene = stateRef.current.characterScene;
+    if (scene && loadedRoot) {
+      clearAttachedEquipment(scene);
+      const loadout = resolveEquipmentLoadoutWithFallback(heroId, equippedIds, activeStance);
+      if (loadout.length === 0) {
+        invalidate();
+      } else {
+        void attachLoadoutToScene(scene, loadout, () => cancelled).then(() => {
+          if (!cancelled) invalidate();
+          return true;
+        });
       }
-      if (characterSceneRef.current) {
-        clearAttachedEquipment(characterSceneRef.current)
-        characterSceneRef.current = null
-      }
-      lastAnimStateRef.current = null
-      lastStanceRef.current = null
-      setLoadedRoot(null)
     }
-  }, [
+    return () => {
+      cancelled = true;
+    };
+  }, [loadedRoot, equippedIds, activeStance, heroId, invalidate, stateRef]);
+}
+
+function useGltfSurvivorRuntime(props: GltfSurvivorModelProps) {
+  const { model, animationState = "IDLE", equippedHandItemIds, reducedMotion = false } = props;
+  const invalidate = useThree((s) => s.invalidate);
+  const stateRef = useRef<SurvivorMutableRefs>({
+    characterScene: null,
+    controller: null,
+    lastAnimState: null,
+    lastStance: null,
+    latestAnimState: animationState,
+    latestStance: "unarmed",
+  });
+  const validUrl = isValidModelUrl(model.modelUrl) ? model.modelUrl!.trim() : null;
+  const validAnimUrl = isValidModelUrl(model.animationUrl) ? model.animationUrl!.trim() : undefined;
+  const equippedKey = (equippedHandItemIds ?? []).join("|");
+  const equippedIds = useMemo(
+    () => (equippedKey.length > 0 ? equippedKey.split("|") : []),
+    [equippedKey],
+  );
+  const activeStance = useMemo(
+    () => resolveEquipmentStanceWithFallback(equippedIds),
+    [equippedIds],
+  );
+  const heroId = model.heroId ?? model.modelId.replace(/^preset-/, "");
+  const loadedRoot = useGltfSurvivorLoader(
+    model,
     validUrl,
     validAnimUrl,
-    model.modelUrl,
-    model.modelScale,
-    model.modelYOffset,
-    model.facingOffsetRad,
-    model.presentationNodes,
-    model.baseNodeName,
+    stateRef,
     invalidate,
-    onStatusChange,
-  ])
-
-  // 2. Atualiza postura ativa com cross-fade suave sem recarregar o GLB do corpo
-  useEffect(() => {
-    const controller = controllerRef.current
-    if (!controller) return
-    if (lastStanceRef.current === activeStance) return
-
-    lastStanceRef.current = activeStance
-    if ('setStance' in controller && typeof controller.setStance === 'function') {
-      controller.setStance(activeStance)
-    } else if (animationState === 'IDLE' || animationState === 'ATTACKING') {
-      controller.transitionTo(animationState, { fadeInSec: 0.16 })
-    }
-    if (reducedMotion) {
-      controller.update(0)
-    }
-    invalidate()
-  }, [activeStance, animationState, reducedMotion, invalidate])
-
-  // 3. Transiciona animação esquelética conforme o estado visual derivado do domínio
-  useEffect(() => {
-    const controller = controllerRef.current
-    if (!controller) return
-    if (lastAnimStateRef.current === animationState) return
-
-    lastAnimStateRef.current = animationState
-    controller.transitionTo(animationState)
-    if (reducedMotion) {
-      controller.update(0)
-    }
-    invalidate()
-  }, [animationState, reducedMotion, invalidate])
-
-  // 4. Encaixa equipamentos reais nos ossos RightHand / LeftHand sem colisão
-  useEffect(() => {
-    const scene = characterSceneRef.current
-    if (!scene || !loadedRoot) return
-
-    let cancelled = false
-    clearAttachedEquipment(scene)
-
-    const heroId = model.heroId ?? model.modelId.replace(/^preset-/, '')
-    const loadout = resolveEquipmentLoadoutWithFallback(
-      heroId,
-      equippedHandItemIds,
-      activeStance,
-    )
-
-    if (loadout.length === 0) {
-      invalidate()
-      return
-    }
-
-    Promise.all(
-      loadout.map(async (entry) => {
-        const assetEntry = getEquipmentAsset(entry.assetId)
-        if (!assetEntry) return
-        try {
-          const gltf = await loadGltfAsset(resolveAssetUrl(assetEntry.path))
-          if (cancelled) return
-          const clone = cloneSkinnedGltfScene(gltf)
-          attachEquipmentToSkeleton(scene, clone, assetEntry.id, entry.config)
-        } catch {
-          // Ignora silenciosamente item sem GLB carregável sem travar a miniatura
-        }
-      }),
-    ).then(() => {
-      if (!cancelled) invalidate()
-    })
-
-    return () => {
-      cancelled = true
-    }
-  }, [loadedRoot, equippedKey, activeStance, model.heroId, model.modelId, invalidate])
-
-  // 5. Atualiza AnimationMixer em delta segundos (compatível com frameloop="demand")
+    props.onStatusChange,
+  );
+  useSurvivorSyncEffects(stateRef, activeStance, animationState, reducedMotion, invalidate);
+  useSurvivorEquipmentAttachment(
+    stateRef,
+    loadedRoot,
+    equippedIds,
+    activeStance,
+    heroId,
+    invalidate,
+  );
   useFrame((_, delta) => {
-    const controller = controllerRef.current
-    if (!controller || reducedMotion) return
-    if (!controller.isAnimating()) return
+    const controller = stateRef.current.controller;
+    if (!controller || reducedMotion || !controller.isAnimating()) return;
+    controller.update(delta);
+    if (controller.getState() !== "DEAD") invalidate();
+  });
+  return { loadedRoot, activeStance, equippedKey };
+}
 
-    controller.update(delta)
-    const state = controller.getState()
-    if (state !== 'DEAD') {
-      invalidate()
-    }
-  })
-
-  if (loadedRoot) {
+export function GltfSurvivorModel(props: GltfSurvivorModelProps) {
+  const { model, flags, pool, damageFlash } = props;
+  const { loadedRoot, activeStance, equippedKey } = useGltfSurvivorRuntime(props);
+  if (!loadedRoot) {
     return (
-      <group
-        name={`survivor-gltf-${model.modelId}`}
-        userData={{ equipmentStance: activeStance, equippedKey }}
-      >
-        <ProceduralSurvivorMesh
-          model={model}
-          flags={flags}
-          pool={pool}
-          damageFlash={damageFlash}
-          baseOnly
-        />
-        <primitive object={loadedRoot} />
-      </group>
-    )
+      <ProceduralSurvivorMesh model={model} flags={flags} pool={pool} damageFlash={damageFlash} />
+    );
   }
-
   return (
-    <ProceduralSurvivorMesh
-      model={model}
-      flags={flags}
-      pool={pool}
-      damageFlash={damageFlash}
-    />
-  )
+    <group
+      name={`survivor-gltf-${model.modelId}`}
+      userData={{ equipmentStance: activeStance, equippedKey }}
+    >
+      <ProceduralSurvivorMesh
+        model={model}
+        flags={flags}
+        pool={pool}
+        damageFlash={damageFlash}
+        baseOnly
+      />
+      <primitive object={loadedRoot} />
+    </group>
+  );
 }

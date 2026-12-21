@@ -1,217 +1,224 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from "react";
 import {
   evaluateClipCoverage,
   type ClipCoverageReport,
   type StudioModelEntry,
   type StudioModelTelemetry,
   type StudioVisualStateOption,
-} from '../studioCatalog'
-import {
-  FRAME_STEP_SEC,
-  clampSeekTime,
-  resolveNextClipOnLoad,
-  resolveNextCycleClip,
-} from './studioStateHelpers'
+} from "../studioCatalog";
+import { FRAME_STEP_SEC, clampSeekTime, resolveNextClipOnLoad } from "./studioStateHelpers";
+import { useStudioAutoCycleAndSpacebar } from "./useStudioAutoCycle";
 
 const INITIAL_TELEMETRY: StudioModelTelemetry = {
-  status: 'loading',
+  status: "loading",
   clips: [],
   meshCount: 0,
   triangleCount: 0,
   boneCount: 0,
   foundBones: [],
   boundingBox: null,
-  modelUrl: '',
-}
+  modelUrl: "",
+};
 
 export interface UseStudioAnimationStateResult {
-  readonly selectedClipName: string | null
-  readonly isPlaying: boolean
-  readonly forceLoop: boolean
-  readonly autoCycle: boolean
-  readonly playbackSpeed: number
-  readonly currentTimeSec: number
-  readonly durationSec: number
-  readonly seekTimeSec: number | null
-  readonly seekVersion: number
-  readonly clipReplayVersion: number
-  readonly telemetry: StudioModelTelemetry
-  readonly availableClipNames: readonly string[]
-  readonly availableClipSet: ReadonlySet<string>
-  readonly coverage: ClipCoverageReport
-  readonly setIsPlaying: (playing: boolean) => void
-  readonly togglePlay: () => void
-  readonly toggleForceLoop: () => void
-  readonly toggleAutoCycle: () => void
-  readonly setPlaybackSpeed: (speed: number) => void
-  readonly handleTelemetryChange: (next: StudioModelTelemetry) => void
-  readonly handlePlaybackProgress: (time: number, dur: number) => void
-  readonly triggerSeek: (nextTime: number) => void
-  readonly handleScrub: (nextTime: number) => void
-  readonly handleStepFrame: (direction: -1 | 1) => void
-  readonly handleRestartClip: () => void
-  readonly handleReplayClip: (clipName: string) => void
-  readonly handleSelectClip: (clipName: string) => void
-  readonly handleSelectVisualState: (opt: StudioVisualStateOption) => void
-  readonly handleClipEnded: () => void
-  readonly resetForModel: () => void
+  readonly selectedClipName: string | null;
+  readonly isPlaying: boolean;
+  readonly forceLoop: boolean;
+  readonly autoCycle: boolean;
+  readonly playbackSpeed: number;
+  readonly currentTimeSec: number;
+  readonly durationSec: number;
+  readonly seekTimeSec: number | null;
+  readonly seekVersion: number;
+  readonly clipReplayVersion: number;
+  readonly telemetry: StudioModelTelemetry;
+  readonly availableClipNames: readonly string[];
+  readonly availableClipSet: ReadonlySet<string>;
+  readonly coverage: ClipCoverageReport;
+  readonly setIsPlaying: (playing: boolean) => void;
+  readonly togglePlay: () => void;
+  readonly toggleForceLoop: () => void;
+  readonly toggleAutoCycle: () => void;
+  readonly setPlaybackSpeed: (speed: number) => void;
+  readonly handleTelemetryChange: (next: StudioModelTelemetry) => void;
+  readonly handlePlaybackProgress: (time: number, dur: number) => void;
+  readonly triggerSeek: (nextTime: number) => void;
+  readonly handleScrub: (nextTime: number) => void;
+  readonly handleStepFrame: (direction: -1 | 1) => void;
+  readonly handleRestartClip: () => void;
+  readonly handleReplayClip: (clipName: string) => void;
+  readonly handleSelectClip: (clipName: string) => void;
+  readonly handleSelectVisualState: (opt: StudioVisualStateOption) => void;
+  readonly handleClipEnded: () => void;
+  readonly resetForModel: () => void;
 }
 
-export function useStudioAnimationState(
-  selectedModel: StudioModelEntry,
-): UseStudioAnimationStateResult {
-  const [selectedClipName, setSelectedClipName] = useState<string | null>('repouso')
-  const [isPlaying, setIsPlaying] = useState(true)
-  const [forceLoop, setForceLoop] = useState(true)
-  const [autoCycle, setAutoCycle] = useState(false)
-  const [playbackSpeed, setPlaybackSpeed] = useState<number>(1)
-  const [currentTimeSec, setCurrentTimeSec] = useState(0)
-  const [durationSec, setDurationSec] = useState(0)
-  const [seekTimeSec, setSeekTimeSec] = useState<number | null>(null)
-  const [seekVersion, setSeekVersion] = useState(0)
-  const [clipReplayVersion, setClipReplayVersion] = useState(0)
-  const [telemetry, setTelemetry] = useState<StudioModelTelemetry>(INITIAL_TELEMETRY)
+interface PlaybackHandlerSetters {
+  readonly durationSec: number;
+  readonly currentTimeSec: number;
+  readonly forceLoop: boolean;
+  readonly clips: StudioModelTelemetry["clips"];
+  readonly setSelectedClipName: React.Dispatch<React.SetStateAction<string | null>>;
+  readonly setIsPlaying: React.Dispatch<React.SetStateAction<boolean>>;
+  readonly setForceLoop: React.Dispatch<React.SetStateAction<boolean>>;
+  readonly setAutoCycle: React.Dispatch<React.SetStateAction<boolean>>;
+  readonly setCurrentTimeSec: React.Dispatch<React.SetStateAction<number>>;
+  readonly setDurationSec: React.Dispatch<React.SetStateAction<number>>;
+  readonly setSeekTimeSec: React.Dispatch<React.SetStateAction<number | null>>;
+  readonly setSeekVersion: React.Dispatch<React.SetStateAction<number>>;
+  readonly setClipReplayVersion: React.Dispatch<React.SetStateAction<number>>;
+  readonly setTelemetry: React.Dispatch<React.SetStateAction<StudioModelTelemetry>>;
+}
 
-  // Quando o modelo carrega, garante que selectedClipName exista na lista de clipes
-  const handleTelemetryChange = useCallback((next: StudioModelTelemetry) => {
-    setTelemetry(next)
-    if (next.status === 'loaded' && next.clips.length > 0) {
-      setSelectedClipName((prev) => resolveNextClipOnLoad(prev, next.clips))
-    }
-  }, [])
-
-  // Auto-cycle entre todos os clipes carregados para validação rápida
-  useEffect(() => {
-    if (!autoCycle || telemetry.clips.length <= 1) return
-    const timer = window.setInterval(() => {
-      setSelectedClipName((prev) => resolveNextCycleClip(prev, telemetry.clips))
-      setIsPlaying(true)
-    }, 2200)
-    return () => window.clearInterval(timer)
-  }, [autoCycle, telemetry.clips])
-
-  // Atalho de teclado Espaço para Play/Pause
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement | null
-      if (target && (target.tagName === 'INPUT' || target.tagName === 'SELECT')) return
-      if (e.code === 'Space') {
-        e.preventDefault()
-        setIsPlaying((prev) => !prev)
-      }
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [])
-
-  const handlePlaybackProgress = useCallback((time: number, dur: number) => {
-    setCurrentTimeSec(time)
-    setDurationSec(dur)
-  }, [])
-
+function useStudioSeekHandlers(s: PlaybackHandlerSetters) {
   const triggerSeek = useCallback(
     (nextTime: number) => {
-      const clamped = clampSeekTime(nextTime, durationSec)
-      setSeekTimeSec(clamped)
-      setSeekVersion((v) => v + 1)
-      setCurrentTimeSec(clamped)
+      const clamped = clampSeekTime(nextTime, s.durationSec);
+      s.setSeekTimeSec(clamped);
+      s.setSeekVersion((v) => v + 1);
+      s.setCurrentTimeSec(clamped);
     },
-    [durationSec],
-  )
-
+    [s],
+  );
   const handleScrub = useCallback(
     (nextTime: number) => {
-      setIsPlaying(false)
-      triggerSeek(nextTime)
+      s.setIsPlaying(false);
+      triggerSeek(nextTime);
     },
-    [triggerSeek],
-  )
-
+    [s, triggerSeek],
+  );
   const handleStepFrame = useCallback(
     (direction: -1 | 1) => {
-      setIsPlaying(false)
-      triggerSeek(currentTimeSec + direction * FRAME_STEP_SEC)
+      s.setIsPlaying(false);
+      triggerSeek(s.currentTimeSec + direction * FRAME_STEP_SEC);
     },
-    [currentTimeSec, triggerSeek],
-  )
-
+    [s, triggerSeek],
+  );
   const handleRestartClip = useCallback(() => {
-    triggerSeek(0)
-    setIsPlaying(true)
-  }, [triggerSeek])
+    triggerSeek(0);
+    s.setIsPlaying(true);
+  }, [s, triggerSeek]);
+  const handlePlaybackProgress = useCallback(
+    (time: number, dur: number) => {
+      s.setCurrentTimeSec(time);
+      s.setDurationSec(dur);
+    },
+    [s],
+  );
+  return { triggerSeek, handleScrub, handleStepFrame, handleRestartClip, handlePlaybackProgress };
+}
 
-  const handleReplayClip = useCallback((clipName: string) => {
-    setAutoCycle(false)
-    setSelectedClipName(clipName)
-    setSeekTimeSec(0)
-    setCurrentTimeSec(0)
-    setClipReplayVersion((v) => v + 1)
-    setIsPlaying(true)
-  }, [])
-
-  const handleSelectClip = useCallback((clipName: string) => {
-    setAutoCycle(false)
-    setSelectedClipName(clipName)
-    setIsPlaying(true)
-  }, [])
-
+function useStudioClipSelectionHandlers(
+  s: PlaybackHandlerSetters,
+  triggerSeek: (t: number) => void,
+) {
+  const handleSelectClip = useCallback(
+    (clipName: string) => {
+      s.setAutoCycle(false);
+      s.setSelectedClipName(clipName);
+      s.setIsPlaying(true);
+    },
+    [s],
+  );
   const handleSelectVisualState = useCallback(
     (opt: StudioVisualStateOption) => {
-      setAutoCycle(false)
-      setSelectedClipName(opt.clipName)
-      if (opt.state === 'DEAD') {
-        setIsPlaying(false)
-        const clip = telemetry.clips.find(
-          (c) => c.name.toLowerCase() === opt.clipName.toLowerCase(),
-        )
-        if (clip) triggerSeek(clip.duration)
-      } else {
-        setIsPlaying(true)
+      s.setAutoCycle(false);
+      s.setSelectedClipName(opt.clipName);
+      if (opt.state !== "DEAD") {
+        s.setIsPlaying(true);
+        return;
+      }
+      s.setIsPlaying(false);
+      const clip = s.clips.find((c) => c.name.toLowerCase() === opt.clipName.toLowerCase());
+      if (clip) triggerSeek(clip.duration);
+    },
+    [s, triggerSeek],
+  );
+  const handleClipEnded = useCallback(() => {
+    if (!s.forceLoop) s.setIsPlaying(false);
+  }, [s]);
+  return { handleSelectClip, handleSelectVisualState, handleClipEnded };
+}
+
+function useStudioClipHandlers(s: PlaybackHandlerSetters, triggerSeek: (t: number) => void) {
+  const handleTelemetryChange = useCallback(
+    (next: StudioModelTelemetry) => {
+      s.setTelemetry(next);
+      if (next.status === "loaded" && next.clips.length > 0) {
+        s.setSelectedClipName((prev) => resolveNextClipOnLoad(prev, next.clips));
       }
     },
-    [telemetry.clips, triggerSeek],
-  )
+    [s],
+  );
+  const handleReplayClip = useCallback(
+    (clipName: string) => {
+      s.setAutoCycle(false);
+      s.setSelectedClipName(clipName);
+      s.setSeekTimeSec(0);
+      s.setCurrentTimeSec(0);
+      s.setClipReplayVersion((v) => v + 1);
+      s.setIsPlaying(true);
+    },
+    [s],
+  );
+  const selection = useStudioClipSelectionHandlers(s, triggerSeek);
+  return { handleTelemetryChange, handleReplayClip, ...selection };
+}
 
-  const handleClipEnded = useCallback(() => {
-    if (!forceLoop) setIsPlaying(false)
-  }, [forceLoop])
-
+function useStudioToggleHandlers(s: PlaybackHandlerSetters) {
   const togglePlay = useCallback(() => {
-    setIsPlaying((prev) => !prev)
-  }, [])
-
+    s.setIsPlaying((prev) => !prev);
+  }, [s]);
   const toggleForceLoop = useCallback(() => {
-    setForceLoop((prev) => !prev)
-  }, [])
-
+    s.setForceLoop((prev) => !prev);
+  }, [s]);
   const toggleAutoCycle = useCallback(() => {
-    setAutoCycle((prev) => !prev)
-  }, [])
-
+    s.setAutoCycle((prev) => !prev);
+  }, [s]);
   const resetForModel = useCallback(() => {
-    setSelectedClipName('repouso')
-    setIsPlaying(true)
-    setAutoCycle(false)
-    setCurrentTimeSec(0)
-    setSeekTimeSec(null)
-  }, [])
+    s.setSelectedClipName("repouso");
+    s.setIsPlaying(true);
+    s.setAutoCycle(false);
+    s.setCurrentTimeSec(0);
+    s.setSeekTimeSec(null);
+  }, [s]);
+  return { togglePlay, toggleForceLoop, toggleAutoCycle, resetForModel };
+}
 
-  const availableClipNames = useMemo(
-    () => telemetry.clips.map((c) => c.name),
-    [telemetry.clips],
-  )
+function useStudioAnimationCore() {
+  const [selectedClipName, setSelectedClipName] = useState<string | null>("repouso");
+  const [isPlaying, setIsPlaying] = useState(true);
+  const [forceLoop, setForceLoop] = useState(true);
+  const [autoCycle, setAutoCycle] = useState(false);
+  const [playbackSpeed, setPlaybackSpeed] = useState<number>(1);
+  const [currentTimeSec, setCurrentTimeSec] = useState(0);
+  const [durationSec, setDurationSec] = useState(0);
+  const [seekTimeSec, setSeekTimeSec] = useState<number | null>(null);
+  const [seekVersion, setSeekVersion] = useState(0);
+  const [clipReplayVersion, setClipReplayVersion] = useState(0);
+  const [telemetry, setTelemetry] = useState<StudioModelTelemetry>(INITIAL_TELEMETRY);
 
-  const availableClipSet = useMemo(
-    () => new Set(availableClipNames.map((n) => n.toLowerCase())),
-    [availableClipNames],
-  )
-
-  const coverage = useMemo(
-    () => evaluateClipCoverage(selectedModel.expectedClips, availableClipNames),
-    [selectedModel.expectedClips, availableClipNames],
-  )
-
-  return {
+  useStudioAutoCycleAndSpacebar(autoCycle, telemetry.clips, setSelectedClipName, setIsPlaying);
+  const setters = useMemo<PlaybackHandlerSetters>(
+    () => ({
+      durationSec,
+      currentTimeSec,
+      forceLoop,
+      clips: telemetry.clips,
+      setSelectedClipName,
+      setIsPlaying,
+      setForceLoop,
+      setAutoCycle,
+      setCurrentTimeSec,
+      setDurationSec,
+      setSeekTimeSec,
+      setSeekVersion,
+      setClipReplayVersion,
+      setTelemetry,
+    }),
+    [durationSec, currentTimeSec, forceLoop, telemetry.clips],
+  );
+  const state = {
     selectedClipName,
     isPlaying,
     forceLoop,
@@ -223,24 +230,40 @@ export function useStudioAnimationState(
     seekVersion,
     clipReplayVersion,
     telemetry,
+    setIsPlaying,
+    setPlaybackSpeed,
+  };
+  return { state, setters };
+}
+
+export function useStudioAnimationState(
+  selectedModel: StudioModelEntry,
+): UseStudioAnimationStateResult {
+  const { state, setters } = useStudioAnimationCore();
+  const seekHandlers = useStudioSeekHandlers(setters);
+  const clipHandlers = useStudioClipHandlers(setters, seekHandlers.triggerSeek);
+  const toggleHandlers = useStudioToggleHandlers(setters);
+
+  const availableClipNames = useMemo(
+    () => state.telemetry.clips.map((c) => c.name),
+    [state.telemetry.clips],
+  );
+  const availableClipSet = useMemo(
+    () => new Set(availableClipNames.map((n) => n.toLowerCase())),
+    [availableClipNames],
+  );
+  const coverage = useMemo(
+    () => evaluateClipCoverage(selectedModel.expectedClips, availableClipNames),
+    [selectedModel.expectedClips, availableClipNames],
+  );
+
+  return {
+    ...state,
     availableClipNames,
     availableClipSet,
     coverage,
-    setIsPlaying,
-    togglePlay,
-    toggleForceLoop,
-    toggleAutoCycle,
-    setPlaybackSpeed,
-    handleTelemetryChange,
-    handlePlaybackProgress,
-    triggerSeek,
-    handleScrub,
-    handleStepFrame,
-    handleRestartClip,
-    handleReplayClip,
-    handleSelectClip,
-    handleSelectVisualState,
-    handleClipEnded,
-    resetForModel,
-  }
+    ...seekHandlers,
+    ...clipHandlers,
+    ...toggleHandlers,
+  };
 }
