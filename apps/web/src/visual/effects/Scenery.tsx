@@ -1,55 +1,66 @@
-import { memo } from "react";
+import { memo, useEffect, useMemo, useState } from "react";
+import { useThree } from "@react-three/fiber";
+import type * as THREE from "three";
+import { loadGltfAsset, resolveAssetUrl } from "../assets";
+import { DEFAULT_TILE_SIZE, type BoardTileData } from "../board";
 import {
-  computeBoardGridMetrics,
-  DEFAULT_TILE_SIZE,
-  quarterTurnToRadians,
-  tileCoordToWorldCenter,
-  type BoardGridMetrics,
-  type BoardTileData,
-} from "../board";
-import { getEnvironmentAsset } from "../assets";
-import { GltfPieceModel } from "./GltfPieceModel";
-import {
-  collectBoardWallsWorld,
-  resolvePropPlacementLocal,
-  TILE_ARCHITECTURE,
-} from "./tileArchitecture";
+  buildInstancedSceneryMeshes,
+  collectSceneryInstanceGroups,
+  extractGroundedStaticSubmeshes,
+  type SceneryInstanceGroup,
+} from "./sceneryInstancing";
 
 export interface SceneryProps {
   readonly tiles: readonly BoardTileData[];
   readonly tileSize?: number;
 }
 
-function SceneryTilePropsGroup({
-  tile,
-  grid,
-}: {
-  readonly tile: BoardTileData;
-  readonly grid: BoardGridMetrics;
-}) {
-  if (!Object.hasOwn(TILE_ARCHITECTURE, tile.face)) return null;
-  const layout = TILE_ARCHITECTURE[tile.face];
-  if (layout.props.length === 0) return null;
-  const effectiveSize = tile.size ?? tile.dimension ?? grid.tileSize;
+function InstancedSceneryGroup({ group }: { readonly group: SceneryInstanceGroup }) {
+  const invalidate = useThree((state) => state.invalidate);
+  const [meshes, setMeshes] = useState<readonly THREE.InstancedMesh[]>([]);
+
+  useEffect(() => {
+    let cancelled = false;
+    let builtMeshes: readonly THREE.InstancedMesh[] = [];
+
+    async function loadAndBuild() {
+      try {
+        const gltf = await loadGltfAsset(resolveAssetUrl(group.previewPath));
+        if (cancelled) return;
+        const submeshes = extractGroundedStaticSubmeshes(gltf.scene);
+        const nextMeshes = buildInstancedSceneryMeshes(submeshes, group.transforms);
+        if (cancelled) {
+          for (const mesh of nextMeshes) mesh.dispose();
+          return;
+        }
+        builtMeshes = nextMeshes;
+        setMeshes(nextMeshes);
+        invalidate();
+      } catch {
+        if (cancelled) return;
+        setMeshes([]);
+        invalidate();
+      }
+    }
+
+    void loadAndBuild();
+
+    return () => {
+      cancelled = true;
+      for (const mesh of builtMeshes) {
+        mesh.dispose();
+      }
+      setMeshes([]);
+    };
+  }, [group, invalidate]);
+
+  if (meshes.length === 0) return null;
+
   return (
-    <group
-      position={tileCoordToWorldCenter(tile.coord, grid)}
-      rotation={[0, quarterTurnToRadians(tile.orientation), 0]}
-    >
-      {layout.props.map((prop) => {
-        const resolved = resolvePropPlacementLocal(prop, effectiveSize);
-        const propKey = `${tile.id}:${prop.asset}:${prop.u.toFixed(3)},${prop.v.toFixed(3)}:${prop.rotationY.toFixed(2)}`;
-        return (
-          <group key={propKey} position={resolved.localPosition}>
-            <GltfPieceModel
-              previewPath={getEnvironmentAsset(resolved.asset).path}
-              rotationY={resolved.rotationY}
-              scale={resolved.scale}
-              fallback={null}
-            />
-          </group>
-        );
-      })}
+    <group name={`scenery-group:${group.previewPath}`}>
+      {meshes.map((mesh) => (
+        <primitive key={mesh.uuid} object={mesh} />
+      ))}
     </group>
   );
 }
@@ -58,29 +69,15 @@ export const Scenery = memo(function Scenery({
   tiles,
   tileSize = DEFAULT_TILE_SIZE,
 }: SceneryProps) {
-  const activeTiles = tiles.filter((t) => t.isPartialReference !== true);
-  const grid = computeBoardGridMetrics(tiles, tileSize);
-  const worldWalls = collectBoardWallsWorld(activeTiles, tileSize);
+  const instanceGroups = useMemo(
+    () => collectSceneryInstanceGroups(tiles, tileSize),
+    [tiles, tileSize],
+  );
 
   return (
     <group name="scenery">
-      <group name="scenery-walls">
-        {worldWalls.map((wall) => {
-          const wallKey = `${wall.tileId}:${wall.start[0].toFixed(3)},${wall.start[2].toFixed(3)}->${wall.end[0].toFixed(3)},${wall.end[2].toFixed(3)}`;
-          return (
-            <group
-              key={wallKey}
-              position={wall.center}
-              rotation={[0, wall.rotationY, 0]}
-              scale={wall.scale}
-            >
-              <GltfPieceModel previewPath={getEnvironmentAsset("muralha").path} fallback={null} />
-            </group>
-          );
-        })}
-      </group>
-      {activeTiles.map((tile) => (
-        <SceneryTilePropsGroup key={tile.id} tile={tile} grid={grid} />
+      {instanceGroups.map((group) => (
+        <InstancedSceneryGroup key={group.previewPath} group={group} />
       ))}
     </group>
   );
