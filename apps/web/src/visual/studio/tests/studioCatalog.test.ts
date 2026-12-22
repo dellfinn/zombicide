@@ -15,15 +15,22 @@ import {
 } from "../studioCatalog.ts";
 
 describe("Debug Studio 3D — Catálogo, validação de animações e rotas", () => {
-  it("cataloga todos os 6 heróis e 12 inimigos/variantes com paths GLB e animações", () => {
+  it("cataloga todos os 6 heróis e 43 inimigos/variantes com paths GLB e animações", () => {
     const heroes = STUDIO_MODELS.filter((m) => m.kind === "hero");
     const enemies = STUDIO_MODELS.filter((m) => m.kind === "enemy");
 
     assert.equal(heroes.length, 6);
-    assert.equal(enemies.length, 12);
+    assert.equal(enemies.length, 43);
     assert.ok(heroes.some((h) => h.id === "ann"));
     assert.ok(heroes.some((h) => h.id === "baldric"));
     assert.ok(enemies.some((e) => e.id === "lerdo"));
+    assert.ok(enemies.some((e) => e.id === "lerdo-01"));
+    assert.ok(enemies.some((e) => e.id === "lerdo-v3"));
+    assert.ok(enemies.some((e) => e.id === "corredor-05"));
+    assert.ok(enemies.some((e) => e.id === "corredor-v5"));
+    assert.ok(enemies.some((e) => e.id === "balofo-05"));
+    assert.ok(enemies.some((e) => e.id === "balofo-v4"));
+    assert.ok(enemies.some((e) => e.id === "abominacao-05"));
     assert.ok(enemies.some((e) => e.id === "necromante"));
     assert.ok(STUDIO_EQUIPMENT_OPTIONS.length >= 20);
     assert.equal(STUDIO_VISUAL_STATES.length, 9);
@@ -38,16 +45,19 @@ describe("Debug Studio 3D — Catálogo, validação de animações e rotas", ()
   });
 
   it("filtra modelos por categoria (all/hero/enemy) e busca textual", () => {
-    assert.equal(filterStudioModels(STUDIO_MODELS, "all", "").length, 18);
+    assert.equal(filterStudioModels(STUDIO_MODELS, "all", "").length, 49);
     assert.equal(filterStudioModels(STUDIO_MODELS, "hero", "").length, 6);
-    assert.equal(filterStudioModels(STUDIO_MODELS, "enemy", "").length, 12);
+    assert.equal(filterStudioModels(STUDIO_MODELS, "enemy", "").length, 43);
 
     const annResults = filterStudioModels(STUDIO_MODELS, "all", "ann");
     assert.equal(annResults.length, 1);
     assert.equal(annResults[0].id, "ann");
 
     const walkerVariants = filterStudioModels(STUDIO_MODELS, "enemy", "lerd");
-    assert.equal(walkerVariants.length, 5);
+    assert.equal(walkerVariants.length, 12);
+    assert.equal(filterStudioModels(STUDIO_MODELS, "enemy", "corredor").length, 12);
+    assert.equal(filterStudioModels(STUDIO_MODELS, "enemy", "balofo").length, 11);
+    assert.equal(filterStudioModels(STUDIO_MODELS, "enemy", "abomination").length, 7);
   });
 
   it("avalia cobertura de clipes esperados (presentes, ausentes e extras) sem sensibilidade a maiúsculas", () => {

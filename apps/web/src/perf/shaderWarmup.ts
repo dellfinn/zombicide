@@ -37,6 +37,7 @@ export function collectWarmupEnemyAssetUrls(baseUrl?: string): readonly WarmupAs
   const seenModels = new Set<string>();
   const results: WarmupAssetUrls[] = [];
   for (const [id, entry] of Object.entries(ENEMY_MANIFEST)) {
+    if (entry.category !== "enemy") continue;
     const urls = resolveEntryUrls(entry, baseUrl);
     if (seenModels.has(urls.modelUrl)) continue;
     seenModels.add(urls.modelUrl);

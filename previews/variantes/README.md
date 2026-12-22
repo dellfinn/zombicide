@@ -2,9 +2,11 @@
 
 ![Seis miniaturas adicionais](catalogo.jpg)
 
-- Quatro opções de walker nos arquivos lerdo-guarda, lerda-touca, lerda-vestido e lerdo-tunica.
-- Uma opção de runner no arquivo corredor-esguio e uma de fatty em balofo-monge.
+- **Lerdo (Walker — 11 variantes em `variantes/` + 1 base = 12 no pool)**: `lerdo-guarda`, `lerda-touca`, `lerda-vestido`, `lerdo-tunica`, `lerdo-01`..`lerdo-05`, `lerdo-v1`, `lerdo-v3`.
+- **Corredor (Runner — 11 variantes em `variantes/` + 1 base = 12 no pool)**: `corredor-esguio`, `corredor-01`..`corredor-05`, `corredor-v1`..`corredor-v5`.
+- **Balofo (Fatty — 10 variantes em `variantes/` + 1 base = 11 no pool)**: `balofo-monge`, `balofo-01`..`balofo-05`, `balofo-v1`..`balofo-v4`.
+- **Abominação (Abomination — 5 variantes em `variantes/` + `abominacao`/`aberracao` = 7 no pool)**: `abominacao-01`..`abominacao-05`.
 
-As seis opções reinterpretam a foto fornecida e complementam os três modelos de ../inimigos. Trocar a aparência preserva o tipo e o estoque de peças. Os arquivos não alteram o jogo.
+As variantes expandem a diversidade visual dos monstros spawnados (seleção determinística randomizada por `matchSeed` + `enemy.id` via `resolveEnemyVariantAsset`) e estão todas disponíveis no **Debug Studio 3D** (`/debug/studio`). Trocar a aparência preserva o tipo, o estoque de peças e as regras do jogo.
 
-GLBs em metros, +Y para cima, +Z para frente. Cada arquivo contém um esqueleto de 19 ossos, uma textura, um material e a base separada. O catálogo mostra cada silhueta em enquadramento próprio. Cores, costas e detalhes ocultos são interpretações.
+GLBs em metros, +Y para cima, +Z para frente, origem entre os pés (`Y = 0`), esqueleto canônico de 19 ossos compatível com `previews/animacoes/{lerdo,corredor,balofo,abominacao}.glb` e compressão Draco + WebP.
