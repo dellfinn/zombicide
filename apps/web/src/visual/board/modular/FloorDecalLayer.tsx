@@ -1,7 +1,8 @@
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import type * as THREE from "three";
 import type { BoardGridMetrics, FloorDecalPlacement, ZoneFloorSpec } from "./contractTypes.ts";
 import { computeDecalWorldTransform, computeZoneWorldTransform } from "./layoutMath.ts";
+import { buildStaticInstancedMesh, composeStaticMatrix } from "./modularInstancing.ts";
 import type { PbrResourcePool } from "./pbrMaterialPool.ts";
 
 export interface FloorDecalLayerProps {
@@ -14,27 +15,27 @@ export interface FloorDecalLayerProps {
   readonly receiveShadow?: boolean;
 }
 
-interface RenderedDecalItem {
-  readonly id: string;
-  readonly position: readonly [number, number, number];
-  readonly scale: number;
-  readonly rotationY: number;
+interface DecalMaterialBucket {
+  readonly key: string;
   readonly material: THREE.MeshStandardMaterial;
+  readonly matrices: THREE.Matrix4[];
 }
 
-function buildRenderedDecals(
+function buildDecalMaterialBuckets(
   decals: readonly FloorDecalPlacement[],
   zones: readonly ZoneFloorSpec[],
   boardMetrics: BoardGridMetrics,
   gridSize: number,
   materialPool: PbrResourcePool<THREE.MeshStandardMaterial>,
-): readonly RenderedDecalItem[] {
+): readonly DecalMaterialBucket[] {
   if (decals.length === 0 || zones.length === 0) return [];
   const zoneTransformById = new Map(
     zones.map((zone) => [zone.zoneId, computeZoneWorldTransform(zone, boardMetrics, gridSize)]),
   );
 
-  const items: RenderedDecalItem[] = [];
+  const bucketsByMaterial = new Map<THREE.MeshStandardMaterial, DecalMaterialBucket>();
+  let nextIndex = 0;
+
   for (const decal of decals) {
     const zoneTransform = zoneTransformById.get(decal.zoneId);
     if (!zoneTransform) continue;
@@ -43,15 +44,25 @@ function buildRenderedDecals(
       zoneTransform.center,
       zoneTransform.width,
     );
-    items.push({
-      id: decalTransform.id,
+    const material = materialPool.getDecalMaterial(decal.decalId, decalTransform.opacity);
+    const matrix = composeStaticMatrix({
       position: decalTransform.position,
-      scale: decalTransform.scale,
-      rotationY: decalTransform.rotationY,
-      material: materialPool.getDecalMaterial(decal.decalId, decalTransform.opacity),
+      rotation: [-Math.PI / 2, 0, decalTransform.rotationY],
+      scale: [decalTransform.scale, decalTransform.scale, 1],
     });
+    const existing = bucketsByMaterial.get(material);
+    if (existing) {
+      existing.matrices.push(matrix);
+    } else {
+      bucketsByMaterial.set(material, {
+        key: `${decal.decalId}-${nextIndex++}`,
+        material,
+        matrices: [matrix],
+      });
+    }
   }
-  return items;
+
+  return [...bucketsByMaterial.values()];
 }
 
 export function FloorDecalLayer({
@@ -63,26 +74,36 @@ export function FloorDecalLayer({
   sharedUnitPlane,
   receiveShadow = true,
 }: FloorDecalLayerProps) {
-  const renderedDecals = useMemo(
-    () => buildRenderedDecals(decals, zones, boardMetrics, gridSize, materialPool),
-    [decals, zones, boardMetrics, gridSize, materialPool],
+  const instancedDecals = useMemo(() => {
+    const buckets = buildDecalMaterialBuckets(decals, zones, boardMetrics, gridSize, materialPool);
+    return buckets.map((bucket) => ({
+      key: bucket.key,
+      mesh: buildStaticInstancedMesh({
+        name: `floor-decal-batch-${bucket.key}`,
+        geometry: sharedUnitPlane,
+        material: bucket.material,
+        matrices: bucket.matrices,
+        castShadow: false,
+        receiveShadow,
+      }),
+    }));
+  }, [decals, zones, boardMetrics, gridSize, materialPool, sharedUnitPlane, receiveShadow]);
+
+  useEffect(
+    () => () => {
+      for (const item of instancedDecals) {
+        item.mesh.dispose();
+      }
+    },
+    [instancedDecals],
   );
 
-  if (renderedDecals.length === 0) return null;
+  if (instancedDecals.length === 0) return null;
 
   return (
     <group name="modular-floor-layer-2-decals">
-      {renderedDecals.map((item) => (
-        <mesh
-          key={item.id}
-          name={`floor-decal-${item.id}`}
-          geometry={sharedUnitPlane}
-          material={item.material}
-          position={[item.position[0], item.position[1], item.position[2]]}
-          rotation={[-Math.PI / 2, 0, item.rotationY]}
-          scale={[item.scale, item.scale, 1]}
-          receiveShadow={receiveShadow}
-        />
+      {instancedDecals.map((item) => (
+        <primitive key={item.key} object={item.mesh} />
       ))}
     </group>
   );

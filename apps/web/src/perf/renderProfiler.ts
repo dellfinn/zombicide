@@ -4,8 +4,10 @@ import {
   measureWebGlFrameProfile,
   sampleActivePointLights,
   sampleRuntimeResources,
+  sampleSceneMeshBreakdown,
   type FrameTimingReport,
   type RuntimeResourceSnapshot,
+  type SceneMeshBreakdownReport,
   type ShaderWarmupStats,
   type WebGlFrameProfileReport,
 } from "./runtimeMetrics";
@@ -37,6 +39,7 @@ export interface VigiliaPerfApi {
   measureWebGlFrameProfile: (durationMs?: number) => Promise<WebGlFrameProfileReport>;
   getShaderWarmup: () => ShaderWarmupStats | null;
   getPointLightCount: () => number;
+  getSceneMeshBreakdown: (limit?: number) => SceneMeshBreakdownReport;
 }
 
 declare global {
@@ -107,6 +110,7 @@ function ensureWindowPerfApi(): void {
     measureWebGlFrameProfile,
     getShaderWarmup: getShaderWarmupStats,
     getPointLightCount: sampleActivePointLights,
+    getSceneMeshBreakdown: sampleSceneMeshBreakdown,
   };
 }
 

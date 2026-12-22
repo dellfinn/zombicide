@@ -2,10 +2,10 @@ import { Component, Suspense, useEffect, useMemo, type ReactNode } from "react";
 import { useGLTF } from "@react-three/drei";
 import { useThree } from "@react-three/fiber";
 import * as THREE from "three";
-import * as SkeletonUtils from "three/examples/jsm/utils/SkeletonUtils.js";
 import { applyOutskirtsThemeMaterials } from "../../effects/outskirtsMaterials";
 import type { BoardGridMetrics, EdgeTransitionSpec } from "./contractTypes.ts";
 import { computeInteriorWallPlacements, type InteriorWallPlacement } from "./interiorWallLayout.ts";
+import { buildStaticInstancedMesh, composeStaticMatrix } from "./modularInstancing.ts";
 
 export interface InteriorWallLayerProps {
   readonly transitions: readonly EdgeTransitionSpec[];
@@ -51,51 +51,74 @@ class InteriorWallModelErrorBoundary extends Component<
   }
 }
 
-function disposeClonedMaterials(root: THREE.Object3D): void {
-  root.traverse((obj) => {
-    if (!(obj instanceof THREE.Mesh)) return;
-    const material: unknown = obj.material;
-    if (Array.isArray(material)) {
-      for (const item of material) {
-        if (item instanceof THREE.Material) item.dispose();
-      }
-    } else if (material instanceof THREE.Material) {
-      material.dispose();
-    }
-  });
+interface ExtractedWallSubmesh {
+  readonly key: string;
+  readonly geometry: THREE.BufferGeometry;
+  readonly material: THREE.Material | THREE.Material[];
+  readonly localMatrix: THREE.Matrix4;
 }
 
-function cloneWallScene(
-  source: THREE.Object3D,
-  castShadow: boolean,
-  receiveShadow: boolean,
-): THREE.Object3D {
-  const cloned = SkeletonUtils.clone(source);
+function isBufferGeometry(value: unknown): value is THREE.BufferGeometry {
+  return value instanceof THREE.BufferGeometry;
+}
 
-  cloned.traverse((obj) => {
-    obj.raycast = NOOP_RAYCAST;
+function isMaterialOrArray(value: unknown): value is THREE.Material | THREE.Material[] {
+  return (
+    value instanceof THREE.Material ||
+    (Array.isArray(value) && value.every((item) => item instanceof THREE.Material))
+  );
+}
+
+function extractThemedWallSubmeshes(source: THREE.Object3D): {
+  readonly submeshes: readonly ExtractedWallSubmesh[];
+  readonly clonedMaterials: readonly THREE.Material[];
+} {
+  const clonedMaterials: THREE.Material[] = [];
+  const submeshes: ExtractedWallSubmesh[] = [];
+  const tempRoot = source.clone(true);
+
+  tempRoot.traverse((obj) => {
     if (!(obj instanceof THREE.Mesh)) return;
-
-    obj.castShadow = castShadow;
-    obj.receiveShadow = receiveShadow;
-    obj.raycast = NOOP_RAYCAST;
-
-    // Clona materiais para isolar aplicação de tema e descarte sem afetar o cache do useGLTF,
-    // preservando aoMap assado na malha.
-    const material: unknown = obj.material;
-    if (Array.isArray(material)) {
-      const clonedList: THREE.Material[] = [];
-      for (const item of material) {
-        if (item instanceof THREE.Material) clonedList.push(item.clone());
+    const rawMat: unknown = obj.material;
+    if (Array.isArray(rawMat)) {
+      const list: THREE.Material[] = [];
+      for (const item of rawMat) {
+        if (item instanceof THREE.Material) {
+          const cloned = item.clone();
+          clonedMaterials.push(cloned);
+          list.push(cloned);
+        }
       }
-      obj.material = clonedList;
-    } else if (material instanceof THREE.Material) {
-      obj.material = material.clone();
+      obj.material = list;
+    } else if (rawMat instanceof THREE.Material) {
+      const cloned = rawMat.clone();
+      clonedMaterials.push(cloned);
+      obj.material = cloned;
     }
   });
 
-  applyOutskirtsThemeMaterials(cloned);
-  return cloned;
+  applyOutskirtsThemeMaterials(tempRoot);
+  tempRoot.updateMatrixWorld(true);
+  const invRoot = tempRoot.matrixWorld.clone().invert();
+
+  let subIndex = 0;
+  tempRoot.traverse((obj) => {
+    if (!(obj instanceof THREE.Mesh)) return;
+    const geometry: unknown = obj.geometry;
+    if (!isBufferGeometry(geometry)) return;
+    const localMatrix = invRoot.clone().multiply(obj.matrixWorld);
+    const mat: unknown = obj.material;
+    if (isMaterialOrArray(mat)) {
+      submeshes.push({
+        key: `${obj.name || "mesh"}-${subIndex++}`,
+        geometry,
+        material: mat,
+        localMatrix,
+      });
+    }
+  });
+
+  return { submeshes, clonedMaterials };
 }
 
 function groupPlacementsByModel(
@@ -129,37 +152,55 @@ function InteriorWallModelGroup({
   const invalidate = useThree((state) => state.invalidate);
   const gltf = useGLTF(modelUrl);
 
-  const instances = useMemo(
-    () =>
-      placements.map((placement) => ({
-        placement,
-        scene: cloneWallScene(gltf.scene, castShadow, receiveShadow),
-      })),
-    [gltf.scene, placements, castShadow, receiveShadow],
-  );
+  const built = useMemo(() => {
+    if (placements.length === 0) {
+      return {
+        meshes: [] as Array<{ key: string; mesh: THREE.InstancedMesh }>,
+        clonedMaterials: [] as THREE.Material[],
+      };
+    }
+    const { submeshes, clonedMaterials } = extractThemedWallSubmeshes(gltf.scene);
+    const placementMatrices = placements.map((placement) =>
+      composeStaticMatrix({
+        position: placement.position,
+        rotation: [0, placement.rotationY, 0],
+        scale: placement.scale,
+      }),
+    );
+
+    const meshes = submeshes.map((sub) => {
+      const matrices = placementMatrices.map((pMat) => pMat.clone().multiply(sub.localMatrix));
+      const instanced = buildStaticInstancedMesh({
+        name: `interior-wall-instanced-${sub.key}`,
+        geometry: sub.geometry,
+        material: sub.material,
+        matrices,
+        castShadow,
+        receiveShadow,
+      });
+      instanced.raycast = NOOP_RAYCAST;
+      return { key: sub.key, mesh: instanced };
+    });
+
+    return { meshes, clonedMaterials };
+  }, [gltf.scene, placements, castShadow, receiveShadow]);
 
   useEffect(() => {
     invalidate();
     return () => {
-      for (const item of instances) {
-        disposeClonedMaterials(item.scene);
+      for (const item of built.meshes) {
+        item.mesh.dispose();
+      }
+      for (const mat of built.clonedMaterials) {
+        mat.dispose();
       }
     };
-  }, [instances, invalidate]);
+  }, [built, invalidate]);
 
   return (
     <group name={`interior-wall-group-${modelUrl}`} raycast={NOOP_RAYCAST}>
-      {instances.map(({ placement, scene }) => (
-        <group
-          key={placement.id}
-          name={`interior-wall-${placement.id}`}
-          position={[placement.position[0], placement.position[1], placement.position[2]]}
-          rotation={[0, placement.rotationY, 0]}
-          scale={[placement.scale[0], placement.scale[1], placement.scale[2]]}
-          raycast={NOOP_RAYCAST}
-        >
-          <primitive object={scene} />
-        </group>
+      {built.meshes.map((item) => (
+        <primitive key={item.key} object={item.mesh} />
       ))}
     </group>
   );
@@ -167,7 +208,7 @@ function InteriorWallModelGroup({
 
 /**
  * Camada 3D de paredes internas modulares (retas, janelas, portas, arcos e cantos em L)
- * montada sobre as transições do tabuleiro modular.
+ * instanciadas por modelo/submesh sobre as transições do tabuleiro modular.
  */
 export function InteriorWallLayer({
   transitions,

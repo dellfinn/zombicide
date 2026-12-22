@@ -107,10 +107,36 @@ interface PerformanceWithMemory extends Performance {
   };
 }
 
+interface WebGlSceneNodeLike {
+  readonly type?: string;
+  readonly name?: string;
+  readonly visible?: boolean;
+  readonly isMesh?: boolean;
+  readonly isInstancedMesh?: boolean;
+  readonly isPoints?: boolean;
+  readonly isLine?: boolean;
+  readonly castShadow?: boolean;
+  readonly material?: { readonly visible?: boolean } | readonly { readonly visible?: boolean }[];
+  readonly parent?: WebGlSceneNodeLike | null;
+}
+
 interface WebGlSceneLike {
-  traverse(
-    callback: (object: { readonly type?: string; readonly visible?: boolean }) => void,
-  ): void;
+  traverse(callback: (object: WebGlSceneNodeLike) => void): void;
+}
+
+export interface SceneMeshGroupCount {
+  readonly group: string;
+  readonly meshes: number;
+  readonly instanced: number;
+  readonly castShadow: number;
+}
+
+export interface SceneMeshBreakdownReport {
+  readonly available: boolean;
+  readonly totalVisibleDrawables: number;
+  readonly totalVisibleInstanced: number;
+  readonly totalCastShadow: number;
+  readonly topGroups: readonly SceneMeshGroupCount[];
 }
 
 export interface ShaderWarmupStats {
@@ -261,6 +287,99 @@ export function sampleActivePointLights(): number {
     }
   });
   return count;
+}
+
+function isObjectVisibleInHierarchy(node: WebGlSceneNodeLike): boolean {
+  let cur: WebGlSceneNodeLike | null | undefined = node;
+  while (cur) {
+    if (cur.visible === false) return false;
+    cur = cur.parent;
+  }
+  return true;
+}
+
+function resolveSceneGroupLabel(node: WebGlSceneNodeLike): string {
+  const names: string[] = [];
+  let cur: WebGlSceneNodeLike | null | undefined = node;
+  while (cur && cur.type !== "Scene") {
+    if (cur.name !== undefined && cur.name !== "") {
+      names.push(cur.name);
+    }
+    cur = cur.parent;
+  }
+  if (names.length >= 3) {
+    return `${names.at(-1)} > ${names.at(-2)} > ${names.at(-3)}`;
+  }
+  if (names.length === 2) {
+    return `${names[1]} > ${names[0]}`;
+  }
+  return names[0] ?? node.type ?? "unknown";
+}
+
+function hasVisibleMaterial(node: WebGlSceneNodeLike): boolean {
+  const mat = node.material;
+  if (!mat) return true;
+  if (Array.isArray(mat)) {
+    return mat.some((m: { readonly visible?: boolean }) => m.visible !== false);
+  }
+  return "visible" in mat ? mat.visible !== false : true;
+}
+
+export function sampleSceneMeshBreakdown(limit = 20): SceneMeshBreakdownReport {
+  if (!activeWebGlScene) {
+    return {
+      available: false,
+      totalVisibleDrawables: 0,
+      totalVisibleInstanced: 0,
+      totalCastShadow: 0,
+      topGroups: [],
+    };
+  }
+  const byGroup = new Map<string, { meshes: number; instanced: number; castShadow: number }>();
+  let totalVisibleDrawables = 0;
+  let totalVisibleInstanced = 0;
+  let totalCastShadow = 0;
+
+  activeWebGlScene.traverse((obj) => {
+    const isDrawable = obj.isMesh === true || obj.isPoints === true || obj.isLine === true;
+    if (!isDrawable || !isObjectVisibleInHierarchy(obj) || !hasVisibleMaterial(obj)) return;
+    totalVisibleDrawables += 1;
+    const isInstanced = obj.isInstancedMesh === true;
+    const casts = obj.castShadow === true;
+    if (isInstanced) totalVisibleInstanced += 1;
+    if (casts) totalCastShadow += 1;
+    const key = resolveSceneGroupLabel(obj);
+    const entry = byGroup.get(key);
+    if (entry) {
+      entry.meshes += 1;
+      if (isInstanced) entry.instanced += 1;
+      if (casts) entry.castShadow += 1;
+    } else {
+      byGroup.set(key, {
+        meshes: 1,
+        instanced: isInstanced ? 1 : 0,
+        castShadow: casts ? 1 : 0,
+      });
+    }
+  });
+
+  const topGroups: SceneMeshGroupCount[] = [...byGroup.entries()]
+    .map(([group, stats]) => ({
+      group,
+      meshes: stats.meshes,
+      instanced: stats.instanced,
+      castShadow: stats.castShadow,
+    }))
+    .toSorted((a, b) => b.meshes - a.meshes)
+    .slice(0, Math.max(1, limit));
+
+  return {
+    available: true,
+    totalVisibleDrawables,
+    totalVisibleInstanced,
+    totalCastShadow,
+    topGroups,
+  };
 }
 
 export function sampleJsHeapMemory(): JsHeapMemoryReport {

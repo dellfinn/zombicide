@@ -168,7 +168,8 @@ function createSubmeshInstancedMesh(
 ): THREE.InstancedMesh {
   const instanced = new THREE.InstancedMesh(submesh.geometry, submesh.material, placements.length);
   instanced.name = `outskirts-instanced:${modelUrl}#${submesh.index}`;
-  instanced.castShadow = true;
+  const category = placements[0]?.category;
+  instanced.castShadow = category === "house" || category === "wall";
   instanced.receiveShadow = true;
   instanced.matrixAutoUpdate = false;
   instanced.updateMatrix();

@@ -6,6 +6,7 @@ import {
   registerWebGlRendererForPerf,
   sampleJsHeapMemory,
   sampleRuntimeResources,
+  sampleSceneMeshBreakdown,
   sampleWebGlMemory,
   type WebGl2ContextLike,
 } from "../../perf/runtimeMetrics.ts";
@@ -215,5 +216,59 @@ describe("perf/runtimeMetrics", () => {
       }
       performance.now = prevNow;
     }
+  });
+
+  it("sampleSceneMeshBreakdown agrupa drawables visíveis em até 3 níveis e ignora materiais invisíveis", () => {
+    registerWebGlRendererForPerf(null, null);
+    assert.equal(sampleSceneMeshBreakdown().available, false);
+
+    const root = { type: "Scene", name: "", visible: true, parent: null };
+    const board = { type: "Group", name: "board-root", visible: true, parent: root };
+    const walls = { type: "Group", name: "walls", visible: true, parent: board };
+    const visibleInstanced = {
+      type: "InstancedMesh",
+      name: "wall-a",
+      visible: true,
+      isMesh: true,
+      isInstancedMesh: true,
+      castShadow: true,
+      material: { visible: true },
+      parent: walls,
+    };
+    const invisibleHitbox = {
+      type: "Mesh",
+      name: "hitbox",
+      visible: true,
+      isMesh: true,
+      isInstancedMesh: false,
+      castShadow: false,
+      material: { visible: false },
+      parent: walls,
+    };
+    const hiddenMesh = {
+      type: "Mesh",
+      name: "hidden",
+      visible: false,
+      isMesh: true,
+      isInstancedMesh: false,
+      castShadow: false,
+      material: { visible: true },
+      parent: walls,
+    };
+
+    const nodes = [root, board, walls, visibleInstanced, invisibleHitbox, hiddenMesh];
+    registerWebGlRendererForPerf(null, {
+      traverse(cb) {
+        for (const n of nodes) cb(n);
+      },
+    });
+
+    const report = sampleSceneMeshBreakdown(10);
+    assert.equal(report.available, true);
+    assert.equal(report.totalVisibleDrawables, 1);
+    assert.equal(report.totalVisibleInstanced, 1);
+    assert.equal(report.totalCastShadow, 1);
+    assert.equal(report.topGroups[0]?.group, "board-root > walls > wall-a");
+    registerWebGlRendererForPerf(null, null);
   });
 });

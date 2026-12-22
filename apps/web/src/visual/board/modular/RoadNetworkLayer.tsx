@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useThree } from "@react-three/fiber";
 import type * as THREE from "three";
 import type { BoardFloorPlan, BoardGridMetrics } from "./contractTypes.ts";
+import { buildStaticInstancedMesh, composeStaticMatrix } from "./modularInstancing.ts";
 import { RoadMaterialCache } from "./roadMaterialCache.ts";
 import { computeRoadNetworkPlacements, type RoadNetworkPlacement } from "./roadOverlayMath.ts";
 
@@ -15,31 +16,6 @@ export interface RoadNetworkLayerProps {
 }
 
 const NOOP_RAYCAST: THREE.Object3D["raycast"] = () => {};
-
-function RoadNetworkMesh({
-  placement,
-  material,
-  sharedUnitPlane,
-  receiveShadow,
-}: {
-  readonly placement: RoadNetworkPlacement;
-  readonly material: THREE.MeshStandardMaterial;
-  readonly sharedUnitPlane: THREE.PlaneGeometry;
-  readonly receiveShadow: boolean;
-}) {
-  return (
-    <mesh
-      name={`road-network-${placement.zoneId}`}
-      geometry={sharedUnitPlane}
-      material={material}
-      position={[placement.position[0], placement.position[1], placement.position[2]]}
-      rotation={[-Math.PI / 2, 0, placement.rotationY]}
-      scale={[placement.width, placement.depth, 1]}
-      receiveShadow={receiveShadow}
-      raycast={NOOP_RAYCAST}
-    />
-  );
-}
 
 function useRoadMaterials(placements: readonly RoadNetworkPlacement[], invalidate: () => void) {
   const [materialCache] = useState(() => new RoadMaterialCache());
@@ -76,23 +52,57 @@ export function RoadNetworkLayer({
   );
   const materialByVariant = useRoadMaterials(placements, invalidate);
 
-  if (placements.length === 0) return null;
+  const instancedRoads = useMemo(() => {
+    if (placements.length === 0) return [];
+    const grouped = new Map<
+      string,
+      { material: THREE.MeshStandardMaterial; matrices: THREE.Matrix4[] }
+    >();
+    for (const placement of placements) {
+      const material = materialByVariant.get(placement.variantId);
+      if (!material) continue;
+      const matrix = composeStaticMatrix({
+        position: placement.position,
+        rotation: [-Math.PI / 2, 0, placement.rotationY],
+        scale: [placement.width, placement.depth, 1],
+      });
+      const existing = grouped.get(placement.variantId);
+      if (existing) {
+        existing.matrices.push(matrix);
+      } else {
+        grouped.set(placement.variantId, { material, matrices: [matrix] });
+      }
+    }
+    return [...grouped.entries()].map(([variantId, bucket]) => {
+      const mesh = buildStaticInstancedMesh({
+        name: `road-network-instanced-${variantId}`,
+        geometry: sharedUnitPlane,
+        material: bucket.material,
+        matrices: bucket.matrices,
+        castShadow: false,
+        receiveShadow,
+      });
+      mesh.raycast = NOOP_RAYCAST;
+      return { variantId, mesh };
+    });
+  }, [placements, materialByVariant, sharedUnitPlane, receiveShadow]);
+
+  useEffect(
+    () => () => {
+      for (const item of instancedRoads) {
+        item.mesh.dispose();
+      }
+    },
+    [instancedRoads],
+  );
+
+  if (instancedRoads.length === 0) return null;
 
   return (
     <group name="modular-floor-layer-road-network" raycast={NOOP_RAYCAST}>
-      {placements.map((placement) => {
-        const material = materialByVariant.get(placement.variantId);
-        if (!material) return null;
-        return (
-          <RoadNetworkMesh
-            key={placement.zoneId}
-            placement={placement}
-            material={material}
-            sharedUnitPlane={sharedUnitPlane}
-            receiveShadow={receiveShadow}
-          />
-        );
-      })}
+      {instancedRoads.map((item) => (
+        <primitive key={item.variantId} object={item.mesh} />
+      ))}
     </group>
   );
 }

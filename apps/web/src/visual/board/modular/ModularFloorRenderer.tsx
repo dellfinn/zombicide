@@ -16,6 +16,7 @@ import type {
   ModularTextureStateEvent,
 } from "./contractTypes.ts";
 import { ModularFloorLayers } from "./ModularFloorLayers";
+import { buildStaticInstancedMesh, composeStaticMatrix } from "./modularInstancing.ts";
 import { createThreePbrMaterialPool, type ThreePbrMaterialPool } from "./pbrMaterialPool.ts";
 
 export type { ModularTextureStateEvent };
@@ -139,32 +140,41 @@ function ModularTileBodies({
   castShadow: _castShadow,
   receiveShadow,
 }: ModularTileBodiesProps) {
-  const tileBodies = useMemo(
-    () =>
-      tiles.map((tile) => ({
-        id: tile.id,
-        worldCenter: tileCoordToWorldCenter(tile.coord, boardMetrics),
-        size: resolveTileSize(tile, tileSize),
-      })),
-    [tiles, boardMetrics, tileSize],
+  const instancedMesh = useMemo(() => {
+    if (tiles.length === 0) return null;
+    const bodyHeight = Math.max(0.01, tileThickness - BODY_TOP_CLEARANCE);
+    const bodyCenterY = -(tileThickness + BODY_TOP_CLEARANCE) / 2;
+    const matrices = tiles.map((tile) => {
+      const worldCenter = tileCoordToWorldCenter(tile.coord, boardMetrics);
+      const size = resolveTileSize(tile, tileSize);
+      return composeStaticMatrix({
+        position: [worldCenter[0], bodyCenterY, worldCenter[2]],
+        rotation: [0, 0, 0],
+        scale: [size, bodyHeight, size],
+      });
+    });
+    return buildStaticInstancedMesh({
+      name: "modular-tile-bodies-instanced",
+      geometry: unitBox,
+      material: bodyMaterial,
+      matrices,
+      castShadow: false,
+      receiveShadow,
+    });
+  }, [tiles, boardMetrics, tileSize, tileThickness, unitBox, bodyMaterial, receiveShadow]);
+
+  useEffect(
+    () => () => {
+      instancedMesh?.dispose();
+    },
+    [instancedMesh],
   );
-  const bodyHeight = Math.max(0.01, tileThickness - BODY_TOP_CLEARANCE);
-  const bodyCenterY = -(tileThickness + BODY_TOP_CLEARANCE) / 2;
+
+  if (!instancedMesh) return null;
 
   return (
     <group name="modular-floor-tile-bodies">
-      {tileBodies.map((body) => (
-        <mesh
-          key={body.id}
-          name={`modular-tile-body-${body.id}`}
-          geometry={unitBox}
-          material={bodyMaterial}
-          position={[body.worldCenter[0], bodyCenterY, body.worldCenter[2]]}
-          scale={[body.size, bodyHeight, body.size]}
-          castShadow={false}
-          receiveShadow={receiveShadow}
-        />
-      ))}
+      <primitive object={instancedMesh} />
     </group>
   );
 }

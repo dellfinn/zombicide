@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
-import { MathUtils, ShaderMaterial, Shape } from "three";
+import * as THREE from "three";
 import {
   computeBoardGridMetrics,
   DEFAULT_TILE_SIZE,
@@ -12,24 +12,50 @@ import { useReducedMotion } from "./Atmosphere";
 import { TILE_ARCHITECTURE, WALL_EDGE_INSET_UV, type ZoneRectUV } from "./tileArchitecture";
 
 const vertex = `
+  attribute float aDarkness;
+  attribute vec4 aLocalRect;
   varying vec2 floorPos;
+  varying float vDarkness;
   void main() {
-    floorPos = position.xy;
-    gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.);
-  }`;
-const shade = `
-  uniform float darkness;
-  uniform float time;
-  varying vec2 floorPos;
-  void main() {
-    vec2 q = floorPos*4.;
-    float wisp = .5+.5*sin(q.x+time*.25+sin(q.y*1.4-time*.17));
-    float cloud = wisp*(.5+.5*cos(q.y*2.+sin(q.x*2.4)+time*.33));
-    vec3 cool = mix(vec3(.004,.005,.009),vec3(.020,.028,.040),cloud*.72);
-    gl_FragColor = vec4(cool,darkness*(.82+.08*wisp));
+    floorPos = aLocalRect.xy + position.xy * aLocalRect.zw;
+    vDarkness = aDarkness;
+    vec4 worldPos = vec4(position, 1.0);
+    #ifdef USE_INSTANCING
+      worldPos = instanceMatrix * worldPos;
+    #endif
+    gl_Position = projectionMatrix * modelViewMatrix * worldPos;
   }`;
 
-function buildZoneShadowShape(rect: ZoneRectUV, tileSize: number): Shape {
+const shade = `
+  uniform float time;
+  varying vec2 floorPos;
+  varying float vDarkness;
+  void main() {
+    if (vDarkness <= 0.002) discard;
+    vec2 q = floorPos * 4.0;
+    float wisp = 0.5 + 0.5 * sin(q.x + time * 0.25 + sin(q.y * 1.4 - time * 0.17));
+    float cloud = wisp * (0.5 + 0.5 * cos(q.y * 2.0 + sin(q.x * 2.4) + time * 0.33));
+    vec3 cool = mix(vec3(0.004, 0.005, 0.009), vec3(0.020, 0.028, 0.040), cloud * 0.72);
+    gl_FragColor = vec4(cool, vDarkness * (0.82 + 0.08 * wisp));
+  }`;
+
+interface ZoneShadowEntry {
+  readonly zoneId: string;
+  readonly tileId: string;
+  readonly matrix: THREE.Matrix4;
+  readonly cx: number;
+  readonly cy: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+interface RoomShadowGpuHandles {
+  readonly darknessArray: Float32Array;
+  readonly darknessAttr: THREE.InstancedBufferAttribute;
+  readonly timeUniform: THREE.IUniform<number>;
+}
+
+function buildZoneShadowRect(rect: ZoneRectUV, tileSize: number) {
   const inset = WALL_EDGE_INSET_UV;
   const u0 = Math.max(inset, rect.u0);
   const v0 = Math.max(inset, rect.v0);
@@ -39,80 +65,12 @@ function buildZoneShadowShape(rect: ZoneRectUV, tileSize: number): Shape {
   const x1 = (u1 - 0.5) * tileSize;
   const y0 = (0.5 - v0) * tileSize;
   const y1 = (0.5 - v1) * tileSize;
-
-  const s = new Shape();
-  s.moveTo(x0, y0);
-  s.lineTo(x1, y0);
-  s.lineTo(x1, y1);
-  s.lineTo(x0, y1);
-  s.closePath();
-  return s;
-}
-
-function useZoneShadowFade(dark: boolean, reduced: boolean) {
-  const invalidate = useThree((state) => state.invalidate);
-  const material = useRef<ShaderMaterial>(null);
-  const amount = useRef(dark ? 1 : 0);
-
-  useEffect(() => {
-    if (reduced) {
-      amount.current = dark ? 1 : 0;
-      if (material.current) material.current.uniforms.darkness.value = amount.current;
-    }
-    invalidate();
-  }, [dark, reduced, invalidate]);
-
-  useFrame(({ clock }, dt) => {
-    if (!material.current) return;
-    const goal = dark ? 1 : 0;
-    if (reduced) {
-      amount.current = goal;
-    } else {
-      amount.current = MathUtils.damp(amount.current, goal, 7, Math.min(dt, 0.1));
-      if (Math.abs(amount.current - goal) < 0.008) amount.current = goal;
-    }
-    material.current.uniforms.darkness.value = amount.current;
-    material.current.uniforms.time.value = reduced ? 0 : clock.elapsedTime;
-    if (Math.abs(amount.current - goal) > 0.008) invalidate();
-  });
-
-  return material;
-}
-
-function ZoneShadow({
-  rect,
-  dark,
-  reduced,
-  tileSize,
-}: {
-  readonly rect: ZoneRectUV;
-  readonly dark: boolean;
-  readonly reduced: boolean;
-  readonly tileSize: number;
-}) {
-  const shape = useMemo(() => buildZoneShadowShape(rect, tileSize), [rect, tileSize]);
-  const [uniforms] = useState(() => ({ darkness: { value: dark ? 1 : 0 }, time: { value: 0 } }));
-  const material = useZoneShadowFade(dark, reduced);
-
-  return (
-    <mesh
-      position={[0, 0.012, 0]}
-      rotation={[-Math.PI / 2, 0, 0]}
-      renderOrder={-2}
-      raycast={() => {}}
-    >
-      <shapeGeometry args={[shape]} />
-      <shaderMaterial
-        key={shade}
-        ref={material}
-        uniforms={uniforms}
-        transparent
-        depthWrite={false}
-        vertexShader={vertex}
-        fragmentShader={shade}
-      />
-    </mesh>
-  );
+  return {
+    cx: (x0 + x1) * 0.5,
+    cy: (y0 + y1) * 0.5,
+    width: Math.abs(x1 - x0),
+    height: Math.abs(y1 - y0),
+  };
 }
 
 export function RoomShadows({
@@ -127,37 +85,205 @@ export function RoomShadows({
   readonly tileSize?: number;
 }) {
   const reduced = useReducedMotion();
-  const grid = computeBoardGridMetrics(tiles, tileSize);
+  const invalidate = useThree((state) => state.invalidate);
+  const meshRef = useRef<THREE.InstancedMesh>(null);
+  const gpuRef = useRef<RoomShadowGpuHandles | null>(null);
+
+  const entries = useMemo<readonly ZoneShadowEntry[]>(() => {
+    const grid = computeBoardGridMetrics(tiles, tileSize);
+    const list: ZoneShadowEntry[] = [];
+    const tileMat = new THREE.Matrix4();
+    const localMat = new THREE.Matrix4();
+    const pos = new THREE.Vector3();
+    const quat = new THREE.Quaternion();
+    const scale = new THREE.Vector3();
+    const euler = new THREE.Euler();
+
+    for (const tile of tiles) {
+      if (!Object.hasOwn(TILE_ARCHITECTURE, tile.face) || tile.isPartialReference === true) {
+        continue;
+      }
+      const spec = TILE_ARCHITECTURE[tile.face];
+      if (spec.buildingZones.length === 0) continue;
+      const resolvedSize = tile.size ?? tile.dimension ?? grid.tileSize;
+      const [wx, wy, wz] = tileCoordToWorldCenter(tile.coord, grid);
+      euler.set(0, quarterTurnToRadians(tile.orientation), 0);
+      quat.setFromEuler(euler);
+      pos.set(wx, wy, wz);
+      scale.set(1, 1, 1);
+      tileMat.compose(pos, quat, scale);
+
+      for (const quadrant of spec.buildingZones) {
+        const zoneId = `${tile.id}:${quadrant}`;
+        const { cx, cy, width, height } = buildZoneShadowRect(
+          spec.zoneRegions[quadrant],
+          resolvedSize,
+        );
+        euler.set(-Math.PI / 2, 0, 0);
+        quat.setFromEuler(euler);
+        pos.set(cx, 0.012, -cy);
+        scale.set(width, height, 1);
+        localMat.compose(pos, quat, scale);
+
+        const worldMat = tileMat.clone().multiply(localMat);
+        list.push({
+          zoneId,
+          tileId: tile.id,
+          matrix: worldMat,
+          cx,
+          cy,
+          width,
+          height,
+        });
+      }
+    }
+    return list;
+  }, [tiles, tileSize]);
+
+  const resources = useMemo(() => {
+    const count = Math.max(1, entries.length);
+    const geom = new THREE.PlaneGeometry(1, 1);
+    const rectData = new Float32Array(count * 4);
+    const darkData = new Float32Array(count);
+
+    for (let i = 0; i < entries.length; i += 1) {
+      const e = entries[i];
+      rectData[i * 4] = e.cx;
+      rectData[i * 4 + 1] = e.cy;
+      rectData[i * 4 + 2] = e.width;
+      rectData[i * 4 + 3] = e.height;
+      darkData[i] = 0;
+    }
+
+    const rectAttr = new THREE.InstancedBufferAttribute(rectData, 4);
+    const dAttr = new THREE.InstancedBufferAttribute(darkData, 1);
+    dAttr.setUsage(THREE.DynamicDrawUsage);
+    geom.setAttribute("aLocalRect", rectAttr);
+    geom.setAttribute("aDarkness", dAttr);
+
+    const timeUniform: THREE.IUniform<number> = { value: 0 };
+    const mat = new THREE.ShaderMaterial({
+      uniforms: { time: timeUniform },
+      transparent: true,
+      depthWrite: false,
+      vertexShader: vertex,
+      fragmentShader: shade,
+    });
+
+    return {
+      geometry: geom,
+      material: mat,
+      handles: {
+        darknessArray: darkData,
+        darknessAttr: dAttr,
+        timeUniform,
+      } satisfies RoomShadowGpuHandles,
+    };
+  }, [entries]);
+
+  useEffect(() => {
+    gpuRef.current = resources.handles;
+    return () => {
+      gpuRef.current = null;
+      resources.geometry.dispose();
+      resources.material.dispose();
+    };
+  }, [resources]);
+
+  const targetsRef = useRef<Float32Array>(new Float32Array(0));
+  const initializedRef = useRef(false);
+
+  useEffect(() => {
+    const mesh = meshRef.current;
+    const gpu = gpuRef.current;
+    if (!mesh || !gpu || entries.length === 0) return;
+
+    for (let i = 0; i < entries.length; i += 1) {
+      mesh.setMatrixAt(i, entries[i].matrix);
+    }
+    mesh.instanceMatrix.needsUpdate = true;
+    mesh.count = entries.length;
+    mesh.frustumCulled = false;
+
+    const targets = new Float32Array(entries.length);
+    let anyVisible = false;
+    for (let i = 0; i < entries.length; i += 1) {
+      const e = entries[i];
+      const isZoneDark = darkZones ? darkZones.has(e.zoneId) : dark.has(e.tileId);
+      const goal = isZoneDark ? 1 : 0;
+      targets[i] = goal;
+      if (!initializedRef.current || reduced) {
+        gpu.darknessArray[i] = goal;
+      }
+      if (gpu.darknessArray[i] > 0.002 || goal > 0.002) {
+        anyVisible = true;
+      }
+    }
+    initializedRef.current = true;
+    targetsRef.current = targets;
+    gpu.darknessAttr.needsUpdate = true;
+    mesh.visible = anyVisible;
+    invalidate();
+  }, [entries, dark, darkZones, reduced, invalidate]);
+
+  useFrame(({ clock }, dt) => {
+    const mesh = meshRef.current;
+    const gpu = gpuRef.current;
+    if (!mesh || !gpu || entries.length === 0) return;
+    const targets = targetsRef.current;
+    if (targets.length !== entries.length) return;
+
+    let anyAnimating = false;
+    let anyVisible = false;
+    let changed = false;
+    const clampedDt = Math.min(dt, 0.1);
+
+    for (let i = 0; i < entries.length; i += 1) {
+      const goal = targets[i];
+      const prev = gpu.darknessArray[i];
+      let next = prev;
+      if (reduced) {
+        next = goal;
+      } else if (prev !== goal) {
+        next = THREE.MathUtils.damp(prev, goal, 7, clampedDt);
+        if (Math.abs(next - goal) < 0.008) {
+          next = goal;
+        } else {
+          anyAnimating = true;
+        }
+      }
+      if (next !== prev) {
+        gpu.darknessArray[i] = next;
+        changed = true;
+      }
+      if (next > 0.002) {
+        anyVisible = true;
+      }
+    }
+
+    if (changed) {
+      gpu.darknessAttr.needsUpdate = true;
+    }
+    mesh.visible = anyVisible;
+    if (anyVisible) {
+      gpu.timeUniform.value = reduced ? 0 : clock.elapsedTime;
+    }
+    if (anyAnimating) {
+      invalidate();
+    }
+  });
+
+  if (entries.length === 0) return null;
+
   return (
     <group name="room-shadows">
-      {tiles.map((tile) => {
-        if (!Object.hasOwn(TILE_ARCHITECTURE, tile.face) || tile.isPartialReference === true)
-          return null;
-        const spec = TILE_ARCHITECTURE[tile.face];
-        if (spec.buildingZones.length === 0) return null;
-        const resolvedSize = tile.size ?? tile.dimension ?? grid.tileSize;
-        return (
-          <group
-            key={tile.id}
-            position={tileCoordToWorldCenter(tile.coord, grid)}
-            rotation={[0, quarterTurnToRadians(tile.orientation), 0]}
-          >
-            {spec.buildingZones.map((quadrant) => {
-              const zoneId = `${tile.id}:${quadrant}`;
-              const isZoneDark = darkZones ? darkZones.has(zoneId) : dark.has(tile.id);
-              return (
-                <ZoneShadow
-                  key={zoneId}
-                  rect={spec.zoneRegions[quadrant]}
-                  dark={isZoneDark}
-                  reduced={reduced}
-                  tileSize={resolvedSize}
-                />
-              );
-            })}
-          </group>
-        );
-      })}
+      <instancedMesh
+        ref={meshRef}
+        name="room-shadows-instanced"
+        args={[resources.geometry, resources.material, entries.length]}
+        renderOrder={-2}
+        raycast={() => {}}
+      />
     </group>
   );
 }

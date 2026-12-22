@@ -98,13 +98,19 @@ function getProcessPlatform(): string | undefined {
 
 const isMacLocal = getProcessPlatform() === "darwin" && (getEnvVar("CI") ?? "") === "";
 if (isMacLocal) {
-  const macChromePath =
-    getEnvVar("CHROMIUM_PATH") ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
+  const customChromePath = getEnvVar("CHROMIUM_PATH");
+  const hasCustomChromePath = customChromePath !== undefined && customChromePath !== "";
   test.use({
     deviceScaleFactor: 1,
+    // No macOS, o compositor headless sem display aplica throttling de rAF (~15 fps / 133 ms)
+    // ou exige --disable-frame-rate-limit (que satura a fila Metal acima de 150 fps).
+    // Rodar com janela nativa ANGLE Metal garante medição real de CVDisplayLink/VSync.
+    headless: false,
+    ...(hasCustomChromePath ? {} : { channel: "chrome" }),
     launchOptions: {
-      executablePath: macChromePath,
-      args: ["--use-gl=angle", "--use-angle=metal"],
+      ...(hasCustomChromePath ? { executablePath: customChromePath } : {}),
+      args: ["--use-gl=angle", "--use-angle=metal", "--ignore-gpu-blocklist"],
+      ignoreDefaultArgs: ["--disable-gpu"],
     },
   });
 }
@@ -218,7 +224,11 @@ test("Benchmark 120 FPS: mede WebGL2 real, PointLights e frame timings na Missã
     const frames = await perf.measureFrames(2000);
     const resources = perf.sampleResources();
     const pointLights = perf.getPointLightCount();
-    return { frames, resources, pointLights };
+    const canvasEl = document.querySelector("canvas");
+    const gl = canvasEl?.getContext("webgl2");
+    const dbg = gl?.getExtension("WEBGL_debug_renderer_info");
+    const webglRenderer = dbg ? String(gl?.getParameter(dbg.UNMASKED_RENDERER_WEBGL)) : "unknown";
+    return { frames, resources, pointLights, webglRenderer };
   });
 
   await wheelSteps.reduce<Promise<void>>(
@@ -226,7 +236,8 @@ test("Benchmark 120 FPS: mede WebGL2 real, PointLights e frame timings na Missã
       chain.then(() => runCameraMotionStep(page, centerX, centerY, wheelDelta, index)),
     Promise.resolve(),
   );
-  const { frames, resources, pointLights } = await framesPromise;
+  const { frames, resources, pointLights, webglRenderer } = await framesPromise;
+  console.log(`WebGL Renderer: ${webglRenderer}`);
 
   const summaryRows = [
     {

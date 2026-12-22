@@ -14,6 +14,11 @@ export {
 } from "./Dice3DCanvas";
 export { DiceTrayOverlay } from "./DiceTrayOverlay";
 export { DOOR_LEAF_OPEN_RAD, DoorMarker3D, type DoorMarker3DExtendedProps } from "./DoorMarker3D";
+export {
+  DoorInstancedLayer,
+  type DoorInstancedItem,
+  type DoorInstancedLayerProps,
+} from "./DoorInstancedLayer";
 export { GltfPieceModel, type GltfPieceModelProps } from "./GltfPieceModel";
 export { NoiseToken3D } from "./NoiseToken3D";
 export { OutskirtsRing, type OutskirtsRingProps } from "./OutskirtsRing";

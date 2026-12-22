@@ -24,10 +24,11 @@ import { BoardRenderer, DEFAULT_TILE_SIZE, type FloorRenderMode } from "../visua
 import { CameraController, CameraProvider } from "../visual/camera";
 import {
   BoardToken3D,
-  DoorMarker3D,
+  DoorInstancedLayer,
   ObjectiveBeacon3D,
   SpawnZoneMarker3D,
   VaultChamber3D,
+  type DoorInstancedItem,
   type OutskirtsExclusionZone,
 } from "../visual/effects";
 import { ActiveHeroLight } from "../visual/effects/ActiveHeroLight";
@@ -274,6 +275,30 @@ export const GameBoardCanvas = memo(function GameBoardCanvas({
     return zones;
   }, [match.missionDefinition.vaults, zoneBoundsById]);
 
+  const doorInstancedItems = useMemo<readonly DoorInstancedItem[]>(
+    () =>
+      doorPlacements.map((door) => ({
+        doorId: door.doorId,
+        state: door.state,
+        color: door.color,
+        fromZone: door.fromZone,
+        toZone: door.toZone,
+        placementOverride: door.placement,
+        highlighted:
+          door.state === "closed" &&
+          activeZoneId !== null &&
+          (door.fromZoneId === activeZoneId || door.toZoneId === activeZoneId),
+      })),
+    [doorPlacements, activeZoneId],
+  );
+
+  const handleOpenDoorIntent = useCallback(
+    (intent: { readonly doorId: DoorId }) => {
+      onRequestOpenDoor(intent.doorId);
+    },
+    [onRequestOpenDoor],
+  );
+
   const handlePointerDown = useCallback(() => {
     setIsDraggingBoard(true);
   }, [setIsDraggingBoard]);
@@ -395,28 +420,11 @@ export const GameBoardCanvas = memo(function GameBoardCanvas({
               onSelectEnemy={onSelectEnemy}
             />
 
-            {doorPlacements.map((door) => {
-              const isAdjacentClosed =
-                door.state === "closed" &&
-                activeZoneId !== null &&
-                (door.fromZoneId === activeZoneId || door.toZoneId === activeZoneId);
-              return (
-                <DoorMarker3D
-                  key={door.doorId}
-                  doorId={door.doorId}
-                  state={door.state}
-                  color={door.color}
-                  fromZone={door.fromZone}
-                  toZone={door.toZone}
-                  placementOverride={door.placement}
-                  tileSize={DEFAULT_TILE_SIZE}
-                  highlighted={isAdjacentClosed}
-                  onOpenDoorIntent={(intent) => {
-                    onRequestOpenDoor(intent.doorId);
-                  }}
-                />
-              );
-            })}
+            <DoorInstancedLayer
+              doors={doorInstancedItems}
+              tileSize={DEFAULT_TILE_SIZE}
+              onOpenDoorIntent={handleOpenDoorIntent}
+            />
 
             {match.beaconZones.map((zoneId) => {
               if (!Object.hasOwn(zoneBoundsById, zoneId)) return null;

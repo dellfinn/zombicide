@@ -198,6 +198,7 @@ export class NavigationResourcePool {
       opacity,
       depthWrite: false,
       side: THREE.DoubleSide,
+      visible: opacity > 0.001,
     });
     this.materials.set(key, mat);
     return mat;

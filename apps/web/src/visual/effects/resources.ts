@@ -78,6 +78,7 @@ export function createEffectsResourcePool(): EffectsResourcePool {
     transparent: true,
     opacity: 0,
     depthWrite: false,
+    visible: false,
   });
 
   return {
