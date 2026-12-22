@@ -10,13 +10,10 @@
   "dependencies": {
     "@react-three/drei": "^10.7.0",
     "@react-three/fiber": "^9.4.0",
-    "@react-three/postprocessing": "^3.2.2",
-    "postprocessing": "^6.39.6",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "socket.io-client": "^4.8.1",
-    "three": "^0.180.0",
-    "three.quarks": "^0.15.5"
+    "three": "^0.180.0"
   },
   "devDependencies": {
     "@types/react": "^19",

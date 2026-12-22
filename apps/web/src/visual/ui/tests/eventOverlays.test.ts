@@ -44,11 +44,13 @@ describe("EventOverlays — fachada de exports e helpers puros", () => {
       assert.ok(barrelSrc.includes(sym), `eventOverlays/index.ts deve exportar ${sym}`);
     }
     assert.ok(
-      facadeSrc.includes("from './eventOverlays/index'") ||
-        facadeSrc.includes("from './eventOverlays'"),
+      /from ["']\.\/eventOverlays(?:\/index)?["']/.test(facadeSrc),
       "EventOverlays.tsx deve delegar para ./eventOverlays",
     );
-    assert.ok(barrelSrc.includes("from './Die3D'"), "eventOverlays/index.ts deve exportar Die3D");
+    assert.ok(
+      /from ["']\.\/Die3D["']/.test(barrelSrc),
+      "eventOverlays/index.ts deve exportar Die3D",
+    );
   });
 
   it("limita o valor do dado entre 1 e 6 e retorna pips correspondentes", () => {
