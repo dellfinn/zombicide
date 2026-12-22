@@ -249,29 +249,24 @@ function DoorAssetInstancedGroup({
   const scratchFolhaWorldRef = useRef(new THREE.Matrix4());
   const scratchInstanceRef = useRef(new THREE.Matrix4());
 
+  const doorCount = doors.length;
   const built = useMemo(() => {
-    if (template === null || template === "failed" || doors.length === 0) {
+    if (template === null || template === "failed" || doorCount === 0) {
       return null;
     }
 
     const staticMeshes = template.staticSubmeshes.map((sub) => {
-      const mesh = new THREE.InstancedMesh(sub.geometry, sub.material, doors.length);
+      const mesh = new THREE.InstancedMesh(sub.geometry, sub.material, doorCount);
       mesh.name = `door-static-instanced-${sub.key}`;
       mesh.castShadow = true;
       mesh.receiveShadow = true;
       mesh.frustumCulled = false;
       mesh.raycast = NOOP_RAYCAST;
-      const mat = new THREE.Matrix4();
-      for (let i = 0; i < doors.length; i += 1) {
-        mat.copy(doors[i].worldMatrix).multiply(sub.localMatrix);
-        mesh.setMatrixAt(i, mat);
-      }
-      mesh.instanceMatrix.needsUpdate = true;
-      return { key: sub.key, mesh };
+      return { key: sub.key, sub, mesh };
     });
 
     const leafMeshes = template.leafSubmeshes.map((sub) => {
-      const mesh = new THREE.InstancedMesh(sub.geometry, sub.material, doors.length);
+      const mesh = new THREE.InstancedMesh(sub.geometry, sub.material, doorCount);
       mesh.name = `door-leaf-instanced-${sub.key}`;
       mesh.castShadow = true;
       mesh.receiveShadow = true;
@@ -281,7 +276,7 @@ function DoorAssetInstancedGroup({
     });
 
     return { staticMeshes, leafMeshes };
-  }, [template, doors]);
+  }, [template, doorCount]);
 
   const builtRef = useRef<typeof built>(null);
 
@@ -294,6 +289,19 @@ function DoorAssetInstancedGroup({
       for (const item of built.leafMeshes) item.mesh.dispose();
     };
   }, [built]);
+
+  // Update static frame matrices in place without recreating InstancedMesh pipelines
+  useEffect(() => {
+    if (!built || template === null || template === "failed") return;
+    const mat = scratchInstanceRef.current;
+    for (const staticItem of built.staticMeshes) {
+      for (let i = 0; i < doors.length; i += 1) {
+        mat.copy(doors[i].worldMatrix).multiply(staticItem.sub.localMatrix);
+        staticItem.mesh.setMatrixAt(i, mat);
+      }
+      uploadInstanceMatrix(staticItem.mesh);
+    }
+  }, [built, template, doors]);
 
   // Initialize or update leaf matrices immediately when doors or template change
   useEffect(() => {

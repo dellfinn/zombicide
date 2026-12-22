@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from "react";
+import { memo, useEffect, useMemo } from "react";
 import * as THREE from "three";
 import { MeshStandardNodeMaterial } from "three/webgpu";
 import { attribute } from "three/tsl";
@@ -100,17 +100,26 @@ function buildDecalKindInstancedMesh(params: {
   return { mesh, geometry };
 }
 
-export function BoardDecalsLayer({
+export const BoardDecalsLayer = memo(function BoardDecalsLayer({
   bounds,
   zoneBoundsById,
   spawnZones,
   beaconZones,
   seed,
 }: BoardDecalsLayerProps): React.JSX.Element {
-  const decals = useMemo(
-    () => computeBoardDecals({ bounds, zoneBoundsById, spawnZones, beaconZones, seed }),
-    [bounds, zoneBoundsById, spawnZones, beaconZones, seed],
-  );
+  const spawnZonesKey = spawnZones.join("\0");
+  const beaconZonesKey = beaconZones ? beaconZones.join("\0") : "";
+  const decals = useMemo(() => {
+    const stableSpawnZones = spawnZonesKey.length > 0 ? spawnZonesKey.split("\0") : [];
+    const stableBeaconZones = beaconZonesKey.length > 0 ? beaconZonesKey.split("\0") : undefined;
+    return computeBoardDecals({
+      bounds,
+      zoneBoundsById,
+      spawnZones: stableSpawnZones,
+      beaconZones: stableBeaconZones,
+      seed,
+    });
+  }, [bounds, zoneBoundsById, spawnZonesKey, beaconZonesKey, seed]);
   const textures = useMemo(() => acquireDecalTextures(), []);
   const baseGeometry = useMemo(() => new THREE.PlaneGeometry(1, 1), []);
   const materials = useMemo(() => {
@@ -179,4 +188,4 @@ export function BoardDecalsLayer({
       ))}
     </group>
   );
-}
+});

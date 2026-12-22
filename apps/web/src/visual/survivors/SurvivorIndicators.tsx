@@ -20,26 +20,31 @@ export interface SurvivorIndicatorsProps {
   readonly labelHeight?: number;
 }
 
+function syncSelectionMaterial(material: THREE.MeshBasicMaterial, isSelected: boolean): void {
+  material.color.set(isSelected ? "#7de0d0" : "#f2d99b");
+  material.opacity = isSelected ? 0.92 : 0.55;
+}
+
 function useIndicatorMaterials(isSelected: boolean, statusHaloColor: string | null) {
   const selectionMat = useMemo(
     () =>
       new THREE.MeshBasicMaterial({
-        color: isSelected ? "#7de0d0" : "#f2d99b",
+        color: "#f2d99b",
         transparent: true,
-        opacity: isSelected ? 0.92 : 0.55,
+        opacity: 0.55,
         depthWrite: false,
       }),
-    [isSelected],
+    [],
   );
   const activeMat = useMemo(
     () =>
       new THREE.MeshBasicMaterial({
-        color: statusHaloColor ?? "#f2c15a",
+        color: "#f2c15a",
         transparent: true,
         opacity: 0.86,
         depthWrite: false,
       }),
-    [statusHaloColor],
+    [],
   );
   const beaconMat = useMemo(
     () =>
@@ -52,6 +57,14 @@ function useIndicatorMaterials(isSelected: boolean, statusHaloColor: string | nu
       }),
     [],
   );
+
+  useEffect(() => {
+    syncSelectionMaterial(selectionMat, isSelected);
+  }, [selectionMat, isSelected]);
+
+  useEffect(() => {
+    activeMat.color.set(statusHaloColor ?? "#f2c15a");
+  }, [activeMat, statusHaloColor]);
 
   useEffect(
     () => () => {
@@ -166,31 +179,28 @@ export function SurvivorIndicators({
 
   return (
     <group name={`survivor-indicators-${state.entityId}`}>
-      {showSelectionRing && (
-        <mesh
-          geometry={pool.geometries.selectionRing}
-          material={selectionMat}
-          position={[0, 0.015, 0]}
-          rotation={[-Math.PI / 2, 0, 0]}
-        />
-      )}
-      {showActiveRing && (
-        <>
-          <mesh
-            geometry={pool.geometries.activeTurnRing}
-            material={activeMat}
-            position={[0, 0.018, 0]}
-            rotation={[-Math.PI / 2, 0, 0]}
-            scale={[ringScale, ringScale, 1]}
-          />
-          <mesh
-            geometry={pool.geometries.activeBeacon}
-            material={beaconMat}
-            position={[0, beaconY, 0]}
-            rotation={[0, pulseFactor * Math.PI, 0]}
-          />
-        </>
-      )}
+      <mesh
+        visible={showSelectionRing}
+        geometry={pool.geometries.selectionRing}
+        material={selectionMat}
+        position={[0, 0.015, 0]}
+        rotation={[-Math.PI / 2, 0, 0]}
+      />
+      <mesh
+        visible={showActiveRing}
+        geometry={pool.geometries.activeTurnRing}
+        material={activeMat}
+        position={[0, 0.018, 0]}
+        rotation={[-Math.PI / 2, 0, 0]}
+        scale={[ringScale, ringScale, 1]}
+      />
+      <mesh
+        visible={showActiveRing}
+        geometry={pool.geometries.activeBeacon}
+        material={beaconMat}
+        position={[0, beaconY, 0]}
+        rotation={[0, pulseFactor * Math.PI, 0]}
+      />
       {shouldRenderLabel(labelMode, state) && (
         <SurvivorNameplate state={state} flags={flags} labelHeight={labelHeight} />
       )}
