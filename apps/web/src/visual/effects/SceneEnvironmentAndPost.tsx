@@ -1,16 +1,16 @@
-import { useEffect, useRef, type ReactElement } from "react";
-import { Environment, Lightformer } from "@react-three/drei";
+import { useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
-import {
-  Bloom,
-  EffectComposer,
-  N8AO,
-  Noise,
-  ToneMapping,
-  Vignette,
-} from "@react-three/postprocessing";
-import { BlendFunction, ToneMappingMode } from "postprocessing";
+import type * as THREE from "three";
+import type { WebGPURenderer } from "three/webgpu";
 import type { GraphicsQuality } from "../../gameSettings";
+import {
+  createLegacyWebGlEnvironmentMap,
+  createProceduralEnvironmentMap,
+  createTslPostProcessing,
+  resolveTslPostConfig,
+  type TslPostConfig,
+  type TslPostProcessingHandle,
+} from "./tslPostPipeline";
 
 export interface SceneEnvironmentAndPostProps {
   /** Graphics preset controlling post-processing complexity without degrading high preset look. */
@@ -19,7 +19,7 @@ export interface SceneEnvironmentAndPostProps {
   readonly environmentIntensity?: number;
   /** Enables selective Bloom on emissive flames, runes, and beacons. */
   readonly enableBloom?: boolean;
-  /** Enables contact Ambient Occlusion (N8AO) calibrated for orthographic dark fantasy. */
+  /** Enables contact Ambient Occlusion (GTAO) calibrated for orthographic dark fantasy. */
   readonly enableAO?: boolean;
   /** Enables subtle film grain to reduce dark-fog banding and add cinematic texture. */
   readonly enableFilmGrain?: boolean;
@@ -40,6 +40,15 @@ interface AdaptiveDprState {
   overBudgetSec: number;
   underBudgetSec: number;
   tierIndex: 0 | 1 | 2;
+}
+
+function isWebGpuRenderer(renderer: unknown): renderer is WebGPURenderer {
+  return (
+    typeof renderer === "object" &&
+    renderer !== null &&
+    "isWebGPURenderer" in renderer &&
+    (renderer as { readonly isWebGPURenderer?: unknown }).isWebGPURenderer === true
+  );
 }
 
 function AdaptiveDprGuard({ quality }: { readonly quality: GraphicsQuality }) {
@@ -104,87 +113,96 @@ function AdaptiveDprGuard({ quality }: { readonly quality: GraphicsQuality }) {
   return null;
 }
 
-function SceneEnvironmentRig({ environmentIntensity }: { readonly environmentIntensity: number }) {
-  return (
-    <Environment resolution={256} frames={1} environmentIntensity={environmentIntensity}>
-      <Lightformer
-        form="rect"
-        intensity={0.68}
-        color="#728eb2"
-        position={[0, 12, 0]}
-        rotation={[Math.PI / 2, 0, 0]}
-        scale={[18, 18, 1]}
-      />
-      <Lightformer
-        form="rect"
-        intensity={1.25}
-        color="#94baf0"
-        position={[-12, 6, -10]}
-        target={[0, 0, 0]}
-        scale={[12, 6, 1]}
-      />
-      <Lightformer
-        form="rect"
-        intensity={0.55}
-        color="#d9823b"
-        position={[11, 3.5, 10]}
-        target={[0, 0, 0]}
-        scale={[10, 5, 1]}
-      />
-      <Lightformer
-        form="rect"
-        intensity={0.22}
-        color="#2c241e"
-        position={[0, -6, 0]}
-        rotation={[-Math.PI / 2, 0, 0]}
-        scale={[22, 22, 1]}
-      />
-    </Environment>
-  );
+function WebGpuEnvironmentRig({
+  renderer,
+  environmentIntensity,
+}: {
+  readonly renderer: WebGPURenderer;
+  readonly environmentIntensity: number;
+}) {
+  const getThree = useThree((state) => state.get);
+
+  useEffect(() => {
+    const { scene } = getThree();
+    const previousEnvironment = scene.environment;
+    const { envMap, dispose } = createProceduralEnvironmentMap(renderer);
+    scene.environment = envMap;
+
+    return () => {
+      if (scene.environment === envMap) {
+        scene.environment = previousEnvironment;
+      }
+      dispose();
+    };
+  }, [getThree, renderer]);
+
+  useEffect(() => {
+    const { scene } = getThree();
+    scene.environmentIntensity = environmentIntensity;
+  }, [environmentIntensity, getThree]);
+
+  return null;
 }
 
-function buildPostEffects(
-  enableAO: boolean,
-  enableBloom: boolean,
-  enableFilmGrain: boolean,
-): ReactElement[] {
-  const effects: ReactElement[] = [];
-  if (enableAO) {
-    effects.push(
-      <N8AO
-        key="n8ao"
-        halfRes
-        aoRadius={0.65}
-        aoSamples={8}
-        denoiseSamples={4}
-        intensity={1.6}
-        distanceFalloff={0.8}
-        quality="performance"
-      />,
-    );
-  }
-  if (enableBloom) {
-    effects.push(
-      <Bloom
-        key="bloom"
-        mipmapBlur
-        luminanceThreshold={1.12}
-        luminanceSmoothing={0.22}
-        intensity={0.62}
-        radius={0.58}
-      />,
-    );
-  }
-  effects.push(
-    <ToneMapping key="tonemapping" mode={ToneMappingMode.AGX} />,
-    <Vignette key="vignette" eskil={false} offset={0.22} darkness={0.58} />,
-  );
-  if (enableFilmGrain) {
-    effects.push(
-      <Noise key="noise" premultiply blendFunction={BlendFunction.SOFT_LIGHT} opacity={0.022} />,
-    );
-  }
-  return effects;
+function LegacyWebGlEnvironmentRig({
+  renderer,
+  environmentIntensity,
+}: {
+  readonly renderer: THREE.WebGLRenderer;
+  readonly environmentIntensity: number;
+}) {
+  const getThree = useThree((state) => state.get);
+
+  useEffect(() => {
+    const { scene } = getThree();
+    const previousEnvironment = scene.environment;
+    const { envMap, dispose } = createLegacyWebGlEnvironmentMap(renderer);
+    scene.environment = envMap;
+
+    return () => {
+      if (scene.environment === envMap) {
+        scene.environment = previousEnvironment;
+      }
+      dispose();
+    };
+  }, [getThree, renderer]);
+
+  useEffect(() => {
+    const { scene } = getThree();
+    scene.environmentIntensity = environmentIntensity;
+  }, [environmentIntensity, getThree]);
+
+  return null;
+}
+
+function WebGpuPostProcessing({
+  renderer,
+  config,
+}: {
+  readonly renderer: WebGPURenderer;
+  readonly config: TslPostConfig;
+}) {
+  const scene = useThree((state) => state.scene);
+  const camera = useThree((state) => state.camera);
+  const pipelineRef = useRef<TslPostProcessingHandle | null>(null);
+
+  useEffect(() => {
+    const handle = createTslPostProcessing(renderer, scene, camera, config);
+    pipelineRef.current = handle;
+
+    return () => {
+      if (pipelineRef.current === handle) {
+        pipelineRef.current = null;
+      }
+      handle.dispose();
+    };
+  }, [renderer, scene, camera, config]);
+
+  useFrame(() => {
+    pipelineRef.current?.postProcessing.render();
+  }, 1);
+
+  return null;
 }
 
 export function SceneEnvironmentAndPost({
@@ -194,10 +212,19 @@ export function SceneEnvironmentAndPost({
   enableAO = true,
   enableFilmGrain = true,
 }: SceneEnvironmentAndPostProps) {
+  const gl = useThree((state) => state.gl);
   const invalidate = useThree((state) => state.invalidate);
-  const resolvedAO = enableAO && quality === "high";
-  const resolvedBloom = enableBloom && quality !== "low";
-  const resolvedGrain = enableFilmGrain && quality === "high";
+
+  const postConfig = useMemo(
+    () =>
+      resolveTslPostConfig({
+        quality,
+        enableAO,
+        enableBloom,
+        enableFilmGrain,
+      }),
+    [quality, enableAO, enableBloom, enableFilmGrain],
+  );
 
   useEffect(() => {
     const raf = window.requestAnimationFrame(() => {
@@ -208,18 +235,20 @@ export function SceneEnvironmentAndPost({
     };
   }, [invalidate]);
 
-  if (quality === "low") {
-    return <SceneEnvironmentRig environmentIntensity={environmentIntensity} />;
+  if (isWebGpuRenderer(gl)) {
+    return (
+      <>
+        {postConfig.enabled ? <AdaptiveDprGuard quality={quality} /> : null}
+        <WebGpuEnvironmentRig renderer={gl} environmentIntensity={environmentIntensity} />
+        {postConfig.enabled ? <WebGpuPostProcessing renderer={gl} config={postConfig} /> : null}
+      </>
+    );
   }
 
-  const effects = buildPostEffects(resolvedAO, resolvedBloom, resolvedGrain);
   return (
     <>
-      <AdaptiveDprGuard quality={quality} />
-      <SceneEnvironmentRig environmentIntensity={environmentIntensity} />
-      <EffectComposer multisampling={0} enableNormalPass={false}>
-        {effects}
-      </EffectComposer>
+      {postConfig.enabled ? <AdaptiveDprGuard quality={quality} /> : null}
+      <LegacyWebGlEnvironmentRig renderer={gl} environmentIntensity={environmentIntensity} />
     </>
   );
 }
