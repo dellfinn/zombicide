@@ -1,6 +1,10 @@
-import { useEffect, useMemo } from "react";
-import { SoftShadows } from "@react-three/drei";
-import { useThree } from "@react-three/fiber";
+import { useEffect, useMemo, useRef } from "react";
+import { useFrame, useThree } from "@react-three/fiber";
+import * as THREE from "three";
+import {
+  attachShadowMapController,
+  type ShadowMapControllerHandle,
+} from "./shadowUpdateController";
 import type { BoardBounds, BoardLightingConfig, BoardLightingPreset } from "./types";
 
 export interface BoardLightingProps {
@@ -110,8 +114,9 @@ function BoardDirectionalLights(props: {
         color={props.preset.keyColor}
         castShadow={props.castShadows}
         shadow-mapSize={[props.shadowMapSize, props.shadowMapSize]}
+        shadow-radius={3.2}
         shadow-bias={-0.00025}
-        shadow-normalBias={0.015}
+        shadow-normalBias={0.018}
         shadow-camera-near={1}
         shadow-camera-far={props.lightHeight * 3}
         shadow-camera-left={-props.shadowExtent}
@@ -129,7 +134,9 @@ function BoardDirectionalLights(props: {
 }
 
 export function BoardLighting({ bounds, config }: BoardLightingProps) {
+  const gl = useThree((state) => state.gl);
   const invalidate = useThree((state) => state.invalidate);
+  const shadowControllerRef = useRef<ShadowMapControllerHandle | null>(null);
   const preset = PRESETS[config?.preset ?? "medieval-warm"];
   const castShadows = config?.castShadows ?? true;
   const shadowMapSize = config?.shadowMapSize ?? 1536;
@@ -146,12 +153,40 @@ export function BoardLighting({ bounds, config }: BoardLightingProps) {
   );
 
   useEffect(() => {
+    if (!castShadows) {
+      shadowControllerRef.current = null;
+      return () => {};
+    }
+    const controller = attachShadowMapController(gl.shadowMap, {
+      shadowMapType: THREE.PCFSoftShadowMap,
+      onRefresh: invalidate,
+    });
+    shadowControllerRef.current = controller;
     invalidate();
+    return () => {
+      controller.dispose();
+      shadowControllerRef.current = null;
+    };
+  }, [gl, castShadows, invalidate]);
+
+  const lightingSignature = `${preset.keyColor}:${String(castShadows)}:${String(shadowMapSize)}:${String(ambientIntensity)}:${String(keyLightIntensity)}:${String(enableCornerTorches)}:${String(shadowExtent)}:${String(lightHeight)}`;
+  const lastLightingSignatureRef = useRef<string>(lightingSignature);
+
+  useEffect(() => {
+    if (lastLightingSignatureRef.current === lightingSignature) {
+      return;
+    }
+    lastLightingSignatureRef.current = lightingSignature;
+    shadowControllerRef.current?.requestRefresh();
+    invalidate();
+  }, [lightingSignature, invalidate]);
+
+  useFrame((_, delta) => {
+    shadowControllerRef.current?.step(delta);
   });
 
   return (
     <group name="board-lighting">
-      {castShadows ? <SoftShadows size={18} samples={6} focus={0.45} /> : null}
       <hemisphereLight args={[preset.skyColor, preset.groundColor, ambientIntensity]} />
       <BoardDirectionalLights
         preset={preset}

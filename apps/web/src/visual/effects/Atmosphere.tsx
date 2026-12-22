@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { useThree } from "@react-three/fiber";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import type { BoardBounds } from "../board";
 import {
   DUST_FRAGMENT_SHADER,
   DUST_VERTEX_SHADER,
+  FOG_LAYER_SPECS,
   GROUND_SIZE,
   VEIL_FRAGMENT_SHADER,
   WORLD_VERTEX_SHADER,
@@ -15,6 +16,8 @@ import { computeOutskirtsPlacements, type OutskirtsExclusionZone } from "./outsk
 import { OUTSKIRTS_GROUND_Y } from "./outskirtsMaterials";
 import { OutskirtsQuarksVfx } from "./OutskirtsQuarksVfx";
 import { OutskirtsRing } from "./OutskirtsRing";
+
+export { FOG_LAYER_SPECS } from "./atmosphereShaders";
 
 export function useReducedMotion() {
   const [media] = useState(() => window.matchMedia("(prefers-reduced-motion: reduce)"));
@@ -41,13 +44,7 @@ export function useShaderClock(reduced: boolean) {
   );
 }
 
-const FOG_LAYER_SPECS = [
-  { key: "low", y: 0.16, seed: 0.0, opacity: 0.4 },
-  { key: "mid", y: 0.72, seed: 1.7, opacity: 0.25 },
-  { key: "high", y: 1.38, seed: 3.3, opacity: 0.14 },
-] as const;
-
-function useAtmosphereResources(bounds: BoardBounds, reduced: boolean) {
+function useAtmosphereResources(bounds: BoardBounds) {
   const invalidate = useThree((s) => s.invalidate);
   const dust = useMemo(
     () =>
@@ -82,16 +79,6 @@ function useAtmosphereResources(bounds: BoardBounds, reduced: boolean) {
     [groundMaterial],
   );
 
-  useEffect(() => {
-    if (reduced) return () => {};
-    const timer = window.setInterval(() => {
-      if (!document.hidden) invalidate();
-    }, 1000 / 24);
-    return () => {
-      window.clearInterval(timer);
-    };
-  }, [invalidate, reduced]);
-
   return { dust, field, groundMaterial };
 }
 
@@ -99,9 +86,9 @@ function AtmosphereFogAndDust(props: {
   readonly bounds: BoardBounds;
   readonly dust: THREE.BufferAttribute;
   readonly field: THREE.Data3DTexture;
-  readonly tick: ReturnType<typeof useShaderClock>;
+  readonly reduced: boolean;
 }) {
-  const { bounds, dust, field, tick } = props;
+  const { bounds, dust, field, reduced } = props;
   const dustUniforms = useMemo(
     () => ({
       time: { value: 0 },
@@ -127,6 +114,21 @@ function AtmosphereFogAndDust(props: {
     [field, bounds.width, bounds.depth, bounds.center],
   );
 
+  const fogMaterialRef = useRef<THREE.ShaderMaterial | null>(null);
+  const dustMaterialRef = useRef<THREE.ShaderMaterial | null>(null);
+
+  useFrame((state) => {
+    const nextTime = reduced ? 0 : state.clock.elapsedTime;
+    const fogMaterial = fogMaterialRef.current;
+    if (fogMaterial !== null) {
+      fogMaterial.uniforms.time.value = nextTime;
+    }
+    const dustMaterial = dustMaterialRef.current;
+    if (dustMaterial !== null) {
+      dustMaterial.uniforms.time.value = nextTime;
+    }
+  });
+
   return (
     <>
       {fogLayers.map((layer) => (
@@ -138,8 +140,8 @@ function AtmosphereFogAndDust(props: {
         >
           <planeGeometry args={[bounds.width + 26, bounds.depth + 26]} />
           <shaderMaterial
+            ref={fogMaterialRef}
             key={`${VEIL_FRAGMENT_SHADER}-${layer.key}`}
-            onBeforeRender={tick}
             transparent
             depthWrite={false}
             uniforms={layer.uniforms}
@@ -153,8 +155,8 @@ function AtmosphereFogAndDust(props: {
           <primitive object={dust} attach="attributes-position" />
         </bufferGeometry>
         <shaderMaterial
+          ref={dustMaterialRef}
           key={DUST_FRAGMENT_SHADER}
-          onBeforeRender={tick}
           transparent
           depthWrite={false}
           uniforms={dustUniforms}
@@ -175,12 +177,11 @@ export function Atmosphere({
   readonly exclusionZones?: readonly OutskirtsExclusionZone[];
 }) {
   const reduced = useReducedMotion();
-  const { dust, field, groundMaterial } = useAtmosphereResources(bounds, reduced);
+  const { dust, field, groundMaterial } = useAtmosphereResources(bounds);
   const placements = useMemo(
     () => computeOutskirtsPlacements(bounds, 1337, exclusionZones),
     [bounds, exclusionZones],
   );
-  const tick = useShaderClock(reduced);
 
   return (
     <group name="twilight">
@@ -192,7 +193,7 @@ export function Atmosphere({
       >
         <planeGeometry args={[GROUND_SIZE, GROUND_SIZE]} />
       </mesh>
-      <AtmosphereFogAndDust bounds={bounds} dust={dust} field={field} tick={tick} />
+      <AtmosphereFogAndDust bounds={bounds} dust={dust} field={field} reduced={reduced} />
       <OutskirtsQuarksVfx placements={placements} reducedMotion={reduced} />
       <OutskirtsRing
         bounds={bounds}
