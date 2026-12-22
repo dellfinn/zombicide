@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
+import { MeshBasicNodeMaterial } from "three/webgpu";
+import { attribute, clamp, float, length, pow, sin, step, uniform, uv } from "three/tsl";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import type { BoardBounds } from "../board";
 import {
@@ -81,44 +83,6 @@ function loadOutskirtsGlb(url: string): Promise<THREE.Group | null> {
   return promise;
 }
 
-const LIGHT_DECAL_VERTEX_SHADER = `
-attribute float aPhase;
-attribute float aIntensity;
-attribute vec3 aColor;
-uniform float uTime;
-varying vec2 vUv;
-varying vec3 vColor;
-varying float vFlicker;
-
-void main() {
-  vUv = uv;
-  vColor = aColor;
-  float flicker =
-    1.0 +
-    0.07 * sin(uTime * 4.3 + aPhase) +
-    0.04 * sin(uTime * 9.7 + aPhase * 1.9);
-  vFlicker = aIntensity * flicker;
-  vec4 mvPosition = modelViewMatrix * instanceMatrix * vec4(position, 1.0);
-  gl_Position = projectionMatrix * mvPosition;
-}
-`;
-
-const LIGHT_DECAL_FRAGMENT_SHADER = `
-varying vec2 vUv;
-varying vec3 vColor;
-varying float vFlicker;
-
-void main() {
-  vec2 centered = (vUv - 0.5) * 2.0;
-  float dist = length(centered);
-  if (dist >= 1.0) discard;
-  float core = pow(1.0 - dist, 3.2) * 0.44;
-  float halo = pow(1.0 - dist, 1.8) * 0.26;
-  float strength = (core + halo) * vFlicker;
-  gl_FragColor = vec4(vColor * strength, strength);
-}
-`;
-
 const SCRATCH_DECAL_POS = new THREE.Vector3();
 const SCRATCH_DECAL_QUAT = new THREE.Quaternion();
 const SCRATCH_DECAL_SCALE = new THREE.Vector3();
@@ -128,8 +92,8 @@ const SCRATCH_DECAL_COLOR = new THREE.Color();
 interface LightDecalBatch {
   readonly mesh: THREE.InstancedMesh;
   readonly geometry: THREE.PlaneGeometry;
-  readonly material: THREE.ShaderMaterial;
-  readonly uTime: THREE.IUniform<number>;
+  readonly material: MeshBasicNodeMaterial;
+  readonly uTime: { value: number };
 }
 
 function createLightDecalBatch(decals: readonly OutskirtsLightDecalSpec[]): LightDecalBatch | null {
@@ -157,21 +121,33 @@ function createLightDecalBatch(decals: readonly OutskirtsLightDecalSpec[]): Ligh
   geometry.setAttribute("aIntensity", new THREE.InstancedBufferAttribute(intensities, 1));
   geometry.setAttribute("aColor", new THREE.InstancedBufferAttribute(colors, 3));
 
-  const uTime: THREE.IUniform<number> = { value: 0 };
-  const material = new THREE.ShaderMaterial({
-    uniforms: {
-      uTime,
-    },
-    vertexShader: LIGHT_DECAL_VERTEX_SHADER,
-    fragmentShader: LIGHT_DECAL_FRAGMENT_SHADER,
+  const uTime = uniform(0);
+  const aPhase = attribute("aPhase", "float");
+  const aIntensity = attribute("aIntensity", "float");
+  const aColor = attribute("aColor", "vec3");
+
+  const flicker = float(1.0)
+    .add(sin(uTime.mul(4.3).add(aPhase)).mul(0.07))
+    .add(sin(uTime.mul(9.7).add(aPhase.mul(1.9))).mul(0.04));
+  const vFlicker = aIntensity.mul(flicker);
+  const dist = length(uv().sub(0.5).mul(2.0));
+  const falloff = clamp(float(1.0).sub(dist), 0.0, 1.0);
+  const core = pow(falloff, 3.2).mul(0.44);
+  const halo = pow(falloff, 1.8).mul(0.26);
+  const strength = core.add(halo).mul(vFlicker);
+
+  const material = new MeshBasicNodeMaterial({
     transparent: true,
     depthWrite: false,
+    alphaTest: 0.001,
     blending: THREE.AdditiveBlending,
     toneMapped: false,
     polygonOffset: true,
     polygonOffsetFactor: -1,
     polygonOffsetUnits: -1,
   });
+  material.colorNode = aColor.mul(strength);
+  material.opacityNode = strength.mul(step(dist, 1.0));
 
   const mesh = new THREE.InstancedMesh(geometry, material, count);
   mesh.name = "outskirts-light-decals-instanced";
@@ -211,7 +187,7 @@ export function OutskirtsRing({
   const lights = useMemo(() => extractOutskirtsLights(placements), [placements]);
   const lightDecals = useMemo(() => computeOutskirtsLightDecals(lights), [lights]);
   const lightDecalBatch = useMemo(() => createLightDecalBatch(lightDecals), [lightDecals]);
-  const decalTimeRef = useRef<THREE.IUniform<number> | null>(null);
+  const decalTimeRef = useRef<{ value: number } | null>(null);
   const [instancedMeshes, setInstancedMeshes] = useState<readonly THREE.InstancedMesh[]>([]);
 
   useEffect(() => {

@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
+import { MeshBasicNodeMaterial } from "three/webgpu";
+import { attribute, color, float, sin, texture as tslTexture, uniform, uv } from "three/tsl";
 import type { OutskirtsPlacement } from "./outskirtsLayout";
 import {
   OUTSKIRTS_WINDOW_GLOW_COLOR,
@@ -86,43 +88,6 @@ function releaseWindowGlowTexture(): void {
   }
 }
 
-const WINDOW_GLOW_VERTEX_SHADER = `
-attribute float aPhase;
-attribute float aSpeedA;
-attribute float aSpeedB;
-uniform float uTime;
-varying vec2 vUv;
-varying float vPulse;
-
-void main() {
-  vUv = uv;
-  vPulse =
-    0.9 +
-    0.1 * sin(uTime * aSpeedA + aPhase) +
-    0.05 * sin(uTime * aSpeedB + aPhase * 1.73);
-  vec4 mvPosition = modelViewMatrix * instanceMatrix * vec4(position, 1.0);
-  gl_Position = projectionMatrix * mvPosition;
-}
-`;
-
-const WINDOW_GLOW_FRAGMENT_SHADER = `
-uniform vec3 uColor;
-uniform float uIntensity;
-uniform float uOpacity;
-uniform sampler2D uMap;
-uniform float uHasMap;
-varying vec2 vUv;
-varying float vPulse;
-
-void main() {
-  vec4 texel = uHasMap > 0.5 ? texture2D(uMap, vUv) : vec4(1.0);
-  float alpha = texel.a * uOpacity;
-  if (alpha < 0.01) discard;
-  vec3 rgb = uColor * texel.rgb * (uIntensity * vPulse);
-  gl_FragColor = vec4(rgb, alpha);
-}
-`;
-
 const Y_AXIS = new THREE.Vector3(0, 1, 0);
 const SCRATCH_POS = new THREE.Vector3();
 const SCRATCH_QUAT = new THREE.Quaternion();
@@ -132,8 +97,8 @@ const SCRATCH_MAT = new THREE.Matrix4();
 interface WindowGlowBatch {
   readonly mesh: THREE.InstancedMesh;
   readonly geometry: THREE.PlaneGeometry;
-  readonly material: THREE.ShaderMaterial;
-  readonly uTime: THREE.IUniform<number>;
+  readonly material: MeshBasicNodeMaterial;
+  readonly uTime: { value: number };
 }
 
 function createWindowGlowBatch(
@@ -159,26 +124,35 @@ function createWindowGlowBatch(
   geometry.setAttribute("aSpeedA", new THREE.InstancedBufferAttribute(speedsA, 1));
   geometry.setAttribute("aSpeedB", new THREE.InstancedBufferAttribute(speedsB, 1));
 
-  const uTime: THREE.IUniform<number> = { value: 0 };
-  const material = new THREE.ShaderMaterial({
-    uniforms: {
-      uTime,
-      uColor: { value: new THREE.Color(OUTSKIRTS_WINDOW_GLOW_COLOR) },
-      uIntensity: { value: OUTSKIRTS_WINDOW_GLOW_INTENSITY },
-      uOpacity: { value: 0.92 },
-      uMap: { value: texture },
-      uHasMap: { value: texture ? 1.0 : 0.0 },
-    },
-    vertexShader: WINDOW_GLOW_VERTEX_SHADER,
-    fragmentShader: WINDOW_GLOW_FRAGMENT_SHADER,
+  const uTime = uniform(0);
+  const aPhase = attribute("aPhase", "float");
+  const aSpeedA = attribute("aSpeedA", "float");
+  const aSpeedB = attribute("aSpeedB", "float");
+
+  const pulse = float(0.9)
+    .add(sin(uTime.mul(aSpeedA).add(aPhase)).mul(0.1))
+    .add(sin(uTime.mul(aSpeedB).add(aPhase.mul(1.73))).mul(0.05));
+  const baseColor = color(OUTSKIRTS_WINDOW_GLOW_COLOR);
+
+  const material = new MeshBasicNodeMaterial({
     transparent: true,
     depthWrite: false,
+    alphaTest: 0.01,
     toneMapped: false,
     side: THREE.DoubleSide,
     polygonOffset: true,
     polygonOffsetFactor: -2,
     polygonOffsetUnits: -2,
   });
+
+  if (texture !== null) {
+    const texel = tslTexture(texture, uv());
+    material.colorNode = baseColor.mul(texel.rgb).mul(pulse.mul(OUTSKIRTS_WINDOW_GLOW_INTENSITY));
+    material.opacityNode = texel.a.mul(0.92);
+  } else {
+    material.colorNode = baseColor.mul(pulse.mul(OUTSKIRTS_WINDOW_GLOW_INTENSITY));
+    material.opacityNode = float(0.92);
+  }
 
   const mesh = new THREE.InstancedMesh(geometry, material, count);
   mesh.name = "outskirts-window-glows-instanced";
@@ -214,7 +188,7 @@ export function OutskirtsWindowGlows({
   const glows = useMemo(() => computeHouseWindowGlows(placements), [placements]);
   const texture = useMemo(() => acquireWindowGlowTexture(), []);
   const batch = useMemo(() => createWindowGlowBatch(glows, texture), [glows, texture]);
-  const uTimeRef = useRef<THREE.IUniform<number> | null>(null);
+  const uTimeRef = useRef<{ value: number } | null>(null);
 
   useEffect(
     () => () => {

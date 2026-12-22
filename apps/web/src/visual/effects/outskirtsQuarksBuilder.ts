@@ -1,37 +1,56 @@
 import * as THREE from "three";
+import { SpriteNodeMaterial } from "three/webgpu";
 import {
-  BatchedRenderer,
-  Bezier,
-  ColorOverLife,
-  ColorRange,
-  ConeEmitter,
-  ConstantValue,
-  Gradient,
-  IntervalValue,
-  Noise,
-  ParticleSystem,
-  PiecewiseBezier,
-  RandomColor,
-  RenderMode,
-  RotationOverLife,
-  SizeOverLife,
-  Vector3 as QuarksVector3,
-  Vector4 as QuarksVector4,
-} from "three.quarks";
-import type { OutskirtsTorchLight } from "./outskirtsLayout";
+  attribute,
+  cos,
+  float,
+  fract,
+  mix,
+  sin,
+  smoothstep,
+  texture as tslTexture,
+  uniform,
+  uv,
+  vec3,
+} from "three/tsl";
+import { fnv1a32, type OutskirtsTorchLight } from "./outskirtsLayout";
 import { OUTSKIRTS_GROUND_Y } from "./outskirtsMaterials";
 
 export interface QuarksVfxBundle {
-  readonly batchRenderer: BatchedRenderer;
-  readonly emittersGroup: THREE.Group;
-  readonly systems: ParticleSystem[];
-  readonly smokeMaterial: THREE.MeshBasicMaterial;
-  readonly emberMaterial: THREE.MeshBasicMaterial;
-  readonly smokeTexture: THREE.CanvasTexture;
-  readonly emberTexture: THREE.CanvasTexture;
+  readonly smokeMesh: THREE.InstancedMesh;
+  readonly emberMesh: THREE.InstancedMesh;
+  readonly smokeGeometry: THREE.PlaneGeometry;
+  readonly emberGeometry: THREE.PlaneGeometry;
+  readonly smokeMaterial: SpriteNodeMaterial;
+  readonly emberMaterial: SpriteNodeMaterial;
+  readonly smokeTexture: THREE.Texture;
+  readonly emberTexture: THREE.Texture;
+  readonly uTime: { value: number };
 }
 
-function createSmokeTexture(): THREE.CanvasTexture {
+const SMOKE_PER_BRAZIER = 20;
+const SMOKE_PER_TORCH = 14;
+const EMBERS_PER_BRAZIER = 18;
+const EMBERS_PER_TORCH = 11;
+
+function seededUnit(key: string, seed: number): number {
+  return (fnv1a32(key, seed) & 0x00ffffff) / 0x01000000;
+}
+
+function seededRange(key: string, seed: number, minVal: number, maxVal: number): number {
+  return minVal + (maxVal - minVal) * seededUnit(key, seed);
+}
+
+function createFallbackParticleTexture(): THREE.DataTexture {
+  const tex = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1);
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function createSmokeTexture(): THREE.Texture {
+  if (typeof document === "undefined") {
+    return createFallbackParticleTexture();
+  }
   const size = 128;
   const canvas = document.createElement("canvas");
   canvas.width = size;
@@ -67,7 +86,10 @@ function createSmokeTexture(): THREE.CanvasTexture {
   return texture;
 }
 
-function createEmberTexture(): THREE.CanvasTexture {
+function createEmberTexture(): THREE.Texture {
+  if (typeof document === "undefined") {
+    return createFallbackParticleTexture();
+  }
   const size = 64;
   const canvas = document.createElement("canvas");
   canvas.width = size;
@@ -89,170 +111,246 @@ function createEmberTexture(): THREE.CanvasTexture {
   return texture;
 }
 
-function createSmokeBehaviors() {
-  return [
-    new SizeOverLife(new PiecewiseBezier([[new Bezier(0.65, 1.35, 2.05, 2.55), 0]])),
-    new ColorOverLife(
-      new Gradient(
-        [
-          [new QuarksVector3(0.15, 0.17, 0.2), 0],
-          [new QuarksVector3(0.08, 0.1, 0.13), 1],
-        ],
-        [
-          [0.0, 0.0],
-          [0.85, 0.18],
-          [0.52, 0.65],
-          [0.0, 1.0],
-        ],
-      ),
-    ),
-    new Noise(
-      new ConstantValue(0.36),
-      new ConstantValue(0.28),
-      new ConstantValue(0.42),
-      new ConstantValue(0.18),
-    ),
-    new RotationOverLife(new IntervalValue(-0.35, 0.35)),
-  ];
-}
-
-function createSmokeSystem(
-  light: OutskirtsTorchLight,
-  isBrazier: boolean,
-  smokeMaterial: THREE.MeshBasicMaterial,
-): ParticleSystem {
-  const sys = new ParticleSystem({
-    duration: 4.0,
-    looping: true,
-    prewarm: true,
-    worldSpace: true,
-    startLife: new IntervalValue(2.4, 3.8),
-    startSpeed: new IntervalValue(0.42, 0.72),
-    startSize: new IntervalValue(isBrazier ? 0.3 : 0.2, isBrazier ? 0.48 : 0.34),
-    startRotation: new IntervalValue(0, Math.PI * 2),
-    startColor: new RandomColor(
-      new QuarksVector4(0.1, 0.12, 0.15, 0.3),
-      new QuarksVector4(0.17, 0.19, 0.23, 0.42),
-    ),
-    emissionOverTime: new ConstantValue(isBrazier ? 6.5 : 4.5),
-    shape: new ConeEmitter({ radius: isBrazier ? 0.16 : 0.08, angle: 0.28, thickness: 1 }),
-    material: smokeMaterial,
-    renderMode: RenderMode.BillBoard,
-    renderOrder: 14,
-    behaviors: createSmokeBehaviors(),
-  });
-  sys.emitter.name = `smoke-${light.id}`;
-  sys.emitter.position.set(
-    light.position[0],
-    light.position[1] + OUTSKIRTS_GROUND_Y + 0.08,
-    light.position[2],
-  );
-  sys.emitter.rotation.x = -Math.PI / 2;
-  return sys;
-}
-
-function createEmberBehaviors() {
-  return [
-    new SizeOverLife(new PiecewiseBezier([[new Bezier(1.0, 0.88, 0.52, 0.0), 0]])),
-    new ColorOverLife(
-      new Gradient(
-        [
-          [new QuarksVector3(2.25, 1.25, 0.35), 0.0],
-          [new QuarksVector3(1.65, 0.44, 0.09), 0.68],
-          [new QuarksVector3(0.48, 0.12, 0.04), 1.0],
-        ],
-        [
-          [0.0, 0.0],
-          [1.0, 0.12],
-          [0.85, 0.72],
-          [0.0, 1.0],
-        ],
-      ),
-    ),
-    new Noise(
-      new ConstantValue(0.75),
-      new ConstantValue(0.45),
-      new ConstantValue(0.62),
-      new ConstantValue(0.0),
-    ),
-  ];
-}
-
-function createEmberSystem(
-  light: OutskirtsTorchLight,
-  isBrazier: boolean,
-  emberMaterial: THREE.MeshBasicMaterial,
-): ParticleSystem {
-  const sys = new ParticleSystem({
-    duration: 3.0,
-    looping: true,
-    prewarm: true,
-    worldSpace: true,
-    startLife: new IntervalValue(1.4, 2.7),
-    startSpeed: new IntervalValue(0.62, 1.32),
-    startSize: new IntervalValue(0.045, 0.095),
-    startColor: new ColorRange(
-      new QuarksVector4(1.85, 0.7, 0.18, 1.0),
-      new QuarksVector4(2.45, 1.35, 0.38, 1.0),
-    ),
-    emissionOverTime: new ConstantValue(isBrazier ? 8.5 : 5.5),
-    shape: new ConeEmitter({ radius: isBrazier ? 0.14 : 0.06, angle: 0.42, thickness: 1 }),
-    material: emberMaterial,
-    renderMode: RenderMode.BillBoard,
-    renderOrder: 15,
-    behaviors: createEmberBehaviors(),
-  });
-  sys.emitter.name = `embers-${light.id}`;
-  sys.emitter.position.set(
-    light.position[0],
-    light.position[1] + OUTSKIRTS_GROUND_Y + 0.04,
-    light.position[2],
-  );
-  sys.emitter.rotation.x = -Math.PI / 2;
-  return sys;
-}
-
-export function buildOutskirtsQuarksBundle(
+function buildSmokeBatch(
   lights: readonly OutskirtsTorchLight[],
-): QuarksVfxBundle {
-  const batchRenderer = new BatchedRenderer();
-  batchRenderer.name = "outskirts-quarks-batch";
-  const emittersGroup = new THREE.Group();
-  emittersGroup.name = "outskirts-quarks-emitters";
+  smokeTexture: THREE.Texture,
+  uTime: ReturnType<typeof uniform<number>>,
+) {
+  let totalCount = 0;
+  for (const light of lights) {
+    totalCount += light.id.includes("brazier") ? SMOKE_PER_BRAZIER : SMOKE_PER_TORCH;
+  }
 
-  const smokeTexture = createSmokeTexture();
-  const emberTexture = createEmberTexture();
-  const smokeMaterial = new THREE.MeshBasicMaterial({
-    map: smokeTexture,
+  const origins = new Float32Array(totalCount * 3);
+  const velocities = new Float32Array(totalCount * 3);
+  const params = new Float32Array(totalCount * 4);
+  const seeds = new Float32Array(totalCount * 3);
+
+  let idx = 0;
+  for (let li = 0; li < lights.length; li++) {
+    const light = lights[li];
+    const isBrazier = light.id.includes("brazier");
+    const count = isBrazier ? SMOKE_PER_BRAZIER : SMOKE_PER_TORCH;
+    const baseSeed = fnv1a32(`smoke:${light.id}:${li}`, 1337);
+    const coneRadius = isBrazier ? 0.16 : 0.08;
+    const baseY = light.position[1] + OUTSKIRTS_GROUND_Y + 0.08;
+
+    for (let i = 0; i < count; i++) {
+      const key = `s_${i}`;
+      const rAngle = seededRange(`${key}:ra`, baseSeed, 0, Math.PI * 2);
+      const rDist = Math.sqrt(seededUnit(`${key}:rd`, baseSeed)) * coneRadius;
+      const spreadAngle = seededRange(`${key}:sa`, baseSeed, 0, 0.28);
+      const spreadYaw = seededRange(`${key}:sy`, baseSeed, 0, Math.PI * 2);
+      const speed = seededRange(`${key}:sp`, baseSeed, 0.42, 0.72);
+      const horiz = Math.sin(spreadAngle) * speed;
+
+      origins[idx * 3] = light.position[0] + Math.cos(rAngle) * rDist;
+      origins[idx * 3 + 1] = baseY;
+      origins[idx * 3 + 2] = light.position[2] + Math.sin(rAngle) * rDist;
+
+      velocities[idx * 3] = Math.cos(spreadYaw) * horiz;
+      velocities[idx * 3 + 1] = Math.cos(spreadAngle) * speed;
+      velocities[idx * 3 + 2] = Math.sin(spreadYaw) * horiz;
+
+      params[idx * 4] = (i + seededUnit(`${key}:ph`, baseSeed) * 0.75) / count;
+      params[idx * 4 + 1] = seededRange(`${key}:lf`, baseSeed, 2.4, 3.8);
+      params[idx * 4 + 2] = seededRange(
+        `${key}:sz`,
+        baseSeed,
+        isBrazier ? 0.3 : 0.2,
+        isBrazier ? 0.48 : 0.34,
+      );
+      params[idx * 4 + 3] = seededRange(`${key}:rs`, baseSeed, -0.35, 0.35);
+
+      seeds[idx * 3] = seededRange(`${key}:sr`, baseSeed, 0, Math.PI * 2);
+      seeds[idx * 3 + 1] = seededUnit(`${key}:ns`, baseSeed);
+      seeds[idx * 3 + 2] = seededUnit(`${key}:ct`, baseSeed);
+      idx += 1;
+    }
+  }
+
+  const geometry = new THREE.PlaneGeometry(1, 1);
+  geometry.setAttribute("aOrigin", new THREE.InstancedBufferAttribute(origins, 3));
+  geometry.setAttribute("aVelocity", new THREE.InstancedBufferAttribute(velocities, 3));
+  geometry.setAttribute("aParams", new THREE.InstancedBufferAttribute(params, 4));
+  geometry.setAttribute("aSeed", new THREE.InstancedBufferAttribute(seeds, 3));
+
+  const aOrigin = attribute("aOrigin", "vec3");
+  const aVelocity = attribute("aVelocity", "vec3");
+  const aParams = attribute("aParams", "vec4");
+  const aSeed = attribute("aSeed", "vec3");
+
+  const age = fract(aParams.x.add(uTime.div(aParams.y)));
+  const elapsed = age.mul(aParams.y);
+  const wobbleX = sin(elapsed.mul(1.7).add(aSeed.y.mul(6.2831)))
+    .mul(0.18)
+    .mul(age);
+  const wobbleZ = cos(elapsed.mul(1.4).add(aSeed.y.mul(9.4247)))
+    .mul(0.18)
+    .mul(age);
+
+  const material = new SpriteNodeMaterial({
     transparent: true,
     depthWrite: false,
     blending: THREE.NormalBlending,
   });
-  const emberMaterial = new THREE.MeshBasicMaterial({
-    map: emberTexture,
+
+  material.positionNode = aOrigin.add(aVelocity.mul(elapsed)).add(vec3(wobbleX, 0.0, wobbleZ));
+  material.scaleNode = aParams.z.mul(mix(float(0.65), float(2.55), age));
+  material.rotationNode = aSeed.x.add(aParams.w.mul(elapsed));
+
+  const texel = tslTexture(smokeTexture, uv());
+  const startCol = mix(vec3(0.1, 0.12, 0.15), vec3(0.17, 0.19, 0.23), aSeed.z);
+  const endCol = vec3(0.08, 0.1, 0.13);
+  const smokeCol = mix(startCol, endCol, age);
+  material.colorNode = smokeCol.mul(texel.rgb);
+
+  const fadeIn = smoothstep(0.0, 0.18, age);
+  const fadeOut = float(1.0).sub(smoothstep(0.55, 1.0, age));
+  const baseAlpha = mix(float(0.3), float(0.42), aSeed.z);
+  material.opacityNode = texel.a.mul(fadeIn).mul(fadeOut).mul(baseAlpha);
+
+  const mesh = new THREE.InstancedMesh(geometry, material, Math.max(1, totalCount));
+  mesh.name = "outskirts-smoke-billboards";
+  mesh.count = totalCount;
+  mesh.renderOrder = 14;
+  mesh.frustumCulled = false;
+  mesh.castShadow = false;
+  mesh.receiveShadow = false;
+  const identity = new THREE.Matrix4();
+  for (let i = 0; i < totalCount; i++) {
+    mesh.setMatrixAt(i, identity);
+  }
+  mesh.instanceMatrix.needsUpdate = true;
+
+  return { mesh, geometry, material };
+}
+
+function buildEmberBatch(
+  lights: readonly OutskirtsTorchLight[],
+  emberTexture: THREE.Texture,
+  uTime: ReturnType<typeof uniform<number>>,
+) {
+  let totalCount = 0;
+  for (const light of lights) {
+    totalCount += light.id.includes("brazier") ? EMBERS_PER_BRAZIER : EMBERS_PER_TORCH;
+  }
+
+  const origins = new Float32Array(totalCount * 3);
+  const velocities = new Float32Array(totalCount * 3);
+  const params = new Float32Array(totalCount * 4);
+
+  let idx = 0;
+  for (let li = 0; li < lights.length; li++) {
+    const light = lights[li];
+    const isBrazier = light.id.includes("brazier");
+    const count = isBrazier ? EMBERS_PER_BRAZIER : EMBERS_PER_TORCH;
+    const baseSeed = fnv1a32(`embers:${light.id}:${li}`, 4242);
+    const coneRadius = isBrazier ? 0.14 : 0.06;
+    const baseY = light.position[1] + OUTSKIRTS_GROUND_Y + 0.04;
+
+    for (let i = 0; i < count; i++) {
+      const key = `e_${i}`;
+      const rAngle = seededRange(`${key}:ra`, baseSeed, 0, Math.PI * 2);
+      const rDist = Math.sqrt(seededUnit(`${key}:rd`, baseSeed)) * coneRadius;
+      const spreadAngle = seededRange(`${key}:sa`, baseSeed, 0, 0.42);
+      const spreadYaw = seededRange(`${key}:sy`, baseSeed, 0, Math.PI * 2);
+      const speed = seededRange(`${key}:sp`, baseSeed, 0.62, 1.32);
+      const horiz = Math.sin(spreadAngle) * speed;
+
+      origins[idx * 3] = light.position[0] + Math.cos(rAngle) * rDist;
+      origins[idx * 3 + 1] = baseY;
+      origins[idx * 3 + 2] = light.position[2] + Math.sin(rAngle) * rDist;
+
+      velocities[idx * 3] = Math.cos(spreadYaw) * horiz;
+      velocities[idx * 3 + 1] = Math.cos(spreadAngle) * speed;
+      velocities[idx * 3 + 2] = Math.sin(spreadYaw) * horiz;
+
+      params[idx * 4] = (i + seededUnit(`${key}:ph`, baseSeed) * 0.8) / count;
+      params[idx * 4 + 1] = seededRange(`${key}:lf`, baseSeed, 1.4, 2.7);
+      params[idx * 4 + 2] = seededRange(`${key}:sz`, baseSeed, 0.045, 0.095);
+      params[idx * 4 + 3] = seededUnit(`${key}:ws`, baseSeed);
+      idx += 1;
+    }
+  }
+
+  const geometry = new THREE.PlaneGeometry(1, 1);
+  geometry.setAttribute("aOrigin", new THREE.InstancedBufferAttribute(origins, 3));
+  geometry.setAttribute("aVelocity", new THREE.InstancedBufferAttribute(velocities, 3));
+  geometry.setAttribute("aParams", new THREE.InstancedBufferAttribute(params, 4));
+
+  const aOrigin = attribute("aOrigin", "vec3");
+  const aVelocity = attribute("aVelocity", "vec3");
+  const aParams = attribute("aParams", "vec4");
+
+  const age = fract(aParams.x.add(uTime.div(aParams.y)));
+  const elapsed = age.mul(aParams.y);
+  const wobbleX = sin(elapsed.mul(3.1).add(aParams.w.mul(6.2831)))
+    .mul(0.24)
+    .mul(age);
+  const wobbleZ = cos(elapsed.mul(2.7).add(aParams.w.mul(11.31)))
+    .mul(0.24)
+    .mul(age);
+
+  const material = new SpriteNodeMaterial({
     transparent: true,
     depthWrite: false,
     blending: THREE.AdditiveBlending,
     toneMapped: false,
   });
 
-  const systems: ParticleSystem[] = [];
-  for (const light of lights) {
-    const isBrazier = light.id.includes("brazier");
-    const smokeSystem = createSmokeSystem(light, isBrazier, smokeMaterial);
-    const emberSystem = createEmberSystem(light, isBrazier, emberMaterial);
-    emittersGroup.add(smokeSystem.emitter, emberSystem.emitter);
-    batchRenderer.addSystem(smokeSystem);
-    batchRenderer.addSystem(emberSystem);
-    systems.push(smokeSystem, emberSystem);
+  material.positionNode = aOrigin.add(aVelocity.mul(elapsed)).add(vec3(wobbleX, 0.0, wobbleZ));
+  material.scaleNode = aParams.z.mul(float(1.0).sub(age.mul(age)));
+
+  const texel = tslTexture(emberTexture, uv());
+  const hotCol = vec3(2.25, 1.25, 0.35);
+  const midCol = vec3(1.65, 0.44, 0.09);
+  const coolCol = vec3(0.48, 0.12, 0.04);
+  const emberCol = mix(
+    mix(hotCol, midCol, smoothstep(0.0, 0.68, age)),
+    coolCol,
+    smoothstep(0.68, 1.0, age),
+  );
+  material.colorNode = emberCol.mul(texel.rgb);
+
+  const fadeIn = smoothstep(0.0, 0.12, age);
+  const fadeOut = float(1.0).sub(smoothstep(0.72, 1.0, age));
+  material.opacityNode = texel.a.mul(fadeIn).mul(fadeOut);
+
+  const mesh = new THREE.InstancedMesh(geometry, material, Math.max(1, totalCount));
+  mesh.name = "outskirts-ember-billboards";
+  mesh.count = totalCount;
+  mesh.renderOrder = 15;
+  mesh.frustumCulled = false;
+  mesh.castShadow = false;
+  mesh.receiveShadow = false;
+  const identity = new THREE.Matrix4();
+  for (let i = 0; i < totalCount; i++) {
+    mesh.setMatrixAt(i, identity);
   }
+  mesh.instanceMatrix.needsUpdate = true;
+
+  return { mesh, geometry, material };
+}
+
+export function buildOutskirtsQuarksBundle(
+  lights: readonly OutskirtsTorchLight[],
+): QuarksVfxBundle {
+  const uTime = uniform(0);
+  const smokeTexture = createSmokeTexture();
+  const emberTexture = createEmberTexture();
+  const smoke = buildSmokeBatch(lights, smokeTexture, uTime);
+  const ember = buildEmberBatch(lights, emberTexture, uTime);
+
   return {
-    batchRenderer,
-    emittersGroup,
-    systems,
-    smokeMaterial,
-    emberMaterial,
+    smokeMesh: smoke.mesh,
+    emberMesh: ember.mesh,
+    smokeGeometry: smoke.geometry,
+    emberGeometry: ember.geometry,
+    smokeMaterial: smoke.material,
+    emberMaterial: ember.material,
     smokeTexture,
     emberTexture,
+    uTime,
   };
 }
