@@ -10,7 +10,11 @@ import {
 test("collectWarmupEnemyAssetUrls deduplicates models and covers core zombie archetypes without eager-loading all variants", () => {
   const urls = collectWarmupEnemyAssetUrls("/");
   const ids = new Set(urls.map((item) => item.id));
-  assert.equal(urls.length, 5, "deve pré-aquecer apenas os 5 arquétipos base para manter o boot leve");
+  assert.equal(
+    urls.length,
+    5,
+    "deve pré-aquecer apenas os 5 arquétipos base para manter o boot leve",
+  );
   assert.ok(ids.has("lerdo"), "deve incluir lerdo");
   assert.ok(ids.has("corredor"), "deve incluir corredor");
   assert.ok(ids.has("balofo"), "deve incluir balofo");
@@ -69,4 +73,45 @@ test("warmupBoardShaders compiles procedural and preloaded GLTF scenes without l
   assert.equal(compileCalls, 2);
   assert.ok(compiledMeshesPeak >= 7);
   assert.equal(scene.children.length, 0, "não deve deixar grupos temporários na cena");
+});
+
+test("warmupBoardShaders warms up WebGPU pipelines via render-loop frames without calling gl.compile()", async () => {
+  const scene = new THREE.Scene();
+  const camera = new THREE.OrthographicCamera(-10, 10, 10, -10, 0.1, 100);
+  let compileCalls = 0;
+  const observedChildCountsDuringFrames: number[] = [];
+
+  const fakeWebGpuGl = {
+    isWebGPURenderer: true,
+    compile(): Set<THREE.Material> {
+      compileCalls += 1;
+      return new Set<THREE.Material>();
+    },
+  };
+
+  const fakeGltfScene = new THREE.Group();
+  fakeGltfScene.add(
+    new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial()),
+  );
+
+  const result = await warmupBoardShaders(fakeWebGpuGl, scene, camera, {
+    preloadGltf: true,
+    loadAsset: () => Promise.resolve({ scene: fakeGltfScene }),
+    waitFrames: (frames) => {
+      assert.ok(frames >= 1);
+      observedChildCountsDuringFrames.push(scene.children.length);
+      return Promise.resolve();
+    },
+  });
+
+  assert.equal(result.proceduralCompiled, true);
+  assert.equal(result.gltfModelsPreloaded, 5);
+  assert.equal(result.gltfModelsCompiled, 5);
+  assert.equal(compileCalls, 0, "não deve chamar gl.compile() no WebGPURenderer");
+  assert.deepEqual(
+    observedChildCountsDuringFrames,
+    [1, 1],
+    "deve montar os grupos de warmup na cena durante os frames do render loop",
+  );
+  assert.equal(scene.children.length, 0, "deve remover os grupos temporários após o warmup");
 });

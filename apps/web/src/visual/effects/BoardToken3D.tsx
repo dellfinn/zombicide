@@ -1,5 +1,5 @@
 import { Html } from "../HtmlOverlay";
-import { useMemo } from "react";
+import { memo, useMemo } from "react";
 import { getPieceAsset } from "../assets";
 import { GltfPieceModel } from "./GltfPieceModel";
 import { computeMarkerOffset } from "./positioning";
@@ -79,7 +79,7 @@ function BoardTokenLabel({
   );
 }
 
-export function BoardToken3D(props: BoardToken3DProps) {
+export const BoardToken3D = memo(function BoardToken3D(props: BoardToken3DProps) {
   const { id, kind, zone, labelOverride, onSelect } = props;
   const slot = props.slot ?? "east";
   const showLabel = props.showLabel ?? false;
@@ -148,4 +148,4 @@ export function BoardToken3D(props: BoardToken3DProps) {
       )}
     </group>
   );
-}
+});

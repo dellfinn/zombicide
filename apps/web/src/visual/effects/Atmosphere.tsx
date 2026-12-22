@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import type { BoardBounds } from "../board";
 import {
@@ -145,7 +145,7 @@ function AtmosphereFogAndDust(props: {
   );
 }
 
-export function Atmosphere({
+export const Atmosphere = memo(function Atmosphere({
   bounds,
   exclusionZones,
 }: {
@@ -179,4 +179,4 @@ export function Atmosphere({
       />
     </group>
   );
-}
+});

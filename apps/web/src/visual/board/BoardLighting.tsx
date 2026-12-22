@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from "react";
+import { memo, useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import {
@@ -133,7 +133,7 @@ function BoardDirectionalLights(props: {
   );
 }
 
-export function BoardLighting({ bounds, config }: BoardLightingProps) {
+export const BoardLighting = memo(function BoardLighting({ bounds, config }: BoardLightingProps) {
   const gl = useThree((state) => state.gl);
   const invalidate = useThree((state) => state.invalidate);
   const shadowControllerRef = useRef<ShadowMapControllerHandle | null>(null);
@@ -208,4 +208,4 @@ export function BoardLighting({ bounds, config }: BoardLightingProps) {
       ))}
     </group>
   );
-}
+});

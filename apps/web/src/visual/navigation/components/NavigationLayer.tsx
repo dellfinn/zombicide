@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from "react";
+import { memo, useEffect, useMemo } from "react";
 import { projectNavigationOverlays } from "../projection";
 import { NavigationResourcePool } from "../resources";
 import { DEFAULT_NAVIGATION_THEME, mergeNavigationTheme } from "../theme";
@@ -103,7 +103,7 @@ function useNavigationLayerModel(props: NavigationLayerProps) {
 /**
  * Camada composta de navegação 3D para encaixe direto dentro de `<Canvas>` React Three Fiber.
  */
-export function NavigationLayer(props: NavigationLayerProps) {
+export const NavigationLayer = memo(function NavigationLayer(props: NavigationLayerProps) {
   const {
     dragThresholdPx,
     showInlineBadges = true,
@@ -146,4 +146,4 @@ export function NavigationLayer(props: NavigationLayerProps) {
       )}
     </group>
   );
-}
+});

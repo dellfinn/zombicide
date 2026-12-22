@@ -78,7 +78,7 @@ function useDocumentHidden(): boolean {
   return isHidden;
 }
 
-function BoardShaderWarmup() {
+function BoardShaderWarmup({ onWarmupComplete }: { readonly onWarmupComplete: () => void }) {
   const gl = useThree((state) => state.gl);
   const scene = useThree((state) => state.scene);
   const camera = useThree((state) => state.camera);
@@ -89,12 +89,18 @@ function BoardShaderWarmup() {
       if (cancelled) return;
       const runWarmup = async () => {
         const t0 = performance.now();
-        const res = await warmupBoardShaders(gl, scene, camera, { isCancelled: () => cancelled });
-        if (cancelled) return;
-        recordShaderWarmupStats({
-          ...res,
-          durationMs: Math.round((performance.now() - t0) * 100) / 100,
-        });
+        try {
+          const res = await warmupBoardShaders(gl, scene, camera, { isCancelled: () => cancelled });
+          if (cancelled) return;
+          recordShaderWarmupStats({
+            ...res,
+            durationMs: Math.round((performance.now() - t0) * 100) / 100,
+          });
+        } finally {
+          if (!cancelled) {
+            onWarmupComplete();
+          }
+        }
       };
       void runWarmup();
     });
@@ -102,7 +108,7 @@ function BoardShaderWarmup() {
       cancelled = true;
       cancelAnimationFrame(rafId);
     };
-  }, [gl, scene, camera]);
+  }, [gl, scene, camera, onWarmupComplete]);
 
   return null;
 }
@@ -234,7 +240,11 @@ export const GameBoardCanvas = memo(function GameBoardCanvas({
   const isHidden = useDocumentHidden();
   const [isCanvasCreated, setIsCanvasCreated] = useState(false);
   const [isPreloadDone, setIsPreloadDone] = useState(false);
+  const [isWarmupDone, setIsWarmupDone] = useState(false);
   const [preloadProgress, setPreloadProgress] = useState(5);
+  const handleWarmupComplete = useCallback(() => {
+    setIsWarmupDone(true);
+  }, []);
 
   const survivorAssetInputs = useMemo(
     () =>
@@ -267,7 +277,7 @@ export const GameBoardCanvas = memo(function GameBoardCanvas({
   }, [survivorAssetInputs]);
 
   useEffect(() => {
-    if (!isCanvasCreated || !isPreloadDone) return () => {};
+    if (!isCanvasCreated || !isPreloadDone || !isWarmupDone) return () => {};
     let cancelled = false;
     let rafId = 0;
     let lastTs = performance.now();
@@ -298,7 +308,7 @@ export const GameBoardCanvas = memo(function GameBoardCanvas({
       cancelled = true;
       cancelAnimationFrame(rafId);
     };
-  }, [isCanvasCreated, isPreloadDone, setIsSceneReady]);
+  }, [isCanvasCreated, isPreloadDone, isWarmupDone, setIsSceneReady]);
 
   const dpr = useMemo<[number, number]>(
     () =>
@@ -441,7 +451,7 @@ export const GameBoardCanvas = memo(function GameBoardCanvas({
               darkZones={darkZones}
               tileSize={DEFAULT_TILE_SIZE}
             />
-            <BoardShaderWarmup />
+            <BoardShaderWarmup onWarmupComplete={handleWarmupComplete} />
             <EventEffectsLayer cues={cues} finish={finish} />
             <DoorGlowDecals
               doors={doorPlacements}

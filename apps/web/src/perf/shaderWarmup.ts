@@ -25,6 +25,7 @@ export interface ShaderWarmupOptions {
   readonly isCancelled?: () => boolean;
   readonly preloadGltf?: boolean;
   readonly loadAsset?: (url: string) => Promise<WarmupGltfLike>;
+  readonly waitFrames?: (frames: number) => Promise<void>;
 }
 
 export interface WarmupRendererLike {
@@ -79,6 +80,11 @@ export function buildWarmupProceduralGroup(useNodeMaterial = false): {
   group.scale.setScalar(WARMUP_MICRO_SCALE);
 
   const sharedBox = new THREE.BoxGeometry(1, 1, 1);
+  const sharedCylinder = new THREE.CylinderGeometry(0.18, 0.2, 0.07, 12);
+  const sharedLineGeom = new THREE.BufferGeometry().setFromPoints([
+    new THREE.Vector3(0, 0, 0),
+    new THREE.Vector3(1, 0, 0),
+  ]);
   const trailWarmupMaterial: THREE.Material = useNodeMaterial
     ? new MeshBasicNodeMaterial({
         transparent: true,
@@ -121,6 +127,17 @@ export function buildWarmupProceduralGroup(useNodeMaterial = false): {
       depthWrite: false,
       colorWrite: false,
     }),
+    // Warmup de pipeline para overlays de navegação (Mover / alcance / borda de zona)
+    new THREE.MeshBasicMaterial({
+      color: 0x4cc990,
+      transparent: true,
+      opacity: 0.28,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -1,
+    }),
     // Warmup de pipeline para efeitos aditivos/TSL (substitui o antigo ShaderMaterial GLSL)
     trailWarmupMaterial,
     new THREE.MeshBasicMaterial({
@@ -143,9 +160,36 @@ export function buildWarmupProceduralGroup(useNodeMaterial = false): {
     group.add(mesh);
   }
 
+  // Warmup de pipeline para fichas dinâmicas como Barulho (BoardToken3D sem castShadow)
+  const tokenMaterial = new THREE.MeshStandardMaterial({
+    color: 0xe87a38,
+    roughness: 0.6,
+    metalness: 0.35,
+  });
+  const tokenMesh = new THREE.Mesh(sharedCylinder, tokenMaterial);
+  tokenMesh.frustumCulled = false;
+  tokenMesh.castShadow = false;
+  tokenMesh.receiveShadow = true;
+  group.add(tokenMesh);
+
+  // Warmup de pipeline para linhas de prévia de rota e linha de visão (NavigationLayer)
+  const lineMaterial = new THREE.LineBasicMaterial({
+    color: 0x4cc990,
+    transparent: true,
+    opacity: 0.9,
+    depthWrite: false,
+  });
+  const lineObj = new THREE.Line(sharedLineGeom, lineMaterial);
+  lineObj.frustumCulled = false;
+  group.add(lineObj);
+
   const dispose = (): void => {
     group.clear();
     sharedBox.dispose();
+    sharedCylinder.dispose();
+    sharedLineGeom.dispose();
+    tokenMaterial.dispose();
+    lineMaterial.dispose();
     for (const mat of materials) {
       mat.dispose();
     }
@@ -154,24 +198,44 @@ export function buildWarmupProceduralGroup(useNodeMaterial = false): {
   return { group, dispose };
 }
 
-function compileGroupInScene(
+function defaultWaitAnimationFrames(frames: number): Promise<void> {
+  if (typeof requestAnimationFrame !== "function" || frames <= 0) {
+    return Promise.resolve();
+  }
+  return new Promise<void>((resolve) => {
+    const step = (remaining: number) => {
+      if (remaining <= 0) {
+        resolve();
+        return;
+      }
+      requestAnimationFrame(() => {
+        step(remaining - 1);
+      });
+    };
+    step(frames);
+  });
+}
+
+async function compileGroupInScene(
   gl: WarmupRendererLike,
   scene: THREE.Scene,
   camera: THREE.Camera,
   group: THREE.Group,
   isCancelled: () => boolean,
-): boolean {
+  waitFrames: (frames: number) => Promise<void>,
+): Promise<boolean> {
   if (isCancelled()) return false;
-  // No WebGPURenderer, compile() / compileAsync() registra pipelines assíncronos no cache
-  // com pipelineData.pipeline === undefined enquanto createRenderPipelineAsync() resolve.
-  // Chamar isso em paralelo ao render loop ativo do R3F faz o próximo frame chamar
-  // passEncoder.setPipeline(undefined) e travar a renderização. No WebGPU, os pipelines
-  // são compilados sob demanda de forma segura pelo próprio render pass.
-  if (isWebGpuRenderer(gl)) {
-    return !isCancelled();
-  }
   scene.add(group);
   try {
+    // No WebGPURenderer, chamar compile()/compileAsync() em paralelo ao render loop do R3F
+    // pode deixar pipelineData.pipeline undefined no frame seguinte. Em vez disso, mantemos
+    // o grupo micro-escalado fora de tela por 2 frames reais do render loop (ainda sob o
+    // overlay de carregamento) para que o WebGPU compile todos os shaders WGSL e pipelines
+    // com segurança antes da primeira ação do jogador.
+    if (isWebGpuRenderer(gl)) {
+      await waitFrames(2);
+      return !isCancelled();
+    }
     gl.compile(scene, camera);
     return !isCancelled();
   } catch {
@@ -190,11 +254,19 @@ export async function warmupBoardShaders(
   const isCancelled = options.isCancelled ?? (() => false);
   const preloadGltf = options.preloadGltf ?? true;
   const loader = options.loadAsset ?? loadGltfAsset;
+  const waitFrames = options.waitFrames ?? defaultWaitAnimationFrames;
 
   const { group: proceduralGroup, dispose } = buildWarmupProceduralGroup(isWebGpuRenderer(gl));
   let proceduralCompiled = false;
   try {
-    proceduralCompiled = compileGroupInScene(gl, scene, camera, proceduralGroup, isCancelled);
+    proceduralCompiled = await compileGroupInScene(
+      gl,
+      scene,
+      camera,
+      proceduralGroup,
+      isCancelled,
+      waitFrames,
+    );
   } finally {
     dispose();
   }
@@ -236,7 +308,7 @@ export async function warmupBoardShaders(
 
   const compiled =
     gltfModelsPreloaded > 0
-      ? compileGroupInScene(gl, scene, camera, gltfGroup, isCancelled)
+      ? await compileGroupInScene(gl, scene, camera, gltfGroup, isCancelled, waitFrames)
       : false;
   gltfGroup.clear();
 

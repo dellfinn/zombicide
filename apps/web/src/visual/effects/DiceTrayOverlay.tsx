@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef } from "react";
 import { Dices, Swords, X } from "../icons";
 import { OrnateButton } from "../ui/OrnateButton";
 import { OrnateFrame } from "../ui/OrnateFrame";
-import { Dice3DCanvas } from "./Dice3DCanvas";
 import { CombatSummaryRibbon, DiceFallback2DGrid, DiceOutcomeRow } from "./DiceTrayParts";
 import styles from "./DiceTrayOverlay.module.css";
 import {
@@ -12,7 +11,7 @@ import {
   type DiceTraySummary,
 } from "./stateMapping";
 import type { DiceTrayCombatSummary, DiceTrayOverlayProps } from "./types";
-import { prefersReducedMotion, useDiceRollAnimation } from "./useDiceRollAnimation";
+import { useDiceRollAnimation } from "./useDiceRollAnimation";
 
 function useEscapeClose(visible: boolean, onClose?: () => void) {
   const onCloseRef = useRef(onClose);
@@ -71,12 +70,6 @@ function DiceTrayHeader(props: {
 }
 
 interface DiceTrayBodyProps {
-  readonly rolls: readonly number[];
-  readonly threshold: number;
-  readonly sides: number;
-  readonly animate: boolean;
-  readonly animationDurationMs: number;
-  readonly skipSignal: number;
   readonly classification: DiceRollClassification;
   readonly rollsSignature: string;
   readonly isRolling: boolean;
@@ -86,15 +79,6 @@ interface DiceTrayBodyProps {
 }
 
 function DiceTrayBody(props: DiceTrayBodyProps) {
-  const use3DStage = props.sides === 6;
-  const fallback2DGrid = (
-    <DiceFallback2DGrid
-      classification={props.classification}
-      rollsSignature={props.rollsSignature}
-      isRolling={props.isRolling}
-      spinStep={props.spinStep}
-    />
-  );
   return (
     <>
       <div className={styles.stageBox}>
@@ -102,19 +86,12 @@ function DiceTrayBody(props: DiceTrayBodyProps) {
           <p className={styles.emptyState}>Nenhum dado rolado.</p>
         ) : (
           <>
-            {use3DStage ? (
-              <Dice3DCanvas
-                rolls={props.rolls}
-                threshold={props.threshold}
-                animate={props.animate && !prefersReducedMotion()}
-                durationMs={props.animationDurationMs}
-                skipSignal={props.skipSignal}
-                heightPx={110}
-                fallback={fallback2DGrid}
-              />
-            ) : (
-              fallback2DGrid
-            )}
+            <DiceFallback2DGrid
+              classification={props.classification}
+              rollsSignature={props.rollsSignature}
+              isRolling={props.isRolling}
+              spinStep={props.spinStep}
+            />
             <DiceOutcomeRow
               classification={props.classification}
               rollsSignature={props.rollsSignature}
@@ -196,7 +173,7 @@ export function DiceTrayOverlay(props: DiceTrayOverlayProps) {
     () => `${rollId ?? ""}|${threshold}|${hits}|${rolls.join(",")}`,
     [rollId, threshold, hits, rolls],
   );
-  const { isRolling, spinStep, skipSignal, handleSkip } = useDiceRollAnimation({
+  const { isRolling, spinStep, handleSkip } = useDiceRollAnimation({
     visible,
     animate,
     animationDurationMs,
@@ -237,12 +214,6 @@ export function DiceTrayOverlay(props: DiceTrayOverlayProps) {
           onClose={onClose}
         />
         <DiceTrayBody
-          rolls={rolls}
-          threshold={threshold}
-          sides={sides}
-          animate={animate}
-          animationDurationMs={animationDurationMs}
-          skipSignal={skipSignal}
           classification={classification}
           rollsSignature={rollsSignature}
           isRolling={isRolling}

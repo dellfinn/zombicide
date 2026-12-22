@@ -274,13 +274,14 @@ describe("classifyDiceRolls (DiceTrayOverlay determinística)", () => {
     assert.equal(/<CombatResultBanner\b/.test(gameTableSource), false);
   });
 
-  it("regressão: DiceTrayOverlay exibe um único dado 3D (sem duplicar SVG 2D), fecha com Escape e oferece botão inferior", () => {
+  it("regressão: DiceTrayOverlay usa bandeja SVG animada sem montar segundo Canvas WebGPU, fecha com Escape e oferece botão inferior", () => {
     const overlaySource = readFileSync(
       fileURLToPath(new URL("../DiceTrayOverlay.tsx", import.meta.url)),
       "utf8",
     );
-    assert.equal(overlaySource.includes("event.key === 'Escape'"), true);
+    assert.equal(overlaySource.includes('event.key === "Escape"'), true);
     assert.equal(overlaySource.includes('shortcut="Esc"'), true);
-    assert.equal(overlaySource.includes("use3DStage ?"), true);
+    assert.equal(overlaySource.includes("<Dice3DCanvas"), false);
+    assert.equal(overlaySource.includes("<DiceFallback2DGrid"), true);
   });
 });
