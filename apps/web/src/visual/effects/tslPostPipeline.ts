@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { bloom } from "three/examples/jsm/tsl/display/BloomNode.js";
+import { denoise } from "three/examples/jsm/tsl/display/DenoiseNode.js";
 import { ao } from "three/examples/jsm/tsl/display/GTAONode.js";
 import {
   dot,
@@ -43,6 +44,10 @@ export interface TslPostConfig {
   readonly aoSamples: number;
   readonly aoScale: number;
   readonly aoDistanceFallOff: number;
+  readonly aoDenoiseRadius: number;
+  readonly aoDenoiseLumaPhi: number;
+  readonly aoDenoiseDepthPhi: number;
+  readonly aoDenoiseNormalPhi: number;
   readonly enableBloom: boolean;
   readonly bloomThreshold: number;
   readonly bloomStrength: number;
@@ -67,17 +72,21 @@ export interface ProceduralEnvPanelSpec {
 
 export const TSL_POST_CALIBRATION = {
   aoResolutionScale: 0.5,
-  aoRadius: 0.65,
-  aoSamples: 8,
-  aoScale: 1.6,
-  aoDistanceFallOff: 0.8,
-  bloomThreshold: 1.12,
-  bloomStrength: 0.62,
-  bloomRadius: 0.58,
-  bloomSmoothWidth: 0.22,
-  vignetteOffset: 0.22,
-  vignetteDarkness: 0.58,
-  filmGrainOpacity: 0.022,
+  aoRadius: 0.34,
+  aoSamples: 12,
+  aoScale: 1.0,
+  aoDistanceFallOff: 0.9,
+  aoDenoiseRadius: 4,
+  aoDenoiseLumaPhi: 4,
+  aoDenoiseDepthPhi: 3.5,
+  aoDenoiseNormalPhi: 4,
+  bloomThreshold: 1.15,
+  bloomStrength: 0.48,
+  bloomRadius: 0.52,
+  bloomSmoothWidth: 0.24,
+  vignetteOffset: 0.28,
+  vignetteDarkness: 0.34,
+  filmGrainOpacity: 0.016,
 } as const;
 
 export const PROCEDURAL_ENV_PANELS: readonly ProceduralEnvPanelSpec[] = [
@@ -129,6 +138,10 @@ export function resolveTslPostConfig(options: ResolveTslPostConfigOptions): TslP
       aoSamples: TSL_POST_CALIBRATION.aoSamples,
       aoScale: TSL_POST_CALIBRATION.aoScale,
       aoDistanceFallOff: TSL_POST_CALIBRATION.aoDistanceFallOff,
+      aoDenoiseRadius: TSL_POST_CALIBRATION.aoDenoiseRadius,
+      aoDenoiseLumaPhi: TSL_POST_CALIBRATION.aoDenoiseLumaPhi,
+      aoDenoiseDepthPhi: TSL_POST_CALIBRATION.aoDenoiseDepthPhi,
+      aoDenoiseNormalPhi: TSL_POST_CALIBRATION.aoDenoiseNormalPhi,
       enableBloom: false,
       bloomThreshold: TSL_POST_CALIBRATION.bloomThreshold,
       bloomStrength: TSL_POST_CALIBRATION.bloomStrength,
@@ -151,6 +164,10 @@ export function resolveTslPostConfig(options: ResolveTslPostConfigOptions): TslP
     aoSamples: TSL_POST_CALIBRATION.aoSamples,
     aoScale: TSL_POST_CALIBRATION.aoScale,
     aoDistanceFallOff: TSL_POST_CALIBRATION.aoDistanceFallOff,
+    aoDenoiseRadius: TSL_POST_CALIBRATION.aoDenoiseRadius,
+    aoDenoiseLumaPhi: TSL_POST_CALIBRATION.aoDenoiseLumaPhi,
+    aoDenoiseDepthPhi: TSL_POST_CALIBRATION.aoDenoiseDepthPhi,
+    aoDenoiseNormalPhi: TSL_POST_CALIBRATION.aoDenoiseNormalPhi,
     enableBloom: options.enableBloom,
     bloomThreshold: TSL_POST_CALIBRATION.bloomThreshold,
     bloomStrength: TSL_POST_CALIBRATION.bloomStrength,
@@ -170,8 +187,8 @@ export interface TslPostProcessingHandle {
 }
 
 /**
- * Builds a native `THREE.PostProcessing` TSL graph (half-res GTAO, selective Bloom,
- * smooth Vignette, subtle Film Grain, and automatic AgX + sRGB color transform).
+ * Builds a native `THREE.PostProcessing` TSL graph (half-res denoised GTAO, selective Bloom,
+ * smooth Vignette, multiplicative Film Grain, and automatic AgX + sRGB color transform).
  */
 export function createTslPostProcessing(
   renderer: WebGPURenderer,
@@ -206,7 +223,13 @@ export function createTslPostProcessing(
     aoPass.samples.value = config.aoSamples;
     aoPass.scale.value = config.aoScale;
     aoPass.distanceFallOff.value = config.aoDistanceFallOff;
-    colorRgb = colorRgb.mul(aoPass.getTextureNode().rgb);
+
+    const denoisedAo = denoise(aoPass.getTextureNode(), scenePassDepth, scenePassNormal, camera);
+    denoisedAo.radius.value = config.aoDenoiseRadius;
+    denoisedAo.lumaPhi.value = config.aoDenoiseLumaPhi;
+    denoisedAo.depthPhi.value = config.aoDenoiseDepthPhi;
+    denoisedAo.normalPhi.value = config.aoDenoiseNormalPhi;
+    colorRgb = colorRgb.mul(denoisedAo.rgb);
   }
 
   let bloomPass: ReturnType<typeof bloom> | null = null;
@@ -236,8 +259,8 @@ export function createTslPostProcessing(
     const timeJitter = vec2(fract(time.mul(0.37)), fract(time.mul(0.73)));
     const grainSeed = dot(screenUV.add(timeJitter), vec2(12.9898, 78.233));
     const grainNoise = fract(sin(grainSeed).mul(43758.5453));
-    const grainDelta = grainNoise.sub(0.5).mul(float(config.filmGrainOpacity));
-    colorRgb = max(colorRgb.add(grainDelta), vec3(0.0));
+    const grainFactor = float(1.0).add(grainNoise.sub(0.5).mul(float(config.filmGrainOpacity)));
+    colorRgb = max(colorRgb.mul(grainFactor), vec3(0.0));
   }
 
   postProcessing.outputNode = vec4(colorRgb, scenePassColor.a);

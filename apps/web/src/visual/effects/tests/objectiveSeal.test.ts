@@ -81,10 +81,14 @@ describe("objectiveSealConfig — selos rúnicos SVG, paletas, métricas e faís
     assert.equal(inactive.useNativeSealColors, false);
   });
 
-  it("calcula métricas determinísticas com wallClearance e escala proporcional ao tileSize", () => {
+  it("calcula métricas determinísticas com wallClearance, tamanho compacto e escala proporcional ao tileSize", () => {
     const base = computeObjectiveSealMetrics(REFERENCE_TILE_SIZE);
     assert.equal(base.scaleFactor, 1);
     assert.equal(base.sealDiameter, OBJECTIVE_SEAL_BASE_DIAMETER);
+    assert.ok(
+      base.sealDiameter <= 0.95,
+      `Selo de objetivo (${base.sealDiameter}) deve permanecer compacto no mapa`,
+    );
 
     for (const tileSize of [3.5, 5, 7.5, 10]) {
       const m = computeObjectiveSealMetrics(tileSize);
@@ -147,11 +151,11 @@ describe("objectiveSealConfig — selos rúnicos SVG, paletas, métricas e faís
       `Selo (${compactMetrics.sealDiameter}) deve deixar >= 0.25m de folga até cada parede/porta`,
     );
 
-    const gameTableSource = readFileSync(
-      fileURLToPath(new URL("../../../GameTable3D.tsx", import.meta.url)),
+    const gameBoardCanvasSource = readFileSync(
+      fileURLToPath(new URL("../../../gameTable/GameBoardCanvas.tsx", import.meta.url)),
       "utf8",
     );
-    const objectiveBlocks = gameTableSource.match(/<ObjectiveBeacon3D[\s\S]*?\/>/g) ?? [];
+    const objectiveBlocks = gameBoardCanvasSource.match(/<ObjectiveBeacon3D[\s\S]*?\/>/g) ?? [];
     assert.ok(
       objectiveBlocks.length >= 3,
       "Esperados blocos ObjectiveBeacon3D para farol, tokens e saída",
@@ -167,7 +171,7 @@ describe("objectiveSealConfig — selos rúnicos SVG, paletas, métricas e faís
       }
     }
 
-    const vaultBlockMatch = gameTableSource.match(
+    const vaultBlockMatch = gameBoardCanvasSource.match(
       /<BoardToken3D[\s\S]*?key=\{`vault-\$\{vault\.id\}-\$\{entryZoneId\}`\}[\s\S]*?\/>/,
     );
     assert.ok(vaultBlockMatch, "Esperado bloco BoardToken3D para criptas/vaults");
@@ -177,6 +181,6 @@ describe("objectiveSealConfig — selos rúnicos SVG, paletas, métricas e faís
       fileURLToPath(new URL("../CryptMarker3D.tsx", import.meta.url)),
       "utf8",
     );
-    assert.match(cryptSource, /\bslot = 'center'/);
+    assert.match(cryptSource, /\bslot\s*=\s*(?:props\.slot\s*\?\?\s*)?["']center["']/);
   });
 });

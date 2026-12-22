@@ -32,13 +32,13 @@ interface TorchSpec {
 
 const PRESETS: Readonly<Record<BoardLightingPreset, PresetValues>> = {
   twilight: {
-    skyColor: "#8aa6c8",
-    groundColor: "#362a28",
-    hemiIntensity: 0.56,
-    keyColor: "#f6d8ae",
-    keyIntensity: 0.94,
-    fillColor: "#7ca2dc",
-    fillIntensity: 0.36,
+    skyColor: "#9dbce2",
+    groundColor: "#4a3b34",
+    hemiIntensity: 0.92,
+    keyColor: "#ffe2b8",
+    keyIntensity: 1.52,
+    fillColor: "#8eb4eb",
+    fillIntensity: 0.62,
     torchColor: "#ff8a38",
     torchIntensity: 9.5,
     defaultTorches: false,

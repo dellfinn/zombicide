@@ -139,7 +139,7 @@ function CryptMarkerBody(props: {
           highlighted={props.hovered || props.isOpen}
           tileSize={props.tileSize}
           zoneBounds={{ width: props.zone.width, depth: props.zone.depth }}
-          diameterScale={1.08}
+          diameterScale={0.95}
         />
       </group>
       <GltfPieceModel

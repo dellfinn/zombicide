@@ -17,23 +17,27 @@ test("resolveTslPostConfig: high preset enables AO, selective Bloom, Vignette an
   assert.equal(config.enabled, true);
   assert.equal(config.enableAO, true);
   assert.equal(config.aoResolutionScale, 0.5);
-  assert.equal(config.aoRadius, 0.65);
-  assert.equal(config.aoSamples, 8);
-  assert.equal(config.aoScale, 1.6);
-  assert.equal(config.aoDistanceFallOff, 0.8);
+  assert.equal(config.aoRadius, 0.34);
+  assert.equal(config.aoSamples, 12);
+  assert.equal(config.aoScale, 1.0);
+  assert.equal(config.aoDistanceFallOff, 0.9);
+  assert.equal(config.aoDenoiseRadius, 4);
+  assert.equal(config.aoDenoiseLumaPhi, 4);
+  assert.equal(config.aoDenoiseDepthPhi, 3.5);
+  assert.equal(config.aoDenoiseNormalPhi, 4);
 
   assert.equal(config.enableBloom, true);
-  assert.equal(config.bloomThreshold, 1.12);
-  assert.equal(config.bloomStrength, 0.62);
-  assert.equal(config.bloomRadius, 0.58);
-  assert.equal(config.bloomSmoothWidth, 0.22);
+  assert.equal(config.bloomThreshold, 1.15);
+  assert.equal(config.bloomStrength, 0.48);
+  assert.equal(config.bloomRadius, 0.52);
+  assert.equal(config.bloomSmoothWidth, 0.24);
 
   assert.equal(config.enableVignette, true);
-  assert.equal(config.vignetteOffset, 0.22);
-  assert.equal(config.vignetteDarkness, 0.58);
+  assert.equal(config.vignetteOffset, 0.28);
+  assert.equal(config.vignetteDarkness, 0.34);
 
   assert.equal(config.enableFilmGrain, true);
-  assert.equal(config.filmGrainOpacity, 0.022);
+  assert.equal(config.filmGrainOpacity, 0.016);
 });
 
 test("resolveTslPostConfig: medium preset disables AO and Film Grain while keeping Bloom and Vignette", () => {

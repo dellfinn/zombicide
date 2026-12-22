@@ -62,7 +62,7 @@ export function createRoomShadowsMaterial(): RoomShadowsMaterialHandles {
     fog: false,
   });
   material.colorNode = cool;
-  material.opacityNode = aDarkness.mul(wisp.mul(0.08).add(0.82));
+  material.opacityNode = aDarkness.mul(wisp.mul(0.08).add(0.62));
   material.maskNode = aDarkness.greaterThan(float(0.002));
 
   return { material, timeUniform: uTime };

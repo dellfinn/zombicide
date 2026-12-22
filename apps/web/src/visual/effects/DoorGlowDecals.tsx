@@ -20,11 +20,11 @@ import {
 import { DEFAULT_TILE_SIZE, TABLETOP_SURFACE_Y, getTileScaleRatio } from "./types";
 
 export const DOOR_GLOW_COLOR = "#ff9340";
-export const DOOR_GLOW_OPEN_INTENSITY = 1.05;
-export const DOOR_GLOW_CLOSED_INTENSITY = 0.52;
-export const DOOR_GLOW_LOCKED_INTENSITY = 0.42;
-export const DOOR_GLOW_OPEN_RADIUS = 1.85;
-export const DOOR_GLOW_CLOSED_RADIUS = 1.35;
+export const DOOR_GLOW_OPEN_INTENSITY = 0.58;
+export const DOOR_GLOW_CLOSED_INTENSITY = 0.3;
+export const DOOR_GLOW_LOCKED_INTENSITY = 0.24;
+export const DOOR_GLOW_OPEN_RADIUS = 1.45;
+export const DOOR_GLOW_CLOSED_RADIUS = 1.08;
 export const DOOR_GLOW_SURFACE_Y = TABLETOP_SURFACE_Y + 0.018;
 
 export interface DoorGlowPlacementInput {

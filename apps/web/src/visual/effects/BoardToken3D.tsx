@@ -87,8 +87,12 @@ export function BoardToken3D(props: BoardToken3DProps) {
   const pool = useEffectsResourcePool();
   const asset = useMemo(() => (kind === "barulho" ? null : getPieceAsset(kind)), [kind]);
   const position = useMemo(
-    () => computeMarkerOffset(zone, slot, { elevationY: FLAT_TOKEN_BASE_Y }),
-    [zone, slot],
+    () =>
+      computeMarkerOffset(zone, slot, {
+        elevationY: FLAT_TOKEN_BASE_Y,
+        marginRatio: kind === "barulho" ? 0.42 : undefined,
+      }),
+    [zone, slot, kind],
   );
   const fallbackMat = useMemo(
     () =>

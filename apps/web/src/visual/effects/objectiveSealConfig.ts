@@ -31,10 +31,10 @@ export const OBJECTIVE_SEAL_SVG_FILES = [
 ] as const;
 
 /** Diâmetro base do selo rúnico de objetivo no piso para DEFAULT_TILE_SIZE = 5. */
-export const OBJECTIVE_SEAL_BASE_DIAMETER = 1.56;
+export const OBJECTIVE_SEAL_BASE_DIAMETER = 0.88;
 
 /** Quantidade determinística de faíscas ascendentes leves por marcador de objetivo. */
-export const OBJECTIVE_SEAL_SPARK_COUNT = 22;
+export const OBJECTIVE_SEAL_SPARK_COUNT = 18;
 
 export interface ObjectiveSealPalette {
   readonly kind: ObjectiveSealKind;
@@ -192,12 +192,12 @@ export function computeObjectiveSealMetrics(
     scaleFactor,
     sealDiameter,
     sealElevationY: 0.026,
-    sparkRadiusMin: 0.14 * diameterRatio,
-    sparkRadiusMax: 0.52 * diameterRatio,
-    sparkRiseHeight: 1.28 * diameterRatio,
-    lightHeight: 0.52 * scaleFactor,
-    lightDistance: 2.35 * scaleFactor,
-    hitboxRadius: sealDiameter * 0.44,
+    sparkRadiusMin: 0.1 * diameterRatio,
+    sparkRadiusMax: 0.34 * diameterRatio,
+    sparkRiseHeight: 0.94 * diameterRatio,
+    lightHeight: 0.48 * scaleFactor,
+    lightDistance: 2.0 * scaleFactor,
+    hitboxRadius: sealDiameter * 0.48,
   };
 }
 

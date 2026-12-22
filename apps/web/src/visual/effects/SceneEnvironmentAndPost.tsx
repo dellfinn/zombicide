@@ -207,7 +207,7 @@ function WebGpuPostProcessing({
 
 export function SceneEnvironmentAndPost({
   quality = "high",
-  environmentIntensity = 0.34,
+  environmentIntensity = 0.56,
   enableBloom = true,
   enableAO = true,
   enableFilmGrain = true,

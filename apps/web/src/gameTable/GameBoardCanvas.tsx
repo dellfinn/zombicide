@@ -313,7 +313,7 @@ export const GameBoardCanvas = memo(function GameBoardCanvas({
         antialias: graphicsQuality === "low",
         shadows: shadowsEnabled,
         toneMapping: THREE.AgXToneMapping,
-        toneMappingExposure: 1.02,
+        toneMappingExposure: 1.16,
       }),
     [graphicsQuality, shadowsEnabled],
   );

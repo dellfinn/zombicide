@@ -63,7 +63,7 @@ export function createEffectsResourcePool(): EffectsResourcePool {
     exitBanner: new THREE.BoxGeometry(0.72, 0.18, 0.08),
     exitPad: new THREE.CylinderGeometry(0.52, 0.56, 0.06, 16),
 
-    noiseDisc: new THREE.CylinderGeometry(0.38, 0.42, 0.07, 20),
+    noiseDisc: new THREE.CylinderGeometry(0.18, 0.2, 0.045, 20),
     noiseWaveInner: new THREE.TorusGeometry(0.17, 0.022, 8, 20),
     noiseWaveOuter: new THREE.TorusGeometry(0.29, 0.024, 8, 24),
     noiseCenterPip: new THREE.CylinderGeometry(0.065, 0.065, 0.09, 12),
