@@ -16,6 +16,12 @@ export type {
 export { CombatResultBanner } from "./CombatResultBanner";
 export { MissionStatusHud, ObjectiveTrackerHud } from "./MissionStatusHud";
 export type { ObjectiveTrackerHudProps } from "./MissionStatusHud";
+export { ZoneRosterPanel } from "./ZoneRosterPanel";
+export type {
+  ZoneRosterEnemyGroup,
+  ZoneRosterHeroItem,
+  ZoneRosterPanelProps,
+} from "./ZoneRosterPanel";
 export { EventLogPanel } from "./EventLogPanel";
 export { PendingRulesModal } from "./PendingRulesModal";
 export type { PendingRulesModalProps } from "./PendingRulesModal";

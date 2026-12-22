@@ -158,6 +158,8 @@ export interface ComputeEnemySlotOffsetsOptions {
   readonly occupiedSlots?: readonly OccupiedSlot[];
   readonly reservedAreas?: readonly ReservedZoneArea[];
   readonly definitions?: Readonly<Record<string, EnemyDefinitionLike>>;
+  readonly stackByType?: boolean;
+  readonly preferBackHalf?: boolean;
 }
 
 export interface EnemySlotPlacement {
@@ -169,6 +171,8 @@ export interface EnemySlotPlacement {
   readonly baseRadius: number;
   readonly facingRadians: number;
   readonly slotIndex: number;
+  readonly stackCount?: number;
+  readonly stackedEnemyIds?: readonly string[];
 }
 
 export interface EnemyCrowdTypeCount {

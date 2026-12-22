@@ -139,8 +139,14 @@ export function GameTable3D({
         rejectionNotice={state.rejectionNotice}
         modeHint={viewModels.modeHint}
         presentationQueue={state.presentationQueue}
+        activeZoneId={viewModels.activeZoneId}
         selectedZoneId={state.selectedZoneId}
         selectedCharacterId={state.selectedCharacterId}
+        activeCharacterId={viewModels.activeCharacterId}
+        validAttackTargetSet={viewModels.validAttackTargetSet}
+        interactableEnemyIdSet={viewModels.interactableEnemyIdSet}
+        activeHoveredEnemyId={viewModels.activeHoveredEnemyId}
+        targetedEnemyIds={viewModels.targetedEnemyIds}
         diceRoll={state.diceRoll}
         isTradeModalOpen={state.isTradeModalOpen}
         logs={state.logs}
@@ -173,6 +179,7 @@ export function GameTable3D({
         onBackToSoloSetup={onBackToSoloSetup}
         onDebugScenarioChange={onDebugScenarioChange}
         setSelectedCharacterId={state.setSelectedCharacterId}
+        setSelectedZoneId={state.setSelectedZoneId}
         setDiceRoll={state.setDiceRoll}
         setIsTradeModalOpen={state.setIsTradeModalOpen}
         onAdvancePresentation={state.handleAdvancePresentation}
@@ -183,6 +190,8 @@ export function GameTable3D({
         onSelectItem={actions.handleSelectItem}
         onInventoryAction={actions.handleInventoryAction}
         onConfirmTrade={actions.handleConfirmTrade}
+        onHoverEnemy={actions.handleHoverEnemy}
+        onSelectEnemy={actions.handleSelectEnemy}
       />
     </div>
   );

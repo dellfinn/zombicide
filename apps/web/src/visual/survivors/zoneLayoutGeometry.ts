@@ -137,6 +137,44 @@ export function buildRingCandidate(
   return raw.map(([dx, dz]) => clampToZoneBounds(dx, dz, halfW, halfD, center, polygon));
 }
 
+function buildContestedFrontHalfCandidate(
+  count: number,
+  halfW: number,
+  halfD: number,
+  effectiveRadius: number,
+  minGap: number,
+  center: WorldVec3,
+  polygon?: readonly WorldVec3[],
+): readonly (readonly [number, number])[] {
+  const frontZ = halfD * 0.62;
+  if (count <= 1) {
+    return [clampToZoneBounds(0, frontZ, halfW, halfD, center, polygon)];
+  }
+  const requiredDist = 2 * effectiveRadius + minGap;
+  if (count <= 3) {
+    const spread = Math.min(
+      halfW * 0.88,
+      Math.max(requiredDist * 0.72 * (count - 1) * 0.5, halfW * 0.58),
+    );
+    return Array.from({ length: count }, (_, idx) => {
+      const t = (idx / (count - 1)) * 2 - 1;
+      return clampToZoneBounds(t * spread, frontZ, halfW, halfD, center, polygon);
+    });
+  }
+  const frontCount = Math.ceil(count / 2);
+  const backCount = count - frontCount;
+  const out: Array<readonly [number, number]> = [];
+  for (let i = 0; i < frontCount; i++) {
+    const t = frontCount === 1 ? 0 : (i / (frontCount - 1)) * 2 - 1;
+    out.push(clampToZoneBounds(t * halfW * 0.84, halfD * 0.78, halfW, halfD, center, polygon));
+  }
+  for (let i = 0; i < backCount; i++) {
+    const t = backCount === 1 ? 0 : (i / (backCount - 1)) * 2 - 1;
+    out.push(clampToZoneBounds(t * halfW * 0.72, halfD * 0.24, halfW, halfD, center, polygon));
+  }
+  return out;
+}
+
 function solveSingleSlot(
   zoneBounds: ZoneWorldBounds,
   halfW: number,
@@ -181,15 +219,25 @@ export function solveLayoutForCount(
     }
     if (halfW <= EPSILON && halfD <= EPSILON) continue;
 
-    const offsets = buildRingCandidate(
-      visibleCount,
-      halfW,
-      halfD,
-      effectiveRadius,
-      minGap * scaleFactor,
-      zoneBounds.center,
-      zoneBounds.polygon,
-    );
+    const offsets = leaveRoomForEnemies
+      ? buildContestedFrontHalfCandidate(
+          visibleCount,
+          halfW,
+          halfD,
+          effectiveRadius,
+          minGap * scaleFactor,
+          zoneBounds.center,
+          zoneBounds.polygon,
+        )
+      : buildRingCandidate(
+          visibleCount,
+          halfW,
+          halfD,
+          effectiveRadius,
+          minGap * scaleFactor,
+          zoneBounds.center,
+          zoneBounds.polygon,
+        );
     const minDist = computeMinPairDistance(offsets);
     if (minDist + EPSILON >= 2 * effectiveRadius + minGap * scaleFactor * 0.5) {
       return { offsets, scaleFactor, minCenterDistance: minDist };

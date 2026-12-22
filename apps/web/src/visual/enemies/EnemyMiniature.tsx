@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useRef, type RefObject } from "react";
 import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import type * as THREE from "three";
+import { Html } from "../HtmlOverlay";
 import type { VisualAnimationState } from "../animations";
 import { sampleEnemyAnimation } from "./animation";
 import { getEnemyVisualSpec, quarterTurnToRadians } from "./archetypes";
+import styles from "./EnemyCrowdBadge.module.css";
 import { EnemyHitboxAndRing, EnemyModelContent } from "./EnemyMiniatureParts";
 import { createEnemyAssetCache, type EnemyAssetCache } from "./geometryCache";
 import { ProceduralEnemySculpt } from "./ProceduralEnemySculpt";
@@ -24,6 +26,7 @@ export interface EnemyMiniatureProps {
   readonly assetCache?: EnemyAssetCache;
   readonly isHovered?: boolean;
   readonly isInteractable?: boolean;
+  readonly stackCount?: number;
   readonly onSelectEnemy?: (intent: EnemySelectIntent) => void;
   readonly onHoverEnemy?: (intent: EnemyHoverIntent | null) => void;
 }
@@ -250,6 +253,24 @@ export function EnemyMiniature(props: EnemyMiniatureProps) {
         skeletalState={resolveSkeletalState(s.visualState, s.spec.archetype)}
         fallback={fallback}
       />
+      {props.stackCount !== undefined && props.stackCount >= 2 && s.visualState !== "eliminated" ? (
+        <Html
+          position={[0, s.spec.bodyHeight + 0.12, 0]}
+          center
+          zIndexRange={[24, 0]}
+          style={{ pointerEvents: "none" }}
+        >
+          <span
+            className={`${styles.stackBadge} ${
+              s.isHovered || s.isTargeted ? styles.stackBadgeHighlighted : ""
+            }`}
+            style={{ backgroundColor: s.spec.palette.baseRing }}
+            aria-label={`${props.stackCount} ${s.spec.label}`}
+          >
+            {`x${props.stackCount}`}
+          </span>
+        </Html>
+      ) : null}
     </group>
   );
 }

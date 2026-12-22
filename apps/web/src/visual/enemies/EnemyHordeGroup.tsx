@@ -1,5 +1,6 @@
 import { useEffect, useMemo } from "react";
 import { Html } from "../HtmlOverlay";
+import { EnemyArchetypeIcon } from "./EnemyArchetypeIcon";
 import { EnemyMiniature } from "./EnemyMiniature";
 import { mergeSort } from "./coreArchetypes";
 import { createEnemyAssetCache, type EnemyAssetCache } from "./geometryCache";
@@ -28,6 +29,7 @@ export interface EnemyHordeGroupProps {
   readonly maxVisiblePerZone?: number;
   readonly crowdThreshold?: number;
   readonly showCrowdBadges?: boolean;
+  readonly stackByType?: boolean;
   readonly onSelectEnemy?: (intent: EnemySelectIntent) => void;
   readonly onHoverEnemy?: (intent: EnemyHoverIntent | null) => void;
 }
@@ -37,6 +39,8 @@ interface ZoneLayoutEntry {
   readonly enemiesById: ReadonlyMap<string, EnemyVisualInstance>;
   readonly layout: EnemyZoneLayoutResult;
 }
+
+
 
 function toIdSet(ids?: ReadonlySet<string> | readonly string[]): ReadonlySet<string> | null {
   if (!ids) return null;
@@ -66,6 +70,7 @@ function buildZoneLayouts(params: {
   definitions?: Readonly<Record<string, EnemyDefinitionLike>>;
   maxVisiblePerZone?: number;
   crowdThreshold?: number;
+  stackByType: boolean;
 }): ZoneLayoutEntry[] {
   const enemiesByZone = groupVisibleEnemiesByZone(params.enemies);
   const sortedZoneIds = mergeSort([...enemiesByZone.keys()], (a, b) =>
@@ -79,12 +84,15 @@ function buildZoneLayouts(params: {
     const enemiesById = new Map<string, EnemyVisualInstance>(
       zoneEnemies.map((item) => [item.id, item]),
     );
+    const occupiedSlots = params.occupiedSlotsByZone?.[zoneId];
     const layout = computeEnemySlotOffsets(bounds, zoneEnemies, {
       maxVisibleMiniatures: params.maxVisiblePerZone,
       crowdThreshold: params.crowdThreshold,
-      occupiedSlots: params.occupiedSlotsByZone?.[zoneId],
+      occupiedSlots,
       reservedAreas: params.reservedAreasByZone?.[zoneId],
       definitions: params.definitions,
+      stackByType: params.stackByType,
+      preferBackHalf: occupiedSlots !== undefined && occupiedSlots.length > 0,
     });
     results.push({ zoneId, enemiesById, layout });
   }
@@ -109,23 +117,57 @@ function EnemyCrowdBadge({
         className={styles.badge}
         aria-label={`Horda na zona ${zoneId}: ${layout.crowdSummary.badgeLabel}`}
       >
-        <div className={styles.header}>
-          <span>×{layout.crowdSummary.totalCount}</span>
-          {layout.hiddenEnemyIds.length > 0 && (
-            <span className={styles.overflowTag}>+{layout.hiddenEnemyIds.length} agrupados</span>
-          )}
-        </div>
         <div className={styles.breakdown}>
           {layout.crowdSummary.byType.map((entry) => (
-            <span key={entry.typeId} className={styles.pill}>
-              <span className={styles.swatch} style={{ backgroundColor: entry.color }} />
-              {entry.count} {entry.shortLabel}
+            <span
+              key={entry.typeId}
+              className={styles.pill}
+              title={`${entry.count} ${entry.label}`}
+            >
+              <EnemyArchetypeIcon archetype={entry.archetype} size={15} className={styles.icon} />
+              <span className={styles.countValue}>{entry.count}</span>
             </span>
           ))}
         </div>
       </output>
     </Html>
   );
+}
+
+function resolveRepresentativeEnemy(
+  placement: EnemyZoneLayoutResult["placements"][number],
+  enemiesById: ReadonlyMap<string, EnemyVisualInstance>,
+  interactableSet: ReadonlySet<string> | null,
+  targetSet: ReadonlySet<string>,
+  hoveredEnemyId: string | null,
+): {
+  readonly enemy: EnemyVisualInstance;
+  readonly isHovered: boolean;
+  readonly isInteractable: boolean;
+} | null {
+  const stackedIds = placement.stackedEnemyIds ?? [placement.enemyId];
+  const preferredId =
+    (hoveredEnemyId !== null && stackedIds.includes(hoveredEnemyId) ? hoveredEnemyId : undefined) ??
+    stackedIds.find((id) => targetSet.has(id)) ??
+    (interactableSet ? stackedIds.find((id) => interactableSet.has(id)) : undefined) ??
+    placement.enemyId;
+  const rawEnemy = enemiesById.get(preferredId) ?? enemiesById.get(placement.enemyId);
+  if (!rawEnemy) return null;
+
+  const isAnyTargeted = stackedIds.some((id) => targetSet.has(id));
+  const isAnyHovered = hoveredEnemyId !== null && stackedIds.includes(hoveredEnemyId);
+  const isAnyInteractable = interactableSet
+    ? stackedIds.some((id) => interactableSet.has(id))
+    : true;
+
+  const enemy: EnemyVisualInstance =
+    isAnyTargeted && rawEnemy.isTargeted !== true ? { ...rawEnemy, isTargeted: true } : rawEnemy;
+
+  return {
+    enemy,
+    isHovered: isAnyHovered,
+    isInteractable: isAnyInteractable,
+  };
 }
 
 function EnemyZoneGroup(props: {
@@ -142,24 +184,28 @@ function EnemyZoneGroup(props: {
   return (
     <group name={`enemy-zone-${zoneId}`}>
       {layout.placements.map((placement) => {
-        const rawEnemy = enemiesById.get(placement.enemyId);
-        if (!rawEnemy) return null;
-        const enemy: EnemyVisualInstance =
-          props.targetSet.has(rawEnemy.id) && rawEnemy.isTargeted !== true
-            ? { ...rawEnemy, isTargeted: true }
-            : rawEnemy;
+        const resolved = resolveRepresentativeEnemy(
+          placement,
+          enemiesById,
+          props.interactableSet,
+          props.targetSet,
+          props.hoveredEnemyId,
+        );
+        if (!resolved) return null;
+        const { enemy, isHovered, isInteractable } = resolved;
         const facing =
-          rawEnemy.facingRadians ??
-          (rawEnemy.facing === undefined ? placement.facingRadians : undefined);
+          enemy.facingRadians ??
+          (enemy.facing === undefined ? placement.facingRadians : undefined);
         return (
           <EnemyMiniature
-            key={placement.enemyId}
+            key={`${placement.typeId}:${placement.enemyId}`}
             enemy={enemy}
             position={placement.worldPosition}
             facingRadians={facing}
             assetCache={props.assetCache}
-            isHovered={props.hoveredEnemyId === rawEnemy.id}
-            isInteractable={props.interactableSet ? props.interactableSet.has(rawEnemy.id) : true}
+            isHovered={isHovered}
+            isInteractable={isInteractable}
+            stackCount={placement.stackCount}
             onSelectEnemy={props.onSelectEnemy}
             onHoverEnemy={props.onHoverEnemy}
           />
@@ -190,6 +236,7 @@ function useEnemyHordeDerived(props: EnemyHordeGroupProps) {
     () => toIdSet(props.interactableEnemyIds),
     [props.interactableEnemyIds],
   );
+  const stackByType = props.stackByType ?? true;
   const zoneLayouts = useMemo(
     () =>
       buildZoneLayouts({
@@ -200,6 +247,7 @@ function useEnemyHordeDerived(props: EnemyHordeGroupProps) {
         definitions: props.definitions,
         maxVisiblePerZone: props.maxVisiblePerZone,
         crowdThreshold: props.crowdThreshold,
+        stackByType,
       }),
     [
       props.enemies,
@@ -209,6 +257,7 @@ function useEnemyHordeDerived(props: EnemyHordeGroupProps) {
       props.definitions,
       props.maxVisiblePerZone,
       props.crowdThreshold,
+      stackByType,
     ],
   );
   return { assetCache, targetSet, interactableSet, zoneLayouts };
