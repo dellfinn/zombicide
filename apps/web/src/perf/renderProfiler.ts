@@ -1,4 +1,5 @@
 import {
+  getRendererBackend,
   getShaderWarmupStats,
   measureFrameTimings,
   measureWebGlFrameProfile,
@@ -6,6 +7,7 @@ import {
   sampleRuntimeResources,
   sampleSceneMeshBreakdown,
   type FrameTimingReport,
+  type RendererBackendKind,
   type RuntimeResourceSnapshot,
   type SceneMeshBreakdownReport,
   type ShaderWarmupStats,
@@ -40,6 +42,7 @@ export interface VigiliaPerfApi {
   getShaderWarmup: () => ShaderWarmupStats | null;
   getPointLightCount: () => number;
   getSceneMeshBreakdown: (limit?: number) => SceneMeshBreakdownReport;
+  getRendererBackend: () => RendererBackendKind;
 }
 
 declare global {
@@ -111,6 +114,7 @@ function ensureWindowPerfApi(): void {
     getShaderWarmup: getShaderWarmupStats,
     getPointLightCount: sampleActivePointLights,
     getSceneMeshBreakdown: sampleSceneMeshBreakdown,
+    getRendererBackend,
   };
 }
 

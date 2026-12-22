@@ -1,3 +1,5 @@
+export type RendererBackendKind = "webgpu" | "webgl2" | "unknown";
+
 export interface FrameTimingReport {
   readonly durationMs: number;
   readonly frameCount: number;
@@ -27,6 +29,7 @@ export interface WebGlCpuSpanRange {
 
 export interface WebGlFrameProfileReport {
   readonly available: boolean;
+  readonly backend?: RendererBackendKind;
   readonly durationMs: number;
   readonly activeRenderedFrames: number;
   readonly drawCalls: WebGlMetricRange;
@@ -79,17 +82,24 @@ export interface WebGl2ContextLike {
   bindFramebuffer: (target: number, framebuffer: unknown) => void;
 }
 
-interface WebGlRendererLike {
+export interface WebGlRendererLike {
+  readonly isWebGPURenderer?: boolean;
+  readonly backend?: {
+    readonly isWebGPUBackend?: boolean;
+    readonly isWebGLBackend?: boolean;
+  };
   readonly info?: {
     readonly memory?: {
       readonly geometries?: number;
       readonly textures?: number;
     };
     readonly render?: {
+      readonly drawCalls?: number;
       readonly calls?: number;
       readonly triangles?: number;
       readonly lines?: number;
       readonly points?: number;
+      readonly frame?: number;
     };
     readonly programs?: readonly unknown[] | null;
   };
@@ -97,6 +107,7 @@ interface WebGlRendererLike {
   readonly domElement?: {
     readonly getContext?: (contextId: string) => unknown;
   };
+  render?: (...args: never[]) => unknown;
 }
 
 interface PerformanceWithMemory extends Performance {
@@ -202,9 +213,12 @@ function summarizeCpuSpanRange(values: readonly number[]): WebGlCpuSpanRange {
   };
 }
 
-function createEmptyWebGlFrameProfile(): WebGlFrameProfileReport {
+function createEmptyWebGlFrameProfile(
+  backend: RendererBackendKind = "unknown",
+): WebGlFrameProfileReport {
   return {
     available: false,
+    backend,
     durationMs: 0,
     activeRenderedFrames: 0,
     drawCalls: { avg: 0, max: 0 },
@@ -268,6 +282,24 @@ export function registerWebGlRendererForPerf(
   if (scene !== undefined) {
     activeWebGlScene = scene;
   }
+}
+
+export function getRendererBackend(): RendererBackendKind {
+  if (!activeWebGlRenderer) {
+    return "unknown";
+  }
+  if (activeWebGlRenderer.backend?.isWebGPUBackend === true) {
+    return "webgpu";
+  }
+  if (
+    activeWebGlRenderer.backend?.isWebGLBackend === true ||
+    activeWebGlRenderer.isWebGPURenderer === true ||
+    resolveWebGl2Context(activeWebGlRenderer) !== null ||
+    activeWebGlRenderer.info !== undefined
+  ) {
+    return "webgl2";
+  }
+  return "unknown";
 }
 
 export function recordShaderWarmupStats(stats: ShaderWarmupStats | null): void {
@@ -417,7 +449,7 @@ export function sampleWebGlMemory(): WebGlMemoryReport {
     geometries: info.memory?.geometries ?? 0,
     textures: info.memory?.textures ?? 0,
     programs: info.programs?.length ?? 0,
-    drawCalls: info.render?.calls ?? 0,
+    drawCalls: info.render?.drawCalls ?? info.render?.calls ?? 0,
     triangles: info.render?.triangles ?? 0,
     lines: info.render?.lines ?? 0,
     points: info.render?.points ?? 0,
@@ -432,21 +464,137 @@ export function sampleRuntimeResources(): RuntimeResourceSnapshot {
   };
 }
 
+function measureWebGpuFrameProfile(
+  renderer: WebGlRendererLike,
+  durationMs: number,
+): Promise<WebGlFrameProfileReport> {
+  return new Promise((resolve, reject) => {
+    const hadOwnRender = Object.prototype.hasOwnProperty.call(renderer, "render");
+    const origRender = typeof renderer.render === "function" ? renderer.render : undefined;
+
+    let restored = false;
+    const restore = () => {
+      if (restored) return;
+      restored = true;
+      if (origRender) {
+        if (hadOwnRender) {
+          renderer.render = origRender;
+        } else {
+          delete renderer.render;
+        }
+      }
+    };
+
+    const drawCallsPerFrame: number[] = [];
+    const trianglesPerFrame: number[] = [];
+    const cpuDrawSpanMsPerFrame: number[] = [];
+
+    let frameCpuSpanMs = 0;
+    let frameRenderCalls = 0;
+    let renderDepth = 0;
+    let lastSampledFrame: number | undefined = renderer.info?.render?.frame;
+
+    try {
+      if (origRender) {
+        renderer.render = function profiledWebGpuRender(...args: never[]) {
+          const isOuterCall = renderDepth === 0;
+          renderDepth += 1;
+          const t0 = isOuterCall ? performance.now() : 0;
+          try {
+            return Reflect.apply(origRender, this, args);
+          } finally {
+            renderDepth -= 1;
+            if (isOuterCall) {
+              frameCpuSpanMs += Math.max(0, performance.now() - t0);
+              frameRenderCalls += 1;
+            }
+          }
+        };
+      }
+
+      const start = performance.now();
+
+      const tick = (now: number) => {
+        try {
+          const tickStart = performance.now();
+          const renderInfo = renderer.info?.render;
+          const currentFrame = renderInfo?.frame;
+          const drawCalls = renderInfo?.drawCalls ?? renderInfo?.calls ?? 0;
+          const triangles = renderInfo?.triangles ?? 0;
+
+          const frameAdvanced =
+            typeof currentFrame === "number" && currentFrame !== lastSampledFrame;
+          const hasActivity =
+            frameAdvanced ||
+            frameRenderCalls > 0 ||
+            (typeof currentFrame !== "number" && drawCalls > 0);
+
+          if (hasActivity) {
+            drawCallsPerFrame.push(drawCalls);
+            trianglesPerFrame.push(triangles);
+            const fallbackSpanMs = Math.max(0, performance.now() - tickStart);
+            cpuDrawSpanMsPerFrame.push(frameRenderCalls > 0 ? frameCpuSpanMs : fallbackSpanMs);
+            if (typeof currentFrame === "number") {
+              lastSampledFrame = currentFrame;
+            }
+          }
+
+          frameCpuSpanMs = 0;
+          frameRenderCalls = 0;
+
+          if (now - start >= durationMs) {
+            const totalDuration = round2(Math.max(0, now - start));
+            restore();
+            resolve({
+              available: true,
+              backend: "webgpu",
+              durationMs: totalDuration,
+              activeRenderedFrames: drawCallsPerFrame.length,
+              drawCalls: summarizeRange(drawCallsPerFrame),
+              instancedDrawCalls: { avg: 0, max: 0 },
+              triangles: summarizeRange(trianglesPerFrame),
+              programSwitches: { avg: 0, max: 0 },
+              fboSwitches: { avg: 0, max: 0 },
+              cpuDrawSpanMs: summarizeCpuSpanRange(cpuDrawSpanMsPerFrame),
+            });
+            return;
+          }
+
+          requestAnimationFrame(tick);
+        } catch (error) {
+          restore();
+          reject(error instanceof Error ? error : new Error(String(error)));
+        }
+      };
+
+      requestAnimationFrame(tick);
+    } catch (error) {
+      restore();
+      reject(error instanceof Error ? error : new Error(String(error)));
+    }
+  });
+}
+
 /**
- * Intercepta temporariamente as chamadas WebGL2 reais durante `durationMs` para medir
+ * Intercepta temporariamente as chamadas WebGL2 reais durante `durationMs` (ou amostra
+ * `renderer.info.render` + span de CPU de `render()` no backend WebGPU) para medir
  * draw calls, instanced draws, triângulos, trocas de programa/FBO e span de CPU por frame,
- * mesmo quando o EffectComposer reseta `renderer.info.render` antes do pass final.
+ * mesmo quando o pipeline de pós-processamento reseta `renderer.info.render` antes do pass final.
  */
 export function measureWebGlFrameProfile(durationMs = 1500): Promise<WebGlFrameProfileReport> {
-  return new Promise((resolve, reject) => {
-    if (typeof requestAnimationFrame === "undefined" || typeof performance === "undefined") {
-      resolve(createEmptyWebGlFrameProfile());
-      return;
-    }
+  const backend = getRendererBackend();
+  if (typeof requestAnimationFrame === "undefined" || typeof performance === "undefined") {
+    return Promise.resolve(createEmptyWebGlFrameProfile(backend));
+  }
 
+  if (backend === "webgpu" && activeWebGlRenderer) {
+    return measureWebGpuFrameProfile(activeWebGlRenderer, durationMs);
+  }
+
+  return new Promise((resolve, reject) => {
     const gl = resolveWebGl2Context(activeWebGlRenderer);
     if (!gl) {
-      resolve(createEmptyWebGlFrameProfile());
+      resolve(createEmptyWebGlFrameProfile(backend));
       return;
     }
 
@@ -585,6 +733,7 @@ export function measureWebGlFrameProfile(durationMs = 1500): Promise<WebGlFrameP
             restore();
             resolve({
               available: true,
+              backend,
               durationMs: totalDuration,
               activeRenderedFrames: drawCallsPerFrame.length,
               drawCalls: summarizeRange(drawCallsPerFrame),
