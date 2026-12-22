@@ -34,4 +34,4 @@ __pycache__/
 /skills-lock.json
 
 # Raw 3D batch outputs from Colab (processed into previews/)
-/zombicide_outputs_batch/
+zombicide_outputs_batch/

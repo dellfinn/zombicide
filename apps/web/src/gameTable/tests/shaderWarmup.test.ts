@@ -7,9 +7,10 @@ import {
   warmupBoardShaders,
 } from "../../perf/shaderWarmup.ts";
 
-test("collectWarmupEnemyAssetUrls deduplicates models and covers core zombie archetypes", () => {
+test("collectWarmupEnemyAssetUrls deduplicates models and covers core zombie archetypes without eager-loading all variants", () => {
   const urls = collectWarmupEnemyAssetUrls("/");
   const ids = new Set(urls.map((item) => item.id));
+  assert.equal(urls.length, 5, "deve pré-aquecer apenas os 5 arquétipos base para manter o boot leve");
   assert.ok(ids.has("lerdo"), "deve incluir lerdo");
   assert.ok(ids.has("corredor"), "deve incluir corredor");
   assert.ok(ids.has("balofo"), "deve incluir balofo");

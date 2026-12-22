@@ -531,7 +531,7 @@ export function useGameTableViewModels(params: {
       });
   }, [match, scenarioSpec.startZoneId, selectedCharacterId]);
 
-  const matchSeed = roomCode ?? `solo-${effectiveScenarioNumber}`;
+  const matchSeed = roomCode ?? `${match.matchId}:${match.seed}`;
 
   const reducedMotion = useReducedMotion();
   const [revealedPresentationItemId, setRevealedPresentationItemId] = useState<string | null>(null);

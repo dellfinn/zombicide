@@ -26,7 +26,7 @@ const previewsRoot = path.join(repoRoot, "previews");
 describe("visual/assets manifest & deterministic registry", () => {
   it("valida que 100% dos caminhos GLB do manifesto existem fisicamente em previews/ (zero 404)", () => {
     const paths = listAllManifestPaths();
-    assert.equal(paths.length, 106, "Esperado exatamente 106 GLBs ativos no manifesto");
+    assert.equal(paths.length, 142, "Esperado exatamente 142 GLBs ativos no manifesto");
 
     for (const relPath of paths) {
       assert.equal(
@@ -61,23 +61,45 @@ describe("visual/assets manifest & deterministic registry", () => {
     }
   });
 
-  it("seleciona variantes de zumbis de forma determinística respeitando 5 Lerdos, 2 Corredores, 2 Balofos e 2 Abominações", () => {
-    assert.equal(ENEMY_MANIFEST.lerdo.variants?.length, 5);
-    assert.equal(ENEMY_MANIFEST.corredor.variants?.length, 2);
-    assert.equal(ENEMY_MANIFEST.balofo.variants?.length, 2);
-    assert.equal(ENEMY_MANIFEST.abominacao.variants?.length, 2);
+  it("seleciona variantes de zumbis de forma determinística e randomizada cobrindo 12 Lerdos, 12 Corredores, 11 Balofos e 7 Abominações", () => {
+    assert.equal(ENEMY_MANIFEST.lerdo.variants?.length, 12);
+    assert.equal(ENEMY_MANIFEST.corredor.variants?.length, 12);
+    assert.equal(ENEMY_MANIFEST.balofo.variants?.length, 11);
+    assert.equal(ENEMY_MANIFEST.abominacao.variants?.length, 7);
 
     const a = resolveEnemyVariantAsset("walker", "z-17", "room-ABC");
     const b = resolveEnemyVariantAsset("walker", "z-17", "room-ABC");
     assert.equal(a?.id, b?.id);
     assert.equal(a?.path, b?.path);
 
-    const seenWalkers = new Set<string>();
-    for (let i = 0; i < 60; i += 1) {
-      const resolved = resolveEnemyVariantAsset("walker", `walker-${i}`, "seed-42");
-      if (resolved) seenWalkers.add(resolved.id);
+    const expectedCounts: readonly [string, number][] = [
+      ["walker", 12],
+      ["runner", 12],
+      ["fatty", 11],
+      ["abomination", 7],
+    ];
+    for (const [enemyType, expectedUnique] of expectedCounts) {
+      const seen = new Set<string>();
+      for (let i = 0; i < 160; i += 1) {
+        const resolved = resolveEnemyVariantAsset(enemyType, `${enemyType}-${i}`, "seed-42");
+        if (resolved) seen.add(resolved.id);
+      }
+      assert.equal(
+        seen.size,
+        expectedUnique,
+        `Esperava cobrir todas as ${expectedUnique} variantes de ${enemyType}, obtido ${seen.size}`,
+      );
     }
-    assert.equal(seenWalkers.size, 5);
+
+    const acrossSeeds = new Set<string>();
+    for (let s = 0; s < 30; s += 1) {
+      const resolved = resolveEnemyVariantAsset("fatty", "fatty-1", `solo-m0:${s}`);
+      if (resolved) acrossSeeds.add(resolved.id);
+    }
+    assert.ok(
+      acrossSeeds.size >= 5,
+      `Esperava variação entre seeds de partida diferentes, obtido ${acrossSeeds.size}`,
+    );
   });
 
   it("resolve portas, criptas, portais do Necromante, equipamentos e BASE_URL configurável", () => {
@@ -94,7 +116,7 @@ describe("visual/assets manifest & deterministic registry", () => {
       resolveAssetUrl("herois/silas.glb", "/vigilia/"),
       "/vigilia/previews/herois/silas.glb",
     );
-    assert.equal(ALL_ASSET_MANIFEST_ENTRIES.length, 106);
+    assert.equal(ALL_ASSET_MANIFEST_ENTRIES.length, 142);
   });
 
   it("mantém escalas de heróis, inimigos e portas proporcionais ao tabuleiro (DEFAULT_TILE_SIZE = 5)", () => {
