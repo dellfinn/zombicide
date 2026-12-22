@@ -1,6 +1,6 @@
-import { useEffect, type ReactElement } from "react";
+import { useEffect, useRef, type ReactElement } from "react";
 import { Environment, Lightformer } from "@react-three/drei";
-import { useThree } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
 import {
   Bloom,
   EffectComposer,
@@ -23,6 +23,85 @@ export interface SceneEnvironmentAndPostProps {
   readonly enableAO?: boolean;
   /** Enables subtle film grain to reduce dark-fog banding and add cinematic texture. */
   readonly enableFilmGrain?: boolean;
+}
+
+const ADAPTIVE_DPR_ACTIVATION_THRESHOLD = 1.25;
+const ADAPTIVE_DPR_MAX_CAP = 1.5;
+const ADAPTIVE_DPR_MID_TIER = 1.25;
+const ADAPTIVE_DPR_LOW_TIER = 1.0;
+const ADAPTIVE_DPR_DOWNGRADE_MS = 9.5;
+const ADAPTIVE_DPR_UPGRADE_MS = 6.5;
+const ADAPTIVE_DPR_HOLD_SEC = 1.0;
+const ADAPTIVE_DPR_EMA_ALPHA = 0.12;
+const ADAPTIVE_DPR_MAX_ACTIVE_DELTA_SEC = 0.1;
+
+interface AdaptiveDprState {
+  emaMs: number;
+  overBudgetSec: number;
+  underBudgetSec: number;
+  tierIndex: 0 | 1 | 2;
+}
+
+function AdaptiveDprGuard({ quality }: { readonly quality: GraphicsQuality }) {
+  const setDpr = useThree((state) => state.setDpr);
+  const trackerRef = useRef<AdaptiveDprState>({
+    emaMs: 8.0,
+    overBudgetSec: 0,
+    underBudgetSec: 0,
+    tierIndex: 0,
+  });
+
+  const deviceDpr = typeof window !== "undefined" ? window.devicePixelRatio : 1;
+  const active = quality === "high" && deviceDpr > ADAPTIVE_DPR_ACTIVATION_THRESHOLD;
+  const maxDpr = Math.min(deviceDpr, ADAPTIVE_DPR_MAX_CAP);
+
+  useEffect(() => {
+    if (!active) return;
+    const tracker = trackerRef.current;
+    tracker.emaMs = 8.0;
+    tracker.overBudgetSec = 0;
+    tracker.underBudgetSec = 0;
+    tracker.tierIndex = 0;
+    setDpr(maxDpr);
+  }, [active, maxDpr, setDpr]);
+
+  useFrame((_, delta) => {
+    if (!active) return;
+    if (!Number.isFinite(delta) || delta <= 0 || delta > ADAPTIVE_DPR_MAX_ACTIVE_DELTA_SEC) {
+      return;
+    }
+
+    const tracker = trackerRef.current;
+    const frameMs = delta * 1000;
+    tracker.emaMs += ADAPTIVE_DPR_EMA_ALPHA * (frameMs - tracker.emaMs);
+
+    if (tracker.emaMs > ADAPTIVE_DPR_DOWNGRADE_MS) {
+      tracker.overBudgetSec += delta;
+      tracker.underBudgetSec = 0;
+      if (tracker.overBudgetSec > ADAPTIVE_DPR_HOLD_SEC && tracker.tierIndex < 2) {
+        tracker.tierIndex = tracker.tierIndex === 0 ? 1 : 2;
+        tracker.overBudgetSec = 0;
+        setDpr(tracker.tierIndex === 1 ? ADAPTIVE_DPR_MID_TIER : ADAPTIVE_DPR_LOW_TIER);
+      }
+      return;
+    }
+
+    if (tracker.emaMs < ADAPTIVE_DPR_UPGRADE_MS) {
+      tracker.underBudgetSec += delta;
+      tracker.overBudgetSec = 0;
+      if (tracker.underBudgetSec > ADAPTIVE_DPR_HOLD_SEC && tracker.tierIndex > 0) {
+        tracker.tierIndex = tracker.tierIndex === 2 ? 1 : 0;
+        tracker.underBudgetSec = 0;
+        setDpr(tracker.tierIndex === 0 ? maxDpr : ADAPTIVE_DPR_MID_TIER);
+      }
+      return;
+    }
+
+    tracker.overBudgetSec = 0;
+    tracker.underBudgetSec = 0;
+  });
+
+  return null;
 }
 
 function SceneEnvironmentRig({ environmentIntensity }: { readonly environmentIntensity: number }) {
@@ -76,6 +155,8 @@ function buildPostEffects(
         key="n8ao"
         halfRes
         aoRadius={0.65}
+        aoSamples={8}
+        denoiseSamples={4}
         intensity={1.6}
         distanceFalloff={0.8}
         quality="performance"
@@ -134,8 +215,11 @@ export function SceneEnvironmentAndPost({
   const effects = buildPostEffects(resolvedAO, resolvedBloom, resolvedGrain);
   return (
     <>
+      <AdaptiveDprGuard quality={quality} />
       <SceneEnvironmentRig environmentIntensity={environmentIntensity} />
-      <EffectComposer multisampling={0}>{effects}</EffectComposer>
+      <EffectComposer multisampling={0} enableNormalPass={false}>
+        {effects}
+      </EffectComposer>
     </>
   );
 }

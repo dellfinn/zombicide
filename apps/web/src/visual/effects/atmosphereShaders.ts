@@ -5,6 +5,21 @@ import { REFERENCE_TILE_SIZE } from "../boardScale";
 export const GROUND_SIZE = 180;
 const GROUND_TILE_REPEAT = GROUND_SIZE / REFERENCE_TILE_SIZE;
 
+export interface FogLayerSpec {
+  readonly key: string;
+  readonly y: number;
+  readonly seed: number;
+  readonly opacity: number;
+}
+
+/**
+ * Single unified fog veil plane replacing 3 stacked full-screen planes
+ * (66% fewer overdraw pixels and 3D noise texture fetches).
+ */
+export const FOG_LAYER_SPECS: readonly FogLayerSpec[] = [
+  { key: "unified", y: 0.55, seed: 0.0, opacity: 0.62 },
+] as const;
+
 export function createNoiseField(): THREE.Data3DTexture {
   const data = new Uint8Array(64 ** 3);
   let seed = 761;
@@ -123,11 +138,16 @@ export const VEIL_FRAGMENT_SHADER = `
     float outerFade = 1.0 - smoothstep(7.5, 13.5, edge);
     float fade = innerFade * outerFade;
     if (fade < .002) discard;
-    vec3 drift = vec3(.0032 * time * (1.0 + layerSeed * 0.2), layerSeed * 0.17, .0014 * time);
-    vec3 p = world * (.029 + layerSeed * .004) + drift;
-    float w = texture(field, p).r * .58 + texture(field, p * 2.2 - drift * 0.6).r * .42;
-    float wisps = smoothstep(.32, .82, w);
-    float alpha = fade * layerOpacity * (.06 + .58 * wisps * wisps);
+    vec3 driftLow = vec3(.0032 * time * (1.0 + layerSeed * 0.2), layerSeed * 0.17, .0014 * time);
+    vec3 driftHigh = vec3(-.0046 * time, 0.31 + layerSeed * 0.11, .0027 * time);
+    vec3 pLow = world * .029 + driftLow;
+    vec3 pHigh = world * .058 + driftHigh;
+    float lowSample = texture(field, pLow).r;
+    float highSample = texture(field, pHigh).r;
+    float lowWisps = smoothstep(.30, .82, lowSample);
+    float highWisps = smoothstep(.34, .84, highSample);
+    float combined = lowWisps * lowWisps * .64 + highWisps * highWisps * .36;
+    float alpha = fade * layerOpacity * (.08 + .62 * combined);
     gl_FragColor = vec4(.065, .098, .128, alpha);
   }`;
 
