@@ -4,6 +4,7 @@ import * as THREE from "three";
 import { CharacterAnimationController, type VisualAnimationState } from "../animations";
 import { ENEMY_BOARD_SCALE, loadModelWithAnimations, stableHash32 } from "../assets";
 import { attachNecromancerSignatureProps, prepareCharacterGltfHierarchy } from "../equipment";
+import { sharedEnemyAnimationScheduler } from "./enemyAnimationScheduler";
 import type { EnemyArchetype } from "./types";
 
 export interface GltfEnemyModelProps {
@@ -174,12 +175,13 @@ function useGltfEnemyLoader(props: Omit<GltfEnemyModelProps, "fallback">, invali
 }
 
 export function GltfEnemyModel(props: GltfEnemyModelProps) {
-  const { animationState, fallback } = props;
+  const { enemyId, animationState, fallback } = props;
   const invalidate = useThree((state) => state.invalidate);
   const { loadedRoot, controllerRef, lastStateRef, initialStateRef } = useGltfEnemyLoader(
     props,
     invalidate,
   );
+  const phaseSlot = useMemo(() => stableHash32(enemyId) % 4, [enemyId]);
 
   useEffect(() => {
     initialStateRef.current = animationState;
@@ -190,11 +192,23 @@ export function GltfEnemyModel(props: GltfEnemyModelProps) {
     invalidate();
   }, [animationState, invalidate, controllerRef, lastStateRef, initialStateRef]);
 
-  useFrame((_, delta) => {
+  useEffect(() => {
     const controller = controllerRef.current;
-    if (!controller || !controller.isAnimating()) return;
-    controller.update(delta);
-    if (controller.getState() !== "DEAD") invalidate();
+    if (loadedRoot && controller) {
+      sharedEnemyAnimationScheduler.register({
+        id: enemyId,
+        rootObject: loadedRoot,
+        controller,
+        phaseSlot,
+      });
+    }
+    return () => {
+      sharedEnemyAnimationScheduler.unregister(enemyId);
+    };
+  }, [enemyId, loadedRoot, controllerRef, phaseSlot]);
+
+  useFrame((state, delta) => {
+    sharedEnemyAnimationScheduler.step(state.clock.elapsedTime, delta, state.camera);
   });
 
   return loadedRoot ? <primitive object={loadedRoot} /> : fallback;
