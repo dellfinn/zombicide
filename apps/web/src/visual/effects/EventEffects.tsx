@@ -1,22 +1,16 @@
 import { Html } from "../HtmlOverlay";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
-import {
-  AdditiveBlending,
-  PointLight,
-  QuadraticBezierCurve3,
-  ShaderMaterial,
-  Vector3,
-} from "three";
+import { PointLight, QuadraticBezierCurve3, Vector3 } from "three";
 import { useCamera } from "../camera/CameraContext";
 import { useReducedMotion } from "./Atmosphere";
 import { resolveCombatVfxPreset } from "./boardEvents";
 import { CombatQuarksEffects } from "./CombatQuarksEffects";
-import { EVENT_TRAIL_FRAGMENT_SHADER, EVENT_TRAIL_VERTEX_SHADER } from "./eventTrailShaders";
+import { createEventTrailMaterial } from "./eventTrailShaders";
 import { useBoardEffects, type EventCue } from "./useBoardEffects";
 import styles from "./EventEffects.module.css";
 
-export { EVENT_TRAIL_FRAGMENT_SHADER, EVENT_TRAIL_VERTEX_SHADER, useBoardEffects };
+export { createEventTrailMaterial, useBoardEffects };
 
 export const EVENT_LIGHT_POOL_SIZE = 2;
 
@@ -50,25 +44,23 @@ function Arc({
   readonly start: number;
   readonly elapsed: { current: number };
 }) {
-  const material = useRef<ShaderMaterial>(null);
-  const uniforms = useMemo(() => ({ head: { value: 0 } }), []);
+  const handles = useMemo(() => createEventTrailMaterial(), []);
+
+  useEffect(
+    () => () => {
+      handles.material.dispose();
+    },
+    [handles],
+  );
+
   useFrame(() => {
     const t = (elapsed.current - start) / 1.12;
-    if (material.current) material.current.uniforms.head.value = t > 1 ? 1 + (t - 1) * 1.7 : t;
+    handles.headUniform.value = t > 1 ? 1 + (t - 1) * 1.7 : t;
   });
+
   return (
-    <mesh>
+    <mesh material={handles.material}>
       <tubeGeometry args={[curve, 64, 0.093, 16, false]} />
-      <shaderMaterial
-        ref={material}
-        transparent
-        depthWrite={false}
-        toneMapped={false}
-        blending={AdditiveBlending}
-        uniforms={uniforms}
-        vertexShader={EVENT_TRAIL_VERTEX_SHADER}
-        fragmentShader={EVENT_TRAIL_FRAGMENT_SHADER}
-      />
     </mesh>
   );
 }

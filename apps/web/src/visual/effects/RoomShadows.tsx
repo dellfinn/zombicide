@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
+import { MeshBasicNodeMaterial } from "three/webgpu";
+import { attribute, cos, float, mix, positionLocal, sin, uniform, vec3 } from "three/tsl";
 import {
   computeBoardGridMetrics,
   DEFAULT_TILE_SIZE,
@@ -10,34 +12,6 @@ import {
 } from "../board";
 import { useReducedMotion } from "./Atmosphere";
 import { TILE_ARCHITECTURE, WALL_EDGE_INSET_UV, type ZoneRectUV } from "./tileArchitecture";
-
-const vertex = `
-  attribute float aDarkness;
-  attribute vec4 aLocalRect;
-  varying vec2 floorPos;
-  varying float vDarkness;
-  void main() {
-    floorPos = aLocalRect.xy + position.xy * aLocalRect.zw;
-    vDarkness = aDarkness;
-    vec4 worldPos = vec4(position, 1.0);
-    #ifdef USE_INSTANCING
-      worldPos = instanceMatrix * worldPos;
-    #endif
-    gl_Position = projectionMatrix * modelViewMatrix * worldPos;
-  }`;
-
-const shade = `
-  uniform float time;
-  varying vec2 floorPos;
-  varying float vDarkness;
-  void main() {
-    if (vDarkness <= 0.002) discard;
-    vec2 q = floorPos * 4.0;
-    float wisp = 0.5 + 0.5 * sin(q.x + time * 0.25 + sin(q.y * 1.4 - time * 0.17));
-    float cloud = wisp * (0.5 + 0.5 * cos(q.y * 2.0 + sin(q.x * 2.4) + time * 0.33));
-    vec3 cool = mix(vec3(0.004, 0.005, 0.009), vec3(0.020, 0.028, 0.040), cloud * 0.72);
-    gl_FragColor = vec4(cool, vDarkness * (0.82 + 0.08 * wisp));
-  }`;
 
 interface ZoneShadowEntry {
   readonly zoneId: string;
@@ -49,10 +23,49 @@ interface ZoneShadowEntry {
   readonly height: number;
 }
 
+export interface RoomShadowsMaterialHandles {
+  readonly material: MeshBasicNodeMaterial;
+  readonly timeUniform: { value: number };
+}
+
 interface RoomShadowGpuHandles {
   readonly darknessArray: Float32Array;
   readonly darknessAttr: THREE.InstancedBufferAttribute;
-  readonly timeUniform: THREE.IUniform<number>;
+  readonly timeUniform: { value: number };
+}
+
+export function createRoomShadowsMaterial(): RoomShadowsMaterialHandles {
+  const uTime = uniform(0);
+  const aDarkness = attribute("aDarkness", "float");
+  const aLocalRect = attribute("aLocalRect", "vec4");
+
+  const floorPos = aLocalRect.xy.add(positionLocal.xy.mul(aLocalRect.zw));
+  const q = floorPos.mul(4.0);
+  const wisp = sin(q.x.add(uTime.mul(0.25)).add(sin(q.y.mul(1.4).sub(uTime.mul(0.17)))))
+    .mul(0.5)
+    .add(0.5);
+  const cloud = wisp.mul(
+    cos(
+      q.y
+        .mul(2.0)
+        .add(sin(q.x.mul(2.4)))
+        .add(uTime.mul(0.33)),
+    )
+      .mul(0.5)
+      .add(0.5),
+  );
+  const cool = mix(vec3(0.004, 0.005, 0.009), vec3(0.02, 0.028, 0.04), cloud.mul(0.72));
+
+  const material = new MeshBasicNodeMaterial({
+    transparent: true,
+    depthWrite: false,
+    fog: false,
+  });
+  material.colorNode = cool;
+  material.opacityNode = aDarkness.mul(wisp.mul(0.08).add(0.82));
+  material.maskNode = aDarkness.greaterThan(float(0.002));
+
+  return { material, timeUniform: uTime };
 }
 
 function buildZoneShadowRect(rect: ZoneRectUV, tileSize: number) {
@@ -161,18 +174,11 @@ export function RoomShadows({
     geom.setAttribute("aLocalRect", rectAttr);
     geom.setAttribute("aDarkness", dAttr);
 
-    const timeUniform: THREE.IUniform<number> = { value: 0 };
-    const mat = new THREE.ShaderMaterial({
-      uniforms: { time: timeUniform },
-      transparent: true,
-      depthWrite: false,
-      vertexShader: vertex,
-      fragmentShader: shade,
-    });
+    const { material, timeUniform } = createRoomShadowsMaterial();
 
     return {
       geometry: geom,
-      material: mat,
+      material,
       handles: {
         darknessArray: darkData,
         darknessAttr: dAttr,
