@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "vite --host 0.0.0.0",
     "build": "tsc --noEmit && vite build",
-    "test": "tsx --test src/tests/audio.test.ts src/tests/boardEvents.test.ts src/tests/equippedModels.test.ts src/tests/navigation.test.ts src/tests/roomLight.test.ts src/tests/gameSettings.test.ts src/visual/effects/tests/outskirts-layout.test.ts"
+    "test": "tsx --test src/tests/audio.test.ts src/tests/boardEvents.test.ts src/tests/equippedModels.test.ts src/tests/navigation.test.ts src/tests/roomLight.test.ts src/tests/gameSettings.test.ts src/tests/pwa.test.ts src/visual/effects/tests/outskirts-layout.test.ts"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.0",

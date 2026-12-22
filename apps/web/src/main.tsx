@@ -12,6 +12,7 @@ import {
   type ViewMode,
 } from "./app/viewMode";
 import { installDevBrowserLogging, sendDevLog } from "./devLogger";
+import { registerPwa } from "./pwa/registerPwa";
 import { ChevronLeft } from "./visual/icons";
 import { listScenarioSummaries, type ScenarioNumber } from "../../../packages/engine/scenarios";
 import {
@@ -48,6 +49,7 @@ const DebugStudio = lazy(() =>
 );
 
 installDevBrowserLogging();
+registerPwa();
 
 function clearAllVigiliaLocalStateFromQuery(): void {
   if (typeof window === "undefined") return;

@@ -7,6 +7,13 @@
 - `src/useRoom.ts` trata o Socket.IO. Abra duas abas com o mesmo `?sala=teste` ou `/multiplayer/sala/TESTE` para verificar distribuição de cartas, compra e troca de turno. O servidor valida ações.
 - Execute `npm run build -w @vigilia/web` na raiz para checar tipos e gerar a versão de produção.
 
+## PWA e acesso em tablet (Android / Chrome na rede local)
+
+- O aplicativo expõe `public/manifest.webmanifest`, ícones em `public/icons/` (`192x192`, `512x512`, `maskable 512x512` e `apple-touch-icon 180x180`) e service worker em `public/sw.js` registrado via `src/pwa/registerPwa.ts`.
+- O service worker nunca intercepta `/socket.io`, `/health`, `/__debug`, `/__dev_log` nem rotas internas do Vite; assets com hash (`/assets/`, `/draco/`, `/icons/`, `/manifest.webmanifest`) usam _cache-first_ e navegações/modelos/mídia usam _network-first_ com fallback de cache.
+- Para abrir no tablet na mesma rede Wi-Fi, descubra o IP do Mac (`ipconfig getifaddr en0`) e acesse `http://<IP-DO-MAC>:5173` (com `npm run dev`, que já escuta em `0.0.0.0` e faz proxy de `/socket.io`) ou `http://<IP-DO-MAC>:3000` (com `npm run build && npm start`).
+- Como o Chrome no Android exige contexto seguro para registrar Service Worker e liberar a instalação do PWA, em HTTP na rede local é necessário usar HTTPS ou adicionar `http://<IP-DO-MAC>:5173` (ou `:3000`) em `chrome://flags/#unsafely-treat-insecure-origin-as-secure` no tablet e reiniciar o Chrome.
+
 ## Áudio da mesa 3D
 
 O áudio começa desligado; use **Ativar áudio** e o controle de volume na mesa. A música acompanha a presença de inimigos, saúde crítica, combate e o resultado efetivo da missão. A aba em segundo plano pausa a reprodução. O som é local à aba, não altera nem sincroniza o estado da partida.
