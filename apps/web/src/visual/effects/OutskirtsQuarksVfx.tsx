@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { extractOutskirtsLights, type OutskirtsPlacement } from "./outskirtsLayout";
 import { buildOutskirtsQuarksBundle, type QuarksVfxBundle } from "./outskirtsQuarksBuilder";
@@ -18,19 +18,17 @@ export function OutskirtsQuarksVfx({ placements, reducedMotion = false }: Outski
     return buildOutskirtsQuarksBundle(lights);
   }, [lights, reducedMotion]);
 
+  const uTimeRef = useRef<{ value: number } | null>(null);
+
   useEffect(() => {
+    uTimeRef.current = bundle ? bundle.uTime : null;
     if (!bundle) return () => {};
     return () => {
-      for (const ps of bundle.systems) {
-        bundle.batchRenderer.deleteSystem(ps);
-        ps.dispose();
-      }
-      for (const batch of bundle.batchRenderer.batches) {
-        batch.dispose();
-      }
-      bundle.batchRenderer.batches.length = 0;
-      bundle.batchRenderer.clear();
-      bundle.emittersGroup.clear();
+      uTimeRef.current = null;
+      bundle.smokeMesh.dispose();
+      bundle.emberMesh.dispose();
+      bundle.smokeGeometry.dispose();
+      bundle.emberGeometry.dispose();
       bundle.smokeMaterial.dispose();
       bundle.emberMaterial.dispose();
       bundle.smokeTexture.dispose();
@@ -38,17 +36,17 @@ export function OutskirtsQuarksVfx({ placements, reducedMotion = false }: Outski
     };
   }, [bundle]);
 
-  useFrame((_, delta) => {
-    if (reducedMotion || !bundle) return;
-    bundle.batchRenderer.update(Math.min(delta, 0.05));
+  useFrame((state) => {
+    if (reducedMotion || !uTimeRef.current) return;
+    uTimeRef.current.value = state.clock.elapsedTime;
   });
 
   if (!bundle) return null;
 
   return (
     <group name="outskirts-quarks-vfx">
-      <primitive object={bundle.batchRenderer} />
-      <primitive object={bundle.emittersGroup} />
+      <primitive object={bundle.smokeMesh} />
+      <primitive object={bundle.emberMesh} />
     </group>
   );
 }

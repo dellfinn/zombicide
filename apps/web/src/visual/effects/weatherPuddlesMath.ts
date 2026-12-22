@@ -1,4 +1,22 @@
-import * as THREE from "three";
+import { MeshStandardNodeMaterial } from "three/webgpu";
+import {
+  abs,
+  atan,
+  clamp,
+  cos,
+  dot,
+  float,
+  floor,
+  fract,
+  length,
+  positionWorld,
+  sin,
+  smoothstep,
+  uniform,
+  uv,
+  vec2,
+  vec3,
+} from "three/tsl";
 import type { BoardBounds } from "../board";
 import { computeBoardClearance, fnv1a32 } from "./outskirtsLayout";
 import { OUTSKIRTS_GROUND_Y } from "./outskirtsMaterials";
@@ -132,62 +150,83 @@ export function computePuddlePlacements(
   return placements;
 }
 
-const PUDDLE_RIPPLE_GLSL = `#include <common>
-uniform float uTime;
-varying vec2 vPuddleUv;
-varying vec3 vPuddleWorld;
-float puddleHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123); }
-float puddleRippleLayer(vec2 worldXZ, float time, float scale, float speed) {
-  vec2 g = worldXZ * scale; vec2 id = floor(g); vec2 f = fract(g) - 0.5;
-  float rnd = puddleHash(id);
-  vec2 center = (vec2(puddleHash(id + 13.7), puddleHash(id + 47.3)) - 0.5) * 0.48;
-  float phase = fract(time * speed + rnd * 6.2831);
-  float ring = 1.0 - smoothstep(0.0, 0.036, abs(length(f - center) - phase * 0.46));
-  return ring * (1.0 - phase) * (1.0 - phase) * smoothstep(0.0, 0.08, phase);
-}`;
+type TslNode = typeof positionWorld.xz;
 
-const PUDDLE_ROUGHNESS_GLSL = `#include <roughnessmap_fragment>
-vec2 _pLocal = vPuddleUv * 2.0 - 1.0;
-float _pAng = atan(_pLocal.y, _pLocal.x);
-float _wSeed = vPuddleWorld.x * 0.43 + vPuddleWorld.z * 0.37;
-float _edgeNoise = 0.13 * sin(_pAng * 3.0 + _wSeed) + 0.08 * cos(_pAng * 5.0 - _wSeed * 1.4) + 0.05 * sin(_pAng * 7.0 + _wSeed * 2.1);
-float _pMask = 1.0 - smoothstep(0.60 + _edgeNoise, 0.96 + _edgeNoise, length(_pLocal));
-if (_pMask < 0.01) discard;
-float _ripples = clamp(puddleRippleLayer(vPuddleWorld.xz, uTime, 1.35, 0.58) * 0.7 + puddleRippleLayer(vPuddleWorld.xz + vec2(3.7, -2.1), uTime, 1.85, 0.72) * 0.55 + puddleRippleLayer(vPuddleWorld.xz + vec2(-5.3, 4.4), uTime, 2.35, 0.86) * 0.45, 0.0, 1.0);
-roughnessFactor = clamp(roughnessFactor + _ripples * 0.16, 0.06, 0.32);`;
+function puddleHash(p: TslNode) {
+  return fract(sin(dot(p, vec2(127.1, 311.7))).mul(43758.5453123));
+}
 
-const PUDDLE_DITHER_GLSL = `#include <dithering_fragment>
-gl_FragColor.rgb += vec3(0.36, 0.48, 0.62) * _ripples * 0.24 * _pMask;
-gl_FragColor.a = _pMask * (0.72 + _ripples * 0.14);`;
+function puddleRippleLayer(
+  worldXZ: TslNode,
+  uTime: ReturnType<typeof uniform<number>>,
+  scale: number,
+  speed: number,
+) {
+  const g = worldXZ.mul(scale);
+  const id = floor(g);
+  const f = fract(g).sub(0.5);
+  const rnd = puddleHash(id);
+  const center = vec2(puddleHash(id.add(13.7)), puddleHash(id.add(47.3)))
+    .sub(0.5)
+    .mul(0.48);
+  const phase = fract(uTime.mul(speed).add(rnd.mul(6.2831)));
+  const ring = float(1.0).sub(
+    smoothstep(0.0, 0.036, abs(length(f.sub(center)).sub(phase.mul(0.46)))),
+  );
+  const fadeOut = float(1.0).sub(phase);
+  return ring
+    .mul(fadeOut)
+    .mul(fadeOut)
+    .mul(smoothstep(0.0, 0.08, phase));
+}
 
-export function createPuddleMaterial(timeUniform: { value: number }): THREE.MeshStandardMaterial {
-  const mat = new THREE.MeshStandardMaterial({
+export function createPuddleMaterial(timeUniform: { value: number }): MeshStandardNodeMaterial {
+  const uTime = uniform(timeUniform.value);
+  const descriptor = Object.getOwnPropertyDescriptor(timeUniform, "value");
+  if (!descriptor || descriptor.configurable !== false) {
+    Object.defineProperty(timeUniform, "value", {
+      get: () => uTime.value,
+      set: (next: number) => {
+        uTime.value = next;
+      },
+      configurable: true,
+      enumerable: true,
+    });
+  }
+
+  const mat = new MeshStandardNodeMaterial({
     color: "#19222e",
     roughness: 0.08,
     metalness: 0.25,
     transparent: true,
     depthWrite: false,
+    alphaTest: 0.01,
     polygonOffset: true,
     polygonOffsetFactor: -2,
     polygonOffsetUnits: -2,
   });
-  mat.onBeforeCompile = (shader) => {
-    shader.uniforms.uTime = timeUniform;
-    shader.vertexShader = shader.vertexShader
-      .replace(
-        "#include <common>",
-        "#include <common>\nvarying vec2 vPuddleUv;\nvarying vec3 vPuddleWorld;",
-      )
-      .replace("#include <uv_vertex>", "#include <uv_vertex>\nvPuddleUv = uv;")
-      .replace(
-        "#include <worldpos_vertex>",
-        "#include <worldpos_vertex>\nvPuddleWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;",
-      );
-    shader.fragmentShader = shader.fragmentShader
-      .replace("#include <common>", PUDDLE_RIPPLE_GLSL)
-      .replace("#include <roughnessmap_fragment>", PUDDLE_ROUGHNESS_GLSL)
-      .replace("#include <dithering_fragment>", PUDDLE_DITHER_GLSL);
-  };
-  mat.customProgramCacheKey = () => "poe-reflective-puddle-v1";
+
+  const pLocal = uv().mul(2.0).sub(1.0);
+  const pAng = atan(pLocal.y, pLocal.x);
+  const wSeed = positionWorld.x.mul(0.43).add(positionWorld.z.mul(0.37));
+  const edgeNoise = sin(pAng.mul(3.0).add(wSeed))
+    .mul(0.13)
+    .add(cos(pAng.mul(5.0).sub(wSeed.mul(1.4))).mul(0.08))
+    .add(sin(pAng.mul(7.0).add(wSeed.mul(2.1))).mul(0.05));
+  const pMask = float(1.0).sub(smoothstep(edgeNoise.add(0.6), edgeNoise.add(0.96), length(pLocal)));
+
+  const ripples = clamp(
+    puddleRippleLayer(positionWorld.xz, uTime, 1.35, 0.58)
+      .mul(0.7)
+      .add(puddleRippleLayer(positionWorld.xz.add(vec2(3.7, -2.1)), uTime, 1.85, 0.72).mul(0.55))
+      .add(puddleRippleLayer(positionWorld.xz.add(vec2(-5.3, 4.4)), uTime, 2.35, 0.86).mul(0.45)),
+    0.0,
+    1.0,
+  );
+
+  mat.roughnessNode = clamp(float(0.08).add(ripples.mul(0.16)), 0.06, 0.32);
+  mat.emissiveNode = vec3(0.36, 0.48, 0.62).mul(ripples).mul(0.24).mul(pMask);
+  mat.opacityNode = pMask.mul(float(0.72).add(ripples.mul(0.14)));
+
   return mat;
 }

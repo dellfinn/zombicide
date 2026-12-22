@@ -1,8 +1,32 @@
 import * as THREE from "three";
+import { MeshBasicNodeMaterial, MeshStandardNodeMaterial, SpriteNodeMaterial } from "three/webgpu";
+import {
+  abs,
+  attribute,
+  cos,
+  float,
+  fract,
+  length,
+  max,
+  min,
+  mix,
+  output,
+  positionWorld,
+  sin,
+  smoothstep,
+  step,
+  texture3D,
+  uniform,
+  uv,
+  vec2,
+  vec3,
+  vec4,
+} from "three/tsl";
 import type { BoardBounds } from "../board";
 import { REFERENCE_TILE_SIZE } from "../boardScale";
 
 export const GROUND_SIZE = 180;
+export const DUST_PARTICLE_COUNT = 165;
 const GROUND_TILE_REPEAT = GROUND_SIZE / REFERENCE_TILE_SIZE;
 
 export interface FogLayerSpec {
@@ -44,66 +68,57 @@ function configureFloorTexture(tex: THREE.Texture, isColor: boolean): THREE.Text
   return tex;
 }
 
-function patchOutskirtsGroundShader(
-  mat: THREE.MeshStandardMaterial,
-  bounds: Pick<BoardBounds, "width" | "depth" | "center">,
-): void {
-  const halfW = bounds.width / 2;
-  const halfD = bounds.depth / 2;
-  const cx = bounds.center[0];
-  const cz = bounds.center[2];
+function createFallbackTexture(isColor: boolean): THREE.DataTexture {
+  const tex = new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1);
+  tex.colorSpace = isColor ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
 
-  mat.onBeforeCompile = (shader) => {
-    shader.uniforms.uBoardCenter = { value: new THREE.Vector2(cx, cz) };
-    shader.uniforms.uHalfBoard = { value: new THREE.Vector2(halfW, halfD) };
-    shader.vertexShader = shader.vertexShader
-      .replace("#include <common>", "#include <common>\nvarying vec3 vGroundWorld;")
-      .replace(
-        "#include <worldpos_vertex>",
-        "#include <worldpos_vertex>\nvGroundWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;",
-      );
-    shader.fragmentShader = shader.fragmentShader
-      .replace(
-        "#include <common>",
-        "#include <common>\nuniform vec2 uBoardCenter;\nuniform vec2 uHalfBoard;\nvarying vec3 vGroundWorld;",
-      )
-      .replace(
-        "#include <dithering_fragment>",
-        `#include <dithering_fragment>
-         vec2 _gRel = vGroundWorld.xz - uBoardCenter;
-         vec2 _gD = abs(_gRel) - uHalfBoard;
-         float _gDist = length(max(_gD, 0.0)) + min(max(_gD.x, _gD.y), 0.0);
-         float _macro = 0.84 + 0.16 * sin(vGroundWorld.x * 0.21 + sin(vGroundWorld.z * 0.17))
-                                    * cos(vGroundWorld.z * 0.19 - cos(vGroundWorld.x * 0.13));
-         float _stepDown = mix(1.0, 0.76, smoothstep(0.0, 2.2, _gDist));
-         float _vig = 1.0 - smoothstep(5.5, 16.0, _gDist);
-         vec3 _horizon = vec3(0.008, 0.011, 0.016);
-         gl_FragColor.rgb = mix(_horizon, gl_FragColor.rgb * _macro * _stepDown, _vig);`,
-      );
-  };
-  mat.customProgramCacheKey = () => `outskirts-pbr-ground-${halfW.toFixed(1)}-${halfD.toFixed(1)}`;
+function loadFloorTexture(
+  loader: THREE.TextureLoader,
+  url: string,
+  isColor: boolean,
+  onLoad: () => void,
+): THREE.Texture {
+  if (typeof document === "undefined") {
+    return configureFloorTexture(createFallbackTexture(isColor), isColor);
+  }
+  return configureFloorTexture(loader.load(url, onLoad), isColor);
 }
 
 export function createOutskirtsGroundMaterial(
   bounds: Pick<BoardBounds, "width" | "depth" | "center">,
   onLoad: () => void,
 ) {
-  const base = import.meta.env.BASE_URL ?? "/";
+  const env: { readonly BASE_URL?: string } | undefined = import.meta.env;
+  const base = env?.BASE_URL ?? "/";
   const loader = new THREE.TextureLoader();
-  const map = configureFloorTexture(
-    loader.load(`${base}textures/floor/street_cobble_damp_albedo.webp`, onLoad),
+  const map = loadFloorTexture(
+    loader,
+    `${base}textures/floor/street_cobble_damp_albedo.webp`,
     true,
+    onLoad,
   );
-  const normalMap = configureFloorTexture(
-    loader.load(`${base}textures/floor/street_cobble_damp_normal.webp`, onLoad),
+  const normalMap = loadFloorTexture(
+    loader,
+    `${base}textures/floor/street_cobble_damp_normal.webp`,
     false,
+    onLoad,
   );
-  const roughnessMap = configureFloorTexture(
-    loader.load(`${base}textures/floor/street_cobble_damp_roughness.webp`, onLoad),
+  const roughnessMap = loadFloorTexture(
+    loader,
+    `${base}textures/floor/street_cobble_damp_roughness.webp`,
     false,
+    onLoad,
   );
 
-  const mat = new THREE.MeshStandardMaterial({
+  const halfW = bounds.width / 2;
+  const halfD = bounds.depth / 2;
+  const cx = bounds.center[0];
+  const cz = bounds.center[2];
+
+  const mat = new MeshStandardNodeMaterial({
     color: "#6b7582",
     map,
     normalMap,
@@ -112,10 +127,155 @@ export function createOutskirtsGroundMaterial(
     roughness: 0.72,
     metalness: 0.08,
   });
-  patchOutskirtsGroundShader(mat, bounds);
+
+  const boardCenterNode = vec2(cx, cz);
+  const halfBoardNode = vec2(halfW, halfD);
+  const horizonNode = vec3(0.008, 0.011, 0.016);
+
+  const gRel = positionWorld.xz.sub(boardCenterNode);
+  const gD = abs(gRel).sub(halfBoardNode);
+  const gDist = length(max(gD, vec2(0.0, 0.0))).add(min(max(gD.x, gD.y), float(0.0)));
+  const macro = float(0.84).add(
+    sin(positionWorld.x.mul(0.21).add(sin(positionWorld.z.mul(0.17))))
+      .mul(cos(positionWorld.z.mul(0.19).sub(cos(positionWorld.x.mul(0.13)))))
+      .mul(0.16),
+  );
+  const stepDown = mix(float(1.0), float(0.76), smoothstep(0.0, 2.2, gDist));
+  const vig = float(1.0).sub(smoothstep(5.5, 16.0, gDist));
+  const shaded = mix(horizonNode, output.rgb.mul(macro).mul(stepDown), vig);
+  mat.outputNode = vec4(shaded, output.a);
+
   return { mat, map, normalMap, roughnessMap };
 }
 
+export interface FogVeilMaterialHandle {
+  readonly material: MeshBasicNodeMaterial;
+  readonly uTime: { value: number };
+  readonly setTime: (nextTime: number) => void;
+}
+
+export function createFogVeilMaterial(
+  field: THREE.Data3DTexture,
+  bounds: Pick<BoardBounds, "width" | "depth" | "center">,
+  layerSeed: number,
+  layerOpacity: number,
+): FogVeilMaterialHandle {
+  const uTime = uniform(0);
+  const halfBoardNode = vec2(bounds.width / 2, bounds.depth / 2);
+  const boardCenterNode = vec2(bounds.center[0], bounds.center[2]);
+
+  const material = new MeshBasicNodeMaterial({
+    transparent: true,
+    depthWrite: false,
+    alphaTest: 0.001,
+  });
+
+  const d = abs(positionWorld.xz.sub(boardCenterNode)).sub(halfBoardNode);
+  const edge = max(d.x, d.y);
+  const innerFade = smoothstep(-0.35, 0.75, edge);
+  const outerFade = float(1.0).sub(smoothstep(7.5, 13.5, edge));
+  const fade = innerFade.mul(outerFade);
+
+  const driftLow = vec3(
+    uTime.mul(0.0032 * (1.0 + layerSeed * 0.2)),
+    float(layerSeed * 0.17),
+    uTime.mul(0.0014),
+  );
+  const driftHigh = vec3(uTime.mul(-0.0046), float(0.31 + layerSeed * 0.11), uTime.mul(0.0027));
+
+  const pLow = positionWorld.mul(0.029).add(driftLow);
+  const pHigh = positionWorld.mul(0.058).add(driftHigh);
+  const lowSample = texture3D(field, pLow).r;
+  const highSample = texture3D(field, pHigh).r;
+  const lowWisps = smoothstep(0.3, 0.82, lowSample);
+  const highWisps = smoothstep(0.34, 0.84, highSample);
+  const combined = lowWisps.mul(lowWisps).mul(0.64).add(highWisps.mul(highWisps).mul(0.36));
+
+  material.colorNode = vec3(0.065, 0.098, 0.128);
+  material.opacityNode = fade
+    .mul(step(0.002, fade))
+    .mul(layerOpacity)
+    .mul(float(0.08).add(combined.mul(0.62)));
+
+  return {
+    material,
+    uTime,
+    setTime(nextTime: number) {
+      uTime.value = nextTime;
+    },
+  };
+}
+
+export interface DustBillboardBatch {
+  readonly mesh: THREE.InstancedMesh;
+  readonly geometry: THREE.PlaneGeometry;
+  readonly material: SpriteNodeMaterial;
+  readonly uTime: { value: number };
+  readonly setTime: (nextTime: number) => void;
+}
+
+export function createDustBillboardBatch(
+  bounds: Pick<BoardBounds, "width" | "depth" | "center">,
+): DustBillboardBatch {
+  const geometry = new THREE.PlaneGeometry(1, 1);
+  const seeds = Float32Array.from(
+    { length: 3 * DUST_PARTICLE_COUNT },
+    (_, i) => (Math.sin(i * 147.22) * 45938.25) % 1,
+  );
+  geometry.setAttribute("aDustSeed", new THREE.InstancedBufferAttribute(seeds, 3));
+
+  const uTime = uniform(0);
+  const aDustSeed = attribute("aDustSeed", "vec3");
+  const halfBoardExtent = vec2(bounds.width / 2 + 4.2, bounds.depth / 2 + 4.2);
+  const boardCenterNode = vec2(bounds.center[0], bounds.center[2]);
+
+  const t = fract(aDustSeed.y.add(uTime.mul(0.062)));
+  const offset = aDustSeed.xz.mul(halfBoardExtent);
+  const sway = vec2(
+    sin(uTime.mul(0.52).add(aDustSeed.z.mul(23.0))).mul(0.26),
+    cos(uTime.mul(0.44).add(aDustSeed.x.mul(19.0))).mul(0.18),
+  );
+  const xz = boardCenterNode.add(offset).add(sway);
+  const pulse = float(0.52).add(sin(uTime.mul(2.1).add(aDustSeed.x.mul(31.0))).mul(0.36));
+  const visibility = sin(t.mul(Math.PI)).mul(pulse);
+  const emberMix = step(0.58, fract(aDustSeed.x.mul(19.7).add(aDustSeed.z.mul(7.3))));
+  const radial = max(float(0.0), float(1.0).sub(length(uv().sub(0.5)).mul(2.0)));
+
+  const material = new SpriteNodeMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    toneMapped: false,
+  });
+
+  material.positionNode = vec3(xz.x, t.mul(2.15), xz.y);
+  material.scaleNode = mix(float(0.052), float(0.088), emberMix).add(visibility.mul(0.048));
+  material.colorNode = mix(vec3(0.48, 0.54, 0.6), vec3(1.0, 0.55, 0.2), emberMix);
+  material.opacityNode = visibility.mul(radial).mul(mix(float(0.34), float(0.78), emberMix));
+
+  const mesh = new THREE.InstancedMesh(geometry, material, DUST_PARTICLE_COUNT);
+  mesh.name = "atmosphere-dust-embers";
+  mesh.frustumCulled = false;
+  mesh.castShadow = false;
+  mesh.receiveShadow = false;
+  const identity = new THREE.Matrix4();
+  for (let i = 0; i < DUST_PARTICLE_COUNT; i++) {
+    mesh.setMatrixAt(i, identity);
+  }
+  mesh.instanceMatrix.needsUpdate = true;
+
+  return {
+    mesh,
+    geometry,
+    material,
+    uTime,
+    setTime(nextTime: number) {
+      uTime.value = nextTime;
+    },
+  };
+}
+
+/** @deprecated Legacy GLSL reference retained only for backward compatibility with atmosphere-perf.test.ts; runtime uses TSL NodeMaterials. */
 export const WORLD_VERTEX_SHADER = `
   varying vec3 world;
   void main() {
@@ -123,6 +283,7 @@ export const WORLD_VERTEX_SHADER = `
     gl_Position = projectionMatrix * viewMatrix * vec4(world, 1.);
   }`;
 
+/** @deprecated Legacy GLSL reference retained only for backward compatibility with atmosphere-perf.test.ts; runtime uses TSL NodeMaterials. */
 export const VEIL_FRAGMENT_SHADER = `
   uniform highp sampler3D field;
   uniform float time;
@@ -151,6 +312,7 @@ export const VEIL_FRAGMENT_SHADER = `
     gl_FragColor = vec4(.065, .098, .128, alpha);
   }`;
 
+/** @deprecated Legacy GLSL reference retained only for backward compatibility with atmosphere-perf.test.ts; runtime uses TSL NodeMaterials. */
 export const DUST_VERTEX_SHADER = `
   uniform vec2 halfBoard;
   uniform vec2 boardCenter;
@@ -172,6 +334,7 @@ export const DUST_VERTEX_SHADER = `
     gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.);
   }`;
 
+/** @deprecated Legacy GLSL reference retained only for backward compatibility with atmosphere-perf.test.ts; runtime uses TSL NodeMaterials. */
 export const DUST_FRAGMENT_SHADER = `
   varying float visibility;
   varying float emberMix;

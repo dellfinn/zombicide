@@ -1,4 +1,6 @@
 import * as THREE from "three";
+import { MeshStandardNodeMaterial } from "three/webgpu";
+import { clamp, color, float, mix, positionWorld, pow, vec3 } from "three/tsl";
 
 export const OUTSKIRTS_GROUND_Y = -0.165;
 
@@ -217,75 +219,97 @@ function getProceduralBumpMap(
   return tex;
 }
 
-function installHeightFogShader(std: THREE.MeshStandardMaterial): void {
-  std.onBeforeCompile = (shader) => {
-    shader.vertexShader = shader.vertexShader
-      .replace("#include <common>", "#include <common>\nvarying vec3 vOutskirtsWorldPos;")
-      .replace(
-        "#include <worldpos_vertex>",
-        `#include <worldpos_vertex>
-         vec4 _outskirtsWp = vec4(transformed, 1.0);
-         #ifdef USE_INSTANCING
-           _outskirtsWp = instanceMatrix * _outskirtsWp;
-         #endif
-         vOutskirtsWorldPos = (modelMatrix * _outskirtsWp).xyz;`,
-      );
-    shader.fragmentShader = shader.fragmentShader
-      .replace("#include <common>", "#include <common>\nvarying vec3 vOutskirtsWorldPos;")
-      .replace(
-        "#include <dithering_fragment>",
-        `#include <dithering_fragment>
-         float _outskirtsH = clamp((vOutskirtsWorldPos.y - (${OUTSKIRTS_GROUND_Y.toFixed(3)})) / 2.2, 0.0, 1.0);
-         float _groundMist = pow(1.0 - _outskirtsH, 1.8) * 0.30;
-         vec3 _mistTint = vec3(0.018, 0.028, 0.040);
-         gl_FragColor.rgb = mix(gl_FragColor.rgb, _mistTint, _groundMist);`,
-      );
-  };
-  std.customProgramCacheKey = () => "outskirts-height-fog-v2";
+function applyHeightFogNodes(nodeMat: MeshStandardNodeMaterial, baseColorHex: string): void {
+  const heightNorm = clamp(positionWorld.y.sub(OUTSKIRTS_GROUND_Y).div(2.2), 0.0, 1.0);
+  const groundMist = pow(float(1.0).sub(heightNorm), 1.8).mul(0.3);
+  const mistTint = vec3(0.018, 0.028, 0.04);
+
+  nodeMat.colorNode = mix(color(baseColorHex), mistTint, groundMist);
+  nodeMat.emissiveNode = mistTint.mul(groundMist);
 }
 
-function applyThemeToStandardMaterial(std: THREE.MeshStandardMaterial): void {
+function convertToThemedNodeMaterial(std: THREE.MeshStandardMaterial): MeshStandardNodeMaterial {
   const baseName = std.name.replace(/\.\d+$/, "").replace(/^Mat_Shared_/, "Mat_Outskirts_");
   const theme =
     OUTSKIRTS_MATERIAL_PALETTE[baseName] ?? OUTSKIRTS_MATERIAL_PALETTE.Mat_Outskirts_StoneDark;
 
+  const bump = getProceduralBumpMap(theme.grainPattern);
+  const roughnessMap =
+    baseName === "Mat_Outskirts_RoofSlate"
+      ? getProceduralRoughnessMap("roof")
+      : theme.grainPattern === "stone"
+        ? getProceduralRoughnessMap("stone")
+        : null;
+  const aoMapIntensity = std.aoMap ? 0.9 : std.aoMapIntensity;
+  const hasEmissive = theme.emissive !== undefined && theme.emissive !== "";
+
+  // Keep source material properties synchronized for callers inspecting the original reference
   std.color.set(theme.color);
   std.roughness = theme.roughness;
   std.metalness = theme.metalness;
-
-  const bump = getProceduralBumpMap(theme.grainPattern);
   if (bump && theme.bumpScale > 0) {
     std.bumpMap = bump;
     std.bumpScale = theme.bumpScale;
   }
-  if (baseName === "Mat_Outskirts_RoofSlate") {
-    std.roughnessMap = getProceduralRoughnessMap("roof");
-  } else if (theme.grainPattern === "stone") {
-    std.roughnessMap = getProceduralRoughnessMap("stone");
+  if (roughnessMap) {
+    std.roughnessMap = roughnessMap;
   }
-  if (std.aoMap) std.aoMapIntensity = 0.9;
-
-  if (theme.emissive !== undefined && theme.emissive !== "") {
+  if (std.aoMap) {
+    std.aoMapIntensity = aoMapIntensity;
+  }
+  if (hasEmissive && theme.emissive !== undefined) {
     std.emissive.set(theme.emissive);
     std.emissiveIntensity = theme.emissiveIntensity ?? 1.8;
     std.toneMapped = false;
   } else {
     std.emissive.set("#000000");
     std.emissiveIntensity = 0;
-    installHeightFogShader(std);
   }
-  std.needsUpdate = true;
+
+  const nodeMat = new MeshStandardNodeMaterial({
+    name: std.name,
+    color: theme.color,
+    roughness: theme.roughness,
+    metalness: theme.metalness,
+    bumpMap: bump && theme.bumpScale > 0 ? bump : std.bumpMap,
+    bumpScale: bump && theme.bumpScale > 0 ? theme.bumpScale : std.bumpScale,
+    roughnessMap: roughnessMap ?? std.roughnessMap,
+    aoMap: std.aoMap,
+    aoMapIntensity,
+    emissive: hasEmissive && theme.emissive !== undefined ? theme.emissive : "#000000",
+    emissiveIntensity: hasEmissive ? (theme.emissiveIntensity ?? 1.8) : 0,
+    toneMapped: hasEmissive ? false : std.toneMapped,
+  });
+
+  if (!hasEmissive) {
+    applyHeightFogNodes(nodeMat, theme.color);
+  }
+  nodeMat.needsUpdate = true;
+  return nodeMat;
 }
 
 export function applyOutskirtsThemeMaterials(root: THREE.Object3D): void {
   root.traverse((obj) => {
     if (!(obj instanceof THREE.Mesh)) return;
     const material: unknown = obj.material;
-    const materials: readonly unknown[] = Array.isArray(material) ? material : [material];
-    for (const mat of materials) {
-      if (mat instanceof THREE.MeshStandardMaterial) {
-        applyThemeToStandardMaterial(mat);
+    if (Array.isArray(material)) {
+      const converted: THREE.Material[] = [];
+      let changed = false;
+      for (const mat of material) {
+        if (mat instanceof THREE.MeshStandardMaterial) {
+          converted.push(convertToThemedNodeMaterial(mat));
+          changed = true;
+        } else if (mat instanceof THREE.Material) {
+          converted.push(mat);
+        }
       }
+      if (changed) {
+        obj.material = converted;
+      }
+      return;
+    }
+    if (material instanceof THREE.MeshStandardMaterial) {
+      obj.material = convertToThemedNodeMaterial(material);
     }
   });
 }
