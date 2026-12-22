@@ -47,6 +47,53 @@ def compute_inverse_distance_weights(
     return [(name, w / total) for name, w in raw]
 
 
+def compute_hand_fit_delta(
+    template_hand_pos: tuple[float, float, float],
+    mesh_hand_pos: tuple[float, float, float],
+    max_shift: float = 0.22,
+) -> tuple[float, float, float]:
+    """Pure helper: compute clamped 3D translation delta from template hand bone to AI mesh hand."""
+    dx = mesh_hand_pos[0] - template_hand_pos[0]
+    dy = mesh_hand_pos[1] - template_hand_pos[1]
+    dz = mesh_hand_pos[2] - template_hand_pos[2]
+    dist = math.sqrt(dx * dx + dy * dy + dz * dz)
+    if dist <= 1e-6 or max_shift <= 0.0:
+        return (0.0, 0.0, 0.0)
+    if dist > max_shift:
+        scale = max_shift / dist
+        return (dx * scale, dy * scale, dz * scale)
+    return (dx, dy, dz)
+
+
+def is_distal_arm_bone(bone_name: str) -> bool:
+    """Pure helper: return True for forearm, hand, finger, or socket bones prone to skirt/cape bleed."""
+    lower = bone_name.lower()
+    return any(
+        token in lower
+        for token in ("lowerarm", "forearm", "hand", "finger", "thumb", "index", "middle", "ring", "pinky")
+    )
+
+
+def should_strip_arm_bleed(
+    vertex_x: float,
+    vertex_z: float,
+    torso_half_width: float,
+    z_min: float,
+    total_h: float,
+    dist_to_arm: float,
+    dist_to_torso: float,
+) -> bool:
+    """Pure helper: detect cape/skirt/torso vertices that wrongly received distal arm/hand weights."""
+    if total_h <= 1e-6 or torso_half_width <= 1e-6:
+        return False
+    z_rel = (vertex_z - z_min) / total_h
+    if z_rel > 0.72:
+        return False
+    if abs(vertex_x) > torso_half_width:
+        return False
+    return dist_to_torso < (dist_to_arm * 0.85)
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description="Aplica o esqueleto canônico do projeto em um .glb estático via Blender 5.3."
@@ -97,6 +144,16 @@ def build_parser() -> argparse.ArgumentParser:
         "--no-draco",
         action="store_true",
         help="Desativa compressão de malha Draco na exportação.",
+    )
+    parser.add_argument(
+        "--no-fit-armature",
+        action="store_true",
+        help="Desativa o encaixe automático dos ossos das mãos/sockets na geometria da malha da IA.",
+    )
+    parser.add_argument(
+        "--no-clean-weight-bleeding",
+        action="store_true",
+        help="Desativa a limpeza de weight bleeding (braços/mãos puxando capa/saia/tronco).",
     )
     parser.add_argument(
         "--report",
@@ -275,6 +332,73 @@ def _run_in_blender(args: argparse.Namespace) -> int:
         # Clear any stale vertex groups from previous exports.
         m.vertex_groups.clear()
 
+    # 2B. Optional skeleton-to-mesh hand/socket fitting before Bone Heat.
+    armature_fitted = False
+    hand_fit_deltas: dict[str, list[float]] = {}
+    min_fit, max_fit = compute_mesh_bounds(mesh_objs)
+    mesh_h = max(1e-5, float(max_fit.z - min_fit.z))
+    mesh_w = max(1e-5, float(max_fit.x - min_fit.x))
+    has_hand_bones = all(armature.data.bones.get(n) is not None for n in ("LeftHand", "RightHand"))
+    if (not args.no_fit_armature) and has_hand_bones and (mesh_w / mesh_h) >= 0.45:
+        arm_mw_inv = armature.matrix_world.inverted()
+        arm_band_verts: list[Vector] = []
+        for m in mesh_objs:
+            mw = m.matrix_world
+            for v in m.data.vertices:
+                wco = mw @ v.co
+                z_rel = (wco.z - min_fit.z) / mesh_h
+                if 0.32 <= z_rel <= 0.68:
+                    arm_band_verts.append(wco)
+
+        bpy.ops.object.select_all(action="DESELECT")
+        armature.select_set(True)
+        bpy.context.view_layer.objects.active = armature
+        bpy.ops.object.mode_set(mode="EDIT")
+        try:
+            edit_bones = armature.data.edit_bones
+            for side in ("Left", "Right"):
+                hand_eb = edit_bones.get(f"{side}Hand")
+                lower_eb = edit_bones.get(f"{side}LowerArm")
+                if hand_eb is None:
+                    continue
+                tpl_world = armature.matrix_world @ hand_eb.head
+                side_sign = 1.0 if tpl_world.x >= 0.0 else -1.0
+                side_verts = [
+                    v for v in arm_band_verts if (v.x * side_sign) >= (0.28 * mesh_w)
+                ]
+                if len(side_verts) < 12:
+                    continue
+                side_verts.sort(key=lambda v: v.x * side_sign, reverse=True)
+                hand_sample = side_verts[: max(8, int(len(side_verts) * 0.15))]
+                centroid = sum(hand_sample, Vector((0.0, 0.0, 0.0))) / float(len(hand_sample))
+                delta_tuple = compute_hand_fit_delta(
+                    (float(tpl_world.x), float(tpl_world.y), float(tpl_world.z)),
+                    (float(centroid.x), float(centroid.y), float(centroid.z)),
+                    max_shift=0.22,
+                )
+                delta_world = Vector(delta_tuple)
+                if delta_world.length <= 0.005:
+                    continue
+                delta_local = arm_mw_inv.to_3x3() @ delta_world
+                stack = [hand_eb]
+                visited_eb: set[str] = set()
+                while stack:
+                    eb = stack.pop()
+                    if eb.name in visited_eb:
+                        continue
+                    visited_eb.add(eb.name)
+                    eb.head += delta_local
+                    eb.tail += delta_local
+                    for child in eb.children:
+                        stack.append(child)
+                if lower_eb is not None:
+                    lower_eb.tail = hand_eb.head.copy()
+                hand_fit_deltas[side] = [round(delta_tuple[0], 4), round(delta_tuple[1], 4), round(delta_tuple[2], 4)]
+                armature_fitted = True
+        finally:
+            bpy.ops.object.mode_set(mode="OBJECT")
+        bpy.context.view_layer.update()
+
     # Precompute world-space bone segments for fallback / gap-filling skinning.
     arm_mw = armature.matrix_world
     bone_segments: list[tuple[str, Vector, Vector]] = [
@@ -365,6 +489,58 @@ def _run_in_blender(args: argparse.Namespace) -> int:
         for m in mesh_objs:
             assign_capsule_weights(m, [v.index for v in m.data.vertices])
 
+    # 3B. Clean weight bleeding (stop distal arm/hand bones from pulling capes, skirts, and torso).
+    weight_bleed_cleaned_verts = 0
+    if not args.no_clean_weight_bleeding:
+        arm_segments = [s for s in bone_segments if is_distal_arm_bone(s[0])]
+        torso_segments = [
+            s
+            for s in bone_segments
+            if not is_distal_arm_bone(s[0])
+            and not any(k in s[0].lower() for k in ("upperarm", "shoulder", "clavicle"))
+        ]
+        if arm_segments and torso_segments:
+            torso_half_w = min(0.24 * mesh_w, 0.24)
+            for m in mesh_objs:
+                arm_vg_indices = {
+                    vg.index for vg in m.vertex_groups if is_distal_arm_bone(vg.name)
+                }
+                if not arm_vg_indices:
+                    continue
+                vg_by_name = {vg.name: vg for vg in m.vertex_groups}
+                mw = m.matrix_world
+                for v in m.data.vertices:
+                    has_arm_w = any(
+                        g.group in arm_vg_indices and g.weight > 1e-4 for g in v.groups
+                    )
+                    if not has_arm_w:
+                        continue
+                    wco = mw @ v.co
+                    dist_arm = min(
+                        point_to_segment_dist(wco, h, t) for _, h, t in arm_segments
+                    )
+                    torso_dists = [
+                        (name, point_to_segment_dist(wco, h, t)) for name, h, t in torso_segments
+                    ]
+                    dist_torso = min(d for _, d in torso_dists)
+                    if not should_strip_arm_bleed(
+                        wco.x, wco.z, torso_half_w, float(min_fit.z), mesh_h, dist_arm, dist_torso
+                    ):
+                        continue
+                    for vg_idx in list(arm_vg_indices):
+                        m.vertex_groups[vg_idx].remove([v.index])
+                    rem_w = sum(
+                        g.weight for g in v.groups if g.group not in arm_vg_indices and g.weight > 1e-4
+                    )
+                    if rem_w <= 1e-4:
+                        for b_name, w_val in compute_inverse_distance_weights(
+                            torso_dists, max_influences=2
+                        ):
+                            vg = vg_by_name.get(b_name) or m.vertex_groups.new(name=b_name)
+                            vg_by_name[b_name] = vg
+                            vg.add([v.index], w_val, "REPLACE")
+                    weight_bleed_cleaned_verts += 1
+
     # 4. Enforce max bone influences and normalize all weights.
     for m in mesh_objs:
         bpy.ops.object.select_all(action="DESELECT")
@@ -441,6 +617,9 @@ def _run_in_blender(args: argparse.Namespace) -> int:
         "unweighted_before_fill": unweighted_before_fill,
         "unweighted_after": unweighted_after,
         "weight_method": weight_method,
+        "armature_fitted": armature_fitted,
+        "hand_fit_deltas": hand_fit_deltas,
+        "weight_bleed_cleaned_verts": weight_bleed_cleaned_verts,
         "max_influences_limit": max_influences,
         "max_influences_observed": observed_max_inf,
         "after_tris": after_tris,

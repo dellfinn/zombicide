@@ -71,6 +71,62 @@ def resolve_archetype_targets(
     }
 
 
+def is_protected_detail_vertex(
+    x: float,
+    z: float,
+    min_z: float,
+    total_h: float,
+    total_w: float,
+    preserve_head: bool = True,
+    preserve_hands: bool = True,
+) -> bool:
+    """Pure helper: classify whether a vertex lies in head/face or A-pose hand/finger zones."""
+    if total_h <= 1e-6 or total_w <= 1e-6:
+        return False
+    z_rel = (z - min_z) / total_h
+    x_rel = abs(x) / total_w
+    if preserve_head and z_rel >= 0.78 and x_rel <= 0.25:
+        return True
+    if preserve_hands and 0.30 <= z_rel <= 0.68 and x_rel >= 0.30:
+        return True
+    return False
+
+
+def select_small_island_faces(island_face_counts: list[int], min_ratio: float) -> list[int]:
+    """Pure helper: return indices of disconnected islands smaller than min_ratio of total faces."""
+    if min_ratio <= 0.0 or len(island_face_counts) <= 1:
+        return []
+    total = sum(island_face_counts)
+    if total <= 0:
+        return []
+    largest_idx = max(range(len(island_face_counts)), key=lambda i: island_face_counts[i])
+    return [
+        i
+        for i, count in enumerate(island_face_counts)
+        if i != largest_idx and (count / total) < min_ratio
+    ]
+
+
+def smooth_luma_grid(luma: Any, passes: int = 1) -> Any:
+    """Pure helper: apply a lightweight 3x3 box-blur pass to suppress painterly noise before Sobel."""
+    import numpy as np  # type: ignore[import-not-found]
+
+    out = np.asarray(luma, dtype=np.float32)
+    for _ in range(max(0, int(passes))):
+        out = (
+            out
+            + np.roll(out, 1, axis=0)
+            + np.roll(out, -1, axis=0)
+            + np.roll(out, 1, axis=1)
+            + np.roll(out, -1, axis=1)
+            + np.roll(np.roll(out, 1, axis=0), 1, axis=1)
+            + np.roll(np.roll(out, 1, axis=0), -1, axis=1)
+            + np.roll(np.roll(out, -1, axis=0), 1, axis=1)
+            + np.roll(np.roll(out, -1, axis=0), -1, axis=1)
+        ) / 9.0
+    return out
+
+
 def _extract_cli_args(argv: list[str]) -> list[str]:
     if "--" in argv:
         return argv[argv.index("--") + 1 :]
@@ -146,15 +202,32 @@ def build_parser() -> argparse.ArgumentParser:
         help="Desativa a proteção de densidade de vértices na região da cabeça/olhos durante a decimação.",
     )
     parser.add_argument(
+        "--no-preserve-hand-detail",
+        action="store_true",
+        help="Desativa a proteção de densidade de vértices nas mãos/dedos durante a decimação.",
+    )
+    parser.add_argument(
         "--no-clean-mesh",
         action="store_true",
         help="Desativa limpeza bmesh (merge-by-distance e recálculo de normais) antes da decimação.",
+    )
+    parser.add_argument(
+        "--remove-small-islands-ratio",
+        type=float,
+        default=0.0015,
+        help="Remove ilhas desconectadas menores que esta fração do total de faces (padrão: 0.0015; 0 desativa).",
     )
     parser.add_argument(
         "--normal-map-strength",
         type=float,
         default=0.0,
         help="Força do Normal Map Sobel gerado automaticamente a partir do albedo quando o material ainda não possui Normal Map (ex.: 0.55; 0 desativa).",
+    )
+    parser.add_argument(
+        "--normal-map-smooth",
+        type=int,
+        default=1,
+        help="Passadas de suavização 3x3 antes do Sobel para evitar ruído de pincelada (padrão: 1).",
     )
     parser.add_argument(
         "--report",
@@ -278,8 +351,11 @@ def _run_in_blender(args: argparse.Namespace) -> int:
         root.location = root.location + offset
     bpy.context.view_layer.update()
 
-    # Optional mesh cleanup before decimation (fixes non-manifold seams and inverted face normals around eyes/mouth).
+    # Optional mesh cleanup before decimation (fixes non-manifold seams, stray floating AI islands, and normals).
     clean_mesh = not args.no_clean_mesh
+    small_island_ratio = max(0.0, float(args.remove_small_islands_ratio))
+    removed_small_islands = 0
+    removed_island_faces = 0
     if clean_mesh:
         import bmesh  # type: ignore[import-not-found]
 
@@ -288,59 +364,103 @@ def _run_in_blender(args: argparse.Namespace) -> int:
             try:
                 bm.from_mesh(obj.data)
                 bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.0002)
+                if small_island_ratio > 0.0 and len(bm.faces) > 0:
+                    bm.faces.ensure_lookup_table()
+                    visited: set[int] = set()
+                    islands: list[list[Any]] = []
+                    for face in bm.faces:
+                        if face.index in visited:
+                            continue
+                        comp: list[Any] = []
+                        stack = [face]
+                        visited.add(face.index)
+                        while stack:
+                            cur = stack.pop()
+                            comp.append(cur)
+                            for edge in cur.edges:
+                                for adj in edge.link_faces:
+                                    if adj.index not in visited:
+                                        visited.add(adj.index)
+                                        stack.append(adj)
+                        islands.append(comp)
+                    drop_indices = select_small_island_faces(
+                        [len(c) for c in islands], small_island_ratio
+                    )
+                    if drop_indices:
+                        drop_faces = [f for idx in drop_indices for f in islands[idx]]
+                        removed_small_islands += len(drop_indices)
+                        removed_island_faces += len(drop_faces)
+                        bmesh.ops.delete(bm, geom=drop_faces, context="FACES")
                 bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
                 bm.to_mesh(obj.data)
                 obj.data.update()
             finally:
                 bm.free()
 
-    # Decimate if above triangle budget (preserving UVs, materials, and optionally head/eye detail).
+    # Decimate if above triangle budget (preserving UVs, materials, head/eyes, and A-pose hands/fingers).
     preserve_head_detail = not args.no_preserve_head_detail
+    preserve_hand_detail = not args.no_preserve_hand_detail
+    preserve_any_detail = preserve_head_detail or preserve_hand_detail
     decimated = False
     if before_tris > max_tris:
         decimated = True
         pre_min, pre_max = compute_world_bounds(mesh_objs)
         total_h = max(1e-4, float(pre_max.z - pre_min.z))
         total_w = max(1e-4, float(pre_max.x - pre_min.x))
-        head_z_threshold = float(pre_min.z) + 0.78 * total_h
-        head_half_x = 0.25 * total_w
+        pre_min_z = float(pre_min.z)
 
-        # Count protected vertices so we can adjust body ratio slightly to still hit overall budget.
         total_verts = 0
         protected_verts = 0
-        if preserve_head_detail:
+        if preserve_any_detail:
             for obj in mesh_objs:
                 mat = obj.matrix_world
                 for v in obj.data.vertices:
                     total_verts += 1
                     wco = mat @ v.co
-                    if wco.z >= head_z_threshold and abs(wco.x) <= head_half_x:
+                    if is_protected_detail_vertex(
+                        wco.x,
+                        wco.z,
+                        pre_min_z,
+                        total_h,
+                        total_w,
+                        preserve_head=preserve_head_detail,
+                        preserve_hands=preserve_hand_detail,
+                    ):
                         protected_verts += 1
 
-        if preserve_head_detail and protected_verts > 0 and total_verts > protected_verts:
-            body_verts = total_verts - protected_verts
-            target_body = max(1.0, float(max_tris) * (1.0 - (protected_verts / total_verts) * 0.5) - protected_verts)
-            # Keep ratio bounded so body doesn't collapse on tiny meshes while protecting face detail.
-            if protected_verts >= max_tris * 0.75:
-                ratio = max(0.05, min(1.0, float(max_tris) / float(before_tris)))
-            else:
-                ratio = max(0.05, min(1.0, (float(max_tris) / float(before_tris)) * (total_verts / max(1.0, body_verts))))
-                _ = target_body
+        est_protected_tris = before_tris * (float(protected_verts) / float(max(1, total_verts)))
+        use_detail_group = (
+            preserve_any_detail
+            and protected_verts > 0
+            and total_verts > protected_verts
+            and est_protected_tris < (max_tris * 0.55)
+        )
+        if use_detail_group:
+            est_body_tris = max(1.0, float(before_tris) - est_protected_tris)
+            ratio = max(0.05, min(1.0, (float(max_tris) - est_protected_tris) / est_body_tris))
         else:
             ratio = max(0.02, min(1.0, float(max_tris) / float(before_tris)))
 
         for obj in mesh_objs:
             protect_vg = None
-            if preserve_head_detail and protected_verts > 0 and protected_verts < max_tris * 0.75:
+            if use_detail_group:
                 mat = obj.matrix_world
-                head_indices = [
+                detail_indices = [
                     v.index
                     for v in obj.data.vertices
-                    if (mat @ v.co).z >= head_z_threshold and abs((mat @ v.co).x) <= head_half_x
+                    if is_protected_detail_vertex(
+                        (mat @ v.co).x,
+                        (mat @ v.co).z,
+                        pre_min_z,
+                        total_h,
+                        total_w,
+                        preserve_head=preserve_head_detail,
+                        preserve_hands=preserve_hand_detail,
+                    )
                 ]
-                if 0 < len(head_indices) < len(obj.data.vertices):
-                    protect_vg = obj.vertex_groups.new(name="_HeadProtect")
-                    protect_vg.add(head_indices, 1.0, "REPLACE")
+                if 0 < len(detail_indices) < len(obj.data.vertices):
+                    protect_vg = obj.vertex_groups.new(name="_DetailProtect")
+                    protect_vg.add(detail_indices, 1.0, "REPLACE")
 
             bpy.ops.object.select_all(action="DESELECT")
             obj.select_set(True)
@@ -355,7 +475,7 @@ def _run_in_blender(args: argparse.Namespace) -> int:
             bpy.ops.object.modifier_apply(modifier=mod.name)
 
             if protect_vg is not None:
-                vg_ref = obj.vertex_groups.get("_HeadProtect")
+                vg_ref = obj.vertex_groups.get("_DetailProtect")
                 if vg_ref is not None:
                     obj.vertex_groups.remove(vg_ref)
         bpy.context.view_layer.update()
@@ -403,7 +523,7 @@ def _run_in_blender(args: argparse.Namespace) -> int:
                         return found
         return None
 
-    def _generate_sobel_normal_maps(strength: float) -> int:
+    def _generate_sobel_normal_maps(strength: float, smooth_passes: int = 1) -> int:
         import numpy as np  # type: ignore[import-not-found]
 
         created_count = 0
@@ -429,6 +549,8 @@ def _run_in_blender(args: argparse.Namespace) -> int:
             px = np.array(src_img.pixels[:], dtype=np.float32).reshape((h, w, 4))
             rgb = px[..., :3]
             luma = 0.299 * rgb[..., 0] + 0.587 * rgb[..., 1] + 0.114 * rgb[..., 2]
+            if smooth_passes > 0:
+                luma = smooth_luma_grid(luma, passes=smooth_passes)
 
             gx = (np.roll(luma, -1, axis=1) - np.roll(luma, 1, axis=1)) * 2.5
             gy = (np.roll(luma, -1, axis=0) - np.roll(luma, 1, axis=0)) * 2.5
@@ -461,8 +583,11 @@ def _run_in_blender(args: argparse.Namespace) -> int:
         return created_count
 
     normal_map_strength = float(args.normal_map_strength)
+    normal_map_smooth = max(0, int(args.normal_map_smooth))
     generated_normal_maps = (
-        _generate_sobel_normal_maps(normal_map_strength) if normal_map_strength > 0.0 else 0
+        _generate_sobel_normal_maps(normal_map_strength, smooth_passes=normal_map_smooth)
+        if normal_map_strength > 0.0
+        else 0
     )
 
     # Recompute final stats in Blender Z-up space (mapped to glTF Y-up).
@@ -508,9 +633,13 @@ def _run_in_blender(args: argparse.Namespace) -> int:
         "image_format": args.image_format,
         "image_quality": int(args.image_quality),
         "preserve_head_detail": preserve_head_detail,
+        "preserve_hand_detail": preserve_hand_detail,
         "clean_mesh": clean_mesh,
+        "removed_small_islands": removed_small_islands,
+        "removed_island_faces": removed_island_faces,
         "generated_normal_maps": generated_normal_maps,
         "normal_map_strength": normal_map_strength,
+        "normal_map_smooth": normal_map_smooth,
     }
 
     if args.report:

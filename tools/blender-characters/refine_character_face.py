@@ -36,6 +36,144 @@ DEFAULT_LANDMARKS = {
 }
 
 
+def delight_face_albedo_rgb(
+    rgb: Any,
+    mask: Any,
+    shadow_threshold: float = 0.22,
+    lift_strength: float = 0.48,
+) -> Any:
+    """Pure helper: smoothly lift overly dark AI-baked shadows in the facial UV mask without washing highlights."""
+    import numpy as np  # type: ignore[import-not-found]
+
+    out = np.asarray(rgb, dtype=np.float32).copy()
+    m = np.clip(np.asarray(mask, dtype=np.float32), 0.0, 1.0)
+    if m.ndim == 2:
+        m = m[..., None]
+    luma = 0.299 * out[..., 0:1] + 0.587 * out[..., 1:2] + 0.114 * out[..., 2:3]
+    deficit = np.clip((shadow_threshold - luma) / max(1e-4, shadow_threshold), 0.0, 1.0)
+    lift = (deficit ** 1.35) * lift_strength * shadow_threshold * m
+    return np.clip(out + lift, 0.0, 1.0)
+
+
+def _run_hero_delight_and_pbr(
+    body_obj: Any,
+    normal_strength: float = 0.42,
+    shadow_threshold: float = 0.22,
+    shadow_lift: float = 0.48,
+) -> dict[str, Any]:
+    """Lift baked AI shadows on the hero face UV region and build smoothed Sobel normal + selective PBR."""
+    import bpy  # type: ignore[import-not-found]
+    import numpy as np  # type: ignore[import-not-found]
+
+    albedo_img = None
+    mat = body_obj.data.materials[0] if body_obj.data.materials else None
+    bsdf = None
+    if mat and mat.use_nodes and mat.node_tree:
+        bsdf = next((n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None)
+        if bsdf and bsdf.inputs.get("Base Color") and bsdf.inputs["Base Color"].is_linked:
+            from_n = bsdf.inputs["Base Color"].links[0].from_node
+            if from_n.type == "TEX_IMAGE" and from_n.image is not None:
+                albedo_img = from_n.image
+
+    if albedo_img is None:
+        return {"delighted": False, "normal_map_updated": False}
+
+    w, h = int(albedo_img.size[0]), int(albedo_img.size[1])
+    if w <= 1 or h <= 1:
+        return {"delighted": False, "normal_map_updated": False}
+
+    # Build a soft UV mask covering the front-head/face region (top 24% height, front -Y side)
+    me = body_obj.data
+    mw = body_obj.matrix_world
+    zs = [(mw @ v.co).z for v in me.vertices]
+    ys = [(mw @ v.co).y for v in me.vertices]
+    z_min, z_max = min(zs), max(zs)
+    y_mid = (min(ys) + max(ys)) * 0.5
+    total_h = max(1e-4, z_max - z_min)
+    face_z_floor = z_min + 0.76 * total_h
+
+    face_mask = np.zeros((h, w), dtype=np.float32)
+    uv_layer = me.uv_layers.active.data if me.uv_layers else None
+    face_uv_hits = 0
+    if uv_layer is not None:
+        rad_px = max(4, w // 128)
+        for poly in me.polygons:
+            for li in poly.loop_indices:
+                wco = mw @ me.vertices[me.loops[li].vertex_index].co
+                if wco.z >= face_z_floor and wco.y <= y_mid + 0.02:
+                    u, v = uv_layer[li].uv
+                    px_x = int(round(max(0.0, min(1.0, u)) * (w - 1)))
+                    px_y = int(round(max(0.0, min(1.0, v)) * (h - 1)))
+                    y0, y1 = max(0, px_y - rad_px), min(h, px_y + rad_px + 1)
+                    x0, x1 = max(0, px_x - rad_px), min(w, px_x + rad_px + 1)
+                    face_mask[y0:y1, x0:x1] = 1.0
+                    face_uv_hits += 1
+
+    px = np.array(albedo_img.pixels[:], dtype=np.float32).reshape((h, w, 4))
+    rgb = px[..., :3]
+    delighted = False
+    if face_uv_hits > 0:
+        px[..., :3] = delight_face_albedo_rgb(
+            rgb, face_mask, shadow_threshold=shadow_threshold, lift_strength=shadow_lift
+        )
+        albedo_img.pixels.foreach_set(px.ravel())
+        albedo_img.pack()
+        delighted = True
+
+    # Smoothed Sobel normal map with damped strength over facial skin to prevent brushstroke noise
+    normal_updated = False
+    if bsdf is not None and mat is not None and mat.node_tree is not None:
+        rgb_new = px[..., :3]
+        luma = 0.299 * rgb_new[..., 0] + 0.587 * rgb_new[..., 1] + 0.114 * rgb_new[..., 2]
+        luma_s = (
+            luma
+            + np.roll(luma, 1, axis=0)
+            + np.roll(luma, -1, axis=0)
+            + np.roll(luma, 1, axis=1)
+            + np.roll(luma, -1, axis=1)
+        ) / 5.0
+        gx = (np.roll(luma_s, -1, axis=1) - np.roll(luma_s, 1, axis=1)) * 2.2
+        gy = (np.roll(luma_s, -1, axis=0) - np.roll(luma_s, 1, axis=0)) * 2.2
+        damp = 1.0 - 0.65 * face_mask
+        nx = -gx * 2.0 * damp
+        ny = -gy * 2.0 * damp
+        nz = np.ones_like(luma_s)
+        length = np.sqrt(nx * nx + ny * ny + nz * nz) + 1e-6
+        norm_rgba = np.ones((h, w, 4), dtype=np.float32)
+        norm_rgba[..., 0] = np.clip((nx / length) * 0.5 + 0.5, 0.0, 1.0)
+        norm_rgba[..., 1] = np.clip((ny / length) * 0.5 + 0.5, 0.0, 1.0)
+        norm_rgba[..., 2] = np.clip((nz / length) * 0.5 + 0.5, 0.0, 1.0)
+
+        nrm_img = bpy.data.images.get("_HeroSobelNormal") or bpy.data.images.new(
+            "_HeroSobelNormal", width=w, height=h, alpha=False
+        )
+        nrm_img.colorspace_settings.name = "Non-Color"
+        nrm_img.pixels.foreach_set(norm_rgba.ravel())
+        nrm_img.pack()
+
+        nt = mat.node_tree
+        tex_n = next((n for n in nt.nodes if n.name == "_HeroSobelNormTex"), None)
+        if tex_n is None:
+            tex_n = nt.nodes.new("ShaderNodeTexImage")
+            tex_n.name = "_HeroSobelNormTex"
+        tex_n.image = nrm_img
+        nmap_n = next((n for n in nt.nodes if n.name == "_HeroSobelNormMap"), None)
+        if nmap_n is None:
+            nmap_n = nt.nodes.new("ShaderNodeNormalMap")
+            nmap_n.name = "_HeroSobelNormMap"
+        nmap_n.inputs["Strength"].default_value = float(normal_strength)
+        nt.links.new(tex_n.outputs["Color"], nmap_n.inputs["Color"])
+        nt.links.new(nmap_n.outputs["Normal"], bsdf.inputs["Normal"])
+        normal_updated = True
+
+    return {
+        "delighted": delighted,
+        "face_uv_hits": face_uv_hits,
+        "normal_map_updated": normal_updated,
+        "normal_strength": float(normal_strength),
+    }
+
+
 def _extract_cli_args(argv: list[str]) -> list[str]:
     if "--" in argv:
         return argv[argv.index("--") + 1 :]
@@ -44,14 +182,32 @@ def _extract_cli_args(argv: list[str]) -> list[str]:
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        description="Refina olhos, boca, dentes e PBR do rosto de um personagem .glb no Blender 5.3."
+        description="Refina olhos, boca, dentes, delighting facial e PBR de um personagem .glb no Blender 5.3."
     )
     parser.add_argument("--input", required=True, help="GLB rigado de entrada.")
     parser.add_argument("--output", required=True, help="GLB refinado de saída.")
     parser.add_argument(
+        "--mode",
+        choices=["abomination", "hero"],
+        default="abomination",
+        help="Preset de refino: 'abomination' (olhos emissivos + dentes 3D) ou 'hero' (delighting facial + PBR seletivo).",
+    )
+    parser.add_argument(
         "--stages",
         default="sculpt,eyes,mouth,pbr",
-        help="Lista separada por vírgula: sculpt,eyes,mouth,pbr (padrão: todas).",
+        help="Lista separada por vírgula: sculpt,eyes,mouth,pbr (no modo hero: delight,pbr).",
+    )
+    parser.add_argument(
+        "--shadow-threshold",
+        type=float,
+        default=0.22,
+        help="Limiar de luminância para levantar sombras assadas no rosto (modo hero, padrão: 0.22).",
+    )
+    parser.add_argument(
+        "--shadow-lift",
+        type=float,
+        default=0.48,
+        help="Intensidade do delighting nas órbitas/queixo (modo hero, padrão: 0.48).",
     )
     parser.add_argument("--render-sheet", default=None, help="PNG 3-ângulos do rosto para inspeção.")
     parser.add_argument("--render-size", type=int, default=512, help="Tamanho de cada painel.")
@@ -649,55 +805,63 @@ def _run_in_blender(args: argparse.Namespace) -> int:
     if ico is not None:
         bpy.data.objects.remove(ico, do_unlink=True)
 
-    # Probe exact front surface Y coordinates via raycast before carving.
-    deps = bpy.context.evaluated_depsgraph_get()
-    eye_r = Vector(DEFAULT_LANDMARKS["eye_r"])
-    eye_l = Vector(DEFAULT_LANDMARKS["eye_l"])
-    nose = Vector(DEFAULT_LANDMARKS["nose"])
-    mouth = Vector(DEFAULT_LANDMARKS["mouth"])
+    stats: dict[str, Any] = {"mode": args.mode, "stages": sorted(stages)}
 
-    for label, pt in (("eye_r", eye_r), ("eye_l", eye_l), ("nose", nose), ("mouth", mouth)):
-        hy = _raycast_face_surface(deps, body_obj, pt.x, pt.z)
-        if hy is not None:
-            pt.y = hy
-        print(f"[refine] Landmark {label}: {[round(c, 4) for c in pt]}", flush=True)
-
-    stats: dict[str, Any] = {"stages": sorted(stages)}
-
-    if "sculpt" in stages:
-        stats["sculpt"] = _run_sculpt_stage(
+    if args.mode == "hero":
+        stats["hero_refine"] = _run_hero_delight_and_pbr(
             body_obj,
-            eye_r,
-            eye_l,
-            nose,
-            mouth,
-            socket_depth=args.socket_carve_depth,
-            mouth_depth=args.mouth_carve_depth,
+            normal_strength=args.normal_strength,
+            shadow_threshold=args.shadow_threshold,
+            shadow_lift=args.shadow_lift,
         )
+    else:
+        # Probe exact front surface Y coordinates via raycast before carving.
+        deps = bpy.context.evaluated_depsgraph_get()
+        eye_r = Vector(DEFAULT_LANDMARKS["eye_r"])
+        eye_l = Vector(DEFAULT_LANDMARKS["eye_l"])
+        nose = Vector(DEFAULT_LANDMARKS["nose"])
+        mouth = Vector(DEFAULT_LANDMARKS["mouth"])
 
-    if "eyes" in stages:
-        eye_objs = _build_eyes(
-            armature,
-            eye_r,
-            eye_l,
-            eye_radius=args.eye_radius,
-            eye_y_offset=args.eye_y_offset,
-            emission_strength=args.eye_emission,
-        )
-        stats["eyes"] = {"objects_added": [o.name for o in eye_objs]}
+        for label, pt in (("eye_r", eye_r), ("eye_l", eye_l), ("nose", nose), ("mouth", mouth)):
+            hy = _raycast_face_surface(deps, body_obj, pt.x, pt.z)
+            if hy is not None:
+                pt.y = hy
+            print(f"[refine] Landmark {label}: {[round(c, 4) for c in pt]}", flush=True)
 
-    if "mouth" in stages:
-        mouth_objs = _build_mouth_and_teeth(
-            armature,
-            mouth,
-            mouth_width=args.mouth_width,
-            mouth_height=args.mouth_height,
-            tooth_scale=args.tooth_scale,
-        )
-        stats["mouth"] = {"objects_added": [o.name for o in mouth_objs]}
+        if "sculpt" in stages:
+            stats["sculpt"] = _run_sculpt_stage(
+                body_obj,
+                eye_r,
+                eye_l,
+                nose,
+                mouth,
+                socket_depth=args.socket_carve_depth,
+                mouth_depth=args.mouth_carve_depth,
+            )
 
-    if "pbr" in stages:
-        stats["pbr"] = _run_pbr_stage(normal_strength=args.normal_strength)
+        if "eyes" in stages:
+            eye_objs = _build_eyes(
+                armature,
+                eye_r,
+                eye_l,
+                eye_radius=args.eye_radius,
+                eye_y_offset=args.eye_y_offset,
+                emission_strength=args.eye_emission,
+            )
+            stats["eyes"] = {"objects_added": [o.name for o in eye_objs]}
+
+        if "mouth" in stages:
+            mouth_objs = _build_mouth_and_teeth(
+                armature,
+                mouth,
+                mouth_width=args.mouth_width,
+                mouth_height=args.mouth_height,
+                tooth_scale=args.tooth_scale,
+            )
+            stats["mouth"] = {"objects_added": [o.name for o in mouth_objs]}
+
+        if "pbr" in stages:
+            stats["pbr"] = _run_pbr_stage(normal_strength=args.normal_strength)
 
     # Count final triangles and export rigged GLB.
     total_tris = 0
