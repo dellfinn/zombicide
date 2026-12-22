@@ -1,4 +1,12 @@
-import { memo, useCallback, useEffect, useMemo, type Dispatch, type SetStateAction } from "react";
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type Dispatch,
+  type SetStateAction,
+} from "react";
 import { Canvas, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import type { DoorId, ZoneId } from "../../../../packages/engine/navigation";
@@ -12,12 +20,7 @@ import styles from "../GameApp.module.css";
 import { RenderCounterProbe } from "../perf/renderProfiler";
 import { recordShaderWarmupStats, registerWebGlRendererForPerf } from "../perf/runtimeMetrics";
 import { warmupBoardShaders } from "../perf/shaderWarmup";
-import {
-  BoardRenderer,
-  DEFAULT_TILE_SIZE,
-  getTileScaleRatio,
-  type FloorRenderMode,
-} from "../visual/board";
+import { BoardRenderer, DEFAULT_TILE_SIZE, type FloorRenderMode } from "../visual/board";
 import { CameraController, CameraProvider } from "../visual/camera";
 import {
   BoardToken3D,
@@ -30,6 +33,7 @@ import {
 import { ActiveHeroLight } from "../visual/effects/ActiveHeroLight";
 import { Atmosphere } from "../visual/effects/Atmosphere";
 import { BoardDecalsLayer } from "../visual/effects/BoardDecalsLayer";
+import { DoorGlowDecals } from "../visual/effects/DoorGlowDecals";
 import { EventEffectsLayer } from "../visual/effects/EventEffects";
 import { RoomShadows } from "../visual/effects/RoomShadows";
 import { SceneEnvironmentAndPost } from "../visual/effects/SceneEnvironmentAndPost";
@@ -47,6 +51,29 @@ import { buildVaultDoorLabel, isVaultDoorLocked } from "./vaultHelpers";
 const CAMERA_SETTINGS = { position: [8, 22, 16] as [number, number, number], near: 0.1, far: 150 };
 const BOARD_LIGHTING = { preset: "twilight" as const };
 const BACKGROUND_ARGS: [string] = ["#0c0a09"];
+
+function useDocumentHidden(): boolean {
+  const [isHidden, setIsHidden] = useState<boolean>(() =>
+    typeof document !== "undefined" ? document.visibilityState === "hidden" : false,
+  );
+
+  useEffect(() => {
+    if (typeof document === "undefined") {
+      return () => {
+        /* no-op */
+      };
+    }
+    const handleVisibilityChange = () => {
+      setIsHidden(document.visibilityState === "hidden");
+    };
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    return () => {
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+    };
+  }, []);
+
+  return isHidden;
+}
 
 function BoardShaderWarmup() {
   const gl = useThree((state) => state.gl);
@@ -201,14 +228,18 @@ export const GameBoardCanvas = memo(function GameBoardCanvas({
   onPickupVaultArtifact,
   onSelectExitZone,
 }: GameBoardCanvasProps) {
+  const isHidden = useDocumentHidden();
+
   const dpr = useMemo<[number, number]>(
-    () => (graphicsQuality === "low" ? [1, 1] : graphicsQuality === "medium" ? [1, 1.5] : [1, 2]),
+    () =>
+      graphicsQuality === "low" ? [1, 1] : graphicsQuality === "medium" ? [1, 1.25] : [1, 1.5],
     [graphicsQuality],
   );
 
   const glConfig = useMemo(
     () => ({
-      antialias: graphicsQuality !== "low",
+      antialias: graphicsQuality === "low",
+      powerPreference: "high-performance" as const,
       toneMapping: THREE.AgXToneMapping,
       toneMappingExposure: 1.02,
     }),
@@ -262,7 +293,7 @@ export const GameBoardCanvas = memo(function GameBoardCanvas({
     >
       <CameraProvider>
         <Canvas
-          frameloop="demand"
+          frameloop={isHidden ? "never" : "always"}
           orthographic
           shadows={shadowsEnabled}
           dpr={dpr}
@@ -318,16 +349,11 @@ export const GameBoardCanvas = memo(function GameBoardCanvas({
             />
             <BoardShaderWarmup />
             <EventEffectsLayer cues={cues} finish={finish} />
-            {doorPlacements.slice(0, 4).map((door) => (
-              <pointLight
-                key={door.doorId}
-                position={[door.placement.position[0], 1.05, door.placement.position[2]]}
-                color="#ff9340"
-                intensity={door.state === "open" ? 6.8 : 3.4}
-                distance={4.6 * getTileScaleRatio(DEFAULT_TILE_SIZE)}
-                decay={1.65}
-              />
-            ))}
+            <DoorGlowDecals
+              doors={doorPlacements}
+              tileSize={DEFAULT_TILE_SIZE}
+              reducedMotion={reducedMotion}
+            />
             <NavigationLayer
               boardView={boardView}
               zoneBounds={zoneBoundsById}

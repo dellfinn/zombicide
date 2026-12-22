@@ -1,5 +1,5 @@
 import { useEffect, useRef, type JSX } from "react";
-import { useFrame, useThree } from "@react-three/fiber";
+import { useFrame } from "@react-three/fiber";
 import { MathUtils, type PointLight } from "three";
 
 export const ACTIVE_HERO_LIGHT_DEFAULT_COLOR = "#ffaa55";
@@ -11,8 +11,6 @@ export const ACTIVE_HERO_LIGHT_FLICKER_MIN = 0.88;
 export const ACTIVE_HERO_LIGHT_FLICKER_MAX = 1.12;
 
 const POSITION_DAMP_LAMBDA = 9.0;
-const POSITION_SETTLE_EPSILON_SQ = 1e-5;
-const FLICKER_INVALIDATE_INTERVAL_SEC = 0.05;
 
 export interface ActiveHeroLightProps {
   readonly position: readonly [number, number, number] | null;
@@ -57,12 +55,10 @@ interface HeroLightFrameParams {
   readonly elapsedSec: number;
   readonly rawDelta: number;
   readonly initializedRef: { current: boolean };
-  readonly flickerAccumRef: { current: number };
-  readonly invalidate: () => void;
 }
 
 function stepHeroLightFrame(p: HeroLightFrameParams): void {
-  const { light, targetX, targetY, targetZ, intensity, reducedMotion, invalidate } = p;
+  const { light, targetX, targetY, targetZ, intensity, reducedMotion } = p;
   if (reducedMotion) {
     if (
       light.position.x !== targetX ||
@@ -72,10 +68,10 @@ function stepHeroLightFrame(p: HeroLightFrameParams): void {
     ) {
       light.position.set(targetX, targetY, targetZ);
       light.intensity = intensity;
-      invalidate();
     }
     return;
   }
+
   const delta = Math.min(Math.max(p.rawDelta, 0), 0.05);
   if (!p.initializedRef.current) {
     light.position.set(targetX, targetY, targetZ);
@@ -85,21 +81,7 @@ function stepHeroLightFrame(p: HeroLightFrameParams): void {
     light.position.y = MathUtils.damp(light.position.y, targetY, POSITION_DAMP_LAMBDA, delta);
     light.position.z = MathUtils.damp(light.position.z, targetZ, POSITION_DAMP_LAMBDA, delta);
   }
-  const dx = targetX - light.position.x;
-  const dy = targetY - light.position.y;
-  const dz = targetZ - light.position.z;
-  const isMoving = dx * dx + dy * dy + dz * dz > POSITION_SETTLE_EPSILON_SQ;
   light.intensity = intensity * computeHeroLanternFlicker(p.elapsedSec, false);
-  if (isMoving) {
-    p.flickerAccumRef.current = 0;
-    invalidate();
-  } else {
-    p.flickerAccumRef.current += delta;
-    if (p.flickerAccumRef.current >= FLICKER_INVALIDATE_INTERVAL_SEC) {
-      p.flickerAccumRef.current = 0;
-      invalidate();
-    }
-  }
 }
 
 function useHeroLightLoop(
@@ -108,14 +90,11 @@ function useHeroLightLoop(
   intensity: number,
   reducedMotion: boolean,
 ): void {
-  const invalidate = useThree((state) => state.invalidate);
   const initializedRef = useRef(false);
-  const flickerAccumRef = useRef(0);
 
   useEffect(() => {
     if (!target) {
       initializedRef.current = false;
-      invalidate();
       return;
     }
     const light = lightRef.current;
@@ -124,8 +103,7 @@ function useHeroLightLoop(
       light.intensity = intensity;
       initializedRef.current = true;
     }
-    invalidate();
-  });
+  }, [intensity, lightRef, reducedMotion, target]);
 
   useFrame((state, rawDelta) => {
     if (!lightRef.current || !target) return;
@@ -139,8 +117,6 @@ function useHeroLightLoop(
       elapsedSec: state.clock.getElapsedTime(),
       rawDelta,
       initializedRef,
-      flickerAccumRef,
-      invalidate,
     });
   });
 }
