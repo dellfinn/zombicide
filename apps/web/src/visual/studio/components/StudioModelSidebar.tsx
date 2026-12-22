@@ -13,7 +13,16 @@ export interface StudioModelSidebarProps {
 }
 
 const HERO_COUNT = STUDIO_MODELS.filter((m) => m.kind === "hero").length;
-const ENEMY_COUNT = STUDIO_MODELS.length - HERO_COUNT;
+const ENEMY_COUNT = STUDIO_MODELS.filter((m) => m.kind === "enemy").length;
+const ITEM_COUNT = STUDIO_MODELS.filter((m) => m.kind === "item").length;
+
+const KIND_META: Readonly<
+  Record<StudioModelEntry["kind"], { readonly label: string; readonly className: string }>
+> = {
+  hero: { label: "Herói", className: styles.kindHero },
+  enemy: { label: "Zumbi", className: styles.kindEnemy },
+  item: { label: "Item", className: styles.kindItem },
+};
 
 function ModelCategoryTabs({
   categoryFilter,
@@ -26,6 +35,7 @@ function ModelCategoryTabs({
     { id: "all", label: `Todos (${STUDIO_MODELS.length})` },
     { id: "hero", label: `Heróis (${HERO_COUNT})` },
     { id: "enemy", label: `Zumbis (${ENEMY_COUNT})` },
+    { id: "item", label: `Itens (${ITEM_COUNT})` },
   ];
   return (
     <div className={styles.filterTabs} role="tablist" aria-label="Filtrar categoria">
@@ -57,6 +67,7 @@ function ModelCatalogItem({
   readonly onSelect: (modelId: string) => void;
 }) {
   const heightMeters = entry.manifest.heightMeters;
+  const kindMeta = KIND_META[entry.kind];
   return (
     <button
       type="button"
@@ -72,11 +83,7 @@ function ModelCatalogItem({
           {heightMeters !== undefined && heightMeters > 0 ? ` · ${heightMeters}m` : ""}
         </span>
       </div>
-      <span
-        className={`${styles.kindTag} ${entry.kind === "hero" ? styles.kindHero : styles.kindEnemy}`}
-      >
-        {entry.kind === "hero" ? "Herói" : "Zumbi"}
-      </span>
+      <span className={`${styles.kindTag} ${kindMeta.className}`}>{kindMeta.label}</span>
     </button>
   );
 }
@@ -98,7 +105,7 @@ export const StudioModelSidebar = memo(function StudioModelSidebar({
         <input
           type="search"
           className={styles.searchInput}
-          placeholder="Buscar herói ou zumbi..."
+          placeholder="Buscar herói, zumbi ou item..."
           value={searchQuery}
           onChange={(e) => {
             setSearchQuery(e.target.value);

@@ -42,8 +42,17 @@
 
 .filterTabs {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 4px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.filterTabs .pillBtn {
+  width: 100%;
+  min-width: 0;
+  padding: 5px 6px;
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .modelList {
@@ -126,4 +135,10 @@
   background: rgba(214, 78, 78, 0.18);
   color: #f6a4a4;
   border: 1px solid rgba(214, 78, 78, 0.35);
+}
+
+.kindItem {
+  background: rgba(217, 168, 78, 0.18);
+  color: #f6d58f;
+  border: 1px solid rgba(217, 168, 78, 0.38);
 }

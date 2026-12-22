@@ -108,15 +108,41 @@ export function useStudioGltfLoader({
           const size = new THREE.Vector3();
           box.getCenter(center);
           box.getSize(size);
-          scene.position.x -= center.x;
-          scene.position.z -= center.z;
-          scene.position.y -= box.min.y;
           boundingBox = {
             width: Number(size.x.toFixed(2)),
             height: Number(size.y.toFixed(2)),
             depth: Number(size.z.toFixed(2)),
             minY: Number(box.min.y.toFixed(3)),
           };
+
+          if (model.kind === "item") {
+            const maxDim = Math.max(size.x, size.y, size.z);
+            if (maxDim > 0) {
+              const displayScale = 1.25 / maxDim;
+              scene.scale.multiplyScalar(displayScale);
+            }
+            scene.updateMatrixWorld(true);
+            const scaledBox = new THREE.Box3();
+            scene.traverse((node) => {
+              if (node instanceof THREE.Mesh && node.visible) {
+                scaledBox.expandByObject(node);
+              }
+            });
+            if (!scaledBox.isEmpty()) {
+              const scaledCenter = new THREE.Vector3();
+              const scaledSize = new THREE.Vector3();
+              scaledBox.getCenter(scaledCenter);
+              scaledBox.getSize(scaledSize);
+              const targetMinY = Math.max(0.18, 0.9 - scaledSize.y / 2);
+              scene.position.x -= scaledCenter.x;
+              scene.position.z -= scaledCenter.z;
+              scene.position.y += targetMinY - scaledBox.min.y;
+            }
+          } else {
+            scene.position.x -= center.x;
+            scene.position.z -= center.z;
+            scene.position.y -= box.min.y;
+          }
         }
 
         const root = new THREE.Group();

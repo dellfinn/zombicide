@@ -141,18 +141,25 @@ function ClipListCard({
 }
 
 function DebugOverlaysCard(props: StudioInspectorPanelProps) {
+  const isItem = props.selectedModel.kind === "item";
   const buttons = [
-    { label: "Esqueleto", active: props.showSkeleton, onClick: props.onToggleSkeleton },
+    ...(isItem
+      ? []
+      : [{ label: "Esqueleto", active: props.showSkeleton, onClick: props.onToggleSkeleton }]),
     { label: "Wireframe", active: props.showWireframe, onClick: props.onToggleWireframe },
     { label: "Bounding Box", active: props.showBounds, onClick: props.onToggleBounds },
     { label: "Grade / Eixos", active: props.showGrid, onClick: props.onToggleGrid },
     { label: "Base Mesa", active: props.showBase, onClick: props.onToggleBase },
-    {
-      label: "Modo Jogo",
-      active: props.hidePresentationNodes,
-      onClick: props.onToggleHidePresentationNodes,
-      title: "Oculta nós soltos de apresentação (como Espada/Arco embutidos no GLB)",
-    },
+    ...(isItem
+      ? []
+      : [
+          {
+            label: "Modo Jogo",
+            active: props.hidePresentationNodes,
+            onClick: props.onToggleHidePresentationNodes,
+            title: "Oculta nós soltos de apresentação (como Espada/Arco embutidos no GLB)",
+          },
+        ]),
   ];
   return (
     <div className={styles.panelCard}>
@@ -175,20 +182,25 @@ function DebugOverlaysCard(props: StudioInspectorPanelProps) {
 }
 
 function InspectorTabContent(props: StudioInspectorPanelProps) {
+  const isStaticItem = props.selectedModel.kind === "item" && props.telemetry.clips.length === 0;
   return (
     <>
-      <VisualStatesCard
-        selectedModel={props.selectedModel}
-        selectedClipName={props.selectedClipName}
-        availableClipSet={props.availableClipSet}
-        coverage={props.coverage}
-        onSelectVisualState={props.onSelectVisualState}
-      />
-      <ClipListCard
-        clips={props.telemetry.clips}
-        selectedClipName={props.selectedClipName}
-        onSelectClip={props.onSelectClip}
-      />
+      {isStaticItem ? null : (
+        <>
+          <VisualStatesCard
+            selectedModel={props.selectedModel}
+            selectedClipName={props.selectedClipName}
+            availableClipSet={props.availableClipSet}
+            coverage={props.coverage}
+            onSelectVisualState={props.onSelectVisualState}
+          />
+          <ClipListCard
+            clips={props.telemetry.clips}
+            selectedClipName={props.selectedClipName}
+            onSelectClip={props.onSelectClip}
+          />
+        </>
+      )}
       {props.selectedModel.kind === "hero" ? (
         <StudioLoadoutBar
           presets={props.loadoutPresets}

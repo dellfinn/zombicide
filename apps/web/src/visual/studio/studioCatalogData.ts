@@ -1,6 +1,11 @@
 import type { CharacterClipName, VisualAnimationState } from "../animations/types.ts";
 import { VISUAL_STATE_TO_CLIP } from "../animations/types.ts";
-import { ENEMY_MANIFEST, HERO_MANIFEST, type AssetManifestEntry } from "../assets/assetManifest.ts";
+import {
+  ENEMY_MANIFEST,
+  EQUIPMENT_MANIFEST,
+  HERO_MANIFEST,
+  type AssetManifestEntry,
+} from "../assets/assetManifest.ts";
 import type { StudioEquipmentId } from "./studioCatalogEquipment.ts";
 
 export {
@@ -14,7 +19,7 @@ export {
   type StudioEquipmentOption,
 } from "./studioCatalogEquipment.ts";
 
-export type StudioModelKind = "hero" | "enemy";
+export type StudioModelKind = "hero" | "enemy" | "item";
 export type StudioCategoryFilter = "all" | StudioModelKind;
 export type StudioCameraPresetId = "front" | "isometric" | "side" | "back" | "face";
 export type StudioLightingPresetId = "studio" | "tabletop" | "contrast";
@@ -197,6 +202,43 @@ const ENEMY_LABELS: Readonly<Record<string, { label: string; subtitle: string }>
   necromante: { label: "Necromante", subtitle: "Inimigo Especial · Necromancer" },
 };
 
+const ITEM_LABELS: Readonly<Record<string, { label: string; subtitle: string }>> = {
+  adaga: { label: "Adaga", subtitle: "Arma Leve · Corpo a Corpo" },
+  agua: { label: "Água", subtitle: "Provisão · Consumível" },
+  "arco-curto": { label: "Arco Curto", subtitle: "Arma à Distância · Arco" },
+  "arco-longo": { label: "Arco Longo", subtitle: "Arma à Distância · Arco" },
+  "armadura-de-couro": { label: "Armadura de Couro", subtitle: "Proteção · Armadura" },
+  "armadura-de-placas": { label: "Armadura de Placas", subtitle: "Proteção · Armadura" },
+  besta: { label: "Besta", subtitle: "Arma à Distância · Besta" },
+  "besta-de-mao": { label: "Besta de Mão", subtitle: "Arma à Distância · Besta" },
+  "besta-de-repeticao": { label: "Besta de Repetição", subtitle: "Arma à Distância · Besta" },
+  "besta-orc": { label: "Besta Orc", subtitle: "Arma à Distância · Besta" },
+  "bilis-de-dragao": { label: "Bílis de Dragão", subtitle: "Utilitário · Fogo de Dragão" },
+  "carne-seca": { label: "Carne Seca", subtitle: "Provisão · Consumível" },
+  "cota-de-malha": { label: "Cota de Malha", subtitle: "Proteção · Armadura" },
+  escudo: { label: "Escudo", subtitle: "Proteção · Mão Secundária" },
+  espada: { label: "Espada", subtitle: "Arma 1M · Corpo a Corpo" },
+  "espada-curta": { label: "Espada Curta", subtitle: "Arma 1M · Corpo a Corpo" },
+  "espada-longa": { label: "Espada Longa", subtitle: "Arma 1M · Corpo a Corpo" },
+  flecha: { label: "Flecha", subtitle: "Munição · Arco" },
+  grimorio: { label: "Grimório", subtitle: "Magia · Encantamento" },
+  "grimorio-azul": { label: "Grimório Azul", subtitle: "Magia · Combate" },
+  macas: { label: "Maçãs", subtitle: "Provisão · Consumível" },
+  machado: { label: "Machado", subtitle: "Arma Pesada · Corpo a Corpo" },
+  "machado-duplo": { label: "Machado Duplo", subtitle: "Arma 2M · Corpo a Corpo" },
+  martelo: { label: "Martelo", subtitle: "Arma Pesada · Corpo a Corpo" },
+  pao: { label: "Pão", subtitle: "Provisão · Consumível" },
+  pergaminho: { label: "Pergaminho", subtitle: "Magia · Pergaminho" },
+  "pergaminho-encantamento": {
+    label: "Pergaminho de Encantamento",
+    subtitle: "Magia · Encantamento",
+  },
+  "pergaminho-feitico": { label: "Pergaminho de Feitiço", subtitle: "Magia · Combate" },
+  suprimentos: { label: "Suprimentos", subtitle: "Provisão · Consumível" },
+  tocha: { label: "Tocha", subtitle: "Utilitário · Iluminação" },
+  virote: { label: "Virote", subtitle: "Munição · Besta" },
+};
+
 export const STUDIO_MODELS: readonly StudioModelEntry[] = [
   ...Object.values(HERO_MANIFEST).map((manifest): StudioModelEntry => {
     const info = HERO_LABELS[manifest.id];
@@ -220,6 +262,18 @@ export const STUDIO_MODELS: readonly StudioModelEntry[] = [
       manifest,
       defaultEquipmentIds: [],
       expectedClips: ENEMY_EXPECTED_CLIPS,
+    };
+  }),
+  ...Object.values(EQUIPMENT_MANIFEST).map((manifest): StudioModelEntry => {
+    const info = ITEM_LABELS[manifest.id];
+    return {
+      id: manifest.id,
+      label: info?.label ?? manifest.id,
+      subtitle: info?.subtitle ?? "Item 3D",
+      kind: "item",
+      manifest,
+      defaultEquipmentIds: [],
+      expectedClips: [],
     };
   }),
 ];

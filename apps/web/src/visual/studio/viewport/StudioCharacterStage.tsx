@@ -263,7 +263,9 @@ export function StudioCharacterStage({
         <mesh position={[0, DEFAULT_MINIATURE_BASE_HEIGHT / 2, 0]} receiveShadow castShadow>
           <cylinderGeometry args={[0.42, 0.46, DEFAULT_MINIATURE_BASE_HEIGHT, 32]} />
           <meshStandardMaterial
-            color={model.kind === "hero" ? "#2c3c52" : "#4a2323"}
+            color={
+              model.kind === "hero" ? "#2c3c52" : model.kind === "item" ? "#4a3b22" : "#4a2323"
+            }
             roughness={0.62}
             metalness={0.28}
           />

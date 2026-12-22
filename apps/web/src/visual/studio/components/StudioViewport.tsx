@@ -59,12 +59,20 @@ function ViewportHeaderOverlay({
   activeStanceLabel,
   telemetry,
 }: Pick<StudioViewportProps, "model" | "selectedClipName" | "activeStanceLabel" | "telemetry">) {
+  const isStaticItem = model.kind === "item" && telemetry.clips.length === 0;
   return (
     <div className={styles.viewportOverlayTop}>
       <div className={styles.overlayCard}>
         <h2 className={styles.overlayModelTitle}>{model.label}</h2>
         <span className={styles.overlayModelSub}>
-          {model.subtitle} · Clipe ativo: <strong>{selectedClipName ?? "nenhum"}</strong>
+          {model.subtitle}
+          {isStaticItem ? (
+            <> · Item 3D estático</>
+          ) : (
+            <>
+              {" · "}Clipe ativo: <strong>{selectedClipName ?? "nenhum"}</strong>
+            </>
+          )}
           {model.kind === "hero" ? (
             <>
               {" · "}Postura: <strong>{activeStanceLabel}</strong>
@@ -79,7 +87,9 @@ function ViewportHeaderOverlay({
           ? "Carregando GLB..."
           : telemetry.status === "error"
             ? `Erro: ${telemetry.errorMessage ?? "Falha ao carregar"}`
-            : `✓ ${telemetry.clips.length} clipe(s) · ${telemetry.triangleCount.toLocaleString("pt-BR")} tris`}
+            : isStaticItem
+              ? `✓ ${telemetry.meshCount} malha(s) · ${telemetry.triangleCount.toLocaleString("pt-BR")} tris`
+              : `✓ ${telemetry.clips.length} clipe(s) · ${telemetry.triangleCount.toLocaleString("pt-BR")} tris`}
       </div>
     </div>
   );
@@ -214,6 +224,7 @@ function ViewportTransportBar(props: StudioViewportProps) {
 }
 
 export const StudioViewport = memo(function StudioViewport(props: StudioViewportProps) {
+  const hideTransport = props.model.kind === "item" && props.telemetry.clips.length === 0;
   return (
     <section className={styles.stageColumn} aria-label="Visualizador 3D">
       <div className={styles.viewportWrap}>
@@ -234,10 +245,12 @@ export const StudioViewport = memo(function StudioViewport(props: StudioViewport
           />
         ) : null}
         <div className={styles.viewportHint}>
-          Arrastar: Girar · Botão Direito: Mover · Scroll: Zoom · Espaço: Play/Pause
+          {hideTransport
+            ? "Arrastar: Girar · Botão Direito: Mover · Scroll: Zoom"
+            : "Arrastar: Girar · Botão Direito: Mover · Scroll: Zoom · Espaço: Play/Pause"}
         </div>
       </div>
-      <ViewportTransportBar {...props} />
+      {hideTransport ? null : <ViewportTransportBar {...props} />}
     </section>
   );
 });

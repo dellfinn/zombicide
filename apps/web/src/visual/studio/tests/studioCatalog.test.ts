@@ -1,5 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import {
   STUDIO_EQUIPMENT_OPTIONS,
   STUDIO_MODELS,
@@ -15,12 +17,15 @@ import {
 } from "../studioCatalog.ts";
 
 describe("Debug Studio 3D — Catálogo, validação de animações e rotas", () => {
-  it("cataloga todos os 6 heróis e 43 inimigos/variantes com paths GLB e animações", () => {
+  it("cataloga todos os 6 heróis, 43 inimigos/variantes e 31 itens 3D com paths GLB", () => {
     const heroes = STUDIO_MODELS.filter((m) => m.kind === "hero");
     const enemies = STUDIO_MODELS.filter((m) => m.kind === "enemy");
+    const items = STUDIO_MODELS.filter((m) => m.kind === "item");
 
     assert.equal(heroes.length, 6);
     assert.equal(enemies.length, 43);
+    assert.equal(items.length, 31);
+    assert.equal(STUDIO_MODELS.length, 80);
     assert.ok(heroes.some((h) => h.id === "ann"));
     assert.ok(heroes.some((h) => h.id === "baldric"));
     assert.ok(enemies.some((e) => e.id === "lerdo"));
@@ -32,22 +37,36 @@ describe("Debug Studio 3D — Catálogo, validação de animações e rotas", ()
     assert.ok(enemies.some((e) => e.id === "balofo-v4"));
     assert.ok(enemies.some((e) => e.id === "abominacao-05"));
     assert.ok(enemies.some((e) => e.id === "necromante"));
+    assert.ok(items.some((i) => i.id === "espada-longa"));
+    assert.ok(items.some((i) => i.id === "escudo"));
+    assert.ok(items.some((i) => i.id === "grimorio-azul"));
+    assert.ok(items.some((i) => i.id === "bilis-de-dragao"));
+    assert.ok(items.some((i) => i.id === "pao"));
     assert.ok(STUDIO_EQUIPMENT_OPTIONS.length >= 20);
     assert.equal(STUDIO_VISUAL_STATES.length, 9);
 
     for (const entry of STUDIO_MODELS) {
       assert.ok(entry.manifest.path.endsWith(".glb"), `${entry.id} precisa apontar para um .glb`);
-      assert.ok(
-        entry.manifest.animationPath?.endsWith(".glb") === true,
-        `${entry.id} precisa apontar para um arquivo de animações .glb`,
-      );
+      if (entry.kind === "item") {
+        assert.ok(
+          entry.manifest.path.startsWith("equipamentos/"),
+          `${entry.id} precisa apontar para equipamentos/*.glb`,
+        );
+        assert.deepEqual(entry.expectedClips, []);
+      } else {
+        assert.ok(
+          entry.manifest.animationPath?.endsWith(".glb") === true,
+          `${entry.id} precisa apontar para um arquivo de animações .glb`,
+        );
+      }
     }
   });
 
-  it("filtra modelos por categoria (all/hero/enemy) e busca textual", () => {
-    assert.equal(filterStudioModels(STUDIO_MODELS, "all", "").length, 49);
+  it("filtra modelos por categoria (all/hero/enemy/item) e busca textual", () => {
+    assert.equal(filterStudioModels(STUDIO_MODELS, "all", "").length, 80);
     assert.equal(filterStudioModels(STUDIO_MODELS, "hero", "").length, 6);
     assert.equal(filterStudioModels(STUDIO_MODELS, "enemy", "").length, 43);
+    assert.equal(filterStudioModels(STUDIO_MODELS, "item", "").length, 31);
 
     const annResults = filterStudioModels(STUDIO_MODELS, "all", "ann");
     assert.equal(annResults.length, 1);
@@ -58,6 +77,35 @@ describe("Debug Studio 3D — Catálogo, validação de animações e rotas", ()
     assert.equal(filterStudioModels(STUDIO_MODELS, "enemy", "corredor").length, 12);
     assert.equal(filterStudioModels(STUDIO_MODELS, "enemy", "balofo").length, 11);
     assert.equal(filterStudioModels(STUDIO_MODELS, "enemy", "abomination").length, 7);
+
+    const swordItems = filterStudioModels(STUDIO_MODELS, "item", "espada");
+    assert.equal(swordItems.length, 3);
+    const grimorioItems = filterStudioModels(STUDIO_MODELS, "item", "grim");
+    assert.equal(grimorioItems.length, 2);
+  });
+
+  it("mantém as abas da sidebar em grade 2x2 com proteção contra corte horizontal", () => {
+    const sidebarCss = readFileSync(
+      fileURLToPath(new URL("../styles/sidebar.css", import.meta.url)),
+      "utf8",
+    );
+    const sidebarTsx = readFileSync(
+      fileURLToPath(new URL("../components/StudioModelSidebar.tsx", import.meta.url)),
+      "utf8",
+    );
+
+    assert.ok(
+      sidebarCss.includes("grid-template-columns: repeat(2, minmax(0, 1fr))"),
+      "sidebar.css deve usar grade 2x2 com minmax(0, 1fr) para não cortar as abas",
+    );
+    assert.ok(
+      sidebarCss.includes(".filterTabs .pillBtn") && sidebarCss.includes("min-width: 0"),
+      "botões das abas precisam de min-width: 0 para caber na largura da sidebar",
+    );
+    assert.ok(
+      sidebarTsx.includes('id: "item"') && sidebarTsx.includes("Itens ("),
+      "StudioModelSidebar deve expor a aba Itens",
+    );
   });
 
   it("avalia cobertura de clipes esperados (presentes, ausentes e extras) sem sensibilidade a maiúsculas", () => {
@@ -84,11 +132,13 @@ describe("Debug Studio 3D — Catálogo, validação de animações e rotas", ()
 
     assert.equal(buildStudioUrl(), "/debug/studio");
     assert.equal(buildStudioUrl("baldric"), "/debug/studio?modelo=baldric");
+    assert.equal(buildStudioUrl("espada-longa"), "/debug/studio?modelo=espada-longa");
     assert.equal(buildStudioUrl("samson", "pipeline"), "/debug/studio?modelo=samson&aba=pipeline");
     assert.equal(buildStudioUrl(undefined, "pipeline"), "/debug/studio?aba=pipeline");
     assert.equal(buildStudioUrl(undefined, "simulator"), "/debug/studio?aba=simulator");
     assert.equal(parseStudioModelIdFromSearch("?modelo=ann"), "ann");
     assert.equal(parseStudioModelIdFromSearch("?model=necromante"), "necromante");
+    assert.equal(parseStudioModelIdFromSearch("?modelo=espada-longa"), "espada-longa");
     assert.equal(parseStudioModelIdFromSearch("?modelo=inexistente"), null);
     assert.equal(parseStudioTabFromSearch("?modelo=samson&aba=pipeline"), "pipeline");
     assert.equal(parseStudioTabFromSearch("?tab=qa"), "pipeline");
