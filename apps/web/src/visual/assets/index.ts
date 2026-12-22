@@ -29,6 +29,7 @@ export {
   cloneSkinnedGltfScene,
   detachClonedScene,
   getLoadedGltfSync,
+  getLoadedModelWithAnimationsSync,
   loadGltfAsset,
   loadModelWithAnimations,
 } from "./assetLoader";

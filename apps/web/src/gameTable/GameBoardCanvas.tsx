@@ -19,6 +19,7 @@ import type { GraphicsQuality } from "../gameSettings";
 import styles from "../GameApp.module.css";
 import { RenderCounterProbe } from "../perf/renderProfiler";
 import { recordShaderWarmupStats, registerWebGlRendererForPerf } from "../perf/runtimeMetrics";
+import { preloadBoardSceneAssets } from "../perf/scenePreload";
 import { warmupBoardShaders } from "../perf/shaderWarmup";
 import { BoardRenderer, DEFAULT_TILE_SIZE, type FloorRenderMode } from "../visual/board";
 import { CameraController, CameraProvider } from "../visual/camera";
@@ -231,6 +232,73 @@ export const GameBoardCanvas = memo(function GameBoardCanvas({
   onSelectExitZone,
 }: GameBoardCanvasProps) {
   const isHidden = useDocumentHidden();
+  const [isCanvasCreated, setIsCanvasCreated] = useState(false);
+  const [isPreloadDone, setIsPreloadDone] = useState(false);
+  const [preloadProgress, setPreloadProgress] = useState(5);
+
+  const survivorAssetInputs = useMemo(
+    () =>
+      survivorEntries.map((entry) => ({
+        modelUrl: entry.model.modelUrl,
+        animationUrl: entry.model.animationUrl,
+      })),
+    [survivorEntries],
+  );
+
+  useEffect(() => {
+    let cancelled = false;
+    void preloadBoardSceneAssets({
+      survivors: survivorAssetInputs,
+      isCancelled: () => cancelled,
+      onProgress: ({ percent }) => {
+        if (!cancelled) {
+          setPreloadProgress(percent);
+        }
+      },
+    }).then(() => {
+      if (!cancelled) {
+        setIsPreloadDone(true);
+      }
+      return true;
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [survivorAssetInputs]);
+
+  useEffect(() => {
+    if (!isCanvasCreated || !isPreloadDone) return () => {};
+    let cancelled = false;
+    let rafId = 0;
+    let lastTs = performance.now();
+    let smoothStreak = 0;
+    const startedAt = lastTs;
+    const REQUIRED_SMOOTH_FRAMES = 3;
+    const SMOOTH_FRAME_THRESHOLD_MS = 80;
+    const MAX_SETTLE_WAIT_MS = 3000;
+
+    const step = (now: number) => {
+      if (cancelled) return;
+      const dt = now - lastTs;
+      lastTs = now;
+      if (dt <= SMOOTH_FRAME_THRESHOLD_MS) {
+        smoothStreak += 1;
+      } else {
+        smoothStreak = 0;
+      }
+      if (smoothStreak >= REQUIRED_SMOOTH_FRAMES || now - startedAt >= MAX_SETTLE_WAIT_MS) {
+        setIsSceneReady(true);
+        return;
+      }
+      rafId = requestAnimationFrame(step);
+    };
+
+    rafId = requestAnimationFrame(step);
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(rafId);
+    };
+  }, [isCanvasCreated, isPreloadDone, setIsSceneReady]);
 
   const dpr = useMemo<[number, number]>(
     () =>
@@ -253,11 +321,9 @@ export const GameBoardCanvas = memo(function GameBoardCanvas({
   const handleCreated = useCallback(
     (state: { readonly gl: THREE.WebGLRenderer; readonly scene: THREE.Scene }) => {
       registerWebGlRendererForPerf(state.gl, state.scene);
-      requestAnimationFrame(() => {
-        setIsSceneReady(true);
-      });
+      setIsCanvasCreated(true);
     },
-    [setIsSceneReady],
+    [],
   );
 
   const outskirtsExclusionZones = useMemo<readonly OutskirtsExclusionZone[]>(() => {
@@ -662,6 +728,7 @@ export const GameBoardCanvas = memo(function GameBoardCanvas({
           variant="overlay"
           title="Preparando a mesa 3D..."
           subtitle={match.missionDefinition.name}
+          progress={preloadProgress}
         />
       ) : null}
     </div>

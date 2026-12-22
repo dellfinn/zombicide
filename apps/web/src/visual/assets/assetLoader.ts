@@ -58,15 +58,44 @@ export function getLoadedGltfSync(url: string): GLTF | undefined {
  * Clona uma cena GLTF preservando esqueletos (SkinnedMesh) de forma independente
  * via SkeletonUtils.clone para que cada instância tenha seu próprio AnimationMixer.
  */
-export function cloneSkinnedGltfScene(gltf: GLTF): THREE.Object3D {
+export function cloneSkinnedGltfScene(
+  gltf: GLTF,
+  options?: { readonly castShadow?: boolean; readonly receiveShadow?: boolean },
+): THREE.Object3D {
+  const castShadow = options?.castShadow ?? true;
+  const receiveShadow = options?.receiveShadow ?? true;
   const cloned = cloneSkinned(gltf.scene);
   cloned.traverse((node) => {
     if (node instanceof THREE.Mesh) {
-      node.castShadow = true;
-      node.receiveShadow = true;
+      node.castShadow = castShadow;
+      node.receiveShadow = receiveShadow;
     }
   });
   return cloned;
+}
+
+/**
+ * Retorna sincronamente uma cena clonada e animações quando os GLBs já foram
+ * pré-carregados no cache global. Evita flashes de fallback procedural no spawn.
+ */
+export function getLoadedModelWithAnimationsSync(
+  modelUrl: string,
+  animationUrl?: string,
+): {
+  readonly scene: THREE.Object3D;
+  readonly animations: readonly THREE.AnimationClip[];
+} | null {
+  const modelGltf = getLoadedGltfSync(modelUrl);
+  if (!modelGltf) return null;
+
+  const hasAnimUrl = animationUrl !== undefined && animationUrl.length > 0;
+  const animGltf = hasAnimUrl ? getLoadedGltfSync(animationUrl) : undefined;
+  if (hasAnimUrl && !animGltf) return null;
+
+  const scene = cloneSkinnedGltfScene(modelGltf);
+  const animations =
+    animGltf && animGltf.animations.length > 0 ? animGltf.animations : modelGltf.animations;
+  return { scene, animations };
 }
 
 /**
