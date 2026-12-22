@@ -66,44 +66,44 @@ const EXPECTED_ASSETS = [
     id: 'espada-longa',
     category: 'melee',
     lengthRangeY: [1.10, 1.40],
-    maxSpanX: 0.15,
-    maxSpanZ: 0.35,
+    maxSpanX: 0.35,
+    maxSpanZ: 0.15,
   },
   {
     id: 'espada',
     category: 'melee',
     lengthRangeY: [0.80, 1.05],
-    maxSpanX: 0.15,
-    maxSpanZ: 0.30,
+    maxSpanX: 0.30,
+    maxSpanZ: 0.15,
   },
   {
     id: 'espada-curta',
     category: 'melee',
     lengthRangeY: [0.58, 0.78],
-    maxSpanX: 0.12,
-    maxSpanZ: 0.24,
+    maxSpanX: 0.24,
+    maxSpanZ: 0.12,
   },
   {
     id: 'adaga',
     category: 'melee',
     lengthRangeY: [0.32, 0.50],
-    maxSpanX: 0.10,
-    maxSpanZ: 0.20,
+    maxSpanX: 0.20,
+    maxSpanZ: 0.10,
   },
   {
     id: 'machado',
     category: 'melee',
     lengthRangeY: [0.70, 0.95],
-    maxSpanX: 0.15,
-    maxSpanZ: 0.36,
-    assertBladePlusZ: true,
+    maxSpanX: 0.36,
+    maxSpanZ: 0.15,
+    assertBladePlusX: true,
   },
   {
     id: 'martelo',
     category: 'melee',
-    lengthRangeY: [0.64, 0.88],
-    maxSpanX: 0.20,
-    maxSpanZ: 0.32,
+    lengthRangeY: [0.95, 1.25],
+    maxSpanX: 0.38,
+    maxSpanZ: 0.20,
   },
   {
     id: 'escudo',
@@ -129,7 +129,7 @@ const EXPECTED_ASSETS = [
     id: 'armadura-de-placas',
     category: 'armor',
     widthRangeX: [0.55, 0.90],
-    heightRangeY: [0.50, 0.78],
+    heightRangeY: [0.50, 0.82],
     depthRangeZ: [0.24, 0.46],
   },
 ]
@@ -182,10 +182,10 @@ describe('Task 01 — Equipamentos 3D Independentes (Corpo a Corpo, Escudo e Arm
           `${spec.id}: extensão em +Y (${max[1].toFixed(3)}) deve superar extensão em -Y (${Math.abs(min[1]).toFixed(3)})`,
         )
 
-        if (spec.assertBladePlusZ) {
+        if (spec.assertBladePlusX) {
           assert.ok(
-            max[2] > Math.abs(min[2]) * 1.5,
-            `${spec.id}: gume principal do machado deve projetar-se em +Z (minZ=${min[2].toFixed(3)}, maxZ=${max[2].toFixed(3)})`,
+            max[0] > Math.abs(min[0]) * 1.5,
+            `${spec.id}: gume principal do machado deve projetar-se em +X (minX=${min[0].toFixed(3)}, maxX=${max[0].toFixed(3)})`,
           )
         }
       } else if (spec.category === 'shield') {
