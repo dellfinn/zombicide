@@ -1,24 +1,17 @@
-import { CanvasTexture, type MeshBasicMaterial, SRGBColorSpace } from "three";
 import {
-  ApplyForce,
-  Bezier,
-  ColorOverLife,
-  ColorRange,
-  ConeEmitter,
-  ConstantValue,
-  Gradient,
-  IntervalValue,
-  OrbitOverLife,
-  ParticleSystem,
-  PiecewiseBezier,
-  RenderMode,
-  SizeOverLife,
-  SpeedOverLife,
-  SphereEmitter,
-  Vector3 as QuarksVector3,
-  Vector4 as QuarksVector4,
-  type Behavior,
-} from "three.quarks";
+  AdditiveBlending,
+  CanvasTexture,
+  DynamicDrawUsage,
+  InstancedBufferAttribute,
+  InstancedMesh,
+  NormalBlending,
+  PlaneGeometry,
+  SRGBColorSpace,
+  type Texture,
+} from "three";
+import { SpriteNodeMaterial } from "three/webgpu";
+import { attribute, float, length, max, texture, uv } from "three/tsl";
+import type { WorldVec3 } from "../board";
 import type { CombatVfxLayerSpec } from "./boardEvents";
 
 export function createProceduralSparkTexture(): CanvasTexture | null {
@@ -74,99 +67,273 @@ export function createProceduralCloudTexture(): CanvasTexture | null {
   return tex;
 }
 
-function buildLayerBehaviors(layer: CombatVfxLayerSpec): Behavior[] {
-  const [sr, sg, sb] = layer.colorStart;
-  const [er, eg, eb] = layer.colorEnd;
-  const behaviors: Behavior[] = [
-    new ColorOverLife(
-      new Gradient(
-        [
-          [new QuarksVector3(sr, sg, sb), 0],
-          [new QuarksVector3((sr + er) * 0.5, (sg + eg) * 0.5, (sb + eb) * 0.5), 0.45],
-          [new QuarksVector3(er, eg, eb), 1],
-        ],
-        [
-          [layer.alphaStart, 0],
-          [layer.alphaStart * 0.85, 0.35],
-          [0, 1],
-        ],
-      ),
-    ),
-    new SizeOverLife(
-      new PiecewiseBezier([
-        [
-          new Bezier(
-            layer.additive ? 1.0 : 0.55,
-            layer.additive ? 0.72 : 1.05,
-            layer.additive ? 0.32 : 1.28,
-            layer.additive ? 0.05 : 1.45,
-          ),
-          0,
-        ],
-      ]),
-    ),
-    new SpeedOverLife(new PiecewiseBezier([[new Bezier(1.0, 0.65, 0.3, 0.08), 0]])),
-  ];
-
-  if (layer.gravityY !== 0) {
-    behaviors.push(
-      new ApplyForce(
-        new QuarksVector3(0, layer.gravityY > 0 ? 1 : -1, 0),
-        new ConstantValue(Math.abs(layer.gravityY)),
-      ),
-    );
-  }
-  if (layer.orbitSpeed !== undefined && layer.orbitSpeed !== 0) {
-    behaviors.push(
-      new OrbitOverLife(new ConstantValue(layer.orbitSpeed), new QuarksVector3(0, 1, 0)),
-    );
-  }
-  return behaviors;
+export interface CombatParticleMaterialOptions {
+  readonly map: Texture | null;
+  readonly additive: boolean;
 }
 
-export function buildLayerSystem(
+/**
+ * Creates a WebGPU/WebGL2-compatible TSL SpriteNodeMaterial for instanced combat particle bursts.
+ */
+export function createCombatParticleMaterial(
+  options: CombatParticleMaterialOptions,
+): SpriteNodeMaterial {
+  const aOffset = attribute("aOffset", "vec3");
+  const aScale = attribute("aScale", "float");
+  const aColor = attribute("aColor", "vec3");
+  const aAlpha = attribute("aAlpha", "float");
+
+  const material = new SpriteNodeMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: options.additive ? AdditiveBlending : NormalBlending,
+    toneMapped: !options.additive,
+    fog: false,
+  });
+
+  material.positionNode = aOffset;
+  material.scaleNode = aScale;
+  material.maskNode = aAlpha.greaterThan(float(0.004));
+
+  if (options.map) {
+    const sampled = texture(options.map, uv());
+    material.colorNode = sampled.rgb.mul(aColor);
+    material.opacityNode = sampled.a.mul(aAlpha);
+  } else {
+    const dist = length(uv().sub(0.5)).mul(2.0);
+    const radial = max(float(0.0), float(1.0).sub(dist));
+    material.colorNode = aColor;
+    material.opacityNode = radial.mul(aAlpha);
+  }
+
+  return material;
+}
+
+interface ParticleStateArrays {
+  readonly count: number;
+  readonly originX: Float32Array;
+  readonly originY: Float32Array;
+  readonly originZ: Float32Array;
+  readonly posX: Float32Array;
+  readonly posY: Float32Array;
+  readonly posZ: Float32Array;
+  readonly velX: Float32Array;
+  readonly velY: Float32Array;
+  readonly velZ: Float32Array;
+  readonly life: Float32Array;
+  readonly baseSize: Float32Array;
+  readonly colorJitter: Float32Array;
+}
+
+export interface CombatBurstLayerHandle {
+  readonly mesh: InstancedMesh;
+  readonly update: (dt: number) => void;
+  readonly dispose: () => void;
+}
+
+function nextSeededUnit(state: { seed: number }): number {
+  state.seed = (state.seed + 0x6d2b79f5) >>> 0;
+  let t = Math.imul(state.seed ^ (state.seed >>> 15), 1 | state.seed);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+
+function evalCubicBezier(p0: number, p1: number, p2: number, p3: number, t: number): number {
+  const u = 1 - t;
+  return u * u * u * p0 + 3 * u * u * t * p1 + 3 * u * t * t * p2 + t * t * t * p3;
+}
+
+function sampleParticleDirection(
   layer: CombatVfxLayerSpec,
-  material: MeshBasicMaterial,
-  durationSec: number,
-): ParticleSystem {
-  const shape =
-    layer.emitterShape === "cone"
-      ? new ConeEmitter({
-          radius: layer.emitterRadius,
-          angle: layer.coneAngle ?? 0.7,
-          thickness: 0.8,
-        })
-      : new SphereEmitter({ radius: layer.emitterRadius, thickness: 0.85 });
+  rng: { seed: number },
+): readonly [number, number, number] {
+  const theta = nextSeededUnit(rng) * Math.PI * 2;
+  if (layer.emitterShape === "cone") {
+    const maxAngle = layer.coneAngle ?? 0.7;
+    const phi = nextSeededUnit(rng) * maxAngle;
+    const sinPhi = Math.sin(phi);
+    return [Math.cos(theta) * sinPhi, Math.cos(phi), Math.sin(theta) * sinPhi];
+  }
+  const cosPhi = nextSeededUnit(rng) * 2 - 1;
+  const sinPhi = Math.sqrt(Math.max(0, 1 - cosPhi * cosPhi));
+  return [Math.cos(theta) * sinPhi, cosPhi, Math.sin(theta) * sinPhi];
+}
+
+function buildInitialParticleStates(
+  layer: CombatVfxLayerSpec,
+  origins: readonly WorldVec3[],
+  elevationY: number,
+): ParticleStateArrays {
+  const perOrigin = Math.max(1, layer.count);
+  const totalCount = origins.length * perOrigin;
+  const state: ParticleStateArrays = {
+    count: totalCount,
+    originX: new Float32Array(totalCount),
+    originY: new Float32Array(totalCount),
+    originZ: new Float32Array(totalCount),
+    posX: new Float32Array(totalCount),
+    posY: new Float32Array(totalCount),
+    posZ: new Float32Array(totalCount),
+    velX: new Float32Array(totalCount),
+    velY: new Float32Array(totalCount),
+    velZ: new Float32Array(totalCount),
+    life: new Float32Array(totalCount),
+    baseSize: new Float32Array(totalCount),
+    colorJitter: new Float32Array(totalCount),
+  };
+
+  const rng = {
+    seed:
+      (layer.count * 73856093) ^
+      (Math.round(layer.emitterRadius * 1000) * 19349663) ^
+      (layer.additive ? 0x517cc1b7 : 0x2f6e2b1),
+  };
+
+  let idx = 0;
+  for (const origin of origins) {
+    const ox = origin[0];
+    const oy = origin[1] + elevationY;
+    const oz = origin[2];
+
+    for (let j = 0; j < perOrigin; j += 1) {
+      const [dx, dy, dz] = sampleParticleDirection(layer, rng);
+      const radialFraction = 0.2 + 0.8 * nextSeededUnit(rng);
+      const offsetRadius = layer.emitterRadius * radialFraction;
+      const speed = layer.speedMin + (layer.speedMax - layer.speedMin) * nextSeededUnit(rng);
+
+      state.originX[idx] = ox;
+      state.originY[idx] = oy;
+      state.originZ[idx] = oz;
+      state.posX[idx] = ox + dx * offsetRadius;
+      state.posY[idx] = oy + (layer.emitterShape === "cone" ? 0 : dy * offsetRadius);
+      state.posZ[idx] = oz + dz * offsetRadius;
+      state.velX[idx] = dx * speed;
+      state.velY[idx] = dy * speed;
+      state.velZ[idx] = dz * speed;
+      state.life[idx] = Math.max(
+        0.05,
+        layer.lifeMin + (layer.lifeMax - layer.lifeMin) * nextSeededUnit(rng),
+      );
+      state.baseSize[idx] = layer.sizeMin + (layer.sizeMax - layer.sizeMin) * nextSeededUnit(rng);
+      state.colorJitter[idx] = nextSeededUnit(rng) * 0.1;
+      idx += 1;
+    }
+  }
+
+  return state;
+}
+
+/**
+ * Builds a single GPU-instanced SpriteNodeMaterial burst layer covering all active burst origins.
+ */
+export function buildCombatBurstLayer(params: {
+  readonly layer: CombatVfxLayerSpec;
+  readonly origins: readonly WorldVec3[];
+  readonly elevationY: number;
+  readonly material: SpriteNodeMaterial;
+  readonly name: string;
+}): CombatBurstLayerHandle {
+  const { layer, origins, elevationY, material, name } = params;
+  const particles = buildInitialParticleStates(layer, origins, elevationY);
+  const count = particles.count;
+
+  const offsets = new Float32Array(count * 3);
+  const scales = new Float32Array(count);
+  const colors = new Float32Array(count * 3);
+  const alphas = new Float32Array(count);
+
+  const geometry = new PlaneGeometry(1, 1);
+  const offsetAttr = new InstancedBufferAttribute(offsets, 3);
+  const scaleAttr = new InstancedBufferAttribute(scales, 1);
+  const colorAttr = new InstancedBufferAttribute(colors, 3);
+  const alphaAttr = new InstancedBufferAttribute(alphas, 1);
+
+  offsetAttr.setUsage(DynamicDrawUsage);
+  scaleAttr.setUsage(DynamicDrawUsage);
+  colorAttr.setUsage(DynamicDrawUsage);
+  alphaAttr.setUsage(DynamicDrawUsage);
+
+  geometry.setAttribute("aOffset", offsetAttr);
+  geometry.setAttribute("aScale", scaleAttr);
+  geometry.setAttribute("aColor", colorAttr);
+  geometry.setAttribute("aAlpha", alphaAttr);
+
+  const mesh = new InstancedMesh(geometry, material, count);
+  mesh.name = name;
+  mesh.frustumCulled = false;
+  mesh.renderOrder = layer.additive ? 24 : 20;
+  mesh.raycast = () => {};
+
   const [sr, sg, sb] = layer.colorStart;
   const [er, eg, eb] = layer.colorEnd;
+  const orbitSpeed = layer.orbitSpeed ?? 0;
+  const gravityY = layer.gravityY;
+  let elapsed = 0;
 
-  const system = new ParticleSystem({
-    duration: durationSec,
-    looping: false,
-    autoDestroy: false,
-    worldSpace: true,
-    shape,
-    startLife: new IntervalValue(layer.lifeMin, layer.lifeMax),
-    startSpeed: new IntervalValue(layer.speedMin, layer.speedMax),
-    startSize: new IntervalValue(layer.sizeMin, layer.sizeMax),
-    startColor: new ColorRange(
-      new QuarksVector4(sr, sg, sb, layer.alphaStart),
-      new QuarksVector4(
-        sr * 0.9 + er * 0.1,
-        sg * 0.9 + eg * 0.1,
-        sb * 0.9 + eb * 0.1,
-        layer.alphaStart,
-      ),
-    ),
-    emissionOverTime: new ConstantValue(0),
-    emissionBursts: [
-      { time: 0, count: new ConstantValue(layer.count), cycle: 1, interval: 0.01, probability: 1 },
-    ],
-    behaviors: buildLayerBehaviors(layer),
-    material,
-    renderMode: RenderMode.BillBoard,
-    renderOrder: layer.additive ? 24 : 20,
-  });
-  if (layer.emitterShape === "cone") system.emitter.rotation.x = -Math.PI / 2;
-  return system;
+  const writeFrame = (dt: number) => {
+    elapsed += dt;
+    for (let i = 0; i < count; i += 1) {
+      const life = particles.life[i];
+      const norm = elapsed / life;
+      const i3 = i * 3;
+
+      if (norm >= 1) {
+        scales[i] = 0;
+        alphas[i] = 0;
+        continue;
+      }
+
+      if (dt > 0) {
+        const speedFactor = evalCubicBezier(1.0, 0.65, 0.3, 0.08, norm);
+        particles.velY[i] += gravityY * dt;
+        particles.posX[i] += particles.velX[i] * speedFactor * dt;
+        particles.posY[i] += particles.velY[i] * speedFactor * dt;
+        particles.posZ[i] += particles.velZ[i] * speedFactor * dt;
+
+        if (orbitSpeed !== 0) {
+          const rx = particles.posX[i] - particles.originX[i];
+          const rz = particles.posZ[i] - particles.originZ[i];
+          const angle = orbitSpeed * dt;
+          const c = Math.cos(angle);
+          const s = Math.sin(angle);
+          particles.posX[i] = particles.originX[i] + rx * c - rz * s;
+          particles.posZ[i] = particles.originZ[i] + rx * s + rz * c;
+        }
+      }
+
+      offsets[i3] = particles.posX[i];
+      offsets[i3 + 1] = particles.posY[i];
+      offsets[i3 + 2] = particles.posZ[i];
+
+      const sizeScale = layer.additive
+        ? evalCubicBezier(1.0, 0.72, 0.32, 0.05, norm)
+        : evalCubicBezier(0.55, 1.05, 1.28, 1.45, norm);
+      scales[i] = particles.baseSize[i] * sizeScale;
+
+      const mixT = Math.min(1, norm + particles.colorJitter[i] * (1 - norm));
+      colors[i3] = sr + (er - sr) * mixT;
+      colors[i3 + 1] = sg + (eg - sg) * mixT;
+      colors[i3 + 2] = sb + (eb - sb) * mixT;
+
+      const alphaFactor =
+        norm <= 0.35 ? 1.0 - (norm / 0.35) * 0.15 : 0.85 * (1.0 - (norm - 0.35) / 0.65);
+      alphas[i] = Math.max(0, layer.alphaStart * alphaFactor);
+    }
+
+    offsetAttr.needsUpdate = true;
+    scaleAttr.needsUpdate = true;
+    colorAttr.needsUpdate = true;
+    alphaAttr.needsUpdate = true;
+  };
+
+  writeFrame(0);
+
+  return {
+    mesh,
+    update: writeFrame,
+    dispose: () => {
+      geometry.dispose();
+      mesh.dispose();
+    },
+  };
 }

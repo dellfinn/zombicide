@@ -1,16 +1,22 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useRef } from "react";
-import { AdditiveBlending, Group, MeshBasicMaterial, NormalBlending } from "three";
-import { BatchedRenderer, type ParticleSystem } from "three.quarks";
+import { Group } from "three";
 import type { WorldVec3 } from "../board";
 import { resolveCombatVfxPreset, type CombatVfxKind, type CombatVfxPreset } from "./boardEvents";
 import {
-  buildLayerSystem,
+  buildCombatBurstLayer,
+  createCombatParticleMaterial,
   createProceduralCloudTexture,
   createProceduralSparkTexture,
+  type CombatBurstLayerHandle,
 } from "./combatQuarksBuilder";
 
-export { resolveCombatVfxPreset, type CombatVfxKind, type CombatVfxPreset };
+export {
+  createCombatParticleMaterial,
+  resolveCombatVfxPreset,
+  type CombatVfxKind,
+  type CombatVfxPreset,
+};
 
 export interface CombatQuarksEffectsProps {
   readonly kind: CombatVfxKind;
@@ -37,66 +43,64 @@ function getSharedCloudTexture() {
   return cachedCloudTexture;
 }
 
-function createCombatMaterials(preset: CombatVfxPreset) {
-  const sparkTexture = getSharedSparkTexture();
-  const cloudTexture = getSharedCloudTexture();
-  const sparkMaterial = new MeshBasicMaterial({
-    map: sparkTexture ?? undefined,
-    transparent: true,
-    depthWrite: false,
-    blending: preset.sparks.additive ? AdditiveBlending : NormalBlending,
-    toneMapped: !preset.sparks.additive,
-  });
-  const cloudMaterial = new MeshBasicMaterial({
-    map: cloudTexture ?? undefined,
-    transparent: true,
-    depthWrite: false,
-    blending: preset.cloud.additive ? AdditiveBlending : NormalBlending,
-    toneMapped: true,
-  });
-  return { sparkMaterial, cloudMaterial };
+interface MountedCombatBurst {
+  readonly update: (dt: number) => void;
+  readonly durationSec: number;
+  readonly dispose: () => void;
 }
 
-function mountCombatBurst(host: Group, kind: CombatVfxKind, points: readonly WorldVec3[]) {
+function mountCombatBurst(
+  host: Group,
+  kind: CombatVfxKind,
+  points: readonly WorldVec3[],
+): MountedCombatBurst {
   const preset = resolveCombatVfxPreset(kind);
-  const { sparkMaterial, cloudMaterial } = createCombatMaterials(preset);
-  const batchRenderer = new BatchedRenderer();
-  host.add(batchRenderer);
-  const systems: ParticleSystem[] = [];
+  const origins = points.slice(0, MAX_BURST_POINTS);
+  const sparkMaterial = createCombatParticleMaterial({
+    map: getSharedSparkTexture(),
+    additive: preset.sparks.additive,
+  });
+  const cloudMaterial = createCombatParticleMaterial({
+    map: getSharedCloudTexture(),
+    additive: preset.cloud.additive,
+  });
 
-  for (const point of points.slice(0, MAX_BURST_POINTS)) {
-    const sparkSystem = buildLayerSystem(preset.sparks, sparkMaterial, preset.durationSec);
-    sparkSystem.emitter.position.set(point[0], point[1] + preset.elevationY, point[2]);
-    const cloudSystem = buildLayerSystem(preset.cloud, cloudMaterial, preset.durationSec);
-    cloudSystem.emitter.position.set(
-      point[0],
-      point[1] + Math.max(0.12, preset.elevationY * 0.72),
-      point[2],
-    );
-    host.add(sparkSystem.emitter, cloudSystem.emitter);
-    batchRenderer.addSystem(sparkSystem);
-    batchRenderer.addSystem(cloudSystem);
-    systems.push(sparkSystem, cloudSystem);
-  }
+  const sparksLayer: CombatBurstLayerHandle = buildCombatBurstLayer({
+    layer: preset.sparks,
+    origins,
+    elevationY: preset.elevationY,
+    material: sparkMaterial,
+    name: `combat-burst-sparks-${kind}`,
+  });
+  const cloudLayer: CombatBurstLayerHandle = buildCombatBurstLayer({
+    layer: preset.cloud,
+    origins,
+    elevationY: Math.max(0.12, preset.elevationY * 0.72),
+    material: cloudMaterial,
+    name: `combat-burst-cloud-${kind}`,
+  });
 
-  const dispose = () => {
-    for (const system of systems) {
-      batchRenderer.deleteSystem(system);
-      host.remove(system.emitter);
-      system.dispose();
-    }
-    for (const batch of batchRenderer.batches) batch.dispose();
-    host.remove(batchRenderer);
-    sparkMaterial.dispose();
-    cloudMaterial.dispose();
+  host.add(sparksLayer.mesh, cloudLayer.mesh);
+
+  return {
+    update: (dt: number) => {
+      sparksLayer.update(dt);
+      cloudLayer.update(dt);
+    },
+    durationSec: preset.durationSec + 0.18,
+    dispose: () => {
+      host.remove(sparksLayer.mesh, cloudLayer.mesh);
+      sparksLayer.dispose();
+      cloudLayer.dispose();
+      sparkMaterial.dispose();
+      cloudMaterial.dispose();
+    },
   };
-
-  return { batchRenderer, durationSec: preset.durationSec + 0.18, dispose };
 }
 
 export function CombatQuarksEffects({ kind, points, reduced = false }: CombatQuarksEffectsProps) {
   const hostRef = useRef<Group>(null);
-  const rendererRef = useRef<BatchedRenderer | null>(null);
+  const burstRef = useRef<MountedCombatBurst | null>(null);
   const elapsedRef = useRef(0);
   const durationRef = useRef(0);
   const invalidate = useThree((state) => state.invalidate);
@@ -105,21 +109,21 @@ export function CombatQuarksEffects({ kind, points, reduced = false }: CombatQua
     if (reduced || points.length === 0 || !hostRef.current) return () => {};
     elapsedRef.current = 0;
     const mounted = mountCombatBurst(hostRef.current, kind, points);
-    rendererRef.current = mounted.batchRenderer;
+    burstRef.current = mounted;
     durationRef.current = mounted.durationSec;
     invalidate();
     return () => {
-      rendererRef.current = null;
+      burstRef.current = null;
       mounted.dispose();
     };
   }, [kind, points, reduced, invalidate]);
 
   useFrame((_, delta) => {
-    const renderer = rendererRef.current;
-    if (reduced || !renderer) return;
+    const burst = burstRef.current;
+    if (reduced || !burst) return;
     const dt = Math.min(delta, 0.05);
     elapsedRef.current += dt;
-    renderer.update(dt);
+    burst.update(dt);
     if (elapsedRef.current < durationRef.current) invalidate();
   });
 

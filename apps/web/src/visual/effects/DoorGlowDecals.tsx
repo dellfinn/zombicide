@@ -1,6 +1,22 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, type JSX } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
+import { MeshBasicNodeMaterial } from "three/webgpu";
+import {
+  attribute,
+  clamp,
+  cos,
+  exp,
+  float,
+  length,
+  max,
+  mix,
+  pow,
+  sin,
+  uniform,
+  uv,
+  vec3,
+} from "three/tsl";
 import { DEFAULT_TILE_SIZE, TABLETOP_SURFACE_Y, getTileScaleRatio } from "./types";
 
 export const DOOR_GLOW_COLOR = "#ff9340";
@@ -32,6 +48,13 @@ export interface DoorGlowDecalsProps {
   readonly doors: readonly DoorGlowPlacementInput[];
   readonly tileSize?: number;
   readonly reducedMotion?: boolean;
+}
+
+export interface DoorGlowMaterialHandles {
+  readonly material: MeshBasicNodeMaterial;
+  readonly colorUniform: { value: THREE.Color };
+  readonly timeUniform: { value: number };
+  readonly flickerEnabledUniform: { value: number };
 }
 
 const FNV_OFFSET_BASIS = 2_166_136_261;
@@ -86,52 +109,53 @@ export function buildDoorGlowInstances(
   return instances;
 }
 
-const DOOR_GLOW_VERTEX_SHADER = /* glsl */ `
-attribute float aIntensity;
-attribute float aPhase;
+/**
+ * Creates a WebGPU/WebGL2-compatible TSL MeshBasicNodeMaterial for instanced door glow halos.
+ */
+export function createDoorGlowMaterial(): DoorGlowMaterialHandles {
+  const uColor = uniform(new THREE.Color(DOOR_GLOW_COLOR));
+  const uTime = uniform(0);
+  const uFlickerEnabled = uniform(1);
+  const aIntensity = attribute("aIntensity", "float");
+  const aPhase = attribute("aPhase", "float");
 
-varying vec2 vUv;
-varying float vIntensity;
-varying float vPhase;
+  const centered = uv().mul(2.0).sub(1.0);
+  const dist = length(centered);
+  const radial = pow(max(float(0.0), float(1.0).sub(dist)), 2.25);
+  const core = exp(dist.mul(dist).mul(-5.2)).mul(0.65);
+  const shape = radial.add(core);
 
-void main() {
-  vUv = uv;
-  vIntensity = aIntensity;
-  vPhase = aPhase;
-  vec4 worldPos = modelMatrix * instanceMatrix * vec4(position, 1.0);
-  gl_Position = projectionMatrix * viewMatrix * worldPos;
+  const wave = sin(uTime.mul(2.9).add(aPhase))
+    .mul(0.06)
+    .add(sin(uTime.mul(6.7).add(aPhase.mul(1.73))).mul(0.035))
+    .add(cos(uTime.mul(11.3).add(aPhase.mul(0.61))).mul(0.02));
+  const flicker = mix(float(1.0), clamp(float(1.0).add(wave), 0.86, 1.14), uFlickerEnabled);
+
+  const strength = shape.mul(aIntensity).mul(flicker);
+  const warmCore = mix(uColor, vec3(1.0, 0.82, 0.56), core.mul(0.45));
+
+  const material = new MeshBasicNodeMaterial({
+    blending: THREE.AdditiveBlending,
+    transparent: true,
+    depthWrite: false,
+    toneMapped: false,
+    side: THREE.DoubleSide,
+    polygonOffset: true,
+    polygonOffsetFactor: -2,
+    polygonOffsetUnits: -2,
+    fog: false,
+  });
+  material.colorNode = warmCore.mul(strength);
+  material.opacityNode = clamp(strength, 0.0, 1.0);
+  material.maskNode = dist.lessThan(float(1.0));
+
+  return {
+    material,
+    colorUniform: uColor,
+    timeUniform: uTime,
+    flickerEnabledUniform: uFlickerEnabled,
+  };
 }
-`;
-
-const DOOR_GLOW_FRAGMENT_SHADER = /* glsl */ `
-uniform vec3 uColor;
-uniform float uTime;
-uniform float uFlickerEnabled;
-
-varying vec2 vUv;
-varying float vIntensity;
-varying float vPhase;
-
-void main() {
-  vec2 centered = vUv * 2.0 - 1.0;
-  float dist = length(centered);
-  if (dist >= 1.0) discard;
-
-  float radial = pow(1.0 - dist, 2.25);
-  float core = exp(-dist * dist * 5.2) * 0.65;
-  float shape = radial + core;
-
-  float wave =
-    sin(uTime * 2.9 + vPhase) * 0.06 +
-    sin(uTime * 6.7 + vPhase * 1.73) * 0.035 +
-    cos(uTime * 11.3 + vPhase * 0.61) * 0.02;
-  float flicker = mix(1.0, clamp(1.0 + wave, 0.86, 1.14), uFlickerEnabled);
-
-  float strength = shape * vIntensity * flicker;
-  vec3 warmCore = mix(uColor, vec3(1.0, 0.82, 0.56), core * 0.45);
-  gl_FragColor = vec4(warmCore * strength, clamp(strength, 0.0, 1.0));
-}
-`;
 
 /**
  * Renders warm additive floor halos around all board doors in a single InstancedMesh,
@@ -144,7 +168,7 @@ export function DoorGlowDecals({
 }: DoorGlowDecalsProps): JSX.Element | null {
   const instances = useMemo(() => buildDoorGlowInstances(doors, tileSize), [doors, tileSize]);
   const meshRef = useRef<THREE.InstancedMesh | null>(null);
-  const materialRef = useRef<THREE.ShaderMaterial | null>(null);
+  const handlesRef = useRef<DoorGlowMaterialHandles | null>(null);
 
   const geometry = useMemo(() => {
     const plane = new THREE.PlaneGeometry(1, 1);
@@ -152,36 +176,16 @@ export function DoorGlowDecals({
     return plane;
   }, []);
 
-  const material = useMemo(
-    () =>
-      new THREE.ShaderMaterial({
-        uniforms: {
-          uColor: { value: new THREE.Color(DOOR_GLOW_COLOR) },
-          uTime: { value: 0 },
-          uFlickerEnabled: { value: 1 },
-        },
-        vertexShader: DOOR_GLOW_VERTEX_SHADER,
-        fragmentShader: DOOR_GLOW_FRAGMENT_SHADER,
-        blending: THREE.AdditiveBlending,
-        transparent: true,
-        depthWrite: false,
-        toneMapped: false,
-        side: THREE.DoubleSide,
-        polygonOffset: true,
-        polygonOffsetFactor: -2,
-        polygonOffsetUnits: -2,
-      }),
-    [],
-  );
+  const handles = useMemo(() => createDoorGlowMaterial(), []);
 
   useEffect(() => {
-    materialRef.current = material;
+    handlesRef.current = handles;
     return () => {
-      materialRef.current = null;
+      handlesRef.current = null;
       geometry.dispose();
-      material.dispose();
+      handles.material.dispose();
     };
-  }, [geometry, material]);
+  }, [geometry, handles]);
 
   useLayoutEffect(() => {
     const mesh = meshRef.current;
@@ -213,11 +217,11 @@ export function DoorGlowDecals({
   }, [geometry, instances]);
 
   useFrame((state) => {
-    const mat = materialRef.current;
-    if (!mat) return;
-    mat.uniforms.uFlickerEnabled.value = reducedMotion ? 0 : 1;
+    const currentHandles = handlesRef.current;
+    if (!currentHandles) return;
+    currentHandles.flickerEnabledUniform.value = reducedMotion ? 0 : 1;
     if (!reducedMotion) {
-      mat.uniforms.uTime.value = state.clock.elapsedTime;
+      currentHandles.timeUniform.value = state.clock.elapsedTime;
     }
   });
 
@@ -228,7 +232,7 @@ export function DoorGlowDecals({
       key={instances.length}
       ref={meshRef}
       name="door-glow-decals"
-      args={[geometry, material, instances.length]}
+      args={[geometry, handles.material, instances.length]}
       frustumCulled={false}
       castShadow={false}
       receiveShadow={false}

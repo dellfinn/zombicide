@@ -1,17 +1,41 @@
 import {
+  AdditiveBlending,
+  Color,
   LinearFilter,
   LinearMipmapLinearFilter,
+  NormalBlending,
   SRGBColorSpace,
   Texture,
   TextureLoader,
 } from "three";
+import { MeshBasicNodeMaterial, SpriteNodeMaterial } from "three/webgpu";
+import {
+  abs,
+  atan,
+  attribute,
+  clamp,
+  cos,
+  exp,
+  float,
+  fract,
+  length,
+  max,
+  mix,
+  pow,
+  sin,
+  smoothstep,
+  texture,
+  uniform,
+  uv,
+  vec3,
+} from "three/tsl";
 
 export const cachedSealTextures = new Map<string, Texture>();
 const sealTexturePromises = new Map<string, Promise<Texture | null>>();
 
 export function resolvePublicAssetUrl(path: string): string {
   const rawBase =
-    typeof import.meta.env.BASE_URL === "string" && import.meta.env.BASE_URL !== ""
+    typeof import.meta.env?.BASE_URL === "string" && import.meta.env.BASE_URL !== ""
       ? import.meta.env.BASE_URL
       : "/";
   const normalizedBase = rawBase.endsWith("/") ? rawBase : `${rawBase}/`;
@@ -31,14 +55,14 @@ export function loadObjectiveSealTexture(texturePath: string): Promise<Texture |
     const loader = new TextureLoader();
     loader.load(
       resolvedUrl,
-      (texture) => {
-        texture.colorSpace = SRGBColorSpace;
-        texture.minFilter = LinearMipmapLinearFilter;
-        texture.magFilter = LinearFilter;
-        texture.anisotropy = 8;
-        texture.needsUpdate = true;
-        cachedSealTextures.set(resolvedUrl, texture);
-        resolve(texture);
+      (textureObj) => {
+        textureObj.colorSpace = SRGBColorSpace;
+        textureObj.minFilter = LinearMipmapLinearFilter;
+        textureObj.magFilter = LinearFilter;
+        textureObj.anisotropy = 8;
+        textureObj.needsUpdate = true;
+        cachedSealTextures.set(resolvedUrl, textureObj);
+        resolve(textureObj);
       },
       undefined,
       () => {
@@ -50,116 +74,165 @@ export function loadObjectiveSealTexture(texturePath: string): Promise<Texture |
   return promise;
 }
 
-export const OBJECTIVE_SEAL_QUAD_VERTEX = `
-  varying vec2 vUv;
-  void main() {
-    vUv = uv;
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-  }
-`;
+export interface ObjectiveSealMaterialOptions {
+  readonly sealMap: Texture | null;
+  readonly active: boolean;
+  readonly useNative: boolean;
+  readonly highlighted: boolean;
+  readonly sealTint: string;
+  readonly glowColor: string;
+}
 
-export const OBJECTIVE_SEAL_FRAGMENT = `
-  varying vec2 vUv;
-  uniform float time;
-  uniform sampler2D uSealMap;
-  uniform float uHasMap;
-  uniform float uActive;
-  uniform float uUseNative;
-  uniform float uHighlight;
-  uniform vec3 uSealTint;
-  uniform vec3 uGlowColor;
+export interface ObjectiveSealMaterialHandles {
+  readonly material: MeshBasicNodeMaterial;
+  readonly timeUniform: { value: number };
+  readonly highlightUniform: { value: number };
+}
 
-  void main() {
-    vec2 p = vUv * 2.0 - 1.0;
-    float r = length(p);
-    float a = atan(p.y, p.x);
+export function createObjectiveSealMaterial(
+  options: ObjectiveSealMaterialOptions,
+): ObjectiveSealMaterialHandles {
+  const uTime = uniform(0);
+  const uUseNative = uniform(options.useNative ? 1 : 0);
+  const uHighlight = uniform(options.highlighted ? 1 : 0);
+  const uSealTint = uniform(new Color(options.sealTint));
+  const uGlowColor = uniform(new Color(options.glowColor));
 
-    float breathe = 0.90 + 0.10 * sin(time * 2.1);
-    float runeSweep = 0.88 + 0.12 * sin(a * 4.0 - time * 1.45);
-    float ringBand = smoothstep(0.46, 0.62, r) * (1.0 - smoothstep(0.84, 0.96, r));
-    float highlightBoost = 1.0 + uHighlight * 0.28;
-    float energy = mix(breathe, breathe * runeSweep, ringBand * 0.85) * highlightBoost;
+  const vUv = uv();
+  const p = vUv.mul(2.0).sub(1.0);
+  const r = length(p);
+  const a = atan(p.y, p.x);
 
-    float groundGlow = exp(-3.4 * r * r) * (0.20 + uHighlight * 0.14) * breathe;
+  const breathe = sin(uTime.mul(2.1)).mul(0.1).add(0.9);
+  const runeSweep = sin(a.mul(4.0).sub(uTime.mul(1.45)))
+    .mul(0.12)
+    .add(0.88);
+  const ringBand = smoothstep(0.46, 0.62, r).mul(float(1.0).sub(smoothstep(0.84, 0.96, r)));
+  const highlightBoost = float(1.0).add(uHighlight.mul(0.28));
+  const energy = mix(breathe, breathe.mul(runeSweep), ringBand.mul(0.85)).mul(highlightBoost);
+  const groundGlow = exp(r.mul(r).mul(-3.4))
+    .mul(float(0.2).add(uHighlight.mul(0.14)))
+    .mul(breathe);
 
-    if (uHasMap > 0.5) {
-      vec4 tex = texture2D(uSealMap, vUv);
-      float lum = max(tex.r, max(tex.g, tex.b));
+  const material = new MeshBasicNodeMaterial({
+    transparent: true,
+    depthWrite: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -2,
+    polygonOffsetUnits: -2,
+    blending: options.active ? AdditiveBlending : NormalBlending,
+    fog: false,
+  });
 
-      if (uActive < 0.5) {
-        float alpha = tex.a * 0.36;
-        if (alpha < 0.01) discard;
-        gl_FragColor = vec4(uSealTint * (0.45 + 0.55 * lum), alpha);
-        return;
-      }
+  if (options.sealMap) {
+    const tex = texture(options.sealMap, vUv);
+    const lum = max(tex.r, max(tex.g, tex.b));
 
-      vec3 recolored = uSealTint * (lum * 1.16) + vec3(pow(lum, 3.0) * 0.42);
-      vec3 sealCol = mix(recolored, tex.rgb * 1.18, uUseNative);
-
-      vec3 finalCol = sealCol * energy + uGlowColor * groundGlow;
-      float alpha = clamp(max(tex.a, groundGlow * 1.45), 0.0, 1.0);
-      if (alpha < 0.005) discard;
-      gl_FragColor = vec4(finalCol, alpha);
-      return;
-    }
-
-    float ring1 = exp(-72.0 * abs(r - 0.66));
-    float ring2 = exp(-88.0 * abs(r - 0.54));
-    float fallbackLight = (ring1 * 0.9 + ring2 * 0.65 + groundGlow) * energy;
-    if (uActive < 0.5) {
-      gl_FragColor = vec4(uSealTint * 0.4, fallbackLight * 0.3);
+    if (!options.active) {
+      const alpha = tex.a.mul(0.36);
+      material.colorNode = uSealTint.mul(lum.mul(0.55).add(0.45));
+      material.opacityNode = alpha;
+      material.maskNode = alpha.greaterThanEqual(float(0.01));
     } else {
-      gl_FragColor = vec4(uSealTint * fallbackLight, clamp(fallbackLight, 0.0, 1.0));
+      const recolored = uSealTint
+        .mul(lum.mul(1.16))
+        .add(vec3(pow(max(float(0.0), lum), 3.0).mul(0.42)));
+      const sealCol = mix(recolored, tex.rgb.mul(1.18), uUseNative);
+      const finalCol = sealCol.mul(energy).add(uGlowColor.mul(groundGlow));
+      const alpha = clamp(max(tex.a, groundGlow.mul(1.45)), 0.0, 1.0);
+      material.colorNode = finalCol;
+      material.opacityNode = alpha;
+      material.maskNode = alpha.greaterThanEqual(float(0.005));
+    }
+  } else {
+    const ring1 = exp(abs(r.sub(0.66)).mul(-72.0));
+    const ring2 = exp(abs(r.sub(0.54)).mul(-88.0));
+    const fallbackLight = ring1.mul(0.9).add(ring2.mul(0.65)).add(groundGlow).mul(energy);
+
+    if (!options.active) {
+      material.colorNode = uSealTint.mul(0.4);
+      material.opacityNode = fallbackLight.mul(0.3);
+    } else {
+      material.colorNode = uSealTint.mul(fallbackLight);
+      material.opacityNode = clamp(fallbackLight, 0.0, 1.0);
     }
   }
-`;
 
-export const OBJECTIVE_SEAL_SPARKS_VERTEX = `
-  uniform float time;
-  uniform float uRadiusMin;
-  uniform float uRadiusMax;
-  uniform float uRiseHeight;
-  uniform float uScaleFactor;
-  uniform float uHighlight;
-  varying float vBrightness;
-  varying float vHeat;
+  return { material, timeUniform: uTime, highlightUniform: uHighlight };
+}
 
-  void main() {
-    float angle0 = position.x;
-    float phase0 = position.y;
-    float radialRatio = position.z;
+export interface ObjectiveSparksMaterialOptions {
+  readonly radiusMin: number;
+  readonly radiusMax: number;
+  readonly riseHeight: number;
+  readonly scaleFactor: number;
+  readonly highlighted: boolean;
+  readonly sparkCoreColor: string;
+  readonly sparkEdgeColor: string;
+}
 
-    float f = fract(phase0 + time * (0.24 + uHighlight * 0.08));
-    float radius = mix(uRadiusMin, uRadiusMax, radialRatio) * (1.0 - 0.22 * f);
-    float angle = angle0 + f * 2.1 + sin(time * 1.05 + angle0) * 0.16;
+export interface ObjectiveSparksMaterialHandles {
+  readonly material: SpriteNodeMaterial;
+  readonly timeUniform: { value: number };
+  readonly highlightUniform: { value: number };
+}
 
-    vec3 p = vec3(
-      cos(angle) * radius,
-      0.06 + f * uRiseHeight,
-      sin(angle) * radius
-    );
+export function createObjectiveSparksMaterial(
+  options: ObjectiveSparksMaterialOptions,
+): ObjectiveSparksMaterialHandles {
+  const uTime = uniform(0);
+  const uRadiusMin = uniform(options.radiusMin);
+  const uRadiusMax = uniform(options.radiusMax);
+  const uRiseHeight = uniform(options.riseHeight);
+  const uScaleFactor = uniform(options.scaleFactor);
+  const uHighlight = uniform(options.highlighted ? 1 : 0);
+  const uSparkCore = uniform(new Color(options.sparkCoreColor));
+  const uSparkEdge = uniform(new Color(options.sparkEdgeColor));
 
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
-    float twinkle = 0.74 + 0.26 * sin(time * 5.2 + angle0 * 6.5);
-    vBrightness = sin(f * 3.14159265) * twinkle * (0.88 + uHighlight * 0.24);
-    vHeat = 1.0 - f;
-    gl_PointSize = (1.5 + vBrightness * 2.8) * max(0.75, uScaleFactor);
-  }
-`;
+  const aSeed = attribute("aSeed", "vec3");
+  const angle0 = aSeed.x;
+  const phase0 = aSeed.y;
+  const radialRatio = aSeed.z;
 
-export const OBJECTIVE_SEAL_SPARKS_FRAGMENT = `
-  varying float vBrightness;
-  varying float vHeat;
-  uniform vec3 uSparkCore;
-  uniform vec3 uSparkEdge;
+  const speed = float(0.24).add(uHighlight.mul(0.08));
+  const f = fract(phase0.add(uTime.mul(speed)));
+  const radius = mix(uRadiusMin, uRadiusMax, radialRatio).mul(float(1.0).sub(f.mul(0.22)));
+  const angle = angle0.add(f.mul(2.1)).add(sin(uTime.mul(1.05).add(angle0)).mul(0.16));
+  const sparkPos = vec3(
+    cos(angle).mul(radius),
+    float(0.06).add(f.mul(uRiseHeight)),
+    sin(angle).mul(radius),
+  );
 
-  void main() {
-    float d = length(gl_PointCoord - 0.5) * 2.0;
-    float radial = max(0.0, 1.0 - d);
-    float core = pow(radial, 2.2);
-    vec3 col = mix(uSparkEdge, uSparkCore, core * (0.45 + 0.55 * vHeat));
-    float alpha = radial * vBrightness * 0.88;
-    if (alpha < 0.01) discard;
-    gl_FragColor = vec4(col * alpha, alpha);
-  }
-`;
+  const twinkle = sin(uTime.mul(5.2).add(angle0.mul(6.5)))
+    .mul(0.26)
+    .add(0.74);
+  const brightness = sin(f.mul(Math.PI))
+    .mul(twinkle)
+    .mul(float(0.88).add(uHighlight.mul(0.24)));
+  const heat = float(1.0).sub(f);
+  const sparkSize = float(0.026)
+    .add(brightness.mul(0.044))
+    .mul(max(float(0.75), uScaleFactor));
+
+  const d = length(uv().sub(0.5)).mul(2.0);
+  const radial = max(float(0.0), float(1.0).sub(d));
+  const core = pow(radial, 2.2);
+  const col = mix(uSparkEdge, uSparkCore, core.mul(float(0.45).add(heat.mul(0.55))));
+  const alpha = radial.mul(brightness).mul(0.88);
+
+  const material = new SpriteNodeMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: AdditiveBlending,
+    toneMapped: false,
+    fog: false,
+  });
+  material.positionNode = sparkPos;
+  material.scaleNode = sparkSize;
+  material.colorNode = col.mul(alpha);
+  material.opacityNode = alpha;
+  material.maskNode = alpha.greaterThanEqual(float(0.01));
+
+  return { material, timeUniform: uTime, highlightUniform: uHighlight };
+}

@@ -1,5 +1,7 @@
 import { useEffect, useMemo } from "react";
 import * as THREE from "three";
+import { MeshStandardNodeMaterial } from "three/webgpu";
+import { attribute } from "three/tsl";
 import type { BoardBounds, ZoneWorldBounds } from "../board";
 import { TABLETOP_SURFACE_Y } from "./types";
 import {
@@ -37,12 +39,12 @@ const BOARD_DECAL_KINDS: readonly BoardDecalKind[] = [
   "stone_crack",
 ];
 
-function createBoardDecalInstancedMaterial(
+export function createBoardDecalInstancedMaterial(
   kind: BoardDecalKind,
-  map: THREE.CanvasTexture,
-): THREE.MeshStandardMaterial {
+  map: THREE.Texture,
+): MeshStandardNodeMaterial {
   const profile = DECAL_MATERIAL_PROFILES[kind];
-  const mat = new THREE.MeshStandardMaterial({
+  const mat = new MeshStandardNodeMaterial({
     map,
     transparent: true,
     opacity: 1,
@@ -53,24 +55,7 @@ function createBoardDecalInstancedMaterial(
     roughness: profile.roughness,
     metalness: profile.metalness,
   });
-  mat.onBeforeCompile = (shader) => {
-    shader.vertexShader = shader.vertexShader
-      .replace(
-        "#include <common>",
-        "#include <common>\nattribute float aDecalOpacity;\nvarying float vDecalOpacity;",
-      )
-      .replace(
-        "#include <begin_vertex>",
-        "#include <begin_vertex>\nvDecalOpacity = aDecalOpacity;",
-      );
-    shader.fragmentShader = shader.fragmentShader
-      .replace("#include <common>", "#include <common>\nvarying float vDecalOpacity;")
-      .replace(
-        "#include <dithering_fragment>",
-        "gl_FragColor.a *= vDecalOpacity;\n#include <dithering_fragment>",
-      );
-  };
-  mat.customProgramCacheKey = () => `board-decal-instanced-${kind}-v1`;
+  mat.opacityNode = attribute("aDecalOpacity", "float");
   return mat;
 }
 
@@ -79,7 +64,7 @@ function buildDecalKindInstancedMesh(params: {
   readonly items: readonly BoardDecalPlacement[];
   readonly decalY: number;
   readonly baseGeometry: THREE.PlaneGeometry;
-  readonly material: THREE.MeshStandardMaterial;
+  readonly material: MeshStandardNodeMaterial;
 }): { mesh: THREE.InstancedMesh; geometry: THREE.BufferGeometry } {
   const geometry = params.baseGeometry.clone();
   const opacities = new Float32Array(params.items.length);
@@ -129,7 +114,7 @@ export function BoardDecalsLayer({
   const textures = useMemo(() => acquireDecalTextures(), []);
   const baseGeometry = useMemo(() => new THREE.PlaneGeometry(1, 1), []);
   const materials = useMemo(() => {
-    const map = new Map<BoardDecalKind, THREE.MeshStandardMaterial>();
+    const map = new Map<BoardDecalKind, MeshStandardNodeMaterial>();
     for (const kind of BOARD_DECAL_KINDS) {
       const tex = textures[kind];
       if (tex) {

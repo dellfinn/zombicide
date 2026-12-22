@@ -1,7 +1,7 @@
-import { useThree } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useState } from "react";
-import { AdditiveBlending, BufferAttribute, Color, NormalBlending, type Texture } from "three";
-import { useReducedMotion, useShaderClock } from "./Atmosphere";
+import { InstancedBufferAttribute, PlaneGeometry, type Texture } from "three";
+import { useReducedMotion } from "./Atmosphere";
 import {
   OBJECTIVE_SEAL_SPARK_COUNT,
   computeObjectiveSealMetrics,
@@ -12,13 +12,13 @@ import {
   type ObjectiveSealPalette,
 } from "./objectiveSealConfig";
 import {
-  OBJECTIVE_SEAL_FRAGMENT,
-  OBJECTIVE_SEAL_QUAD_VERTEX,
-  OBJECTIVE_SEAL_SPARKS_FRAGMENT,
-  OBJECTIVE_SEAL_SPARKS_VERTEX,
   cachedSealTextures,
+  createObjectiveSealMaterial,
+  createObjectiveSparksMaterial,
   loadObjectiveSealTexture,
   resolvePublicAssetUrl,
+  type ObjectiveSealMaterialHandles,
+  type ObjectiveSparksMaterialHandles,
 } from "./objectiveSealShaders";
 import { DEFAULT_TILE_SIZE } from "./types";
 
@@ -61,24 +61,26 @@ function useObjectiveSealTexture(textureUrl: string): Texture | null {
   return cached ?? (loaded.url === resolvedUrl ? loaded.texture : null);
 }
 
-function useObjectiveSealUniforms(
+function useObjectiveSealMaterials(
   sealMap: Texture | null,
   active: boolean,
   highlighted: boolean,
   palette: ObjectiveSealPalette,
   metrics: ObjectiveSealMetrics,
-) {
-  const sealUniforms = useMemo(
-    () => ({
-      time: { value: 0 },
-      uSealMap: { value: sealMap },
-      uHasMap: { value: sealMap ? 1 : 0 },
-      uActive: { value: active ? 1 : 0 },
-      uUseNative: { value: palette.useNativeSealColors ? 1 : 0 },
-      uHighlight: { value: highlighted ? 1 : 0 },
-      uSealTint: { value: new Color(palette.sealTint) },
-      uGlowColor: { value: new Color(palette.glowColor) },
-    }),
+): {
+  readonly seal: ObjectiveSealMaterialHandles;
+  readonly sparks: ObjectiveSparksMaterialHandles;
+} {
+  const seal = useMemo(
+    () =>
+      createObjectiveSealMaterial({
+        sealMap,
+        active,
+        useNative: palette.useNativeSealColors,
+        highlighted,
+        sealTint: palette.sealTint,
+        glowColor: palette.glowColor,
+      }),
     [
       sealMap,
       active,
@@ -88,17 +90,18 @@ function useObjectiveSealUniforms(
       palette.glowColor,
     ],
   );
-  const sparksUniforms = useMemo(
-    () => ({
-      time: { value: 0 },
-      uRadiusMin: { value: metrics.sparkRadiusMin },
-      uRadiusMax: { value: metrics.sparkRadiusMax },
-      uRiseHeight: { value: metrics.sparkRiseHeight },
-      uScaleFactor: { value: metrics.scaleFactor },
-      uHighlight: { value: highlighted ? 1 : 0 },
-      uSparkCore: { value: new Color(palette.sparkCoreColor) },
-      uSparkEdge: { value: new Color(palette.sparkEdgeColor) },
-    }),
+
+  const sparks = useMemo(
+    () =>
+      createObjectiveSparksMaterial({
+        radiusMin: metrics.sparkRadiusMin,
+        radiusMax: metrics.sparkRadiusMax,
+        riseHeight: metrics.sparkRiseHeight,
+        scaleFactor: metrics.scaleFactor,
+        highlighted,
+        sparkCoreColor: palette.sparkCoreColor,
+        sparkEdgeColor: palette.sparkEdgeColor,
+      }),
     [
       metrics.sparkRadiusMin,
       metrics.sparkRadiusMax,
@@ -109,7 +112,21 @@ function useObjectiveSealUniforms(
       palette.sparkEdgeColor,
     ],
   );
-  return { sealUniforms, sparksUniforms };
+
+  useEffect(
+    () => () => {
+      seal.material.dispose();
+    },
+    [seal],
+  );
+  useEffect(
+    () => () => {
+      sparks.material.dispose();
+    },
+    [sparks],
+  );
+
+  return { seal, sparks };
 }
 
 function ObjectiveSealActiveSparks(props: {
@@ -117,9 +134,8 @@ function ObjectiveSealActiveSparks(props: {
   readonly highlighted: boolean;
   readonly palette: ObjectiveSealPalette;
   readonly metrics: ObjectiveSealMetrics;
-  readonly sparks: BufferAttribute;
-  readonly sparksUniforms: ReturnType<typeof useObjectiveSealUniforms>["sparksUniforms"];
-  readonly tick: ReturnType<typeof useShaderClock>;
+  readonly sparkGeometry: PlaneGeometry;
+  readonly sparks: ObjectiveSparksMaterialHandles;
 }) {
   return (
     <>
@@ -132,20 +148,12 @@ function ObjectiveSealActiveSparks(props: {
           decay={2}
         />
       )}
-      <points frustumCulled={false} renderOrder={9}>
-        <bufferGeometry>
-          <primitive object={props.sparks} attach="attributes-position" />
-        </bufferGeometry>
-        <shaderMaterial
-          onBeforeRender={props.tick}
-          uniforms={props.sparksUniforms}
-          vertexShader={OBJECTIVE_SEAL_SPARKS_VERTEX}
-          fragmentShader={OBJECTIVE_SEAL_SPARKS_FRAGMENT}
-          transparent
-          depthWrite={false}
-          blending={AdditiveBlending}
-        />
-      </points>
+      <instancedMesh
+        args={[props.sparkGeometry, props.sparks.material, OBJECTIVE_SEAL_SPARK_COUNT]}
+        frustumCulled={false}
+        renderOrder={9}
+        raycast={() => {}}
+      />
     </>
   );
 }
@@ -168,21 +176,42 @@ export function ObjectiveSealAura({
     [tileSize, zoneBounds, diameterScale],
   );
   const sealMap = useObjectiveSealTexture(palette.textureUrl);
-  const { sealUniforms, sparksUniforms } = useObjectiveSealUniforms(
+  const { seal, sparks } = useObjectiveSealMaterials(
     sealMap,
     active,
     highlighted,
     palette,
     metrics,
   );
-  const sparks = useMemo(
-    () => new BufferAttribute(generateObjectiveSparkSeeds(OBJECTIVE_SEAL_SPARK_COUNT), 3),
-    [],
+
+  const sparkGeometry = useMemo(() => {
+    const geom = new PlaneGeometry(1, 1);
+    const seeds = generateObjectiveSparkSeeds(OBJECTIVE_SEAL_SPARK_COUNT);
+    geom.setAttribute("aSeed", new InstancedBufferAttribute(seeds, 3));
+    return geom;
+  }, []);
+
+  useEffect(
+    () => () => {
+      sparkGeometry.dispose();
+    },
+    [sparkGeometry],
   );
-  const tick = useShaderClock(!(animate && !reduced));
 
   useEffect(() => {
     invalidate();
+  });
+
+  const isAnimated = animate && !reduced;
+  useFrame((state) => {
+    const elapsed = isAnimated ? state.clock.elapsedTime : 0;
+    const highlightValue = highlighted ? 1 : 0;
+    seal.timeUniform.value = elapsed;
+    seal.highlightUniform.value = highlightValue;
+    if (active) {
+      sparks.timeUniform.value = elapsed;
+      sparks.highlightUniform.value = highlightValue;
+    }
   });
 
   return (
@@ -191,21 +220,9 @@ export function ObjectiveSealAura({
         rotation={[-Math.PI / 2, 0, 0]}
         position={[0, metrics.sealElevationY, 0]}
         renderOrder={6}
+        material={seal.material}
       >
         <planeGeometry args={[metrics.sealDiameter, metrics.sealDiameter]} />
-        <shaderMaterial
-          key={`${kind}-${active ? "active" : "inactive"}-${sealMap ? "tex" : "proc"}`}
-          onBeforeRender={tick}
-          uniforms={sealUniforms}
-          vertexShader={OBJECTIVE_SEAL_QUAD_VERTEX}
-          fragmentShader={OBJECTIVE_SEAL_FRAGMENT}
-          transparent
-          depthWrite={false}
-          polygonOffset
-          polygonOffsetFactor={-2}
-          polygonOffsetUnits={-2}
-          blending={active ? AdditiveBlending : NormalBlending}
-        />
       </mesh>
       {active && (
         <ObjectiveSealActiveSparks
@@ -213,9 +230,8 @@ export function ObjectiveSealAura({
           highlighted={highlighted}
           palette={palette}
           metrics={metrics}
+          sparkGeometry={sparkGeometry}
           sparks={sparks}
-          sparksUniforms={sparksUniforms}
-          tick={tick}
         />
       )}
     </group>
