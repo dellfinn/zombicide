@@ -10,7 +10,14 @@ import {
   type OutskirtsExclusionZone,
   type OutskirtsPlacement,
 } from "./outskirtsLayout";
-import { OUTSKIRTS_GROUND_Y, applyOutskirtsThemeMaterials } from "./outskirtsMaterials";
+import { applyOutskirtsThemeMaterials } from "./outskirtsMaterials";
+import {
+  buildOutskirtsInstancedMeshes,
+  computeOutskirtsLightDecals,
+  disposeInstancedMeshes,
+  groupPlacementsByModelUrl,
+  type OutskirtsLightDecalSpec,
+} from "./outskirtsInstancing";
 import { OutskirtsWindowGlows } from "./OutskirtsWindowGlows";
 
 export interface OutskirtsRingProps {
@@ -24,47 +31,6 @@ export interface OutskirtsRingProps {
 const loader = new GLTFLoader();
 const glbCache = new Map<string, Promise<THREE.Group | null>>();
 
-function disposeObject3D(root: THREE.Object3D): void {
-  root.traverse((obj) => {
-    if (!(obj instanceof THREE.Mesh)) return;
-    const geometry: unknown = obj.geometry;
-    if (geometry instanceof THREE.BufferGeometry) geometry.dispose();
-    const material: unknown = obj.material;
-    if (Array.isArray(material)) {
-      for (const m of material) {
-        if (m instanceof THREE.Material) m.dispose();
-      }
-    } else if (material instanceof THREE.Material) {
-      material.dispose();
-    }
-  });
-}
-
-function cloneForPlacement(template: THREE.Group): THREE.Group {
-  const cloned = template.clone(true);
-  cloned.traverse((obj) => {
-    if (!(obj instanceof THREE.Mesh)) return;
-    obj.castShadow = true;
-    obj.receiveShadow = true;
-    const geometry: unknown = obj.geometry;
-    if (geometry instanceof THREE.BufferGeometry) {
-      obj.geometry = geometry.clone();
-    }
-    const material: unknown = obj.material;
-    if (Array.isArray(material)) {
-      const clonedList: THREE.Material[] = [];
-      for (const m of material) {
-        if (m instanceof THREE.Material) clonedList.push(m.clone());
-      }
-      obj.material = clonedList;
-    } else if (material instanceof THREE.Material) {
-      obj.material = material.clone();
-    }
-  });
-  applyOutskirtsThemeMaterials(cloned);
-  return cloned;
-}
-
 function parseGlbBuffer(buffer: ArrayBuffer): Promise<THREE.Group | null> {
   return new Promise<THREE.Group | null>((resolve) => {
     loader.parse(
@@ -77,6 +43,8 @@ function parseGlbBuffer(buffer: ArrayBuffer): Promise<THREE.Group | null> {
         if (!box.isEmpty()) scene.position.y -= box.min.y;
         const wrapper = new THREE.Group();
         wrapper.add(scene);
+        wrapper.updateMatrixWorld(true);
+        applyOutskirtsThemeMaterials(wrapper);
         resolve(wrapper);
       },
       () => {
@@ -113,46 +81,118 @@ function loadOutskirtsGlb(url: string): Promise<THREE.Group | null> {
   return promise;
 }
 
-function OutskirtsAssetInstance({ placement }: { readonly placement: OutskirtsPlacement }) {
-  const invalidate = useThree((state) => state.invalidate);
-  const [instance, setInstance] = useState<THREE.Group | null>(null);
+const LIGHT_DECAL_VERTEX_SHADER = `
+attribute float aPhase;
+attribute float aIntensity;
+attribute vec3 aColor;
+uniform float uTime;
+varying vec2 vUv;
+varying vec3 vColor;
+varying float vFlicker;
 
-  useEffect(() => {
-    let cancelled = false;
-    let localClone: THREE.Group | null = null;
+void main() {
+  vUv = uv;
+  vColor = aColor;
+  float flicker =
+    1.0 +
+    0.07 * sin(uTime * 4.3 + aPhase) +
+    0.04 * sin(uTime * 9.7 + aPhase * 1.9);
+  vFlicker = aIntensity * flicker;
+  vec4 mvPosition = modelViewMatrix * instanceMatrix * vec4(position, 1.0);
+  gl_Position = projectionMatrix * mvPosition;
+}
+`;
 
-    async function load(): Promise<void> {
-      const template = await loadOutskirtsGlb(placement.modelUrl);
-      if (cancelled || !template) return;
-      localClone = cloneForPlacement(template);
-      setInstance(localClone);
-      invalidate();
-    }
-    void load();
+const LIGHT_DECAL_FRAGMENT_SHADER = `
+varying vec2 vUv;
+varying vec3 vColor;
+varying float vFlicker;
 
-    return () => {
-      cancelled = true;
-      if (localClone) disposeObject3D(localClone);
-      setInstance(null);
-    };
-  }, [placement.modelUrl, invalidate]);
+void main() {
+  vec2 centered = (vUv - 0.5) * 2.0;
+  float dist = length(centered);
+  if (dist >= 1.0) discard;
+  float core = pow(1.0 - dist, 3.2) * 0.44;
+  float halo = pow(1.0 - dist, 1.8) * 0.26;
+  float strength = (core + halo) * vFlicker;
+  gl_FragColor = vec4(vColor * strength, strength);
+}
+`;
 
-  if (!instance) return null;
+const SCRATCH_DECAL_POS = new THREE.Vector3();
+const SCRATCH_DECAL_QUAT = new THREE.Quaternion();
+const SCRATCH_DECAL_SCALE = new THREE.Vector3();
+const SCRATCH_DECAL_MAT = new THREE.Matrix4();
+const SCRATCH_DECAL_COLOR = new THREE.Color();
 
-  return (
-    <group
-      name={`outskirts-${placement.id}`}
-      position={[
-        placement.position[0],
-        placement.position[1] + OUTSKIRTS_GROUND_Y,
-        placement.position[2],
-      ]}
-      rotation={[0, placement.rotationY, 0]}
-      scale={placement.scale}
-    >
-      <primitive object={instance} />
-    </group>
-  );
+interface LightDecalBatch {
+  readonly mesh: THREE.InstancedMesh;
+  readonly geometry: THREE.PlaneGeometry;
+  readonly material: THREE.ShaderMaterial;
+  readonly uTime: THREE.IUniform<number>;
+}
+
+function createLightDecalBatch(decals: readonly OutskirtsLightDecalSpec[]): LightDecalBatch | null {
+  if (decals.length === 0) return null;
+
+  const geometry = new THREE.PlaneGeometry(1, 1);
+  geometry.rotateX(-Math.PI / 2);
+
+  const count = decals.length;
+  const phases = new Float32Array(count);
+  const intensities = new Float32Array(count);
+  const colors = new Float32Array(count * 3);
+
+  for (let i = 0; i < count; i++) {
+    const decal = decals[i];
+    phases[i] = decal.phase;
+    intensities[i] = decal.intensity;
+    SCRATCH_DECAL_COLOR.set(decal.color);
+    colors[i * 3] = SCRATCH_DECAL_COLOR.r;
+    colors[i * 3 + 1] = SCRATCH_DECAL_COLOR.g;
+    colors[i * 3 + 2] = SCRATCH_DECAL_COLOR.b;
+  }
+
+  geometry.setAttribute("aPhase", new THREE.InstancedBufferAttribute(phases, 1));
+  geometry.setAttribute("aIntensity", new THREE.InstancedBufferAttribute(intensities, 1));
+  geometry.setAttribute("aColor", new THREE.InstancedBufferAttribute(colors, 3));
+
+  const uTime: THREE.IUniform<number> = { value: 0 };
+  const material = new THREE.ShaderMaterial({
+    uniforms: {
+      uTime,
+    },
+    vertexShader: LIGHT_DECAL_VERTEX_SHADER,
+    fragmentShader: LIGHT_DECAL_FRAGMENT_SHADER,
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    toneMapped: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -1,
+    polygonOffsetUnits: -1,
+  });
+
+  const mesh = new THREE.InstancedMesh(geometry, material, count);
+  mesh.name = "outskirts-light-decals-instanced";
+  mesh.castShadow = false;
+  mesh.receiveShadow = false;
+  mesh.matrixAutoUpdate = false;
+  mesh.updateMatrix();
+
+  for (let i = 0; i < count; i++) {
+    const decal = decals[i];
+    const diameter = decal.radius * 2;
+    SCRATCH_DECAL_POS.set(decal.position[0], decal.position[1], decal.position[2]);
+    SCRATCH_DECAL_SCALE.set(diameter, 1, diameter);
+    SCRATCH_DECAL_MAT.compose(SCRATCH_DECAL_POS, SCRATCH_DECAL_QUAT, SCRATCH_DECAL_SCALE);
+    mesh.setMatrixAt(i, SCRATCH_DECAL_MAT);
+  }
+
+  mesh.instanceMatrix.needsUpdate = true;
+  mesh.computeBoundingBox();
+  mesh.computeBoundingSphere();
+  return { mesh, geometry, material, uTime };
 }
 
 export function OutskirtsRing({
@@ -162,12 +202,17 @@ export function OutskirtsRing({
   exclusionZones,
   reducedMotion = false,
 }: OutskirtsRingProps) {
+  const invalidate = useThree((state) => state.invalidate);
   const placements = useMemo(
     () => providedPlacements ?? computeOutskirtsPlacements(bounds, seed, exclusionZones),
     [providedPlacements, bounds, seed, exclusionZones],
   );
+  const placementGroups = useMemo(() => groupPlacementsByModelUrl(placements), [placements]);
   const lights = useMemo(() => extractOutskirtsLights(placements), [placements]);
-  const lightRefs = useRef<Array<THREE.PointLight | null>>([]);
+  const lightDecals = useMemo(() => computeOutskirtsLightDecals(lights), [lights]);
+  const lightDecalBatch = useMemo(() => createLightDecalBatch(lightDecals), [lightDecals]);
+  const decalTimeRef = useRef<THREE.IUniform<number> | null>(null);
+  const [instancedMeshes, setInstancedMeshes] = useState<readonly THREE.InstancedMesh[]>([]);
 
   useEffect(() => {
     if (!import.meta.env.DEV) return;
@@ -177,38 +222,56 @@ export function OutskirtsRing({
     }
   }, [placements, bounds, exclusionZones]);
 
-  useFrame((state) => {
-    if (reducedMotion) return;
-    const t = state.clock.elapsedTime;
-    for (let i = 0; i < lights.length; i++) {
-      const ref = lightRefs.current[i];
-      if (!ref) continue;
-      const phase = i * 2.17;
-      const flicker =
-        1.0 + 0.07 * Math.sin(t * 4.3 + phase) + 0.04 * Math.sin(t * 9.7 + phase * 1.9);
-      ref.intensity = lights[i].intensity * flicker;
+  useEffect(() => {
+    let cancelled = false;
+    let builtMeshes: readonly THREE.InstancedMesh[] = [];
+
+    async function loadAndBuild(): Promise<void> {
+      const entries = await Promise.all(
+        placementGroups.map(async (group): Promise<readonly [string, THREE.Group | null]> => [
+          group.modelUrl,
+          await loadOutskirtsGlb(group.modelUrl),
+        ]),
+      );
+      if (cancelled) return;
+      const templatesByUrl = new Map<string, THREE.Group | null>(entries);
+      builtMeshes = buildOutskirtsInstancedMeshes(placementGroups, templatesByUrl);
+      setInstancedMeshes(builtMeshes);
+      invalidate();
     }
+
+    void loadAndBuild();
+
+    return () => {
+      cancelled = true;
+      disposeInstancedMeshes(builtMeshes);
+      setInstancedMeshes([]);
+    };
+  }, [placementGroups, invalidate]);
+
+  useEffect(() => {
+    decalTimeRef.current = lightDecalBatch ? lightDecalBatch.uTime : null;
+    return () => {
+      decalTimeRef.current = null;
+      if (!lightDecalBatch) return;
+      lightDecalBatch.mesh.dispose();
+      lightDecalBatch.geometry.dispose();
+      lightDecalBatch.material.dispose();
+    };
+  }, [lightDecalBatch]);
+
+  useFrame((state) => {
+    if (reducedMotion || !decalTimeRef.current) return;
+    decalTimeRef.current.value = state.clock.elapsedTime;
   });
 
   return (
     <group name="outskirts-ring">
-      {placements.map((placement) => (
-        <OutskirtsAssetInstance key={placement.id} placement={placement} />
+      {instancedMeshes.map((mesh) => (
+        <primitive key={mesh.name} object={mesh} />
       ))}
       <OutskirtsWindowGlows placements={placements} reducedMotion={reducedMotion} />
-      {lights.map((light, index) => (
-        <pointLight
-          key={light.id}
-          ref={(el) => {
-            lightRefs.current[index] = el;
-          }}
-          position={[light.position[0], light.position[1] + OUTSKIRTS_GROUND_Y, light.position[2]]}
-          color={light.color}
-          intensity={light.intensity}
-          distance={light.distance}
-          decay={1.6}
-        />
-      ))}
+      {lightDecalBatch ? <primitive object={lightDecalBatch.mesh} /> : null}
     </group>
   );
 }
