@@ -34,21 +34,21 @@ function SurvivorBasePlinth({
         geometry={g.basePlinth}
         material={materials.plinth}
         position={[0, MINIATURE_BASE_Y + plinthH * 0.5, 0]}
-        castShadow
+        castShadow={false}
         receiveShadow
       />
       <mesh
         geometry={g.baseRing}
         material={materials.baseRing}
         position={[0, MINIATURE_BASE_Y + plinthH + ringH * 0.5, 0]}
-        castShadow
+        castShadow={false}
         receiveShadow
       />
       <mesh
         geometry={g.baseTopCap}
         material={materials.baseCap}
         position={[0, MINIATURE_BASE_Y + plinthH + ringH + capH * 0.5, 0]}
-        castShadow
+        castShadow={false}
         receiveShadow
       />
     </>

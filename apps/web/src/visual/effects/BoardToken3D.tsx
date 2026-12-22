@@ -106,7 +106,7 @@ export function BoardToken3D(props: BoardToken3DProps) {
       geometry={pool.geometries.noiseDisc}
       material={fallbackMat}
       position={[0, 0.035, 0]}
-      castShadow
+      castShadow={false}
       receiveShadow
     />
   );
@@ -129,6 +129,8 @@ export function BoardToken3D(props: BoardToken3DProps) {
           previewPath={asset.path}
           scale={asset.scale}
           yOffset={asset.yOffset}
+          castShadow={false}
+          receiveShadow
           fallback={fallbackMesh}
         />
       ) : (

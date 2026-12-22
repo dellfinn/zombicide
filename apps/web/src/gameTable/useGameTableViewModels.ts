@@ -38,10 +38,14 @@ import {
   buildBoardZonesWorldBounds,
   computeBoardBounds,
   createBoardTilesFromPlacements,
-  resolveMatchFloorPlan,
   type BoardBounds,
   type ZoneWorldBounds,
 } from "../visual/board";
+import {
+  deserializeSortedSetKey,
+  resolveCachedMatchFloorPlan,
+  serializeSortedSetKey,
+} from "./floorPlanMemo";
 import {
   TILE_ZONE_REGIONS_BY_FACE,
   computeEdgeMidpoint,
@@ -105,7 +109,6 @@ export function useGameTableViewModels(params: {
   const {
     soloState,
     match,
-    effectiveScenarioNumber,
     scenarioSpec,
     emitAudio,
     interactionMode,
@@ -137,7 +140,7 @@ export function useGameTableViewModels(params: {
   );
 
   const floorPlan = useMemo(
-    () => resolveMatchFloorPlan(match, floorManifest),
+    () => resolveCachedMatchFloorPlan(match, floorManifest),
     [match, floorManifest],
   );
 
@@ -709,8 +712,10 @@ export function useGameTableViewModels(params: {
     [activeZoneId, zoneBoundsById],
   );
 
-  const darkTiles = useMemo(() => darkInteriors(match), [match]);
-  const darkZones = useMemo(() => darkInteriorZones(match), [match]);
+  const darkTilesKey = useMemo(() => serializeSortedSetKey(darkInteriors(match)), [match]);
+  const darkZonesKey = useMemo(() => serializeSortedSetKey(darkInteriorZones(match)), [match]);
+  const darkTiles = useMemo(() => deserializeSortedSetKey(darkTilesKey), [darkTilesKey]);
+  const darkZones = useMemo(() => deserializeSortedSetKey(darkZonesKey), [darkZonesKey]);
 
   const noiseEntries = useMemo<readonly NoiseEntryView[]>(() => {
     const entries: NoiseEntryView[] = [];

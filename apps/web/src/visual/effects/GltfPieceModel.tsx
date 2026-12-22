@@ -1,13 +1,20 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
-import { cloneSkinnedGltfScene, loadGltfAsset, resolveAssetUrl } from "../assets";
+import {
+  cloneSkinnedGltfScene,
+  getLoadedGltfSync,
+  loadGltfAsset,
+  resolveAssetUrl,
+} from "../assets";
 
 export interface GltfPieceModelProps {
   readonly previewPath: string;
   readonly scale?: number;
   readonly rotationY?: number;
   readonly yOffset?: number;
+  readonly castShadow?: boolean;
+  readonly receiveShadow?: boolean;
   readonly onSceneReady?: (scene: THREE.Object3D) => void;
   readonly onFrameUpdate?: (scene: THREE.Object3D, delta: number) => boolean;
   readonly fallback: ReactNode;
@@ -36,35 +43,73 @@ function wrapGroundedScene(
   return wrapper;
 }
 
+interface LoadedPieceEntry {
+  readonly key: string;
+  readonly cloned: THREE.Object3D;
+  readonly wrapper: THREE.Group;
+}
+
 function useLoadedPieceScene(params: {
   readonly previewPath: string;
   readonly scale: number;
   readonly rotationY: number;
   readonly yOffset: number;
+  readonly castShadow: boolean;
+  readonly receiveShadow: boolean;
   readonly onSceneReadyRef: React.RefObject<((scene: THREE.Object3D) => void) | undefined>;
   readonly clonedSceneRef: React.RefObject<THREE.Object3D | null>;
   readonly invalidate: () => void;
 }): THREE.Group | null {
-  const { previewPath, scale, rotationY, yOffset, onSceneReadyRef, clonedSceneRef, invalidate } =
-    params;
-  const [sceneRoot, setSceneRoot] = useState<THREE.Group | null>(null);
+  const {
+    previewPath,
+    scale,
+    rotationY,
+    yOffset,
+    castShadow,
+    receiveShadow,
+    onSceneReadyRef,
+    clonedSceneRef,
+    invalidate,
+  } = params;
+  const resolvedUrl = resolveAssetUrl(previewPath);
+  const entryKey = `${resolvedUrl}|${scale}|${rotationY}|${yOffset}|${castShadow}|${receiveShadow}`;
+
+  const syncEntry = useMemo<LoadedPieceEntry | null>(() => {
+    const gltf = getLoadedGltfSync(resolvedUrl);
+    if (!gltf) return null;
+    const cloned = cloneSkinnedGltfScene(gltf, { castShadow, receiveShadow });
+    const wrapper = wrapGroundedScene(cloned, scale, rotationY, yOffset);
+    return { key: entryKey, cloned, wrapper };
+  }, [resolvedUrl, entryKey, scale, rotationY, yOffset, castShadow, receiveShadow]);
+
+  const [asyncEntry, setAsyncEntry] = useState<LoadedPieceEntry | null>(null);
+  const activeEntry = syncEntry ?? (asyncEntry?.key === entryKey ? asyncEntry : null);
 
   useEffect(() => {
+    if (syncEntry) {
+      clonedSceneRef.current = syncEntry.cloned;
+      onSceneReadyRef.current?.(syncEntry.cloned);
+      invalidate();
+      return () => {
+        clonedSceneRef.current = null;
+      };
+    }
+
     let cancelled = false;
     async function load() {
       try {
-        const gltf = await loadGltfAsset(resolveAssetUrl(previewPath));
+        const gltf = await loadGltfAsset(resolvedUrl);
         if (cancelled) return;
-        const cloned = cloneSkinnedGltfScene(gltf);
+        const cloned = cloneSkinnedGltfScene(gltf, { castShadow, receiveShadow });
         const wrapper = wrapGroundedScene(cloned, scale, rotationY, yOffset);
         clonedSceneRef.current = cloned;
         onSceneReadyRef.current?.(cloned);
-        setSceneRoot(wrapper);
+        setAsyncEntry({ key: entryKey, cloned, wrapper });
         invalidate();
       } catch {
         if (cancelled) return;
         clonedSceneRef.current = null;
-        setSceneRoot(null);
+        setAsyncEntry(null);
         invalidate();
       }
     }
@@ -72,11 +117,22 @@ function useLoadedPieceScene(params: {
     return () => {
       cancelled = true;
       clonedSceneRef.current = null;
-      setSceneRoot(null);
     };
-  }, [previewPath, scale, rotationY, yOffset, invalidate, onSceneReadyRef, clonedSceneRef]);
+  }, [
+    syncEntry,
+    resolvedUrl,
+    entryKey,
+    scale,
+    rotationY,
+    yOffset,
+    castShadow,
+    receiveShadow,
+    invalidate,
+    onSceneReadyRef,
+    clonedSceneRef,
+  ]);
 
-  return sceneRoot;
+  return activeEntry?.wrapper ?? null;
 }
 
 export function GltfPieceModel({
@@ -84,6 +140,8 @@ export function GltfPieceModel({
   scale = 1,
   rotationY = 0,
   yOffset = 0,
+  castShadow = true,
+  receiveShadow = true,
   onSceneReady,
   onFrameUpdate,
   fallback,
@@ -103,6 +161,8 @@ export function GltfPieceModel({
     scale,
     rotationY,
     yOffset,
+    castShadow,
+    receiveShadow,
     onSceneReadyRef,
     clonedSceneRef,
     invalidate,

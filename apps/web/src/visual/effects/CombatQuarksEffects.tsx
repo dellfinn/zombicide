@@ -28,6 +28,7 @@ const MAX_BURST_POINTS = 8;
 
 let cachedSparkTexture: ReturnType<typeof createProceduralSparkTexture> | undefined;
 let cachedCloudTexture: ReturnType<typeof createProceduralCloudTexture> | undefined;
+const sharedBurstMaterials = new Map<string, ReturnType<typeof createCombatParticleMaterial>>();
 
 function getSharedSparkTexture() {
   if (cachedSparkTexture === undefined) {
@@ -43,6 +44,21 @@ function getSharedCloudTexture() {
   return cachedCloudTexture;
 }
 
+function getSharedBurstMaterial(
+  kind: "spark" | "cloud",
+  additive: boolean,
+): ReturnType<typeof createCombatParticleMaterial> {
+  const key = `${kind}:${additive ? "add" : "norm"}`;
+  const existing = sharedBurstMaterials.get(key);
+  if (existing) return existing;
+  const material = createCombatParticleMaterial({
+    map: kind === "spark" ? getSharedSparkTexture() : getSharedCloudTexture(),
+    additive,
+  });
+  sharedBurstMaterials.set(key, material);
+  return material;
+}
+
 interface MountedCombatBurst {
   readonly update: (dt: number) => void;
   readonly durationSec: number;
@@ -56,14 +72,8 @@ function mountCombatBurst(
 ): MountedCombatBurst {
   const preset = resolveCombatVfxPreset(kind);
   const origins = points.slice(0, MAX_BURST_POINTS);
-  const sparkMaterial = createCombatParticleMaterial({
-    map: getSharedSparkTexture(),
-    additive: preset.sparks.additive,
-  });
-  const cloudMaterial = createCombatParticleMaterial({
-    map: getSharedCloudTexture(),
-    additive: preset.cloud.additive,
-  });
+  const sparkMaterial = getSharedBurstMaterial("spark", preset.sparks.additive);
+  const cloudMaterial = getSharedBurstMaterial("cloud", preset.cloud.additive);
 
   const sparksLayer: CombatBurstLayerHandle = buildCombatBurstLayer({
     layer: preset.sparks,
@@ -92,8 +102,6 @@ function mountCombatBurst(
       host.remove(sparksLayer.mesh, cloudLayer.mesh);
       sparksLayer.dispose();
       cloudLayer.dispose();
-      sparkMaterial.dispose();
-      cloudMaterial.dispose();
     },
   };
 }
