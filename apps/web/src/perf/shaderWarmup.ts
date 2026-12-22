@@ -154,21 +154,25 @@ export function buildWarmupProceduralGroup(useNodeMaterial = false): {
   return { group, dispose };
 }
 
-async function compileGroupInScene(
+function compileGroupInScene(
   gl: WarmupRendererLike,
   scene: THREE.Scene,
   camera: THREE.Camera,
   group: THREE.Group,
   isCancelled: () => boolean,
-): Promise<boolean> {
+): boolean {
   if (isCancelled()) return false;
+  // No WebGPURenderer, compile() / compileAsync() registra pipelines assíncronos no cache
+  // com pipelineData.pipeline === undefined enquanto createRenderPipelineAsync() resolve.
+  // Chamar isso em paralelo ao render loop ativo do R3F faz o próximo frame chamar
+  // passEncoder.setPipeline(undefined) e travar a renderização. No WebGPU, os pipelines
+  // são compilados sob demanda de forma segura pelo próprio render pass.
+  if (isWebGpuRenderer(gl)) {
+    return !isCancelled();
+  }
   scene.add(group);
   try {
-    if (typeof gl.compileAsync === "function") {
-      await gl.compileAsync(scene, camera);
-    } else {
-      gl.compile(scene, camera);
-    }
+    gl.compile(scene, camera);
     return !isCancelled();
   } catch {
     return false;
@@ -190,7 +194,7 @@ export async function warmupBoardShaders(
   const { group: proceduralGroup, dispose } = buildWarmupProceduralGroup(isWebGpuRenderer(gl));
   let proceduralCompiled = false;
   try {
-    proceduralCompiled = await compileGroupInScene(gl, scene, camera, proceduralGroup, isCancelled);
+    proceduralCompiled = compileGroupInScene(gl, scene, camera, proceduralGroup, isCancelled);
   } finally {
     dispose();
   }
@@ -232,7 +236,7 @@ export async function warmupBoardShaders(
 
   const compiled =
     gltfModelsPreloaded > 0
-      ? await compileGroupInScene(gl, scene, camera, gltfGroup, isCancelled)
+      ? compileGroupInScene(gl, scene, camera, gltfGroup, isCancelled)
       : false;
   gltfGroup.clear();
 
