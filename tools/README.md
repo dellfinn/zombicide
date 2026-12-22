@@ -9,4 +9,5 @@
 | `tools/blender-objectives/` | Modelos 3D de objetivos e cofres (Vaults Amarelo/Violeta, Livro Negro e Farol de Vigília — segue `references/objectives/README.md` e `tools/blender-kit/`). | `build_vaults.py`, `build_special_objectives.py` |
 | `tools/blender-interior-walls/` | Paredes internas modulares do tabuleiro (reta, janela, porta, canto, arco). | `build_interior_wall_*.py` |
 | `tools/blender-characters/` | Pipeline de personagens, autorig, otimização web e auditoria visual. | `image_to_3d_pipeline.py`, `audit_character.py` |
+| `tools/image-generation/` | Central de geração de imagens-base 2D→3D (manifesto dos 49 assets, prompts, caminhos exatos em `references/` e validador). | `README.md`, `manifest.json`, `validate_catalog.py` |
 | `tools/floor-pipeline/` | Pipeline de pisos e texturas do tabuleiro. | — |

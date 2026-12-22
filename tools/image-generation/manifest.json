@@ -1,0 +1,1140 @@
+{
+  "schemaVersion": "1.0.0",
+  "project": "Vigília de Cinzas (Zombicide: Black Plague)",
+  "description": "Catálogo mestre e contrato de geração de imagens-base (2D studio PBR -> Image-to-3D) para todos os personagens, zumbis, variantes e equipamentos ativos do jogo.",
+  "conventions": {
+    "image_size": "1024x1024",
+    "format": "PNG",
+    "background": "#FFFFFF",
+    "padding_percent": 12,
+    "lighting": "Even neutral studio softbox PBR lighting, crisp surface sculpting, zero crushed black shadows, zero floor shadow, zero base disc, zero text/logos/watermarks, zero comic black outlines.",
+    "character_output_dir": "previews/pipeline/generated/inputs",
+    "equipment_output_dir": "previews/pipeline/generated/inputs/equipment",
+    "filename_pattern": "<id>_3d_ref.png"
+  },
+  "reference_catalogs": {
+    "clean_index": "references/cards/clean/index.json",
+    "equipment_catalog": "references/cards/clean/equipment.json",
+    "enemies_catalog": "references/cards/clean/enemies.json",
+    "survivors_catalog": "references/cards/clean/survivors.json",
+    "ultimate_survivors_dir": "references/cards/clean/survivors/black-plague-ultimate",
+    "expansion_survivors_dir": "references/cards/clean/survivors/expansions"
+  },
+  "assets": [
+    {
+      "id": "ann",
+      "name": "Ann",
+      "category": "herois",
+      "archetype": "humanoid_hero",
+      "quality_tier": "high",
+      "height_m": 1.76,
+      "character_scale_override": 0.95,
+      "pose_contract": "A-pose frontal, braços afastados ~30°, mãos vazias abertas, pés separados",
+      "reference_images": [
+        "references/cards/clean/survivors/black-plague/ann.webp",
+        "references/characters/id-ann.webp",
+        "references/characters/portrait-ann.webp"
+      ],
+      "target_glb": "previews/herois/ann.glb",
+      "output_path": "previews/pipeline/generated/inputs/ann_3d_ref.png",
+      "landmarks": [
+        "cabelo ruivo comprido preso ou solto com franja marcante",
+        "corpete/armadura de couro escura medieval com detalhes em ferro",
+        "cinto largo com fivela metálica e bolsas laterais",
+        "saia/túnica rasgada sobre calças escuras",
+        "botas altas de couro marrom-escuro com amarrações",
+        "mãos vazias sem espadas (encaixe universal de sockets 3D)"
+      ]
+    },
+    {
+      "id": "baldric",
+      "name": "Baldric",
+      "category": "herois",
+      "archetype": "humanoid_hero",
+      "quality_tier": "high",
+      "height_m": 1.82,
+      "character_scale_override": 1.0,
+      "pose_contract": "A-pose frontal, braços afastados ~30°, mãos vazias abertas, pés separados",
+      "reference_images": [
+        "references/cards/clean/survivors/black-plague/baldric.webp",
+        "references/characters/id-baldric.webp",
+        "references/characters/portrait-baldric.webp"
+      ],
+      "target_glb": "previews/herois/baldric.glb",
+      "output_path": "previews/pipeline/generated/inputs/baldric_3d_ref.png",
+      "landmarks": [
+        "mago idoso com barba branca longa e cabelo branco volumoso nas laterais",
+        "túnica/manto longo vermelho-escuro/vinho com bordados dourados",
+        "ombros e mangas amplas com acabamento cinza/ferro escuro",
+        "cinto transversal e faixa de couro com bolsa/grimório preso no quadril",
+        "botas de couro escuras sob a barra do manto",
+        "mãos vazias sem cajado nem espada"
+      ]
+    },
+    {
+      "id": "clovis",
+      "name": "Clovis",
+      "category": "herois",
+      "archetype": "humanoid_hero",
+      "quality_tier": "high",
+      "height_m": 1.88,
+      "character_scale_override": 1.0,
+      "pose_contract": "A-pose frontal, braços afastados ~30°, mãos vazias abertas, pés separados",
+      "reference_images": [
+        "references/cards/clean/survivors/black-plague/clovis.webp",
+        "references/characters/id-clovis.webp",
+        "references/characters/portrait-clovis.webp"
+      ],
+      "target_glb": "previews/herois/clovis.glb",
+      "output_path": "previews/pipeline/generated/inputs/clovis_3d_ref.png",
+      "landmarks": [
+        "nobre cavaleiro de barba aparada e expressão firme",
+        "peitoral/sobretudo azul-aço e vermelho-escuro com detalhes prateados",
+        "ombreiras metálicas medievais com cota de malha visível nos braços",
+        "capa curta nas costas e cinturão de couro reforçado com bainha vazia",
+        "grevas e botas de placas/couro escuras",
+        "mãos vazias sem espadas"
+      ]
+    },
+    {
+      "id": "nelly",
+      "name": "Nelly",
+      "category": "herois",
+      "archetype": "humanoid_hero",
+      "quality_tier": "high",
+      "height_m": 1.75,
+      "character_scale_override": 0.95,
+      "pose_contract": "A-pose frontal, braços afastados ~30°, mãos vazias abertas, pés separados",
+      "reference_images": [
+        "references/cards/clean/survivors/black-plague/nelly.webp",
+        "references/characters/id-nelly.webp",
+        "references/characters/portrait-nelly.webp"
+      ],
+      "target_glb": "previews/herois/nelly.glb",
+      "output_path": "previews/pipeline/generated/inputs/nelly_3d_ref.png",
+      "landmarks": [
+        "taberneira medieval com cabelo castanho preso/coque bagunçado",
+        "vestido/túnica rústica bege e marrom com espartilho de couro amarrado",
+        "avental manchado e rasgado com bolso e cinto de corda/couro",
+        "mangas arregaçadas nos antebraços com pulseiras/faixas de couro",
+        "botas simples de couro gasto",
+        "mãos vazias sem facão nem espada"
+      ]
+    },
+    {
+      "id": "samson",
+      "name": "Samson",
+      "category": "herois",
+      "archetype": "humanoid_hero",
+      "quality_tier": "high",
+      "height_m": 1.37,
+      "character_scale_override": 0.78,
+      "pose_contract": "A-pose frontal, braços afastados ~30°, mãos vazias abertas, pés separados",
+      "reference_images": [
+        "references/cards/clean/survivors/black-plague/samson.webp",
+        "references/characters/id-samson.webp",
+        "references/characters/portrait-samson.webp",
+        "references/characters/ref_samson_concept.png"
+      ],
+      "target_glb": "previews/herois/samson.glb",
+      "output_path": "previews/pipeline/generated/inputs/samson_3d_ref.png",
+      "landmarks": [
+        "anão ferreiro musculoso e compacto (baixa estatura ~1,37m, tronco largo)",
+        "barba ruiva/castanha grossa trançada e cabeça raspada ou cabelo curto",
+        "avental pesado de couro de ferreiro com tiras e fivelas de ferro",
+        "manoplas/braçadeiras grossas e ombreira metálica reforçada",
+        "botas pesadas de couro e ferro bem separadas",
+        "mãos vazias sem martelo"
+      ]
+    },
+    {
+      "id": "silas",
+      "name": "Silas",
+      "category": "herois",
+      "archetype": "humanoid_hero",
+      "quality_tier": "high",
+      "height_m": 1.92,
+      "character_scale_override": 1.02,
+      "pose_contract": "A-pose frontal, braços afastados ~30°, mãos vazias abertas, pés separados",
+      "reference_images": [
+        "references/cards/clean/survivors/black-plague/silas.webp",
+        "references/characters/id-silas.webp",
+        "references/characters/portrait-silas.webp"
+      ],
+      "target_glb": "previews/herois/silas.glb",
+      "output_path": "previews/pipeline/generated/inputs/silas_3d_ref.png",
+      "landmarks": [
+        "patrulheiro elfo alto e esguio de orelhas pontudas e cabelo loiro longo",
+        "capuz/capa verde-floresta escura caída sobre os ombros",
+        "túnica/brigandina de couro verde-musgo e marrom com detalhes prateados",
+        "braçadeiras de arqueiro em couro nos antebraços",
+        "botas altas de couro flexível de caçador",
+        "mãos vazias sem arco nem espada"
+      ]
+    },
+    {
+      "id": "abominacao",
+      "name": "Abominação",
+      "category": "inimigos",
+      "archetype": "humanoid_brute",
+      "quality_tier": "high",
+      "height_m": 2.45,
+      "pose_contract": "A-pose frontal ampla de brutamontes, braços enormes bem afastados do tronco",
+      "reference_images": [
+        "references/cards/clean/enemies/abominations/standard-abomination.webp",
+        "references/cards/zombies/mAbomination-BP.webp",
+        "references/cards/zombies/fAbomination-BP.webp",
+        "references/characters/ref_abominacao_concept.png"
+      ],
+      "target_glb": "previews/inimigos/abominacao.glb",
+      "output_path": "previews/pipeline/generated/inputs/abominacao_3d_ref.png",
+      "landmarks": [
+        "monstro morto-vivo colossal e extremamente musculoso (~2,45m)",
+        "capuz rasgado escuro e corda de forca trançada no pescoço/peito",
+        "ossos/estacas quebradas saindo dos antebraços inchados",
+        "tanga de tecido rasgado sujo com costuras e trapos nos tornozelos",
+        "pele pálida/necrótica com veias escuras e sangue seco nas mãos/boca",
+        "olhos luminosos bem definidos e mandíbula aberta com dentes nítidos"
+      ]
+    },
+    {
+      "id": "aberracao",
+      "name": "Aberração",
+      "category": "inimigos",
+      "archetype": "humanoid_brute",
+      "quality_tier": "high",
+      "height_m": 2.45,
+      "pose_contract": "A-pose frontal ampla de brutamontes, braços enormes bem afastados do tronco",
+      "reference_note": "Variante mutada e mais sombria que a Abominação padrão: diferenciar com esporões ósseos extras nos ombros/costas, correntes quebradas e lesões arcanas/necróticas escuras.",
+      "reference_images": [
+        "references/cards/clean/enemies/abominations/standard-abomination.webp",
+        "references/cards/zombies/mAbomination-BP.webp"
+      ],
+      "target_glb": "previews/inimigos/aberracao.glb",
+      "output_path": "previews/pipeline/generated/inputs/aberracao_3d_ref.png",
+      "landmarks": [
+        "silhueta colossal variante da Abominação (~2,45m), mais corrompida",
+        "esporões/placas ósseas irregulares irrompendo dos ombros e antebraços",
+        "manto/trapos escuros em farrapos e elos de corrente arrebentados nos pulsos",
+        "pele cinza-arroxeada necrótica com veias escuras e feridas úmidas",
+        "olhos pálidos/âmbar intensos e boca grotesca com presas irregulares",
+        "braços muito afastados do tronco sem colar punhos nas costelas"
+      ]
+    },
+    {
+      "id": "balofo",
+      "name": "Balofo",
+      "category": "inimigos",
+      "archetype": "humanoid_brute",
+      "quality_tier": "high",
+      "height_m": 1.89,
+      "pose_contract": "A-pose frontal de brutamontes pesado, braços afastados do abdômen inchado",
+      "reference_images": [
+        "references/cards/clean/enemies/brutes/brute.webp",
+        "references/cards/zombies/mFatty-BP.webp",
+        "references/cards/zombies/fFatty-BP.webp"
+      ],
+      "target_glb": "previews/inimigos/balofo.glb",
+      "output_path": "previews/pipeline/generated/inputs/balofo_3d_ref.png",
+      "landmarks": [
+        "zumbi corpulento de barriga inchada e ombros largos",
+        "pele pálida/esverdeada necrótica com manchas e sangue seco no peito/boca",
+        "trapos de avental/camisa medieval rasgada e calças escuras",
+        "rosto inchado com olhos fundos contrastados e mandíbula aberta",
+        "mãos grossas separadas do corpo",
+        "botas ou pés descalços sujos de lama"
+      ]
+    },
+    {
+      "id": "corredor",
+      "name": "Corredor",
+      "category": "inimigos",
+      "archetype": "humanoid_zombie",
+      "quality_tier": "balanced",
+      "height_m": 1.5,
+      "pose_contract": "A-pose frontal magro/ágil, braços bem separados do tronco, mãos abertas em garra",
+      "reference_images": [
+        "references/cards/clean/enemies/runners/runner.webp",
+        "references/cards/zombies/mRunner-BP.webp",
+        "references/cards/zombies/fRunner-BP.webp"
+      ],
+      "target_glb": "previews/inimigos/corredor.glb",
+      "output_path": "previews/pipeline/generated/inputs/corredor_3d_ref.png",
+      "landmarks": [
+        "zumbi ágil, magro e curvado de estatura baixa (~1,50m)",
+        "túnica/roupas camponesas esfarrapadas em tons terrosos desbotados",
+        "rosto esquelético de expressão frenética, boca escancarada e olhos nítidos",
+        "mãos compridas em garra com manchas de sangue seco",
+        "pernas musculosas e secas com ataduras ou trapos",
+        "silhueta muito clara entre braços, pernas e tronco"
+      ]
+    },
+    {
+      "id": "lerdo",
+      "name": "Lerdo",
+      "category": "inimigos",
+      "archetype": "humanoid_zombie",
+      "quality_tier": "balanced",
+      "height_m": 1.75,
+      "pose_contract": "A-pose frontal de zumbi, braços afastados ~30°, mãos vazias separadas",
+      "reference_images": [
+        "references/cards/clean/enemies/walkers/walker.webp",
+        "references/cards/zombies/mWalkers-BP.webp",
+        "references/cards/zombies/fWalkers-BP.webp"
+      ],
+      "target_glb": "previews/inimigos/lerdo.glb",
+      "output_path": "previews/pipeline/generated/inputs/lerdo_3d_ref.png",
+      "landmarks": [
+        "zumbi camponês medieval padrão (~1,75m)",
+        "pele pálida/acinzentada com hematomas e sangue seco na boca/mãos",
+        "túnica de linho/lã cinza-marrom rasgada e suja de lama",
+        "cinto de corda simples e calças puídas",
+        "olhos fundos legíveis e mandíbula entreaberta",
+        "pés descalços ou sapatos de couro velhos bem separados"
+      ]
+    },
+    {
+      "id": "necromante",
+      "name": "Necromante",
+      "category": "inimigos",
+      "archetype": "humanoid_zombie",
+      "quality_tier": "high",
+      "height_m": 1.88,
+      "pose_contract": "A-pose frontal, braços afastados ~30°, mãos vazias (Cajado/Caveira são nós separados)",
+      "reference_images": [
+        "references/cards/clean/enemies/necromancers/standard-necromancer.webp",
+        "references/cards/zombies/mNecromancer.webp",
+        "references/cards/zombies/fNecromancer.webp"
+      ],
+      "target_glb": "previews/inimigos/necromante.glb",
+      "output_path": "previews/pipeline/generated/inputs/necromante_3d_ref.png",
+      "landmarks": [
+        "mago sombrio encapuzado alto e magro (~1,88m)",
+        "manto longo esfarrapado preto/cinza-esverdeado com bordas gastas",
+        "capuz profundo revelando rosto cadavérico e olhos fantasmagóricos nítidos",
+        "adornos de ossos/cordas e símbolos arcanos sombrios no peito/cinto",
+        "mangas amplas afastadas do tronco para separação limpa",
+        "mãos vazias sem cajado nem caveira"
+      ]
+    },
+    {
+      "id": "balofo-monge",
+      "name": "Balofo (Monge)",
+      "category": "variantes",
+      "archetype": "humanoid_brute",
+      "quality_tier": "balanced",
+      "height_m": 1.89,
+      "pose_contract": "A-pose frontal de brutamontes pesado, braços afastados do corpo",
+      "reference_images": [
+        "references/cards/zombies/mFatty-BP-2.webp",
+        "references/cards/clean/enemies/brutes/brute.webp"
+      ],
+      "target_glb": "previews/variantes/balofo-monge.glb",
+      "output_path": "previews/pipeline/generated/inputs/balofo-monge_3d_ref.png",
+      "landmarks": [
+        "zumbi balofo variante monge medieval (~1,89m)",
+        "hábito/batina marrom rasgada com capuz caído e cinto de corda grossa",
+        "cabeça com tonsura e rosto inchado com manchas de sangue",
+        "pele pálida/necrótica nos braços e pés",
+        "mãos grandes afastadas do hábito",
+        "sem armas ou acessórios soltos nas mãos"
+      ]
+    },
+    {
+      "id": "corredor-esguio",
+      "name": "Corredor (Esguio)",
+      "category": "variantes",
+      "archetype": "humanoid_zombie",
+      "quality_tier": "balanced",
+      "height_m": 1.5,
+      "pose_contract": "A-pose frontal magro/ágil, braços bem afastados do tronco",
+      "reference_images": [
+        "references/cards/zombies/mRunner-BP-2.webp",
+        "references/cards/clean/enemies/runners/runner.webp"
+      ],
+      "target_glb": "previews/variantes/corredor-esguio.glb",
+      "output_path": "previews/pipeline/generated/inputs/corredor-esguio_3d_ref.png",
+      "landmarks": [
+        "zumbi corredor variante esguio e esquálido (~1,50m)",
+        "costelas visíveis sob farrapos rasgados escuros/bege",
+        "cabelo ralo despenteado e expressão raivosa com olhos marcados",
+        "braços longos e finos terminando em mãos em garra",
+        "pernas magras e sujas de lama bem separadas",
+        "sangue seco no queixo e peito"
+      ]
+    },
+    {
+      "id": "lerda-touca",
+      "name": "Lerda (Touca)",
+      "category": "variantes",
+      "archetype": "humanoid_zombie",
+      "quality_tier": "balanced",
+      "height_m": 1.72,
+      "pose_contract": "A-pose frontal de zumbi, braços afastados ~30°, mãos vazias",
+      "reference_images": [
+        "references/cards/zombies/fWalkers-BP.webp",
+        "references/cards/clean/enemies/walkers/walker.webp"
+      ],
+      "target_glb": "previews/variantes/lerda-touca.glb",
+      "output_path": "previews/pipeline/generated/inputs/lerda-touca_3d_ref.png",
+      "landmarks": [
+        "zumbi camponesa medieval (~1,72m)",
+        "touca/coifa de linho encardida cobrindo a cabeça",
+        "blusa de tecido rústico rasgada e saia longa escura/cinza manchada de lama",
+        "avental gasto amarrado na cintura",
+        "pele pálida/necrótica com sangue seco na boca e dedos",
+        "sapatos gastos e pés bem separados"
+      ]
+    },
+    {
+      "id": "lerda-vestido",
+      "name": "Lerda (Vestido)",
+      "category": "variantes",
+      "archetype": "humanoid_zombie",
+      "quality_tier": "balanced",
+      "height_m": 1.72,
+      "pose_contract": "A-pose frontal de zumbi, braços afastados ~30°, mãos vazias",
+      "reference_images": [
+        "references/cards/zombies/fWalkers-BP.webp",
+        "references/cards/clean/enemies/walkers/walker.webp"
+      ],
+      "target_glb": "previews/variantes/lerda-vestido.glb",
+      "output_path": "previews/pipeline/generated/inputs/lerda-vestido_3d_ref.png",
+      "landmarks": [
+        "zumbi mulher medieval de cabelo solto desgrenhado (~1,72m)",
+        "vestido medieval longo desbotado (vinho/marrom/oliva) rasgado na barra",
+        "corpete simples de tecido/couro gasto",
+        "pele pálida e suja com olhos fundos nítidos e sangue seco",
+        "braços afastados do corpo sem sobrepor o vestido",
+        "barra da saia permitindo ver os pés separados"
+      ]
+    },
+    {
+      "id": "lerdo-guarda",
+      "name": "Lerdo (Guarda)",
+      "category": "variantes",
+      "archetype": "humanoid_zombie",
+      "quality_tier": "balanced",
+      "height_m": 1.75,
+      "pose_contract": "A-pose frontal de zumbi, braços afastados ~30°, mãos vazias",
+      "reference_images": [
+        "references/cards/zombies/mWalkers-BP-2.webp",
+        "references/cards/clean/enemies/walkers/walker.webp"
+      ],
+      "target_glb": "previews/variantes/lerdo-guarda.glb",
+      "output_path": "previews/pipeline/generated/inputs/lerdo-guarda_3d_ref.png",
+      "landmarks": [
+        "zumbi guarda da vila medieval (~1,75m)",
+        "elmo/capacete de ferro enferrujado e amassado (rosto bem visível abaixo)",
+        "brigandina/tabardo rasgado sobre gambeson ou cota de malha gasta",
+        "cinto de couro com fivela oxidada",
+        "pele acinzentada com feridas e sangue seco",
+        "botas de guarda sujas de lama e mãos vazias sem arma"
+      ]
+    },
+    {
+      "id": "lerdo-tunica",
+      "name": "Lerdo (Túnica)",
+      "category": "variantes",
+      "archetype": "humanoid_zombie",
+      "quality_tier": "balanced",
+      "height_m": 1.75,
+      "pose_contract": "A-pose frontal de zumbi, braços afastados ~30°, mãos vazias",
+      "reference_images": [
+        "references/cards/zombies/mWalkers-BP.webp",
+        "references/cards/clean/enemies/walkers/walker.webp"
+      ],
+      "target_glb": "previews/variantes/lerdo-tunica.glb",
+      "output_path": "previews/pipeline/generated/inputs/lerdo-tunica_3d_ref.png",
+      "landmarks": [
+        "zumbi aldeão masculino em túnica medieval (~1,75m)",
+        "túnica rústica verde-oliva/marrom-sujo com rasgos nos ombros e barra",
+        "cinto de couro simples caído na cintura",
+        "calças esfarrapadas e botas velhas de couro",
+        "pele necrótica pálida com sangue seco no queixo e mãos",
+        "postura frontal aberta em A-pose"
+      ]
+    },
+    {
+      "id": "adaga",
+      "name": "Adaga",
+      "category": "equipamentos",
+      "subcategory": "melee",
+      "card_ids": ["E05", "E06", "E07", "E08"],
+      "visible_when_equipped": true,
+      "handedness": "either",
+      "bone_name": "RightHand",
+      "target_length_m": 0.35,
+      "canonical_orientation": "vertical, pomo para baixo (-Y), lâmina reta para cima (+Y)",
+      "grip_contract": "origem (0,0,0) no centro da empunhadura, eixo longo em +Y",
+      "reference_images": ["references/cards/clean/equipment/melee/dagger.webp"],
+      "target_glb": "previews/equipamentos/adaga.glb",
+      "output_path": "previews/pipeline/generated/inputs/equipment/adaga_3d_ref.png",
+      "landmarks": [
+        "lâmina curta medieval de dois gumes em aço gasto",
+        "guarda-mão reta curta em ferro escurecido",
+        "cabo enrolado em couro marrom com pomo metálico compacto"
+      ]
+    },
+    {
+      "id": "espada-curta",
+      "name": "Espada Curta",
+      "category": "equipamentos",
+      "subcategory": "melee",
+      "card_ids": ["E40", "E41", "E42", "E43"],
+      "visible_when_equipped": true,
+      "handedness": "either",
+      "bone_name": "RightHand",
+      "target_length_m": 0.68,
+      "canonical_orientation": "vertical, pomo para baixo (-Y), lâmina reta para cima (+Y)",
+      "grip_contract": "origem (0,0,0) no centro da empunhadura, eixo longo em +Y",
+      "reference_images": ["references/cards/clean/equipment/melee/short-sword.webp"],
+      "target_glb": "previews/equipamentos/espada-curta.glb",
+      "output_path": "previews/pipeline/generated/inputs/equipment/espada-curta_3d_ref.png",
+      "landmarks": [
+        "lâmina curta larga medieval com sulco central (fuller) em aço fosco",
+        "guarda-mão simples em ferro/bronze envelhecido",
+        "empunhadura de couro escuro para 1 mão e pomo arredondado"
+      ]
+    },
+    {
+      "id": "espada",
+      "name": "Espada",
+      "category": "equipamentos",
+      "subcategory": "melee",
+      "card_ids": ["E38", "E39"],
+      "visible_when_equipped": true,
+      "handedness": "either",
+      "bone_name": "RightHand",
+      "target_length_m": 0.95,
+      "canonical_orientation": "vertical, pomo para baixo (-Y), lâmina reta para cima (+Y)",
+      "grip_contract": "origem (0,0,0) no centro da empunhadura, eixo longo em +Y",
+      "reference_images": ["references/cards/clean/equipment/melee/sword.webp"],
+      "target_glb": "previews/equipamentos/espada.glb",
+      "output_path": "previews/pipeline/generated/inputs/equipment/espada_3d_ref.png",
+      "landmarks": [
+        "espada medieval de cavalaria com lâmina reta polida e marcas de uso",
+        "guarda-mão em cruz elegante de aço escurecido",
+        "cabo de couro marrom-escuro com pomo facetado"
+      ]
+    },
+    {
+      "id": "espada-longa",
+      "name": "Espada Longa (Great Sword)",
+      "category": "equipamentos",
+      "subcategory": "melee",
+      "card_ids": ["E46", "E47"],
+      "visible_when_equipped": true,
+      "handedness": "right",
+      "bone_name": "RightHand",
+      "target_length_m": 1.28,
+      "canonical_orientation": "vertical, pomo para baixo (-Y), lâmina reta para cima (+Y)",
+      "grip_contract": "origem (0,0,0) na região superior da empunhadura (mão direita), eixo longo em +Y",
+      "reference_images": ["references/cards/clean/equipment/melee/great-sword.webp"],
+      "target_glb": "previews/equipamentos/espada-longa.glb",
+      "output_path": "previews/pipeline/generated/inputs/equipment/espada-longa_3d_ref.png",
+      "landmarks": [
+        "montante medieval pesada de duas mãos com lâmina larga e longa",
+        "guarda-mão grande em aço/ferro trabalhado com leve curva",
+        "empunhadura longa revestida em couro com pomo pesado em disco/pêra"
+      ]
+    },
+    {
+      "id": "machado",
+      "name": "Machado",
+      "category": "equipamentos",
+      "subcategory": "melee",
+      "card_ids": ["E52", "E53"],
+      "visible_when_equipped": true,
+      "handedness": "either",
+      "bone_name": "RightHand",
+      "target_length_m": 0.78,
+      "canonical_orientation": "vertical, base do cabo para baixo (-Y), cabeça do machado no topo (+Y)",
+      "grip_contract": "origem (0,0,0) na empunhadura do cabo, eixo longo em +Y",
+      "reference_images": ["references/cards/clean/equipment/melee/axe.webp"],
+      "target_glb": "previews/equipamentos/machado.glb",
+      "output_path": "previews/pipeline/generated/inputs/equipment/machado_3d_ref.png",
+      "landmarks": [
+        "lâmina única curva medieval de ferro forjado com fio gasto",
+        "cabo de madeira escura com anéis metálicos de reforço",
+        "tiras de couro na região da pegada"
+      ]
+    },
+    {
+      "id": "machado-duplo",
+      "name": "Machado Duplo",
+      "category": "equipamentos",
+      "subcategory": "melee",
+      "card_ids": [],
+      "visible_when_equipped": true,
+      "handedness": "right",
+      "bone_name": "RightHand",
+      "target_length_m": 1.18,
+      "canonical_orientation": "vertical, base do cabo para baixo (-Y), lâmina dupla no topo (+Y)",
+      "grip_contract": "origem (0,0,0) na empunhadura superior do cabo, eixo longo em +Y",
+      "reference_note": "Variante visual do jogo inspirada no Great Axe da pasta clean/equipment/melee.",
+      "reference_images": ["references/cards/clean/equipment/melee/great-axe.webp"],
+      "target_glb": "previews/equipamentos/machado-duplo.glb",
+      "output_path": "previews/pipeline/generated/inputs/equipment/machado-duplo_3d_ref.png",
+      "landmarks": [
+        "cabeça pesada simétrica de lâmina dupla em ferro escurecido e aço afiado",
+        "cabo longo robusto em madeira escura reforçado com faixas de ferro",
+        "tiras de couro trançado na zona de pegada de duas mãos"
+      ]
+    },
+    {
+      "id": "martelo",
+      "name": "Martelo",
+      "category": "equipamentos",
+      "subcategory": "melee",
+      "card_ids": ["E54", "E55"],
+      "visible_when_equipped": true,
+      "handedness": "right",
+      "bone_name": "RightHand",
+      "target_length_m": 1.12,
+      "canonical_orientation": "vertical, base do cabo para baixo (-Y), cabeça do martelo no topo (+Y)",
+      "grip_contract": "origem (0,0,0) na empunhadura do cabo, eixo longo em +Y",
+      "reference_images": ["references/cards/clean/equipment/melee/hammer.webp"],
+      "target_glb": "previews/equipamentos/martelo.glb",
+      "output_path": "previews/pipeline/generated/inputs/equipment/martelo_3d_ref.png",
+      "landmarks": [
+        "martelo de guerra medieval com bloco pesado de ferro forjado",
+        "faces de impacto chanfradas e cravadas com leve desgaste",
+        "cabo de madeira escura reforçado com braçadeiras de metal e couro"
+      ]
+    },
+    {
+      "id": "arco-curto",
+      "name": "Arco Curto",
+      "category": "equipamentos",
+      "subcategory": "ranged",
+      "card_ids": ["E11", "E12"],
+      "visible_when_equipped": true,
+      "handedness": "left",
+      "bone_name": "LeftHand",
+      "target_length_m": 1.05,
+      "canonical_orientation": "vertical, lâminas em ±Y, corda nítida voltada para -X",
+      "grip_contract": "origem (0,0,0) no centro do punho, lâminas em ±Y, corda em -X",
+      "reference_images": ["references/cards/clean/equipment/ranged/short-bow.webp"],
+      "target_glb": "previews/equipamentos/arco-curto.glb",
+      "output_path": "previews/pipeline/generated/inputs/equipment/arco-curto_3d_ref.png",
+      "landmarks": [
+        "arco curto medieval recurvo em madeira clara/média envernizada",
+        "punho central envolto em couro marrom",
+        "corda tensionada limpa e contínua, SEM flecha encaixada"
+      ]
+    },
+    {
+      "id": "arco-longo",
+      "name": "Arco Longo",
+      "category": "equipamentos",
+      "subcategory": "ranged",
+      "card_ids": ["E13", "E14"],
+      "visible_when_equipped": true,
+      "handedness": "left",
+      "bone_name": "LeftHand",
+      "target_length_m": 1.48,
+      "canonical_orientation": "vertical, lâminas em ±Y, corda nítida voltada para -X",
+      "grip_contract": "origem (0,0,0) no centro do punho, lâminas em ±Y, corda em -X",
+      "reference_images": ["references/cards/clean/equipment/ranged/longbow.webp"],
+      "target_glb": "previews/equipamentos/arco-longo.glb",
+      "output_path": "previews/pipeline/generated/inputs/equipment/arco-longo_3d_ref.png",
+      "landmarks": [
+        "arco longo inglês medieval esguio em teixo/madeira escura",
+        "pontas reforçadas em chifre ou metal escuro",
+        "empunhadura de couro e corda firme, SEM flecha encaixada"
+      ]
+    },
+    {
+      "id": "besta",
+      "name": "Besta",
+      "category": "equipamentos",
+      "subcategory": "ranged",
+      "card_ids": ["E18", "E19"],
+      "visible_when_equipped": true,
+      "handedness": "right",
+      "bone_name": "RightHand",
+      "target_length_m": 0.78,
+      "canonical_orientation": "eixo de disparo em +Y, trilho/topo em +Z (no render: vista limpa 3/4 superior ou lateral com arco transversal visível)",
+      "grip_contract": "origem (0,0,0) na empunhadura traseira, eixo de disparo em +Y, topo em +Z",
+      "reference_images": ["references/cards/clean/equipment/ranged/crossbow.webp"],
+      "target_glb": "previews/equipamentos/besta.glb",
+      "output_path": "previews/pipeline/generated/inputs/equipment/besta_3d_ref.png",
+      "landmarks": [
+        "coronha medieval de madeira escura com trilho central e gatilho metálico",
+        "arco frontal transversal de aço forjado (prod) com estribo na ponta",
+        "amarrações de couro e corda esticada bem nítida"
+      ]
+    },
+    {
+      "id": "besta-de-mao",
+      "name": "Besta de Mão",
+      "category": "equipamentos",
+      "subcategory": "ranged",
+      "card_ids": ["E20", "E21"],
+      "visible_when_equipped": true,
+      "handedness": "either",
+      "bone_name": "RightHand",
+      "target_length_m": 0.42,
+      "canonical_orientation": "eixo de disparo em +Y, trilho/topo em +Z",
+      "grip_contract": "origem (0,0,0) na empunhadura tipo pistola, eixo de disparo em +Y, topo em +Z",
+      "reference_images": ["references/cards/clean/equipment/ranged/hand-crossbow.webp"],
+      "target_glb": "previews/equipamentos/besta-de-mao.glb",
+      "output_path": "previews/pipeline/generated/inputs/equipment/besta-de-mao_3d_ref.png",
+      "landmarks": [
+        "besta compacta de uma mão estilo pistola em madeira escura e ferro",
+        "arco metálico frontal curto e trilho bem definido",
+        "detalhes de rebites e empunhadura de couro"
+      ]
+    },
+    {
+      "id": "besta-de-repeticao",
+      "name": "Besta de Repetição",
+      "category": "equipamentos",
+      "subcategory": "ranged",
+      "card_ids": ["E22", "E23"],
+      "visible_when_equipped": true,
+      "handedness": "right",
+      "bone_name": "RightHand",
+      "target_length_m": 0.82,
+      "canonical_orientation": "eixo de disparo em +Y, trilho/topo em +Z",
+      "grip_contract": "origem (0,0,0) na empunhadura traseira, eixo de disparo em +Y, topo em +Z",
+      "reference_images": ["references/cards/clean/equipment/ranged/repeating-crossbow.webp"],
+      "target_glb": "previews/equipamentos/besta-de-repeticao.glb",
+      "output_path": "previews/pipeline/generated/inputs/equipment/besta-de-repeticao_3d_ref.png",
+      "landmarks": [
+        "besta medieval com carregador/caixa superior retangular de virotes",
+        "alavanca lateral de engatilhamento em madeira e ferro",
+        "arco transversal frontal robusto com corda visível"
+      ]
+    },
+    {
+      "id": "besta-orc",
+      "name": "Besta Orc (Vault)",
+      "category": "equipamentos",
+      "subcategory": "ranged",
+      "card_ids": ["E24"],
+      "visible_when_equipped": true,
+      "handedness": "right",
+      "bone_name": "RightHand",
+      "target_length_m": 0.86,
+      "canonical_orientation": "eixo de disparo em +Y, trilho/topo em +Z",
+      "grip_contract": "origem (0,0,0) na empunhadura traseira, eixo de disparo em +Y, topo em +Z",
+      "reference_images": ["references/cards/clean/equipment/mixed/orcish-crossbow.webp"],
+      "target_glb": "previews/equipamentos/besta-orc.glb",
+      "output_path": "previews/pipeline/generated/inputs/equipment/besta-orc_3d_ref.png",
+      "landmarks": [
+        "arma de Cofre (Vault): besta brutalista orc com metal espesso e pontas serrilhadas",
+        "coronha robusta escura com tiras de couro cru, presas/ossos e rebites pesados",
+        "arco frontal superdimensionado em ferro oxidado com estribo dentado"
+      ]
+    },
+    {
+      "id": "escudo",
+      "name": "Escudo",
+      "category": "equipamentos",
+      "subcategory": "shield",
+      "card_ids": ["E36", "E37"],
+      "visible_when_equipped": true,
+      "handedness": "left",
+      "bone_name": "LeftHand",
+      "target_length_m": 0.64,
+      "canonical_orientation": "vista frontal simétrica, face externa em +Z, topo em +Y",
+      "grip_contract": "origem (0,0,0) na alça traseira, face frontal em +Z, topo em +Y",
+      "reference_images": ["references/cards/clean/equipment/shields/shield.webp"],
+      "target_glb": "previews/equipamentos/escudo.glb",
+      "output_path": "previews/pipeline/generated/inputs/equipment/escudo_3d_ref.png",
+      "landmarks": [
+        "escudo medieval estilo pipa/heater ou redondo reforçado fiel à carta",
+        "borda metálica rebitada em ferro forjado com arranhões de batalha",
+        "bossa central ou brasão gasto em madeira/aço sem texto legível"
+      ]
+    },
+    {
+      "id": "armadura-de-couro",
+      "name": "Armadura de Couro",
+      "category": "equipamentos",
+      "subcategory": "armor",
+      "card_ids": ["E15", "E16"],
+      "visible_when_equipped": false,
+      "handedness": "body",
+      "bone_name": "Chest",
+      "target_length_m": 0.72,
+      "canonical_orientation": "vista frontal ereta em manequim invisível, frente em +Z, topo em +Y",
+      "grip_contract": "origem centrada no torso (exibição de inventário/ficha 3D, sem vestir no corpo)",
+      "reference_images": ["references/cards/clean/equipment/armor/leather-armor.webp"],
+      "target_glb": "previews/equipamentos/armadura-de-couro.glb",
+      "output_path": "previews/pipeline/generated/inputs/equipment/armadura-de-couro_3d_ref.png",
+      "landmarks": [
+        "couraça/colete medieval de couro curtido marrom com costuras grossas",
+        "fivelas laterais, tiras reforçadas nos ombros e tachas metálicas",
+        "peça oca isolada (SEM corpo humano, SEM cabeça, SEM suporte de manequim)"
+      ]
+    },
+    {
+      "id": "cota-de-malha",
+      "name": "Cota de Malha",
+      "category": "equipamentos",
+      "subcategory": "armor",
+      "card_ids": ["E33", "E34"],
+      "visible_when_equipped": false,
+      "handedness": "body",
+      "bone_name": "Chest",
+      "target_length_m": 0.78,
+      "canonical_orientation": "vista frontal ereta em manequim invisível, frente em +Z, topo em +Y",
+      "grip_contract": "origem centrada no torso (exibição de inventário/ficha 3D, sem vestir no corpo)",
+      "reference_images": ["references/cards/clean/equipment/armor/chainmail-armor.webp"],
+      "target_glb": "previews/equipamentos/cota-de-malha.glb",
+      "output_path": "previews/pipeline/generated/inputs/equipment/cota-de-malha_3d_ref.png",
+      "landmarks": [
+        "camisão medieval de anéis metálicos entrelaçados (hauberk) em aço escuro",
+        "gola reforçada, mangas curtas e cinturão de couro com fivela de ferro",
+        "peça oca isolada (SEM corpo humano, SEM cabeça, SEM suporte de manequim)"
+      ]
+    },
+    {
+      "id": "armadura-de-placas",
+      "name": "Armadura de Placas",
+      "category": "equipamentos",
+      "subcategory": "armor",
+      "card_ids": ["E17"],
+      "visible_when_equipped": false,
+      "handedness": "body",
+      "bone_name": "Chest",
+      "target_length_m": 0.82,
+      "canonical_orientation": "vista frontal ereta em manequim invisível, frente em +Z, topo em +Y",
+      "grip_contract": "origem centrada no torso (exibição de inventário/ficha 3D, sem vestir no corpo)",
+      "reference_images": ["references/cards/clean/equipment/armor/plate-armor.webp"],
+      "target_glb": "previews/equipamentos/armadura-de-placas.glb",
+      "output_path": "previews/pipeline/generated/inputs/equipment/armadura-de-placas_3d_ref.png",
+      "landmarks": [
+        "peitoral completo medieval de placas de aço polido/desgastado com ombreiras",
+        "rebites, lames articuladas na cintura e correias de couro escuras",
+        "peça oca isolada (SEM corpo humano, SEM cabeça, SEM suporte de manequim)"
+      ]
+    },
+    {
+      "id": "grimorio",
+      "name": "Grimório",
+      "category": "equipamentos",
+      "subcategory": "magic",
+      "card_ids": [],
+      "visible_when_equipped": true,
+      "handedness": "either",
+      "bone_name": "LeftHand",
+      "target_length_m": 0.34,
+      "canonical_orientation": "vista frontal/vertical fechada, lombada à esquerda, capa em +Z",
+      "grip_contract": "origem (0,0,0) na lateral/base segurada pela mão",
+      "reference_note": "Sem carta física exclusiva — estilo baseado nos feitiços ofensivos Fireball e Inferno.",
+      "reference_images": [
+        "references/cards/clean/equipment/spells/fireball.webp",
+        "references/cards/clean/equipment/spells/inferno.webp"
+      ],
+      "target_glb": "previews/equipamentos/grimorio.glb",
+      "output_path": "previews/pipeline/generated/inputs/equipment/grimorio_3d_ref.png",
+      "landmarks": [
+        "livro arcano grosso encadernado em couro vermelho-escuro/carmesim",
+        "cantoneiras e fecho metálico de bronze/ferro ornamentado",
+        "selo/runa sutil em relevo na capa e páginas envelhecidas visíveis na lateral"
+      ]
+    },
+    {
+      "id": "grimorio-azul",
+      "name": "Grimório Azul",
+      "category": "equipamentos",
+      "subcategory": "magic",
+      "card_ids": [],
+      "visible_when_equipped": true,
+      "handedness": "either",
+      "bone_name": "LeftHand",
+      "target_length_m": 0.34,
+      "canonical_orientation": "vista frontal/vertical fechada, lombada à esquerda, capa em +Z",
+      "grip_contract": "origem (0,0,0) na lateral/base segurada pela mão",
+      "reference_note": "Variante visual azul de magia arcana inspirada em Mana Blast e Lightning Bolt.",
+      "reference_images": [
+        "references/cards/clean/equipment/spells/mana-blast.webp",
+        "references/cards/clean/equipment/spells/lightning-bolt.webp"
+      ],
+      "target_glb": "previews/equipamentos/grimorio-azul.glb",
+      "output_path": "previews/pipeline/generated/inputs/equipment/grimorio-azul_3d_ref.png",
+      "landmarks": [
+        "livro arcano grosso encadernado em couro azul-cobalto profundo",
+        "cantoneiras e fecho prateado gravados com filigranas",
+        "emblema arcano azul/prata em relevo na capa e bordas douradas/prateadas"
+      ]
+    },
+    {
+      "id": "pergaminho",
+      "name": "Pergaminho",
+      "category": "equipamentos",
+      "subcategory": "magic",
+      "card_ids": [],
+      "visible_when_equipped": true,
+      "handedness": "either",
+      "bone_name": "LeftHand",
+      "target_length_m": 0.36,
+      "canonical_orientation": "vertical enrolado, eixo longo em +Y",
+      "grip_contract": "origem (0,0,0) no centro do rolo segurado pela mão, eixo longo em +Y",
+      "reference_note": "Estilo genérico de pergaminho medieval baseado em Healing e Repulse.",
+      "reference_images": [
+        "references/cards/clean/equipment/enchantments/healing.webp",
+        "references/cards/clean/equipment/enchantments/repulse.webp"
+      ],
+      "target_glb": "previews/equipamentos/pergaminho.glb",
+      "output_path": "previews/pipeline/generated/inputs/equipment/pergaminho_3d_ref.png",
+      "landmarks": [
+        "rolo de pergaminho de pele envelhecida bem firme com pontas de madeira/latão",
+        "faixa de couro/cordão no centro",
+        "selo de cera vermelho escuro discreto"
+      ]
+    },
+    {
+      "id": "pergaminho-feitico",
+      "name": "Pergaminho de Feitiço",
+      "category": "equipamentos",
+      "subcategory": "magic",
+      "card_ids": ["E29", "E30", "E44", "E45", "E48", "E62", "E63", "E65", "E66"],
+      "visible_when_equipped": true,
+      "handedness": "either",
+      "bone_name": "LeftHand",
+      "target_length_m": 0.38,
+      "canonical_orientation": "vertical enrolado, eixo longo em +Y",
+      "grip_contract": "origem (0,0,0) no centro do rolo segurado pela mão, eixo longo em +Y",
+      "reference_note": "Representa os feitiços de combate do baralho (Fireball, Mana Blast, Inferno, Death Strike, Lightning Bolt).",
+      "reference_images": [
+        "references/cards/clean/equipment/spells/fireball.webp",
+        "references/cards/clean/equipment/spells/death-strike.webp"
+      ],
+      "target_glb": "previews/equipamentos/pergaminho-feitico.glb",
+      "output_path": "previews/pipeline/generated/inputs/equipment/pergaminho-feitico_3d_ref.png",
+      "landmarks": [
+        "rolo de pergaminho arcano com bastões escuros e pontas em bronze",
+        "selo de cera carmesim e fitas vermelho-queimado",
+        "runas ígneas/âmbar gravadas nas bordas visíveis do papel"
+      ]
+    },
+    {
+      "id": "pergaminho-encantamento",
+      "name": "Pergaminho de Encantamento",
+      "category": "equipamentos",
+      "subcategory": "magic",
+      "card_ids": ["E35", "E49", "E64", "E71"],
+      "visible_when_equipped": true,
+      "handedness": "either",
+      "bone_name": "LeftHand",
+      "target_length_m": 0.38,
+      "canonical_orientation": "vertical enrolado, eixo longo em +Y",
+      "grip_contract": "origem (0,0,0) no centro do rolo segurado pela mão, eixo longo em +Y",
+      "reference_note": "Representa os encantamentos do baralho (Healing, Invisibility, Repulse, Speed).",
+      "reference_images": [
+        "references/cards/clean/equipment/enchantments/speed.webp",
+        "references/cards/clean/equipment/enchantments/invisibility.webp"
+      ],
+      "target_glb": "previews/equipamentos/pergaminho-encantamento.glb",
+      "output_path": "previews/pipeline/generated/inputs/equipment/pergaminho-encantamento_3d_ref.png",
+      "landmarks": [
+        "rolo de pergaminho ornamentado com pontas prateadas",
+        "selo de cera azul-safira e fita ciano/azul escura",
+        "brilho rúnico sutil azul-claro nas extremidades do papel"
+      ]
+    },
+    {
+      "id": "tocha",
+      "name": "Tocha",
+      "category": "equipamentos",
+      "subcategory": "utility",
+      "card_ids": ["E67", "E68", "E69", "E70"],
+      "visible_when_equipped": true,
+      "handedness": "either",
+      "bone_name": "LeftHand",
+      "target_length_m": 0.62,
+      "canonical_orientation": "vertical, cabo para baixo (-Y), cabeça de pano/piche no topo (+Y)",
+      "grip_contract": "origem (0,0,0) na empunhadura do cabo. IMPORTANTE: tocha.glb final exige nós separados Cabo e Chama (emissive) no Blender!",
+      "reference_images": ["references/cards/clean/equipment/items/torch.webp"],
+      "target_glb": "previews/equipamentos/tocha.glb",
+      "output_path": "previews/pipeline/generated/inputs/equipment/tocha_3d_ref.png",
+      "landmarks": [
+        "cabo de madeira rústica escura enrolado em tiras de pano e anel de ferro",
+        "cabeça superior envolta em estopa/piche chamuscado",
+        "gerar apagada ou com ponta compacta para que o nó Chama emissivo seja anexado no Blender"
+      ]
+    },
+    {
+      "id": "bilis-de-dragao",
+      "name": "Bílis de Dragão",
+      "category": "equipamentos",
+      "subcategory": "utility",
+      "card_ids": ["E25", "E26", "E27", "E28"],
+      "visible_when_equipped": true,
+      "handedness": "either",
+      "bone_name": "LeftHand",
+      "target_length_m": 0.28,
+      "canonical_orientation": "vertical, fundo do frasco para baixo (-Y), gargalo/rolha para cima (+Y)",
+      "grip_contract": "origem (0,0,0) na base/gargalo central segurado pela mão, eixo em +Y",
+      "reference_images": ["references/cards/clean/equipment/items/dragon-bile.webp"],
+      "target_glb": "previews/equipamentos/bilis-de-dragao.glb",
+      "output_path": "previews/pipeline/generated/inputs/equipment/bilis-de-dragao_3d_ref.png",
+      "landmarks": [
+        "frasco arredondado alquímico medieval em vidro espesso esverdeado",
+        "líquido viscoso verde-limão/esmeralda luminoso dentro do frasco",
+        "cesto/alça de couro trançado e rolha de cortiça selada com cera"
+      ]
+    },
+    {
+      "id": "flecha",
+      "name": "Flecha",
+      "category": "equipamentos",
+      "subcategory": "ammo",
+      "card_ids": ["E56", "E57", "E58"],
+      "visible_when_equipped": false,
+      "handedness": "back",
+      "bone_name": "Spine",
+      "target_length_m": 0.78,
+      "canonical_orientation": "vertical única, cauda/penas para baixo (-Y), ponta de aço para cima (+Y)",
+      "grip_contract": "origem (0,0,0) na cauda (nock), ponta em +Y",
+      "reference_images": ["references/cards/clean/equipment/items/plenty-of-arrows.webp"],
+      "target_glb": "previews/equipamentos/flecha.glb",
+      "output_path": "previews/pipeline/generated/inputs/equipment/flecha_3d_ref.png",
+      "landmarks": [
+        "UMA única flecha medieval reta (não um feixe)",
+        "haste de madeira fina, penas naturais rústicas na base",
+        "ponta triangular de aço forjado (broadhead) no topo"
+      ]
+    },
+    {
+      "id": "virote",
+      "name": "Virote",
+      "category": "equipamentos",
+      "subcategory": "ammo",
+      "card_ids": ["E59", "E60", "E61"],
+      "visible_when_equipped": false,
+      "handedness": "back",
+      "bone_name": "Hips",
+      "target_length_m": 0.36,
+      "canonical_orientation": "vertical único, cauda/aletas para baixo (-Y), ponta pesada para cima (+Y)",
+      "grip_contract": "origem (0,0,0) na cauda, ponta em +Y",
+      "reference_images": ["references/cards/clean/equipment/items/plenty-of-bolts.webp"],
+      "target_glb": "previews/equipamentos/virote.glb",
+      "output_path": "previews/pipeline/generated/inputs/equipment/virote_3d_ref.png",
+      "landmarks": [
+        "UM único virote curto e grosso de besta (não um feixe)",
+        "aletas curtas rígidas de couro/pena na base",
+        "ponta piramidal pesada de aço escuro (bodkin) no topo"
+      ]
+    },
+    {
+      "id": "agua",
+      "name": "Água",
+      "category": "equipamentos",
+      "subcategory": "supply",
+      "card_ids": ["E09", "E10"],
+      "visible_when_equipped": false,
+      "handedness": "body",
+      "bone_name": "Hips",
+      "target_length_m": 0.28,
+      "canonical_orientation": "vista frontal ereta centrada, gargalo para cima (+Y)",
+      "grip_contract": "origem centrada no objeto (exibição de inventário/cenário)",
+      "reference_images": ["references/cards/clean/equipment/items/water.webp"],
+      "target_glb": "previews/equipamentos/agua.glb",
+      "output_path": "previews/pipeline/generated/inputs/equipment/agua_3d_ref.png",
+      "landmarks": [
+        "cantil/odre medieval de couro ou jarro de barro selado com tampa de madeira",
+        "costuras aparentes, tiras de couro para pendurar no cinto",
+        "acabamento rústico gasto sem rótulos modernos"
+      ]
+    },
+    {
+      "id": "macas",
+      "name": "Maçãs",
+      "category": "equipamentos",
+      "subcategory": "supply",
+      "card_ids": ["E50", "E51"],
+      "visible_when_equipped": false,
+      "handedness": "body",
+      "bone_name": "Hips",
+      "target_length_m": 0.24,
+      "canonical_orientation": "vista frontal/3/4 levemente elevada, agrupadas ao centro",
+      "grip_contract": "origem centrada no conjunto (exibição de inventário/cenário)",
+      "reference_images": ["references/cards/clean/equipment/items/apples.webp"],
+      "target_glb": "previews/equipamentos/macas.glb",
+      "output_path": "previews/pipeline/generated/inputs/equipment/macas_3d_ref.png",
+      "landmarks": [
+        "pequeno conjunto de 3–4 maçãs medievais vermelhas e amareladas rústicas",
+        "variação natural de casca, cabinhos curtos e pequenas folhas",
+        "opcionalmente apoiadas em pequeno pano/saco de juta aberto"
+      ]
+    },
+    {
+      "id": "carne-seca",
+      "name": "Carne Seca",
+      "category": "equipamentos",
+      "subcategory": "supply",
+      "card_ids": ["E31", "E32"],
+      "visible_when_equipped": false,
+      "handedness": "body",
+      "bone_name": "Hips",
+      "target_length_m": 0.28,
+      "canonical_orientation": "vista frontal ereta centrada",
+      "grip_contract": "origem centrada no objeto (exibição de inventário/cenário)",
+      "reference_images": ["references/cards/clean/equipment/items/salted-meat.webp"],
+      "target_glb": "previews/equipamentos/carne-seca.glb",
+      "output_path": "previews/pipeline/generated/inputs/equipment/carne-seca_3d_ref.png",
+      "landmarks": [
+        "peça de carne curada/presunto defumado medieval rústico com osso visível",
+        "amarração firme com barbante grosso de cânhamo",
+        "textura PBR seca e salgada realista"
+      ]
+    },
+    {
+      "id": "pao",
+      "name": "Pão",
+      "category": "equipamentos",
+      "subcategory": "supply",
+      "card_ids": [],
+      "visible_when_equipped": false,
+      "handedness": "body",
+      "bone_name": "Hips",
+      "target_length_m": 0.24,
+      "canonical_orientation": "vista frontal/3/4 levemente elevada, apoiado na base reta",
+      "grip_contract": "origem centrada no objeto (exibição de inventário/cenário)",
+      "reference_note": "Item de cenário/suprimento sem carta exclusiva — usar Carne Seca e Maçãs apenas como referência de estilo rústico medieval.",
+      "reference_images": [
+        "references/cards/clean/equipment/items/salted-meat.webp",
+        "references/cards/clean/equipment/items/apples.webp"
+      ],
+      "target_glb": "previews/equipamentos/pao.glb",
+      "output_path": "previews/pipeline/generated/inputs/equipment/pao_3d_ref.png",
+      "landmarks": [
+        "pão rústico redondo medieval (boule) de casca grossa rachada dourado-marrom",
+        "leve farinha polvilhada nos cortes superiores",
+        "textura natural de forno a lenha"
+      ]
+    },
+    {
+      "id": "suprimentos",
+      "name": "Suprimentos",
+      "category": "equipamentos",
+      "subcategory": "supply",
+      "card_ids": [],
+      "visible_when_equipped": false,
+      "handedness": "body",
+      "bone_name": "Hips",
+      "target_length_m": 0.36,
+      "canonical_orientation": "vista frontal ereta centrada",
+      "grip_contract": "origem centrada no conjunto (exibição de inventário/cenário)",
+      "reference_note": "Pacote genérico de suprimentos — combina o estilo visual de Água, Carne Seca e Maçãs.",
+      "reference_images": [
+        "references/cards/clean/equipment/items/water.webp",
+        "references/cards/clean/equipment/items/salted-meat.webp",
+        "references/cards/clean/equipment/items/apples.webp"
+      ],
+      "target_glb": "previews/equipamentos/suprimentos.glb",
+      "output_path": "previews/pipeline/generated/inputs/equipment/suprimentos_3d_ref.png",
+      "landmarks": [
+        "bolsa/pacote de viagem medieval em couro gasto amarrado com cordas",
+        "cantil preso na lateral e embrulho de pano com rações",
+        "fivelas de latão envelhecido e costuras grossas"
+      ]
+    }
+  ]
+}
