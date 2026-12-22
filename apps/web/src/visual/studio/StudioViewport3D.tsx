@@ -1,6 +1,7 @@
 import { useRef, type ComponentRef } from "react";
 import { Canvas } from "@react-three/fiber";
 import { Grid, type OrbitControls } from "@react-three/drei";
+import { createVigiliaWebGpuRenderer, resolveR3fCanvas } from "../renderer/webgpuRenderer";
 import { CameraRig } from "./viewport/CameraRig";
 import { StudioCanvasErrorBoundary } from "./viewport/StudioCanvasErrorBoundary";
 import { StudioCharacterStage } from "./viewport/StudioCharacterStage";
@@ -8,6 +9,15 @@ import { StudioLights } from "./viewport/StudioLights";
 import type { StudioViewport3DProps } from "./viewport/types";
 
 export type { StudioQaBridge, StudioViewport3DProps } from "./viewport/types";
+
+function createStudioRenderer(defaultProps: { readonly canvas: HTMLCanvasElement | EventTarget }) {
+  return createVigiliaWebGpuRenderer({
+    canvas: resolveR3fCanvas(defaultProps.canvas),
+    antialias: true,
+    alpha: true,
+    shadows: true,
+  });
+}
 
 export function StudioViewport3D(props: StudioViewport3DProps) {
   const externalControlsRef = useRef<ComponentRef<typeof OrbitControls> | null>(null);
@@ -18,7 +28,7 @@ export function StudioViewport3D(props: StudioViewport3DProps) {
         shadows
         dpr={[1, 2]}
         camera={{ position: [0, 1.35, 3.1], fov: 38, near: 0.05, far: 60 }}
-        gl={{ antialias: true, alpha: true }}
+        gl={createStudioRenderer}
       >
         <StudioLights preset={props.lightingPreset} />
 

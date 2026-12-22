@@ -41,6 +41,7 @@ import { SceneEnvironmentAndPost } from "../visual/effects/SceneEnvironmentAndPo
 import { Scenery } from "../visual/effects/Scenery";
 import { EnemyHordeGroup, type EnemyHoverIntent, type EnemySelectIntent } from "../visual/enemies";
 import { NavigationLayer } from "../visual/navigation";
+import { createVigiliaWebGpuRenderer, resolveR3fCanvas } from "../visual/renderer/webgpuRenderer";
 import { SurvivorsLayer } from "../visual/survivors";
 import { GameLoadingOverlay } from "../visual/ui/GameLoadingOverlay";
 import { ActiveTurnCameraFocus, PresentationCameraFocus } from "./CameraFocusControllers";
@@ -237,14 +238,16 @@ export const GameBoardCanvas = memo(function GameBoardCanvas({
     [graphicsQuality],
   );
 
-  const glConfig = useMemo(
-    () => ({
-      antialias: graphicsQuality === "low",
-      powerPreference: "high-performance" as const,
-      toneMapping: THREE.AgXToneMapping,
-      toneMappingExposure: 1.02,
-    }),
-    [graphicsQuality],
+  const createGl = useCallback(
+    (defaultProps: { readonly canvas: HTMLCanvasElement | EventTarget }) =>
+      createVigiliaWebGpuRenderer({
+        canvas: resolveR3fCanvas(defaultProps.canvas),
+        antialias: graphicsQuality === "low",
+        shadows: shadowsEnabled,
+        toneMapping: THREE.AgXToneMapping,
+        toneMappingExposure: 1.02,
+      }),
+    [graphicsQuality, shadowsEnabled],
   );
 
   const handleCreated = useCallback(
@@ -322,7 +325,7 @@ export const GameBoardCanvas = memo(function GameBoardCanvas({
           orthographic
           shadows={shadowsEnabled}
           dpr={dpr}
-          gl={glConfig}
+          gl={createGl}
           camera={CAMERA_SETTINGS}
           onCreated={handleCreated}
         >

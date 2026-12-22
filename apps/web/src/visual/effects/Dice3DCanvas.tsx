@@ -2,6 +2,16 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Component, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import * as THREE from "three";
 import { cloneSkinnedGltfScene, loadGltfAsset, resolveAssetUrl } from "../assets";
+import { createVigiliaWebGpuRenderer, resolveR3fCanvas } from "../renderer/webgpuRenderer";
+
+function createDiceRenderer(defaultProps: { readonly canvas: HTMLCanvasElement | EventTarget }) {
+  return createVigiliaWebGpuRenderer({
+    canvas: resolveR3fCanvas(defaultProps.canvas),
+    antialias: true,
+    alpha: true,
+    shadows: false,
+  });
+}
 
 export const DIE_FACE_ROTATIONS: Readonly<Record<number, readonly [number, number, number]>> = {
   1: [0, 0, 0],
@@ -196,7 +206,7 @@ export function Dice3DCanvas(props: Dice3DCanvasProps) {
           frameloop="demand"
           dpr={[1, 1.5]}
           camera={{ position: [0, 0.5, 4.6], fov: 32 }}
-          gl={{ antialias: true, alpha: true }}
+          gl={createDiceRenderer}
         >
           <ambientLight intensity={1.1} />
           <directionalLight position={[3, 5, 5]} intensity={2.2} color="#fff1d6" />
