@@ -1,57 +1,20 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { fnv1a32, type OutskirtsPlacement } from "./outskirtsLayout";
-import { OUTSKIRTS_GROUND_Y } from "./outskirtsMaterials";
+import type { OutskirtsPlacement } from "./outskirtsLayout";
+import {
+  OUTSKIRTS_WINDOW_GLOW_COLOR,
+  OUTSKIRTS_WINDOW_GLOW_INTENSITY,
+  computeHouseWindowGlows,
+  type ResolvedWindowGlow,
+} from "./outskirtsInstancing";
+
+export { OUTSKIRTS_WINDOW_GLOW_COLOR, OUTSKIRTS_WINDOW_GLOW_INTENSITY, computeHouseWindowGlows };
 
 export interface OutskirtsWindowGlowsProps {
   readonly placements: readonly OutskirtsPlacement[];
   readonly reducedMotion?: boolean;
 }
-
-interface LocalWindowSpec {
-  readonly localPos: readonly [number, number, number];
-  readonly rotY: number;
-  readonly width: number;
-  readonly height: number;
-}
-
-interface ResolvedWindowGlow {
-  readonly id: string;
-  readonly position: readonly [number, number, number];
-  readonly rotationY: number;
-  readonly width: number;
-  readonly height: number;
-  readonly phase: number;
-  readonly speedA: number;
-  readonly speedB: number;
-}
-
-export const OUTSKIRTS_WINDOW_GLOW_COLOR = "#ff8c3a";
-export const OUTSKIRTS_WINDOW_GLOW_INTENSITY = 1.75;
-
-/**
- * Local-space window positions aligned to the recessed openings in
- * tools/blender-outskirts/build_houses.py (Blender Z-up -> glTF Y-up: x=bx, y=bz, z=-by),
- * nudged slightly outward from the recessed shutter plane to prevent z-fighting.
- */
-const HOUSE_WINDOW_SPECS: Readonly<Record<string, readonly LocalWindowSpec[]>> = {
-  "outskirts_house_ruin_a.glb": [
-    { localPos: [-0.98, 1.34, 1.24], rotY: 0, width: 0.34, height: 0.4 },
-    { localPos: [1.62, 1.34, 0.0], rotY: Math.PI / 2, width: 0.35, height: 0.4 },
-  ],
-  "outskirts_house_ruin_b.glb": [
-    { localPos: [0.6, 1.48, 1.36], rotY: 0, width: 0.38, height: 0.46 },
-    { localPos: [1.29, 1.48, 0.44], rotY: Math.PI / 2, width: 0.32, height: 0.38 },
-  ],
-  "outskirts_house_ruin_c.glb": [
-    { localPos: [-0.18, 0.68, 1.07], rotY: 0, width: 0.32, height: 0.34 },
-  ],
-};
-
-const FALLBACK_HOUSE_WINDOWS: readonly LocalWindowSpec[] = [
-  { localPos: [0.0, 1.25, 1.18], rotY: 0, width: 0.34, height: 0.4 },
-];
 
 interface CachedGlowTexture {
   readonly texture: THREE.CanvasTexture;
@@ -123,150 +86,160 @@ function releaseWindowGlowTexture(): void {
   }
 }
 
-/**
- * Pure helper computing world-space emissive window glow transforms for all ruined houses.
- */
-export function computeHouseWindowGlows(
-  placements: readonly OutskirtsPlacement[],
-): readonly ResolvedWindowGlow[] {
-  const resolved: ResolvedWindowGlow[] = [];
+const WINDOW_GLOW_VERTEX_SHADER = `
+attribute float aPhase;
+attribute float aSpeedA;
+attribute float aSpeedB;
+uniform float uTime;
+varying vec2 vUv;
+varying float vPulse;
 
-  for (const placement of placements) {
-    if (placement.category !== "house") continue;
-    const specs = HOUSE_WINDOW_SPECS[placement.modelFile] ?? FALLBACK_HOUSE_WINDOWS;
-    const cosY = Math.cos(placement.rotationY);
-    const sinY = Math.sin(placement.rotationY);
-    const s = placement.scale;
+void main() {
+  vUv = uv;
+  vPulse =
+    0.9 +
+    0.1 * sin(uTime * aSpeedA + aPhase) +
+    0.05 * sin(uTime * aSpeedB + aPhase * 1.73);
+  vec4 mvPosition = modelViewMatrix * instanceMatrix * vec4(position, 1.0);
+  gl_Position = projectionMatrix * mvPosition;
+}
+`;
 
-    for (let idx = 0; idx < specs.length; idx++) {
-      const spec = specs[idx];
-      const lx = spec.localPos[0] * s;
-      const ly = spec.localPos[1] * s;
-      const lz = spec.localPos[2] * s;
+const WINDOW_GLOW_FRAGMENT_SHADER = `
+uniform vec3 uColor;
+uniform float uIntensity;
+uniform float uOpacity;
+uniform sampler2D uMap;
+uniform float uHasMap;
+varying vec2 vUv;
+varying float vPulse;
 
-      // Three.js Y-axis rotation: x' = x*cos + z*sin, z' = -x*sin + z*cos
-      const wx = placement.position[0] + lx * cosY + lz * sinY;
-      const wy = placement.position[1] + OUTSKIRTS_GROUND_Y + ly;
-      const wz = placement.position[2] - lx * sinY + lz * cosY;
+void main() {
+  vec4 texel = uHasMap > 0.5 ? texture2D(uMap, vUv) : vec4(1.0);
+  float alpha = texel.a * uOpacity;
+  if (alpha < 0.01) discard;
+  vec3 rgb = uColor * texel.rgb * (uIntensity * vPulse);
+  gl_FragColor = vec4(rgb, alpha);
+}
+`;
 
-      const h = fnv1a32(`win:${placement.id}:${idx}`, 4099);
-      const phase = ((h & 0xffff) / 0xffff) * Math.PI * 2;
-      const speedA = 1.6 + (((h >>> 16) & 0xff) / 255) * 1.1;
-      const speedB = 4.1 + (((h >>> 24) & 0xff) / 255) * 2.2;
+const Y_AXIS = new THREE.Vector3(0, 1, 0);
+const SCRATCH_POS = new THREE.Vector3();
+const SCRATCH_QUAT = new THREE.Quaternion();
+const SCRATCH_SCALE = new THREE.Vector3();
+const SCRATCH_MAT = new THREE.Matrix4();
 
-      resolved.push({
-        id: `${placement.id}:win:${idx}`,
-        position: [wx, wy, wz],
-        rotationY: placement.rotationY + spec.rotY,
-        width: spec.width * s,
-        height: spec.height * s,
-        phase,
-        speedA,
-        speedB,
-      });
-    }
+interface WindowGlowBatch {
+  readonly mesh: THREE.InstancedMesh;
+  readonly geometry: THREE.PlaneGeometry;
+  readonly material: THREE.ShaderMaterial;
+  readonly uTime: THREE.IUniform<number>;
+}
+
+function createWindowGlowBatch(
+  glows: readonly ResolvedWindowGlow[],
+  texture: THREE.CanvasTexture | null,
+): WindowGlowBatch | null {
+  if (glows.length === 0) return null;
+
+  const geometry = new THREE.PlaneGeometry(1, 1);
+  const count = glows.length;
+  const phases = new Float32Array(count);
+  const speedsA = new Float32Array(count);
+  const speedsB = new Float32Array(count);
+
+  for (let i = 0; i < count; i++) {
+    const g = glows[i];
+    phases[i] = g.phase;
+    speedsA[i] = g.speedA;
+    speedsB[i] = g.speedB;
   }
 
-  return resolved;
+  geometry.setAttribute("aPhase", new THREE.InstancedBufferAttribute(phases, 1));
+  geometry.setAttribute("aSpeedA", new THREE.InstancedBufferAttribute(speedsA, 1));
+  geometry.setAttribute("aSpeedB", new THREE.InstancedBufferAttribute(speedsB, 1));
+
+  const uTime: THREE.IUniform<number> = { value: 0 };
+  const material = new THREE.ShaderMaterial({
+    uniforms: {
+      uTime,
+      uColor: { value: new THREE.Color(OUTSKIRTS_WINDOW_GLOW_COLOR) },
+      uIntensity: { value: OUTSKIRTS_WINDOW_GLOW_INTENSITY },
+      uOpacity: { value: 0.92 },
+      uMap: { value: texture },
+      uHasMap: { value: texture ? 1.0 : 0.0 },
+    },
+    vertexShader: WINDOW_GLOW_VERTEX_SHADER,
+    fragmentShader: WINDOW_GLOW_FRAGMENT_SHADER,
+    transparent: true,
+    depthWrite: false,
+    toneMapped: false,
+    side: THREE.DoubleSide,
+    polygonOffset: true,
+    polygonOffsetFactor: -2,
+    polygonOffsetUnits: -2,
+  });
+
+  const mesh = new THREE.InstancedMesh(geometry, material, count);
+  mesh.name = "outskirts-window-glows-instanced";
+  mesh.castShadow = false;
+  mesh.receiveShadow = false;
+  mesh.matrixAutoUpdate = false;
+  mesh.updateMatrix();
+
+  for (let i = 0; i < count; i++) {
+    const g = glows[i];
+    SCRATCH_POS.set(g.position[0], g.position[1], g.position[2]);
+    SCRATCH_QUAT.setFromAxisAngle(Y_AXIS, g.rotationY);
+    SCRATCH_SCALE.set(g.width, g.height, 1);
+    SCRATCH_MAT.compose(SCRATCH_POS, SCRATCH_QUAT, SCRATCH_SCALE);
+    mesh.setMatrixAt(i, SCRATCH_MAT);
+  }
+
+  mesh.instanceMatrix.needsUpdate = true;
+  mesh.computeBoundingBox();
+  mesh.computeBoundingSphere();
+  return { mesh, geometry, material, uTime };
 }
 
 /**
- * Renders subtle warm ember window slits on ruined outskirts houses that softly
- * pulse like distant candlelight/hearths and engage selective Bloom.
+ * Renders subtle warm ember window slits on ruined outskirts houses in a single
+ * instanced draw call that softly pulses like distant candlelight/hearths and
+ * engages selective Bloom.
  */
-function WindowGlowMesh({
-  glow,
-  geometry,
-  texture,
-  onMaterialRef,
-}: {
-  readonly glow: ResolvedWindowGlow;
-  readonly geometry: THREE.PlaneGeometry;
-  readonly texture: THREE.CanvasTexture | null;
-  readonly onMaterialRef: (el: THREE.MeshStandardMaterial | null) => void;
-}) {
-  return (
-    <mesh
-      name={`outskirts-window-glow-${glow.id}`}
-      geometry={geometry}
-      position={[glow.position[0], glow.position[1], glow.position[2]]}
-      rotation={[0, glow.rotationY, 0]}
-      scale={[glow.width, glow.height, 1]}
-      castShadow={false}
-      receiveShadow={false}
-    >
-      <meshStandardMaterial
-        ref={onMaterialRef}
-        color={OUTSKIRTS_WINDOW_GLOW_COLOR}
-        emissive={OUTSKIRTS_WINDOW_GLOW_COLOR}
-        emissiveIntensity={OUTSKIRTS_WINDOW_GLOW_INTENSITY}
-        map={texture ?? undefined}
-        emissiveMap={texture ?? undefined}
-        transparent
-        opacity={0.92}
-        depthWrite={false}
-        toneMapped={false}
-        side={THREE.DoubleSide}
-        polygonOffset
-        polygonOffsetFactor={-2}
-        polygonOffsetUnits={-2}
-        roughness={0.4}
-        metalness={0.0}
-      />
-    </mesh>
-  );
-}
-
 export function OutskirtsWindowGlows({
   placements,
   reducedMotion = false,
 }: OutskirtsWindowGlowsProps): React.JSX.Element {
   const glows = useMemo(() => computeHouseWindowGlows(placements), [placements]);
   const texture = useMemo(() => acquireWindowGlowTexture(), []);
-  const geometry = useMemo(() => new THREE.PlaneGeometry(1, 1), []);
-  const materialRefs = useRef<Array<THREE.MeshStandardMaterial | null>>([]);
+  const batch = useMemo(() => createWindowGlowBatch(glows, texture), [glows, texture]);
+  const uTimeRef = useRef<THREE.IUniform<number> | null>(null);
 
   useEffect(
     () => () => {
       releaseWindowGlowTexture();
-      geometry.dispose();
     },
-    [geometry],
+    [],
   );
 
-  const accumRef = useRef(0);
+  useEffect(() => {
+    uTimeRef.current = batch ? batch.uTime : null;
+    return () => {
+      uTimeRef.current = null;
+      if (!batch) return;
+      batch.mesh.dispose();
+      batch.geometry.dispose();
+      batch.material.dispose();
+    };
+  }, [batch]);
 
-  useFrame((state, delta) => {
-    if (reducedMotion) return;
-    accumRef.current += delta;
-    if (accumRef.current < 1 / 30) return;
-    accumRef.current = 0;
-    const t = state.clock.elapsedTime;
-    for (let i = 0; i < glows.length; i++) {
-      const mat = materialRefs.current[i];
-      if (!mat) continue;
-      const g = glows[i];
-      const pulse =
-        0.9 +
-        0.1 * Math.sin(t * g.speedA + g.phase) +
-        0.05 * Math.sin(t * g.speedB + g.phase * 1.73);
-      mat.emissiveIntensity = OUTSKIRTS_WINDOW_GLOW_INTENSITY * pulse;
-    }
+  useFrame((state) => {
+    if (reducedMotion || !uTimeRef.current) return;
+    uTimeRef.current.value = state.clock.elapsedTime;
   });
 
   return (
-    <group name="outskirts-window-glows">
-      {glows.map((glow, index) => (
-        <WindowGlowMesh
-          key={glow.id}
-          glow={glow}
-          geometry={geometry}
-          texture={texture}
-          onMaterialRef={(el) => {
-            materialRefs.current[index] = el;
-          }}
-        />
-      ))}
-    </group>
+    <group name="outskirts-window-glows">{batch ? <primitive object={batch.mesh} /> : null}</group>
   );
 }

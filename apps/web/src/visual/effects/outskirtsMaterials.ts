@@ -223,7 +223,12 @@ function installHeightFogShader(std: THREE.MeshStandardMaterial): void {
       .replace("#include <common>", "#include <common>\nvarying vec3 vOutskirtsWorldPos;")
       .replace(
         "#include <worldpos_vertex>",
-        "#include <worldpos_vertex>\nvOutskirtsWorldPos = (modelMatrix * vec4(transformed, 1.0)).xyz;",
+        `#include <worldpos_vertex>
+         vec4 _outskirtsWp = vec4(transformed, 1.0);
+         #ifdef USE_INSTANCING
+           _outskirtsWp = instanceMatrix * _outskirtsWp;
+         #endif
+         vOutskirtsWorldPos = (modelMatrix * _outskirtsWp).xyz;`,
       );
     shader.fragmentShader = shader.fragmentShader
       .replace("#include <common>", "#include <common>\nvarying vec3 vOutskirtsWorldPos;")
