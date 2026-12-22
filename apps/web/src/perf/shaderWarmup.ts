@@ -1,12 +1,9 @@
 import * as THREE from "three";
 import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js";
+import { MeshBasicNodeMaterial } from "three/webgpu";
 import { loadGltfAsset } from "../visual/assets/assetLoader.ts";
 import { resolveEntryUrls } from "../visual/assets/assetRegistry.ts";
 import { ENEMY_MANIFEST } from "../visual/assets/manifestCharacters.ts";
-import {
-  EVENT_TRAIL_FRAGMENT_SHADER,
-  EVENT_TRAIL_VERTEX_SHADER,
-} from "../visual/effects/eventTrailShaders.ts";
 
 export interface WarmupAssetUrls {
   readonly id: string;
@@ -30,8 +27,26 @@ export interface ShaderWarmupOptions {
   readonly loadAsset?: (url: string) => Promise<WarmupGltfLike>;
 }
 
+export interface WarmupRendererLike {
+  readonly isWebGPURenderer?: boolean;
+  readonly backend?: {
+    readonly isWebGPUBackend?: boolean;
+    readonly isWebGLBackend?: boolean;
+  };
+  readonly compile: (scene: THREE.Scene, camera: THREE.Camera) => unknown;
+  readonly compileAsync?: (scene: THREE.Scene, camera: THREE.Camera) => Promise<unknown>;
+}
+
 const WARMUP_OFFSCREEN_Y = -120;
 const WARMUP_MICRO_SCALE = 0.0001;
+
+function isWebGpuRenderer(gl: WarmupRendererLike): boolean {
+  return (
+    gl.isWebGPURenderer === true ||
+    gl.backend?.isWebGPUBackend === true ||
+    gl.backend?.isWebGLBackend === true
+  );
+}
 
 export function collectWarmupEnemyAssetUrls(baseUrl?: string): readonly WarmupAssetUrls[] {
   const seenModels = new Set<string>();
@@ -54,7 +69,7 @@ function configureWarmupNode(node: THREE.Object3D): void {
   }
 }
 
-export function buildWarmupProceduralGroup(): {
+export function buildWarmupProceduralGroup(useNodeMaterial = false): {
   readonly group: THREE.Group;
   readonly dispose: () => void;
 } {
@@ -64,6 +79,20 @@ export function buildWarmupProceduralGroup(): {
   group.scale.setScalar(WARMUP_MICRO_SCALE);
 
   const sharedBox = new THREE.BoxGeometry(1, 1, 1);
+  const trailWarmupMaterial: THREE.Material = useNodeMaterial
+    ? new MeshBasicNodeMaterial({
+        transparent: true,
+        depthWrite: false,
+        toneMapped: false,
+        blending: THREE.AdditiveBlending,
+      })
+    : new THREE.MeshBasicMaterial({
+        transparent: true,
+        depthWrite: false,
+        toneMapped: false,
+        blending: THREE.AdditiveBlending,
+      });
+
   const materials: THREE.Material[] = [
     // Materiais procedurais de inimigos (plinth/skin/garment/accent, eyeGlow, targetRing, hitCollider)
     new THREE.MeshStandardMaterial({
@@ -92,16 +121,8 @@ export function buildWarmupProceduralGroup(): {
       depthWrite: false,
       colorWrite: false,
     }),
-    // Shaders de EventEffects (trilha de onda/combate e partículas)
-    new THREE.ShaderMaterial({
-      transparent: true,
-      depthWrite: false,
-      toneMapped: false,
-      blending: THREE.AdditiveBlending,
-      uniforms: { head: { value: 0.5 } },
-      vertexShader: EVENT_TRAIL_VERTEX_SHADER,
-      fragmentShader: EVENT_TRAIL_FRAGMENT_SHADER,
-    }),
+    // Warmup de pipeline para efeitos aditivos/TSL (substitui o antigo ShaderMaterial GLSL)
+    trailWarmupMaterial,
     new THREE.MeshBasicMaterial({
       transparent: true,
       depthWrite: false,
@@ -133,16 +154,22 @@ export function buildWarmupProceduralGroup(): {
   return { group, dispose };
 }
 
-function compileGroupInScene(
-  gl: Pick<THREE.WebGLRenderer, "compile">,
+async function compileGroupInScene(
+  gl: WarmupRendererLike,
   scene: THREE.Scene,
   camera: THREE.Camera,
   group: THREE.Group,
-): boolean {
+  isCancelled: () => boolean,
+): Promise<boolean> {
+  if (isCancelled()) return false;
   scene.add(group);
   try {
-    gl.compile(scene, camera);
-    return true;
+    if (typeof gl.compileAsync === "function") {
+      await gl.compileAsync(scene, camera);
+    } else {
+      gl.compile(scene, camera);
+    }
+    return !isCancelled();
   } catch {
     return false;
   } finally {
@@ -151,7 +178,7 @@ function compileGroupInScene(
 }
 
 export async function warmupBoardShaders(
-  gl: Pick<THREE.WebGLRenderer, "compile">,
+  gl: WarmupRendererLike,
   scene: THREE.Scene,
   camera: THREE.Camera,
   options: ShaderWarmupOptions = {},
@@ -160,10 +187,10 @@ export async function warmupBoardShaders(
   const preloadGltf = options.preloadGltf ?? true;
   const loader = options.loadAsset ?? loadGltfAsset;
 
-  const { group: proceduralGroup, dispose } = buildWarmupProceduralGroup();
+  const { group: proceduralGroup, dispose } = buildWarmupProceduralGroup(isWebGpuRenderer(gl));
   let proceduralCompiled = false;
   try {
-    proceduralCompiled = compileGroupInScene(gl, scene, camera, proceduralGroup);
+    proceduralCompiled = await compileGroupInScene(gl, scene, camera, proceduralGroup, isCancelled);
   } finally {
     dispose();
   }
@@ -204,7 +231,9 @@ export async function warmupBoardShaders(
   }
 
   const compiled =
-    gltfModelsPreloaded > 0 ? compileGroupInScene(gl, scene, camera, gltfGroup) : false;
+    gltfModelsPreloaded > 0
+      ? await compileGroupInScene(gl, scene, camera, gltfGroup, isCancelled)
+      : false;
   gltfGroup.clear();
 
   return {

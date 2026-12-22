@@ -1,5 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
+type RendererBackendKind = "webgpu" | "webgl2" | "unknown";
+
 interface WebGlMetricRange {
   readonly avg: number;
   readonly max: number;
@@ -13,6 +15,7 @@ interface WebGlCpuSpanRange {
 
 interface WebGlFrameProfileReport {
   readonly available: boolean;
+  readonly backend?: RendererBackendKind;
   readonly durationMs: number;
   readonly activeRenderedFrames: number;
   readonly drawCalls: WebGlMetricRange;
@@ -65,20 +68,36 @@ interface BenchmarkWindow extends Window {
     measureFrames: (durationMs?: number) => Promise<FrameTimingReport>;
     sampleResources: () => RuntimeResourceSnapshot;
     getPointLightCount: () => number;
+    getRendererBackend?: () => RendererBackendKind;
     getShaderWarmup?: () => unknown;
   };
 }
 
 /**
- * Baseline real coletado na Missão 4 (Quest 4 · Famine, 1440×813, dpr=1, Apple M4 / ANGLE Metal)
+ * Baseline original coletado na Missão 4 (Quest 4 · Famine, 1440×813, dpr=1, Apple M4 / ANGLE Metal)
  * antes das otimizações da iniciativa 120 FPS.
  */
-const BASELINE_M4 = {
+const BASELINE_PRE_OPT_M4 = {
   drawCalls: 2549,
   cpuDrawSpanMs: 8.44,
   pointLights: 11,
   triangles: 914_782,
 } as const;
+
+/**
+ * Baseline consolidado WebGL2 otimizado em `main` (`7d00beb`) na Missão 4 (Quest 4 · Famine,
+ * 1440×813, dpr=1, Apple M4 / ANGLE Metal) usado como referência direta contra WebGPU.
+ */
+const BASELINE_WEBGL2_OPT_M4 = {
+  commit: "7d00beb",
+  drawCalls: 385,
+  cpuDrawSpanMs: 2.24,
+  pointLights: 3,
+  jankFramesOver16ms: 0,
+  jankFramesOver50ms: 0,
+} as const;
+
+const SHADER_ERROR_PATTERN = /wgsl|webgpu|shader|gpuvalidation|renderpipeline|computepipeline/i;
 
 function getEnvVar(name: string): string | undefined {
   const proc: unknown = Reflect.get(globalThis, "process");
@@ -100,16 +119,18 @@ const isMacLocal = getProcessPlatform() === "darwin" && (getEnvVar("CI") ?? "") 
 if (isMacLocal) {
   const customChromePath = getEnvVar("CHROMIUM_PATH");
   const hasCustomChromePath = customChromePath !== undefined && customChromePath !== "";
+  const extraWebGpuArgs =
+    getEnvVar("PERF_ENABLE_UNSAFE_WEBGPU") === "1" ? ["--enable-unsafe-webgpu"] : [];
   test.use({
     deviceScaleFactor: 1,
     // No macOS, o compositor headless sem display aplica throttling de rAF (~15 fps / 133 ms)
     // ou exige --disable-frame-rate-limit (que satura a fila Metal acima de 150 fps).
-    // Rodar com janela nativa ANGLE Metal garante medição real de CVDisplayLink/VSync.
+    // Rodar com janela nativa ANGLE Metal garante medição real de CVDisplayLink/VSync e WebGPU nativo.
     headless: false,
     ...(hasCustomChromePath ? {} : { channel: "chrome" }),
     launchOptions: {
       ...(hasCustomChromePath ? { executablePath: customChromePath } : {}),
-      args: ["--use-gl=angle", "--use-angle=metal", "--ignore-gpu-blocklist"],
+      args: ["--use-gl=angle", "--use-angle=metal", "--ignore-gpu-blocklist", ...extraWebGpuArgs],
       ignoreDefaultArgs: ["--disable-gpu"],
     },
   });
@@ -142,14 +163,22 @@ async function runCameraMotionStep(
  * Suite automatizada de benchmark 120 FPS — Missão 4 (Quest 4 · Famine).
  * Executar com `npm run dev` ativo:
  *   `npx playwright test tests/perf-120fps-benchmark.spec.ts`
- * Modo pós-merge (valida metas finais de 120 FPS):
- *   `PERF_ASSERT_120_TARGETS=1 npx playwright test tests/perf-120fps-benchmark.spec.ts`
+ * Modo pós-merge (valida metas finais de 120 FPS e backend WebGPU):
+ *   `PERF_ASSERT_120_TARGETS=1 PERF_ASSERT_WEBGPU=1 npx playwright test tests/perf-120fps-benchmark.spec.ts`
  */
-test("Benchmark 120 FPS: mede WebGL2 real, PointLights e frame timings na Missão 4", async ({
+test("Benchmark 120 FPS: mede WebGPU/WebGL2 real, PointLights e frame timings na Missão 4", async ({
   page,
 }, testInfo) => {
   const pageErrors: string[] = [];
+  const shaderConsoleErrors: string[] = [];
   page.on("pageerror", (err) => pageErrors.push(err.message));
+  page.on("console", (msg) => {
+    if (msg.type() !== "error") return;
+    const text = msg.text();
+    if (SHADER_ERROR_PATTERN.test(text)) {
+      shaderConsoleErrors.push(text);
+    }
+  });
 
   await page.setViewportSize({ width: 1440, height: 813 });
   await page.goto("/", { waitUntil: "domcontentloaded" });
@@ -198,7 +227,7 @@ test("Benchmark 120 FPS: mede WebGL2 real, PointLights e frame timings na Missã
   await page.mouse.wheel(0, 60);
   await page.waitForTimeout(700);
 
-  // 1) Medição real WebGL2 durante movimento suave de câmera (zoom + pan)
+  // 1) Medição real WebGPU/WebGL2 durante movimento suave de câmera (zoom + pan)
   const webglPromise = page.evaluate(() => {
     const perf = (window as BenchmarkWindow).__vigiliaPerf;
     if (!perf) {
@@ -215,7 +244,7 @@ test("Benchmark 120 FPS: mede WebGL2 real, PointLights e frame timings na Missã
   );
   const profile = await webglPromise;
 
-  // 2) Medição de frame timings com métodos WebGL2 já restaurados (sem overhead de instrumentação)
+  // 2) Medição de frame timings com instrumentação já restaurada (sem overhead de profiling)
   const framesPromise = page.evaluate(async () => {
     const perf = (window as BenchmarkWindow).__vigiliaPerf;
     if (!perf) {
@@ -224,11 +253,17 @@ test("Benchmark 120 FPS: mede WebGL2 real, PointLights e frame timings na Missã
     const frames = await perf.measureFrames(2000);
     const resources = perf.sampleResources();
     const pointLights = perf.getPointLightCount();
-    const canvasEl = document.querySelector("canvas");
-    const gl = canvasEl?.getContext("webgl2");
-    const dbg = gl?.getExtension("WEBGL_debug_renderer_info");
-    const webglRenderer = dbg ? String(gl?.getParameter(dbg.UNMASKED_RENDERER_WEBGL)) : "unknown";
-    return { frames, resources, pointLights, webglRenderer };
+    const backend: RendererBackendKind = perf.getRendererBackend?.() ?? "unknown";
+    let rendererInfo = "unknown";
+    if (backend === "webgpu") {
+      rendererInfo = "webgpu";
+    } else {
+      const canvasEl = document.querySelector("canvas");
+      const gl = canvasEl?.getContext("webgl2");
+      const dbg = gl?.getExtension("WEBGL_debug_renderer_info");
+      rendererInfo = dbg ? String(gl?.getParameter(dbg.UNMASKED_RENDERER_WEBGL)) : "unknown";
+    }
+    return { frames, resources, pointLights, backend, rendererInfo };
   });
 
   await wheelSteps.reduce<Promise<void>>(
@@ -236,73 +271,98 @@ test("Benchmark 120 FPS: mede WebGL2 real, PointLights e frame timings na Missã
       chain.then(() => runCameraMotionStep(page, centerX, centerY, wheelDelta, index)),
     Promise.resolve(),
   );
-  const { frames, resources, pointLights, webglRenderer } = await framesPromise;
-  console.log(`WebGL Renderer: ${webglRenderer}`);
+  const { frames, resources, pointLights, backend, rendererInfo } = await framesPromise;
+  console.log(`Renderer Backend: ${backend} (${rendererInfo})`);
 
   const summaryRows = [
     {
+      metric: "Renderer backend",
+      measured: backend,
+      webgl2Opt: "webgl2",
+      deltaVsWebgl2: "-",
+      preOpt: "webgl2",
+    },
+    {
       metric: "Draw calls (avg / max)",
       measured: `${profile.drawCalls.avg} / ${profile.drawCalls.max}`,
-      baseline: String(BASELINE_M4.drawCalls),
-      delta: formatDeltaPct(profile.drawCalls.avg, BASELINE_M4.drawCalls),
+      webgl2Opt: String(BASELINE_WEBGL2_OPT_M4.drawCalls),
+      deltaVsWebgl2: formatDeltaPct(profile.drawCalls.avg, BASELINE_WEBGL2_OPT_M4.drawCalls),
+      preOpt: String(BASELINE_PRE_OPT_M4.drawCalls),
     },
     {
       metric: "Instanced draws (avg / max)",
       measured: `${profile.instancedDrawCalls.avg} / ${profile.instancedDrawCalls.max}`,
-      baseline: "-",
-      delta: "-",
+      webgl2Opt: "-",
+      deltaVsWebgl2: "-",
+      preOpt: "-",
     },
     {
       metric: "Triangles (avg / max)",
       measured: `${Math.round(profile.triangles.avg)} / ${Math.round(profile.triangles.max)}`,
-      baseline: String(BASELINE_M4.triangles),
-      delta: formatDeltaPct(profile.triangles.avg, BASELINE_M4.triangles),
+      webgl2Opt: "-",
+      deltaVsWebgl2: "-",
+      preOpt: String(BASELINE_PRE_OPT_M4.triangles),
     },
     {
       metric: "Program switches (avg / max)",
       measured: `${profile.programSwitches.avg} / ${profile.programSwitches.max}`,
-      baseline: "819",
-      delta: formatDeltaPct(profile.programSwitches.avg, 819),
+      webgl2Opt: "-",
+      deltaVsWebgl2: "-",
+      preOpt: "819",
     },
     {
       metric: "FBO switches (avg / max)",
       measured: `${profile.fboSwitches.avg} / ${profile.fboSwitches.max}`,
-      baseline: "36",
-      delta: formatDeltaPct(profile.fboSwitches.avg, 36),
+      webgl2Opt: "-",
+      deltaVsWebgl2: "-",
+      preOpt: "36",
     },
     {
       metric: "CPU draw span ms (avg / p95 / max)",
       measured: `${profile.cpuDrawSpanMs.avg} / ${profile.cpuDrawSpanMs.p95} / ${profile.cpuDrawSpanMs.max}`,
-      baseline: String(BASELINE_M4.cpuDrawSpanMs),
-      delta: formatDeltaPct(profile.cpuDrawSpanMs.avg, BASELINE_M4.cpuDrawSpanMs),
+      webgl2Opt: String(BASELINE_WEBGL2_OPT_M4.cpuDrawSpanMs),
+      deltaVsWebgl2: formatDeltaPct(
+        profile.cpuDrawSpanMs.avg,
+        BASELINE_WEBGL2_OPT_M4.cpuDrawSpanMs,
+      ),
+      preOpt: String(BASELINE_PRE_OPT_M4.cpuDrawSpanMs),
     },
     {
       metric: "PointLights ativos",
       measured: String(pointLights),
-      baseline: String(BASELINE_M4.pointLights),
-      delta: formatDeltaPct(pointLights, BASELINE_M4.pointLights),
+      webgl2Opt: String(BASELINE_WEBGL2_OPT_M4.pointLights),
+      deltaVsWebgl2: formatDeltaPct(pointLights, BASELINE_WEBGL2_OPT_M4.pointLights),
+      preOpt: String(BASELINE_PRE_OPT_M4.pointLights),
     },
     {
       metric: "FPS / Frame p95 (ms)",
       measured: `${frames.fps} fps / ${frames.frameTimeMs.p95} ms`,
-      baseline: "-",
-      delta: "-",
+      webgl2Opt: "-",
+      deltaVsWebgl2: "-",
+      preOpt: "-",
     },
     {
       metric: "Jank frames (>8ms / >16ms / >50ms)",
       measured: `${frames.jankFramesOver8ms} / ${frames.jankFramesOver16ms} / ${frames.jankFramesOver50ms}`,
-      baseline: "-",
-      delta: "-",
+      webgl2Opt: `- / ${BASELINE_WEBGL2_OPT_M4.jankFramesOver16ms} / ${BASELINE_WEBGL2_OPT_M4.jankFramesOver50ms}`,
+      deltaVsWebgl2: "-",
+      preOpt: "-",
     },
   ];
 
-  console.log("\n=== Benchmark 120 FPS — Missão 4 (Quest 4 · Famine) ===");
+  console.log(
+    "\n=== Benchmark 120 FPS — Missão 4 (Quest 4 · Famine) [WebGPU vs WebGL2 7d00beb] ===",
+  );
   console.table(summaryRows);
 
   await testInfo.attach("perf-120fps-benchmark.json", {
     body: JSON.stringify(
       {
-        baseline: BASELINE_M4,
+        backend,
+        rendererInfo,
+        shaderConsoleErrors,
+        baselinePreOpt: BASELINE_PRE_OPT_M4,
+        baselineWebgl2Opt: BASELINE_WEBGL2_OPT_M4,
         profile,
         frames,
         resources,
@@ -316,11 +376,16 @@ test("Benchmark 120 FPS: mede WebGL2 real, PointLights e frame timings na Missã
 
   // Assertions de sanidade
   expect(pageErrors).toEqual([]);
+  expect(shaderConsoleErrors).toEqual([]);
   expect(profile.available).toBe(true);
   expect(profile.activeRenderedFrames).toBeGreaterThan(0);
   expect(profile.drawCalls.avg).toBeGreaterThan(0);
   expect(profile.cpuDrawSpanMs.avg).toBeGreaterThanOrEqual(0);
   expect(frames.jankFramesOver50ms).toBe(0);
+
+  if (getEnvVar("PERF_ASSERT_WEBGPU") === "1") {
+    expect(backend).toBe("webgpu");
+  }
 
   // Modo pós-merge das 5 branches: valida as metas finais de 120 FPS
   if (getEnvVar("PERF_ASSERT_120_TARGETS") === "1") {
