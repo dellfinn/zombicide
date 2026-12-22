@@ -1,12 +1,22 @@
 import { Component, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Canvas } from "@react-three/fiber";
 import Portrait, { type PortraitVariant } from "../../Portrait";
+import { createVigiliaWebGpuRenderer, resolveR3fCanvas } from "../renderer/webgpuRenderer";
 import { SURVIVOR_MODEL_PRESETS } from "./constants";
 import { GltfSurvivorModel } from "./GltfSurvivorModel";
 import { createProceduralResourcePool } from "./proceduralAssets";
 import type { SurvivorModelSpec } from "./types";
 import { resolveSurvivorVisualFlags } from "./visualState";
 import styles from "./characterPreview.module.css";
+
+function createPreviewRenderer(defaultProps: { readonly canvas: HTMLCanvasElement | EventTarget }) {
+  return createVigiliaWebGpuRenderer({
+    canvas: resolveR3fCanvas(defaultProps.canvas),
+    antialias: true,
+    alpha: true,
+    shadows: false,
+  });
+}
 
 function buildPreviewFlags(variant: PortraitVariant, model: SurvivorModelSpec) {
   return resolveSurvivorVisualFlags(
@@ -124,7 +134,7 @@ function PreviewCanvasStage({
           camera={{ position: [0.13, 0.35, 4], zoom: 135, near: 0.1, far: 20 }}
           frameloop="demand"
           dpr={[1, 1.5]}
-          gl={{ antialias: true, alpha: true }}
+          gl={createPreviewRenderer}
           fallback={fallback}
         >
           <Showcase variant={variant} angle={angle} equippedHandItemIds={equippedHandItemIds} />

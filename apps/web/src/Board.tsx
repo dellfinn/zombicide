@@ -3,6 +3,16 @@ import { Canvas, useThree } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 import { useMemo, useState, useLayoutEffect } from "react";
 import * as T from "three";
+import { createVigiliaWebGpuRenderer, resolveR3fCanvas } from "./visual/renderer/webgpuRenderer";
+
+function createBoardRenderer(defaultProps: { readonly canvas: HTMLCanvasElement | EventTarget }) {
+  return createVigiliaWebGpuRenderer({
+    canvas: resolveR3fCanvas(defaultProps.canvas),
+    antialias: true,
+    alpha: true,
+    shadows: true,
+  });
+}
 
 type Props = { level: number; selected: number; onSelect: (i: number) => void };
 const pi = Math.PI;
@@ -348,6 +358,7 @@ export default function Board(props: Props) {
       orthographic
       shadows
       dpr={[1, 1.5]}
+      gl={createBoardRenderer}
       camera={{ position: [5, 24, 16], near: 0.1, far: 100 }}
       style={{ cursor: "grab" }}
     >
