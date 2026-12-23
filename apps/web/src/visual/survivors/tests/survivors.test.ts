@@ -426,4 +426,40 @@ describe("animação de caminhada contínua entre zonas (SurvivorsLayer e surviv
     assert.ok(Math.abs(root.position.x - 0) < 0.01);
     assert.ok(Math.abs(root.position.z - 0) < 0.01);
   });
+
+  it("teletransporta instantaneamente ao entrar ou sair de criptas (vault:*) sem atravessar o mapa", async () => {
+    const { enqueueWaypoints, shouldTeleportZoneTransition } =
+      await import("../survivorMotionHelpers.ts");
+
+    assert.equal(shouldTeleportZoneTransition("t0:ne", "vault:yellow"), true);
+    assert.equal(shouldTeleportZoneTransition("vault:yellow", "t0:ne"), true);
+    assert.equal(shouldTeleportZoneTransition("vault:yellow", "vault:violet"), true);
+    assert.equal(shouldTeleportZoneTransition("t0:nw", "t0:n"), false);
+    assert.equal(shouldTeleportZoneTransition("vault:yellow", "vault:yellow"), false);
+
+    const root = new THREE.Group();
+    const currentPosRef = { current: new THREE.Vector3(-4, 0, -2) };
+    const waypointQueueRef = { current: [new THREE.Vector3(-2, 0, -2)] };
+    const isMovingRef = { current: true };
+    const vaultTarget = new THREE.Vector3(14, 0, 3);
+
+    enqueueWaypoints(
+      currentPosRef.current,
+      vaultTarget,
+      undefined,
+      shouldTeleportZoneTransition("t0:ne", "vault:yellow"),
+      root,
+      waypointQueueRef,
+      isMovingRef,
+      noopDamageFlash,
+    );
+
+    assert.equal(isMovingRef.current, false);
+    assert.equal(waypointQueueRef.current.length, 0);
+    assert.deepEqual([root.position.x, root.position.y, root.position.z], [14, 0, 3]);
+    assert.deepEqual(
+      [currentPosRef.current.x, currentPosRef.current.y, currentPosRef.current.z],
+      [14, 0, 3],
+    );
+  });
 });

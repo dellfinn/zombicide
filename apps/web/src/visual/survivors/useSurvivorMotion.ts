@@ -6,6 +6,7 @@ import { createProceduralResourcePool, type ProceduralResourcePool } from "./pro
 import {
   enqueueWaypoints,
   POSITION_EPSILON,
+  shouldTeleportZoneTransition,
   stepSurvivorMotionFrame,
   type AnimationRuntime,
   type SurvivorMotionParams,
@@ -40,6 +41,7 @@ function useWaypointSync(
   waypointQueueRef: RefObject<THREE.Vector3[]>,
   isMovingRef: RefObject<boolean>,
   params: {
+    zoneId: string;
     position: WorldVec3;
     pathWaypoints?: readonly WorldVec3[];
     reducedMotion: boolean;
@@ -49,7 +51,8 @@ function useWaypointSync(
 ): void {
   const initializedRef = useRef(false);
   const lastTargetRef = useRef(new THREE.Vector3());
-  const { position, pathWaypoints, reducedMotion, invalidate, onMovingChange } = params;
+  const lastZoneIdRef = useRef(params.zoneId);
+  const { zoneId, position, pathWaypoints, reducedMotion, invalidate, onMovingChange } = params;
   const [targetX, targetY, targetZ] = position;
 
   useEffect(() => {
@@ -57,20 +60,24 @@ function useWaypointSync(
     if (!initializedRef.current) {
       initializedRef.current = true;
       lastTargetRef.current.copy(nextTarget);
+      lastZoneIdRef.current = zoneId;
       currentPosRef.current.copy(nextTarget);
       waypointQueueRef.current = [];
       rootGroupRef.current?.position.copy(nextTarget);
       invalidate();
       return;
     }
-    if (lastTargetRef.current.distanceTo(nextTarget) <= POSITION_EPSILON) return;
+    const previousZoneId = lastZoneIdRef.current;
+    const teleport = shouldTeleportZoneTransition(previousZoneId, zoneId);
+    lastZoneIdRef.current = zoneId;
+    if (!teleport && lastTargetRef.current.distanceTo(nextTarget) <= POSITION_EPSILON) return;
     lastTargetRef.current.copy(nextTarget);
-    if (currentPosRef.current.distanceTo(nextTarget) <= POSITION_EPSILON) return;
+    if (!teleport && currentPosRef.current.distanceTo(nextTarget) <= POSITION_EPSILON) return;
     enqueueWaypoints(
       currentPosRef.current,
       nextTarget,
-      pathWaypoints,
-      reducedMotion,
+      teleport ? undefined : pathWaypoints,
+      reducedMotion || teleport,
       rootGroupRef.current,
       waypointQueueRef,
       isMovingRef,
@@ -78,6 +85,7 @@ function useWaypointSync(
     );
     invalidate();
   }, [
+    zoneId,
     targetX,
     targetY,
     targetZ,
@@ -154,6 +162,7 @@ export function useSurvivorMotion(
   const refs = useMotionRefs(params);
 
   useWaypointSync(rootGroupRef, refs.currentPosRef, refs.waypointQueueRef, refs.isMovingRef, {
+    zoneId: params.state.zoneId,
     position: params.position,
     pathWaypoints: params.state.pathWaypoints,
     reducedMotion: params.reducedMotion,

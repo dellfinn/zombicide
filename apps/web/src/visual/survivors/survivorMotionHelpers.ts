@@ -88,6 +88,11 @@ export function resolveFrameSample(
   };
 }
 
+export function shouldTeleportZoneTransition(fromZoneId: string, toZoneId: string): boolean {
+  if (fromZoneId === toZoneId) return false;
+  return fromZoneId.startsWith("vault:") || toZoneId.startsWith("vault:");
+}
+
 export function enqueueWaypoints(
   currentPos: THREE.Vector3,
   nextTarget: THREE.Vector3,
