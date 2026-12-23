@@ -462,4 +462,42 @@ describe("animação de caminhada contínua entre zonas (SurvivorsLayer e surviv
       [14, 0, 3],
     );
   });
+
+  it("não reaplica pathWaypoints antigos quando o personagem apenas ajusta slot na mesma zona", async () => {
+    const { enqueueWaypoints, resolveTransitionWaypoints } =
+      await import("../survivorMotionHelpers.ts");
+
+    const staleWaypoints = [[0, 0, -2] as const];
+
+    // Mesma zona (ex.: outro sobrevivente entrou no quadrado e mudou o slot de Clovis): ignora waypoints antigos
+    assert.equal(resolveTransitionWaypoints("t0:c", "t0:c", staleWaypoints), undefined);
+    // Troca de zona normal: preserva waypoints intermediários
+    assert.deepEqual(resolveTransitionWaypoints("t0:nw", "t0:c", staleWaypoints), staleWaypoints);
+    // Transição de cripta: ignora waypoints
+    assert.equal(resolveTransitionWaypoints("t0:ne", "vault:yellow", staleWaypoints), undefined);
+
+    const root = new THREE.Group();
+    const currentPosRef = { current: new THREE.Vector3(0, 0, 0) };
+    const waypointQueueRef = { current: [] as THREE.Vector3[] };
+    const isMovingRef = { current: false };
+    const reflowSlotTarget = new THREE.Vector3(-0.28, 0, 0.12);
+
+    enqueueWaypoints(
+      currentPosRef.current,
+      reflowSlotTarget,
+      resolveTransitionWaypoints("t0:c", "t0:c", staleWaypoints),
+      false,
+      root,
+      waypointQueueRef,
+      isMovingRef,
+      noopDamageFlash,
+    );
+
+    // Fila deve conter apenas o novo slot dentro da mesma zona, sem voltar para (0, 0, -2)
+    assert.equal(waypointQueueRef.current.length, 1);
+    assert.deepEqual(
+      [waypointQueueRef.current[0].x, waypointQueueRef.current[0].y, waypointQueueRef.current[0].z],
+      [-0.28, 0, 0.12],
+    );
+  });
 });

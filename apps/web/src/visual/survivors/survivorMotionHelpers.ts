@@ -93,6 +93,17 @@ export function shouldTeleportZoneTransition(fromZoneId: string, toZoneId: strin
   return fromZoneId.startsWith("vault:") || toZoneId.startsWith("vault:");
 }
 
+export function resolveTransitionWaypoints(
+  fromZoneId: string,
+  toZoneId: string,
+  pathWaypoints: readonly WorldVec3[] | undefined,
+): readonly WorldVec3[] | undefined {
+  if (fromZoneId === toZoneId || shouldTeleportZoneTransition(fromZoneId, toZoneId)) {
+    return undefined;
+  }
+  return pathWaypoints;
+}
+
 export function enqueueWaypoints(
   currentPos: THREE.Vector3,
   nextTarget: THREE.Vector3,

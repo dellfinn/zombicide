@@ -6,6 +6,7 @@ import { createProceduralResourcePool, type ProceduralResourcePool } from "./pro
 import {
   enqueueWaypoints,
   POSITION_EPSILON,
+  resolveTransitionWaypoints,
   shouldTeleportZoneTransition,
   stepSurvivorMotionFrame,
   type AnimationRuntime,
@@ -68,15 +69,21 @@ function useWaypointSync(
       return;
     }
     const previousZoneId = lastZoneIdRef.current;
+    const sameZone = previousZoneId === zoneId;
     const teleport = shouldTeleportZoneTransition(previousZoneId, zoneId);
     lastZoneIdRef.current = zoneId;
     if (!teleport && lastTargetRef.current.distanceTo(nextTarget) <= POSITION_EPSILON) return;
     lastTargetRef.current.copy(nextTarget);
     if (!teleport && currentPosRef.current.distanceTo(nextTarget) <= POSITION_EPSILON) return;
+    if (sameZone && isMovingRef.current && waypointQueueRef.current.length > 1) {
+      waypointQueueRef.current[waypointQueueRef.current.length - 1] = nextTarget;
+      invalidate();
+      return;
+    }
     enqueueWaypoints(
       currentPosRef.current,
       nextTarget,
-      teleport ? undefined : pathWaypoints,
+      resolveTransitionWaypoints(previousZoneId, zoneId, pathWaypoints),
       reducedMotion || teleport,
       rootGroupRef.current,
       waypointQueueRef,
