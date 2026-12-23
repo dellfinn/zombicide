@@ -125,7 +125,6 @@ const LERDO_BATCH_VARIANT_IDS = [
 ] as const;
 
 const CORREDOR_BATCH_VARIANT_IDS = [
-  "corredor-01",
   "corredor-02",
   "corredor-03",
   "corredor-04",
@@ -167,33 +166,10 @@ export const ENEMY_MANIFEST: Readonly<Record<string, AssetManifestEntry>> = {
     yOffset: 0,
     animationPath: "animacoes/lerdo.glb",
     baseNodeName: "Base",
-    variants: [
-      "lerdo",
-      "lerdo-guarda",
-      "lerda-touca",
-      "lerda-vestido",
-      "lerdo-tunica",
-      ...LERDO_BATCH_VARIANT_IDS,
-    ],
+    variants: ["lerdo", ...LERDO_BATCH_VARIANT_IDS],
     fallbackId: "walker",
     heightMeters: 1.75,
   },
-  "lerdo-guarda": createEnemyVariantEntry("lerdo-guarda", "animacoes/lerdo-guarda.glb", "walker", 1.75, {
-    baseNodeName: "Base",
-  }),
-  "lerda-touca": createEnemyVariantEntry("lerda-touca", "animacoes/lerda-touca.glb", "walker", 1.72, {
-    baseNodeName: "Base",
-  }),
-  "lerda-vestido": createEnemyVariantEntry(
-    "lerda-vestido",
-    "animacoes/lerda-vestido.glb",
-    "walker",
-    1.72,
-    { baseNodeName: "Base" },
-  ),
-  "lerdo-tunica": createEnemyVariantEntry("lerdo-tunica", "animacoes/lerdo-tunica.glb", "walker", 1.75, {
-    baseNodeName: "Base",
-  }),
   ...Object.fromEntries(
     LERDO_BATCH_VARIANT_IDS.map((id) => [
       id,
@@ -207,19 +183,11 @@ export const ENEMY_MANIFEST: Readonly<Record<string, AssetManifestEntry>> = {
     scale: ENEMY_BOARD_SCALE,
     rotationY: 0,
     yOffset: 0,
-    animationPath: "animacoes/corredor.glb",
-    baseNodeName: "Base",
-    variants: ["corredor", "corredor-esguio", ...CORREDOR_BATCH_VARIANT_IDS],
+    animationPath: "animacoes/lerdo.glb",
+    variants: ["corredor", ...CORREDOR_BATCH_VARIANT_IDS],
     fallbackId: "runner",
-    heightMeters: 1.5,
+    heightMeters: 1.75,
   },
-  "corredor-esguio": createEnemyVariantEntry(
-    "corredor-esguio",
-    "animacoes/corredor-esguio.glb",
-    "runner",
-    1.5,
-    { baseNodeName: "Base" },
-  ),
   ...Object.fromEntries(
     CORREDOR_BATCH_VARIANT_IDS.map((id) => [
       id,
@@ -235,13 +203,10 @@ export const ENEMY_MANIFEST: Readonly<Record<string, AssetManifestEntry>> = {
     yOffset: 0,
     animationPath: "animacoes/balofo.glb",
     baseNodeName: "Base",
-    variants: ["balofo", "balofo-monge", ...BALOFO_BATCH_VARIANT_IDS],
+    variants: ["balofo", ...BALOFO_BATCH_VARIANT_IDS],
     fallbackId: "fatty",
     heightMeters: 1.89,
   },
-  "balofo-monge": createEnemyVariantEntry("balofo-monge", "animacoes/balofo-monge.glb", "fatty", 1.89, {
-    baseNodeName: "Base",
-  }),
   ...Object.fromEntries(
     BALOFO_BATCH_VARIANT_IDS.map((id) => [
       id,
@@ -257,21 +222,9 @@ export const ENEMY_MANIFEST: Readonly<Record<string, AssetManifestEntry>> = {
     yOffset: 0,
     animationPath: "animacoes/abominacao.glb",
     baseNodeName: "Base",
-    variants: ["abominacao", "aberracao", ...ABOMINACAO_BATCH_VARIANT_IDS],
+    variants: ["abominacao", ...ABOMINACAO_BATCH_VARIANT_IDS],
     fallbackId: "abomination",
     heightMeters: 2.52,
-  },
-  aberracao: {
-    id: "aberracao",
-    path: "inimigos/aberracao.glb",
-    category: "enemy_variant",
-    scale: ENEMY_BOARD_SCALE,
-    rotationY: 0,
-    yOffset: 0,
-    animationPath: "animacoes/aberracao.glb",
-    baseNodeName: "Base",
-    fallbackId: "abomination",
-    heightMeters: 2.53,
   },
   ...Object.fromEntries(
     ABOMINACAO_BATCH_VARIANT_IDS.map((id) => [

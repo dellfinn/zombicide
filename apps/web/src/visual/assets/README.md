@@ -1,6 +1,6 @@
 # Módulo `visual/assets/`
 
-Registro tipado, cache compartilhado e carregador GLTF para todos os modelos 3D em `previews/` (142 arquivos GLB ativos, incluindo 31 variantes otimizadas/rigadas de Lerdo, Corredor, Balofo e Abominação em `previews/variantes/`; `previews/silas/silas.glb` é deliberadamente ignorado para evitar duplicação).
+Registro tipado, cache compartilhado e carregador GLTF para todos os modelos 3D em `previews/` (126 arquivos GLB ativos, incluindo 30 variantes otimizadas/rigadas de Lerdo, Corredor, Balofo e Abominação em `previews/variantes/`; `previews/silas/silas.glb` é deliberadamente ignorado para evitar duplicação).
 
 ## Arquivos
 

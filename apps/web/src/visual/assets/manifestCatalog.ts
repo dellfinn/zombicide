@@ -86,20 +86,12 @@ export const ENVIRONMENT_MANIFEST = {
 export type EnvironmentAssetId = keyof typeof ENVIRONMENT_MANIFEST;
 
 export const ANIMATION_MANIFEST = {
-  aberracao: anim("aberracao"),
   abominacao: anim("abominacao"),
   ann: anim("ann"),
   baldric: anim("baldric"),
-  "balofo-monge": anim("balofo-monge"),
   balofo: anim("balofo"),
   clovis: anim("clovis"),
-  "corredor-esguio": anim("corredor-esguio"),
-  corredor: anim("corredor"),
   cripta: anim("cripta"),
-  "lerda-touca": anim("lerda-touca"),
-  "lerda-vestido": anim("lerda-vestido"),
-  "lerdo-guarda": anim("lerdo-guarda"),
-  "lerdo-tunica": anim("lerdo-tunica"),
   lerdo: anim("lerdo"),
   necromante: anim("necromante"),
   nelly: anim("nelly"),

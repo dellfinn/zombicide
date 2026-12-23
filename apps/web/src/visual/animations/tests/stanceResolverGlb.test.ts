@@ -10,20 +10,7 @@ const REPO_ROOT = fileURLToPath(new URL("../../../../../..", import.meta.url));
 const ANIM_DIR = path.join(REPO_ROOT, "previews/animacoes");
 
 const HERO_IDS = ["ann", "baldric", "clovis", "nelly", "samson", "silas"] as const;
-const ZOMBIE_AND_NECRO_IDS = [
-  "aberracao",
-  "abominacao",
-  "balofo",
-  "balofo-monge",
-  "corredor",
-  "corredor-esguio",
-  "lerda-touca",
-  "lerda-vestido",
-  "lerdo",
-  "lerdo-guarda",
-  "lerdo-tunica",
-  "necromante",
-] as const;
+const ZOMBIE_AND_NECRO_IDS = ["abominacao", "balofo", "lerdo", "necromante"] as const;
 
 const REQUIRED_BASE_CLIPS = [
   "repouso",
@@ -147,7 +134,7 @@ describe("stanceResolver GLB assets", () => {
     }
   });
 
-  it("preserva os 12 GLBs de zumbis e necromante válidos e compatíveis com fallback seguro", () => {
+  it("preserva os 4 GLBs de animação de zumbis e necromante válidos e compatíveis com fallback seguro", () => {
     for (const enemyId of ZOMBIE_AND_NECRO_IDS) {
       const glbPath = path.join(ANIM_DIR, `${enemyId}.glb`);
       assert.equal(fs.existsSync(glbPath), true, `Arquivo de inimigo ausente: ${glbPath}`);

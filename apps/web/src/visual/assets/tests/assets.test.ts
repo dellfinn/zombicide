@@ -26,7 +26,7 @@ const previewsRoot = path.join(repoRoot, "previews");
 describe("visual/assets manifest & deterministic registry", () => {
   it("valida que 100% dos caminhos GLB do manifesto existem fisicamente em previews/ (zero 404)", () => {
     const paths = listAllManifestPaths();
-    assert.equal(paths.length, 142, "Esperado exatamente 142 GLBs ativos no manifesto");
+    assert.equal(paths.length, 126, "Esperado exatamente 126 GLBs ativos no manifesto");
 
     for (const relPath of paths) {
       assert.equal(
@@ -61,11 +61,28 @@ describe("visual/assets manifest & deterministic registry", () => {
     }
   });
 
-  it("seleciona variantes de zumbis de forma determinística e randomizada cobrindo 12 Lerdos, 12 Corredores, 11 Balofos e 7 Abominações", () => {
-    assert.equal(ENEMY_MANIFEST.lerdo.variants?.length, 12);
-    assert.equal(ENEMY_MANIFEST.corredor.variants?.length, 12);
-    assert.equal(ENEMY_MANIFEST.balofo.variants?.length, 11);
-    assert.equal(ENEMY_MANIFEST.abominacao.variants?.length, 7);
+  it("seleciona variantes de zumbis de forma determinística e randomizada cobrindo 8 Lerdos, 10 Corredores, 10 Balofos e 6 Abominações", () => {
+    assert.equal(ENEMY_MANIFEST.lerdo.variants?.length, 8);
+    assert.equal(ENEMY_MANIFEST.corredor.variants?.length, 10);
+    assert.equal(ENEMY_MANIFEST.balofo.variants?.length, 10);
+    assert.equal(ENEMY_MANIFEST.abominacao.variants?.length, 6);
+
+    const removedLegacyIds = [
+      "lerdo-guarda",
+      "lerda-touca",
+      "lerda-vestido",
+      "lerdo-tunica",
+      "corredor-esguio",
+      "balofo-monge",
+      "aberracao",
+    ];
+    for (const legacyId of removedLegacyIds) {
+      assert.equal(
+        ENEMY_MANIFEST[legacyId],
+        undefined,
+        `Modelo antigo não deve permanecer no manifesto: ${legacyId}`,
+      );
+    }
 
     const a = resolveEnemyVariantAsset("walker", "z-17", "room-ABC");
     const b = resolveEnemyVariantAsset("walker", "z-17", "room-ABC");
@@ -73,10 +90,10 @@ describe("visual/assets manifest & deterministic registry", () => {
     assert.equal(a?.path, b?.path);
 
     const expectedCounts: readonly [string, number][] = [
-      ["walker", 12],
-      ["runner", 12],
-      ["fatty", 11],
-      ["abomination", 7],
+      ["walker", 8],
+      ["runner", 10],
+      ["fatty", 10],
+      ["abomination", 6],
     ];
     for (const [enemyType, expectedUnique] of expectedCounts) {
       const seen = new Set<string>();
@@ -116,7 +133,7 @@ describe("visual/assets manifest & deterministic registry", () => {
       resolveAssetUrl("herois/silas.glb", "/vigilia/"),
       "/vigilia/previews/herois/silas.glb",
     );
-    assert.equal(ALL_ASSET_MANIFEST_ENTRIES.length, 142);
+    assert.equal(ALL_ASSET_MANIFEST_ENTRIES.length, 126);
   });
 
   it("mantém escalas de heróis, inimigos e portas proporcionais ao tabuleiro (DEFAULT_TILE_SIZE = 5)", () => {

@@ -5,7 +5,7 @@ Cada GLB deste diretório contém apenas os movimentos e a hierarquia de referê
 | Alvo | Clipes |
 | --- | --- |
 | 6 heróis | repouso, andar, correr, atacar, dano, morrer, abrir, magia |
-| 12 inimigos e variantes | repouso, andar, correr, atacar, dano, morrer |
+| 4 inimigos (lerdo, balofo, abominacao, necromante) | repouso, andar, correr, atacar, dano, morrer |
 | Necromante | também magia |
 | porta.glb e cripta.glb | abrir, fechar |
 

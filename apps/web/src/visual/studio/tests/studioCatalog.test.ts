@@ -17,20 +17,21 @@ import {
 } from "../studioCatalog.ts";
 
 describe("Debug Studio 3D — Catálogo, validação de animações e rotas", () => {
-  it("cataloga todos os 6 heróis, 43 inimigos/variantes e 31 itens 3D com paths GLB", () => {
+  it("cataloga todos os 6 heróis, 35 inimigos/variantes e 31 itens 3D com paths GLB", () => {
     const heroes = STUDIO_MODELS.filter((m) => m.kind === "hero");
     const enemies = STUDIO_MODELS.filter((m) => m.kind === "enemy");
     const items = STUDIO_MODELS.filter((m) => m.kind === "item");
 
     assert.equal(heroes.length, 6);
-    assert.equal(enemies.length, 43);
+    assert.equal(enemies.length, 35);
     assert.equal(items.length, 31);
-    assert.equal(STUDIO_MODELS.length, 80);
+    assert.equal(STUDIO_MODELS.length, 72);
     assert.ok(heroes.some((h) => h.id === "ann"));
     assert.ok(heroes.some((h) => h.id === "baldric"));
     assert.ok(enemies.some((e) => e.id === "lerdo"));
     assert.ok(enemies.some((e) => e.id === "lerdo-01"));
     assert.ok(enemies.some((e) => e.id === "lerdo-v3"));
+    assert.ok(enemies.some((e) => e.id === "corredor"));
     assert.ok(enemies.some((e) => e.id === "corredor-05"));
     assert.ok(enemies.some((e) => e.id === "corredor-v5"));
     assert.ok(enemies.some((e) => e.id === "balofo-05"));
@@ -63,9 +64,9 @@ describe("Debug Studio 3D — Catálogo, validação de animações e rotas", ()
   });
 
   it("filtra modelos por categoria (all/hero/enemy/item) e busca textual", () => {
-    assert.equal(filterStudioModels(STUDIO_MODELS, "all", "").length, 80);
+    assert.equal(filterStudioModels(STUDIO_MODELS, "all", "").length, 72);
     assert.equal(filterStudioModels(STUDIO_MODELS, "hero", "").length, 6);
-    assert.equal(filterStudioModels(STUDIO_MODELS, "enemy", "").length, 43);
+    assert.equal(filterStudioModels(STUDIO_MODELS, "enemy", "").length, 35);
     assert.equal(filterStudioModels(STUDIO_MODELS, "item", "").length, 31);
 
     const annResults = filterStudioModels(STUDIO_MODELS, "all", "ann");
@@ -73,10 +74,10 @@ describe("Debug Studio 3D — Catálogo, validação de animações e rotas", ()
     assert.equal(annResults[0].id, "ann");
 
     const walkerVariants = filterStudioModels(STUDIO_MODELS, "enemy", "lerd");
-    assert.equal(walkerVariants.length, 12);
-    assert.equal(filterStudioModels(STUDIO_MODELS, "enemy", "corredor").length, 12);
-    assert.equal(filterStudioModels(STUDIO_MODELS, "enemy", "balofo").length, 11);
-    assert.equal(filterStudioModels(STUDIO_MODELS, "enemy", "abomination").length, 7);
+    assert.equal(walkerVariants.length, 8);
+    assert.equal(filterStudioModels(STUDIO_MODELS, "enemy", "corredor").length, 10);
+    assert.equal(filterStudioModels(STUDIO_MODELS, "enemy", "balofo").length, 10);
+    assert.equal(filterStudioModels(STUDIO_MODELS, "enemy", "abomination").length, 6);
 
     const swordItems = filterStudioModels(STUDIO_MODELS, "item", "espada");
     assert.equal(swordItems.length, 3);
