@@ -103,6 +103,9 @@ export function useGameTableState({
   } | null>(null);
   const rejectionSeqRef = useRef(0);
   const [enemyMovements, setEnemyMovements] = useState<Readonly<Record<string, ZoneId>>>({});
+  const [survivorMovePaths, setSurvivorMovePaths] = useState<
+    Readonly<Record<string, readonly ZoneId[]>>
+  >({});
   const [movementSeq, setMovementSeq] = useState(0);
   const [presentationQueue, setPresentationQueue] = useState<readonly RoundPresentationItem[]>([]);
 
@@ -267,6 +270,8 @@ export function useGameTableState({
     setRejectionNotice,
     enemyMovements,
     setEnemyMovements,
+    survivorMovePaths,
+    setSurvivorMovePaths,
     movementSeq,
     setMovementSeq,
     presentationQueue,

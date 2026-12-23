@@ -6,6 +6,7 @@ import {
   computeCombinedZoneBounds,
   computeEnemyMovements,
   hordeNotice,
+  resolveSurvivorPathWaypoints,
   wrapInitialMatchAsSoloState,
 } from "../helpers.ts";
 
@@ -116,5 +117,36 @@ describe("gameTable/helpers (Camada 1)", () => {
     assert.match(text, /−2 PV/);
     assert.match(text, /2 ataque\(s\)/);
     assert.match(text, /1 reforço\(s\)/);
+  });
+
+  it("resolveSurvivorPathWaypoints gera waypoints intermediários em Y=0 para movimento multi-zona sem cortar diagonal", () => {
+    const zoneBounds = {
+      "t0:nw": {
+        zoneId: "t0:nw",
+        tileId: "t0",
+        center: [-4, 0.16, -2] as const,
+        width: 2,
+        depth: 2,
+      },
+      "t0:n": { zoneId: "t0:n", tileId: "t0", center: [-2, 0.16, -2] as const, width: 2, depth: 2 },
+      "t0:c": { zoneId: "t0:c", tileId: "t0", center: [-2, 0.16, 0] as const, width: 2, depth: 2 },
+      "t0:s": { zoneId: "t0:s", tileId: "t0", center: [-2, 0.16, 2] as const, width: 2, depth: 2 },
+    };
+
+    // Movimento de 2 passos em L (diagonal): passa pelo centro de t0:n antes do slot final em t0:c
+    const waypoints2 = resolveSurvivorPathWaypoints(["t0:n", "t0:c"], "t0:c", zoneBounds);
+    assert.deepEqual(waypoints2, [[-2, 0, -2]]);
+
+    // Movimento de 3 passos: passa pelos centros intermediários na ordem exata
+    const waypoints3 = resolveSurvivorPathWaypoints(["t0:n", "t0:c", "t0:s"], "t0:s", zoneBounds);
+    assert.deepEqual(waypoints3, [
+      [-2, 0, -2],
+      [-2, 0, 0],
+    ]);
+
+    // Movimento de 1 passo ou zona atual divergente: não gera waypoints intermediários
+    assert.equal(resolveSurvivorPathWaypoints(["t0:n"], "t0:n", zoneBounds), undefined);
+    assert.equal(resolveSurvivorPathWaypoints(["t0:n", "t0:c"], "t0:s", zoneBounds), undefined);
+    assert.equal(resolveSurvivorPathWaypoints(undefined, "t0:c", zoneBounds), undefined);
   });
 });

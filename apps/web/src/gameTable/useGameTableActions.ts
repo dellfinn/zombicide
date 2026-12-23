@@ -68,6 +68,7 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
     setActiveSkillId,
     setZombiePhaseNotice,
     setEnemyMovements,
+    setSurvivorMovePaths,
     setMovementSeq,
     presentationQueue,
     setPresentationQueue,
@@ -181,6 +182,7 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
       if (isPresetReload || queue.some((item) => item.kind === "zombie_movement")) {
         setEnemyMovements({});
         if (isPresetReload) {
+          setSurvivorMovePaths({});
           setPresentationQueue([]);
         }
       } else {
@@ -212,6 +214,7 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
       selectedCharacterId,
       appendLog,
       setEnemyMovements,
+      setSurvivorMovePaths,
       setPresentationQueue,
       setMovementSeq,
       setSoloState,
@@ -412,6 +415,12 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
       }
 
       if (command.type === "move") {
+        setSurvivorMovePaths((prev) => {
+          if (!Object.hasOwn(prev, activeCharacterId)) return prev;
+          const next = { ...prev };
+          delete next[activeCharacterId];
+          return next;
+        });
         setSelectedZoneId(command.targetZoneId);
         appendLog("action", result.message, actorName, undefined, result.state.match.round);
       } else if (command.type === "open_door") {
@@ -490,6 +499,7 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
       setPresentationQueue,
       setDiceRoll,
       setEnemyMovements,
+      setSurvivorMovePaths,
       setMovementSeq,
       setSoloState,
       setSelectedCharacterId,
@@ -518,6 +528,7 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
       }
 
       let lastMovedZone: ZoneId | null = null;
+      const movedZonePath: ZoneId[] = [];
       let openedDiceDialog = false;
       let latestRoundResolution = execution.steps.at(-1)?.result.roundResolution;
 
@@ -542,6 +553,7 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
         }
         if (step.command.type === "move") {
           lastMovedZone = step.command.targetZoneId;
+          movedZonePath.push(step.command.targetZoneId);
           appendLog(
             "action",
             step.result.message,
@@ -590,6 +602,15 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
 
       if (lastMovedZone !== null && lastMovedZone !== "") {
         setSelectedZoneId(lastMovedZone);
+        setSurvivorMovePaths((prev) => {
+          if (movedZonePath.length >= 2) {
+            return { ...prev, [activeCharacterId]: movedZonePath };
+          }
+          if (!Object.hasOwn(prev, activeCharacterId)) return prev;
+          const next = { ...prev };
+          delete next[activeCharacterId];
+          return next;
+        });
       }
 
       let finalState = execution.finalState;
@@ -678,6 +699,7 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
       setTargetedEnemyId,
       setSelectedZoneId,
       setEnemyMovements,
+      setSurvivorMovePaths,
       setMovementSeq,
       setSoloState,
       setSelectedCharacterId,

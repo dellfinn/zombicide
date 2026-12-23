@@ -70,6 +70,7 @@ import {
 } from "../visual/survivors";
 import { resolveGameCursor } from "../visual/ui/cursor";
 import { resolvePresentationGate } from "./presentationGate";
+import { resolveSurvivorPathWaypoints } from "./helpers";
 import type { GameTableState } from "./useGameTableState";
 import { buildVaultZoneBounds, expandBoundsForVaults } from "./vaultHelpers";
 import {
@@ -114,6 +115,7 @@ export function useGameTableViewModels(params: {
     interactionMode,
     activeSkillId,
     enemyMovements,
+    survivorMovePaths,
     movementSeq,
     presentationQueue,
     diceRoll,
@@ -509,6 +511,12 @@ export function useGameTableViewModels(params: {
         const charDef = match.characterDefinitions[participant.characterId];
         const inventory = match.inventories[participant.characterId];
         const entity = match.navigation.entities[participant.characterId];
+        const currentZoneId = entity?.zoneId ?? scenarioSpec.startZoneId;
+        const pathWaypoints = resolveSurvivorPathWaypoints(
+          survivorMovePaths[participant.characterId],
+          currentZoneId,
+          zoneBoundsById,
+        );
         const presetKey = PRESET_KEYS[idx % PRESET_KEYS.length];
         const preset =
           SURVIVOR_MODEL_PRESETS[participant.characterId] ?? SURVIVOR_MODEL_PRESETS[presetKey];
@@ -517,7 +525,7 @@ export function useGameTableViewModels(params: {
             entityId: participant.characterId,
             name: charDef?.name ?? participant.displayName,
             controllerId: participant.playerId,
-            zoneId: entity?.zoneId ?? scenarioSpec.startZoneId,
+            zoneId: currentZoneId,
             playerColor: DEFAULT_PLAYER_COLORS[idx % DEFAULT_PLAYER_COLORS.length],
             health: charState.health,
             maxHealth: charState.maxHealth,
@@ -528,11 +536,12 @@ export function useGameTableViewModels(params: {
             isSelected: participant.characterId === selectedCharacterId,
             isDefeated: charState.health <= 0,
             equippedHandItemIds: equippedModels(inventory),
+            pathWaypoints,
           },
           model: preset,
         };
       });
-  }, [match, scenarioSpec.startZoneId, selectedCharacterId]);
+  }, [match, scenarioSpec.startZoneId, selectedCharacterId, survivorMovePaths, zoneBoundsById]);
 
   const matchSeed = roomCode ?? `${match.matchId}:${match.seed}`;
 

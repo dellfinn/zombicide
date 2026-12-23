@@ -333,4 +333,97 @@ describe("animação de caminhada contínua entre zonas (SurvivorsLayer e surviv
     assert.deepEqual(movingTransitions, [true, false]);
     assert.ok(Math.abs(root.position.x - 1.67) < 0.01);
   });
+
+  it("percorre cada bloco intermediário na ordem exata em movimento diagonal (sem atravessar parede)", async () => {
+    const { enqueueWaypoints, stepSurvivorMotionFrame } =
+      await import("../survivorMotionHelpers.ts");
+    const { SURVIVOR_MODEL_PRESETS } = await import("../constants.ts");
+
+    const root = new THREE.Group();
+    const body = new THREE.Group();
+    // Origem em t0:nw (-2, 0, -2), intermediário t0:n (0, 0, -2), destino final t0:c (0, 0, 0)
+    const currentPosRef = { current: new THREE.Vector3(-2, 0, -2) };
+    const initialQueue: THREE.Vector3[] = [];
+    const waypointQueueRef = { current: initialQueue };
+    const facingRef = { current: 0 };
+    const lastDamageFlashRef = { current: 0 };
+    const isMovingRef = { current: false };
+    const animRef = {
+      current: {
+        kind: "idle" as const,
+        eventId: null,
+        elapsedMs: 0,
+        durationMs: 300,
+        active: false,
+      },
+    };
+    const onMovingChange = noopDamageFlash;
+    const onInvalidate = noopDamageFlash;
+
+    enqueueWaypoints(
+      currentPosRef.current,
+      new THREE.Vector3(0, 0, 0),
+      [[0, 0, -2]],
+      false,
+      root,
+      waypointQueueRef,
+      isMovingRef,
+      onMovingChange,
+    );
+
+    const state: SurvivorVisualState = {
+      entityId: "clovis",
+      name: "Clovis",
+      controllerId: "p1",
+      zoneId: "t0:c",
+      playerColor: "#d4a65a",
+      health: 3,
+      maxHealth: 3,
+      actionsRemaining: 1,
+      maxActions: 3,
+      dangerLevel: "blue",
+      isActiveTurn: true,
+      isSelected: true,
+      facing: 0,
+      pathWaypoints: [[0, 0, -2]],
+    };
+    const model = SURVIVOR_MODEL_PRESETS.clovis;
+    const flags = resolveSurvivorVisualFlags(state, model);
+
+    let frames = 0;
+    let reachedCorner = false;
+    while (isMovingRef.current && frames < 240) {
+      stepSurvivorMotionFrame(
+        root,
+        body,
+        { currentPosRef, waypointQueueRef, facingRef, lastDamageFlashRef, isMovingRef, animRef },
+        {
+          state,
+          model,
+          flags,
+          position: [0, 0, 0],
+          targetFacingRad: 0,
+          reducedMotion: false,
+          moveLerpSpeed: 4.2,
+          invalidate: onInvalidate,
+        },
+        1 / 60,
+        onMovingChange,
+        noopDamageFlash,
+      );
+      if (Math.hypot(root.position.x - 0, root.position.z - -2) < 0.05) {
+        reachedCorner = true;
+      }
+      // Nunca deve entrar no quadrante diagonal proibitivo (x < -0.15 && z > -1.85)
+      assert.ok(
+        !(root.position.x < -0.15 && root.position.z > -1.85),
+        `Personagem cortou pela diagonal atravessando parede em (${root.position.x.toFixed(2)}, ${root.position.z.toFixed(2)})`,
+      );
+      frames += 1;
+    }
+
+    assert.equal(reachedCorner, true, "Personagem deve passar pelo bloco intermediário t0:n");
+    assert.ok(Math.abs(root.position.x - 0) < 0.01);
+    assert.ok(Math.abs(root.position.z - 0) < 0.01);
+  });
 });

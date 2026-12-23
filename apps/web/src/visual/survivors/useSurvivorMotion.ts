@@ -48,6 +48,7 @@ function useWaypointSync(
   },
 ): void {
   const initializedRef = useRef(false);
+  const lastTargetRef = useRef(new THREE.Vector3());
   const { position, pathWaypoints, reducedMotion, invalidate, onMovingChange } = params;
   const [targetX, targetY, targetZ] = position;
 
@@ -55,12 +56,15 @@ function useWaypointSync(
     const nextTarget = new THREE.Vector3(targetX, targetY, targetZ);
     if (!initializedRef.current) {
       initializedRef.current = true;
+      lastTargetRef.current.copy(nextTarget);
       currentPosRef.current.copy(nextTarget);
       waypointQueueRef.current = [];
       rootGroupRef.current?.position.copy(nextTarget);
       invalidate();
       return;
     }
+    if (lastTargetRef.current.distanceTo(nextTarget) <= POSITION_EPSILON) return;
+    lastTargetRef.current.copy(nextTarget);
     if (currentPosRef.current.distanceTo(nextTarget) <= POSITION_EPSILON) return;
     enqueueWaypoints(
       currentPosRef.current,

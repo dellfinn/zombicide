@@ -138,6 +138,24 @@ export function computeEnemyMovements(
   return moves;
 }
 
+export function resolveSurvivorPathWaypoints(
+  zonePath: readonly ZoneId[] | undefined,
+  currentZoneId: ZoneId,
+  zoneBoundsById: Readonly<Record<string, ZoneWorldBounds>>,
+): readonly (readonly [number, number, number])[] | undefined {
+  if (zonePath === undefined || zonePath.length < 2) return undefined;
+  if (zonePath.at(-1) !== currentZoneId) return undefined;
+
+  const waypoints: (readonly [number, number, number])[] = [];
+  for (let i = 0; i < zonePath.length - 1; i += 1) {
+    const zoneId = zonePath[i];
+    if (!Object.hasOwn(zoneBoundsById, zoneId)) continue;
+    const center = zoneBoundsById[zoneId].center;
+    waypoints.push([center[0], 0, center[2]]);
+  }
+  return waypoints.length > 0 ? waypoints : undefined;
+}
+
 export function computeCombinedZoneBounds(
   zoneIds: readonly ZoneId[],
   zoneBoundsById: Readonly<Record<string, ZoneWorldBounds>>,
