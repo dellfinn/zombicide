@@ -1,5 +1,6 @@
 import { useCallback, useMemo } from "react";
 import { GameplayLoopSimulator } from "./GameplayLoopSimulator";
+import { VfxGalleryView } from "./VfxGalleryView";
 import { StudioTopBar } from "./components";
 import { StudioWorkspaceContent } from "./components/StudioWorkspaceContent";
 import {
@@ -214,6 +215,8 @@ export function DebugStudio({ initialModelId, onBack }: DebugStudioProps) {
       />
       {c.activeTab === "simulator" ? (
         <GameplayLoopSimulator />
+      ) : c.activeTab === "vfx" ? (
+        <VfxGalleryView />
       ) : (
         <StudioWorkspaceContent
           activeTab={c.activeTab}

@@ -452,7 +452,7 @@ export const GameBoardCanvas = memo(function GameBoardCanvas({
               tileSize={DEFAULT_TILE_SIZE}
             />
             <BoardShaderWarmup onWarmupComplete={handleWarmupComplete} />
-            <EventEffectsLayer cues={cues} finish={finish} />
+            <EventEffectsLayer cues={cues} finish={finish} quality={graphicsQuality} />
             <DoorGlowDecals
               doors={doorPlacements}
               tileSize={DEFAULT_TILE_SIZE}

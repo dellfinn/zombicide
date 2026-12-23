@@ -42,7 +42,9 @@ export function buildStudioDocumentTitle(modelLabel: string, activeTab: StudioRi
       ? " (Pipeline QA)"
       : activeTab === "simulator"
         ? " (Simulador Loop)"
-        : "";
+        : activeTab === "vfx"
+          ? " (Galeria VFX)"
+          : "";
   return `Debug Studio 3D · ${modelLabel}${tabSuffix} — Vigília de Cinzas`;
 }
 

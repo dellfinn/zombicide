@@ -175,9 +175,13 @@ export function useGameTableViewModels(params: {
     [boardBounds, vaultZoneBoundsById],
   );
 
-  const { cues, finish, triggerWaveCue } = useBoardEffects(match, zoneBoundsById, {
-    suppressAutoWave: presentationQueue.length > 0,
-  });
+  const { cues, finish, triggerWaveCue, showCommandEffects } = useBoardEffects(
+    match,
+    zoneBoundsById,
+    {
+      suppressAutoWave: presentationQueue.length > 0,
+    },
+  );
 
   const activeParticipant = useMemo(
     () =>
@@ -864,6 +868,7 @@ export function useGameTableViewModels(params: {
     zoneBoundsById,
     cues,
     finish,
+    showCommandEffects,
     activeParticipant,
     activeCharacterId,
     activeCharacterName,

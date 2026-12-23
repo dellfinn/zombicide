@@ -114,6 +114,7 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
     dragonBileTargetZoneIds,
     dragonFireTargetZoneIds,
     contextualInteraction,
+    showCommandEffects,
   } = viewModels;
 
   const buildRoundQueue = useCallback((rr: SoloRoundResolution, nextState: SoloMatchState) => {
@@ -243,6 +244,9 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
         { deferSpawnHorde: deferAutoEndSpawnAudio },
       ))
         emitAudio(event);
+      showCommandEffects({ type: "end_turn" }, autoEndResult, soloState.match, {
+        deferWave: deferAutoEndSpawnAudio,
+      });
       const moves = computeEnemyMovements(
         soloState.match.enemies,
         autoEndResult.state.match.enemies,
@@ -282,6 +286,7 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
     activeCharacterId,
     appendLog,
     emitAudio,
+    showCommandEffects,
     enqueueRoundResolutionPresentation,
     audioRevisionGate,
     setEnemyMovements,
@@ -371,6 +376,9 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
         deferSpawnHorde: deferCommandSpawnAudio,
       }))
         emitAudio(event);
+      showCommandEffects(command, result, soloState.match, {
+        deferWave: deferCommandSpawnAudio,
+      });
       if (autoEndResult) {
         const deferAutoEndSpawnAudio =
           (autoEndResult.roundResolution?.drawnSpawnCards?.length ?? 0) > 0 ||
@@ -382,6 +390,9 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
           { deferSpawnHorde: deferAutoEndSpawnAudio },
         ))
           emitAudio(event);
+        showCommandEffects({ type: "end_turn" }, autoEndResult, result.state.match, {
+          deferWave: deferAutoEndSpawnAudio,
+        });
       }
       const moves = computeEnemyMovements(soloState.match.enemies, finalState.match.enemies);
       if (Object.keys(moves).length > 0) {
@@ -482,6 +493,7 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
       targetedEnemyId,
       appendLog,
       emitAudio,
+      showCommandEffects,
       buildDoorSpawnQueue,
       buildRoundQueue,
       audioRevisionGate,
@@ -537,6 +549,7 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
         )) {
           emitAudio(event);
         }
+        showCommandEffects(step.command, step.result, step.prevState.match);
         if (step.result.roundResolution) {
           latestRoundResolution = step.result.roundResolution;
         }
@@ -618,6 +631,9 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
           )) {
             emitAudio(event);
           }
+          showCommandEffects({ type: "end_turn" }, candidate, finalState.match, {
+            deferWave: deferSeqAutoEndSpawnAudio,
+          });
           finalState = candidate.state;
           if (candidate.roundResolution) {
             latestRoundResolution = candidate.roundResolution;
@@ -669,6 +685,7 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
       targetedEnemyId,
       appendLog,
       emitAudio,
+      showCommandEffects,
       enqueueRoundResolutionPresentation,
       audioRevisionGate,
       presentationQueue.length,
@@ -892,6 +909,7 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
       targetedEnemyId,
       appendLog,
       emitAudio,
+      showCommandEffects,
       enqueueRoundResolutionPresentation,
       audioRevisionGate,
       setInteractionMode,

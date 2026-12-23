@@ -10,3 +10,45 @@
     0 0 6px #804305,
     0 0 14px #ffb128;
 }
+
+.badge {
+  display: block;
+  white-space: nowrap;
+  font:
+    800 clamp(14px, 1.3vw, 21px) Georgia,
+    serif;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.badgeCrit {
+  color: #ffe88a;
+  text-shadow:
+    0 2px 4px #220502,
+    0 0 8px #d93b14,
+    0 0 18px #ffaa24;
+}
+
+.badgeBlock {
+  color: #d9eeff;
+  text-shadow:
+    0 2px 3px #091322,
+    0 0 8px #4a90d9,
+    0 0 14px #9ad0ff;
+}
+
+.badgeMiss {
+  color: #ffb8b2;
+  text-shadow:
+    0 2px 3px #1c0404,
+    0 0 8px #9e1b14;
+}
+
+.badgeLevelUp {
+  color: #fff7c2;
+  font-size: clamp(18px, 1.7vw, 28px);
+  text-shadow:
+    0 2px 4px #1f1102,
+    0 0 10px #e8a014,
+    0 0 22px #ffd854;
+}
