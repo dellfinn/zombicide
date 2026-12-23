@@ -41,6 +41,19 @@ npm run 3d:rig -- \
   --max-texture-size 2048 \
   --report previews/pipeline/generated/<id>_rig_report.json
 
+# 3B. (Opcional — Recomendado para Heróis Humanos) Gerar cabeça/busto em alta resolução
+#     a partir do close-up 2D (Template 1B) e enxertar no corpo rigado no Blender 5.3:
+#     (No ZeroGPU gratuito use --provider hunyuan3d-2.1; no HF PRO ou Colab L4/A100 pode usar trellis2)
+npm run 3d:generate -- --provider hunyuan3d-2.1 --fallback \
+  --image previews/pipeline/generated/inputs/<id>_3d_head_ref.png \
+  --out previews/pipeline/generated/<id>_head_raw.glb
+
+npm run 3d:graft-head -- \
+  --body-input previews/pipeline/generated/<id>_rigged.glb \
+  --head-input previews/pipeline/generated/<id>_head_raw.glb \
+  --output previews/pipeline/generated/<id>_head_grafted.glb \
+  --report previews/pipeline/generated/<id>_head_graft_report.json
+
 # 4. Auditoria de malha, ossos, sockets e animações no Blender 5.3
 /Applications/Blender.app/Contents/MacOS/Blender --background \
   --python tools/blender-characters/audit_character.py -- \
@@ -52,7 +65,7 @@ npm run 3d:rig -- \
   --iterations 5 --size 320
 ```
 
-> **Regra de segurança:** nunca sobrescreva os 106 `.glb` ativos em `previews/herois/` ou `previews/inimigos/` antes de inspecionar visualmente os renders (turnaround, close-up do rosto e tiras de animação).
+> **Regra de segurança:** nunca sobrescreva os `.glb` ativos em `previews/herois/` ou `previews/inimigos/` antes de inspecionar visualmente os renders (turnaround, close-up do rosto e tiras de animação).
 
 ---
 
@@ -72,6 +85,25 @@ Required visual design (realistic PBR dark-fantasy miniature / ZBrush game-asset
 - Pose: Neutral A-pose, arms angled outward ~30 degrees away from torso, open relaxed hands with fingers clearly separated, feet planted shoulder-width apart pointing straight forward.
 - Key landmarks: [LISTE 4–6 LANDMARKS: cabelo/barba, tipo de armadura/tecido, cores exatas, botas, bolsa/bainha].
 - Lighting & finish: Even neutral studio softbox PBR lighting with crisp surface sculpting and natural roughness variation (skin, leather, metal, cloth), zero crushed black shadows.
+```
+
+### 1B. Close-up do Rosto / Busto para Enxerto 3D (`humanoid_hero` — Nano Banana)
+
+> **Por que usar este segundo prompt?** Numa imagem de corpo inteiro (`1024px`), o rosto humano ocupa apenas ~80×80 pixels, o que deixa olhos, nariz e boca borrados no Image-to-3D. Gerando este close-up separado e enxertando com `npm run 3d:graft-head`, a IA dedica 100% da resolução geométrica e da textura PBR (`2048px`) ao rosto e cabelo.
+
+```text
+Generate a single clean, ultra-detailed 3D-sculpted painted game-character HEAD-AND-NECK BUST CLOSE-UP studio render (straight front view, eye-level, symmetrical orthographic-like framing, centered with ~14% pure white margin) of [NOME DO HERÓI], matching the exact face, skin tone, hair color/style, and age of the full-body reference, ideal as input for Image-to-3D head reconstruction.
+
+Inspect these reference files first if available:
+- [CAMINHO DO RENDER DE CORPO INTEIRO EM previews/pipeline/generated/inputs/<id>_3d_ref.png]
+- [CAMINHO DO CONCEPT LIMPO EM references/cards/clean/survivors/black-plague/<id>.webp]
+
+Required visual design (realistic PBR dark-fantasy miniature / ZBrush head-bust render, NOT 2D comic art):
+- Pure solid flat white background (#FFFFFF), NO floor shadow, NO pedestal, NO plinth, NO torso/shoulders below the collarbone, NO weapons, NO hands, NO text, NO logos, NO comic black outlines.
+- Framing: Clean bust cut strictly at the base of the neck / top of the collarbones (full head, ears, hair volume, and bare neck completely visible inside the frame with ~14% white padding on all four sides).
+- Expression & pose: Neutral forward-facing gaze, mouth closed or slightly relaxed, head level (zero tilt, zero 3/4 turn) for clean alignment onto the rigged body.
+- Facial landmarks: [LISTE 4–6 DETALHES DO ROSTO: cor/formato dos olhos, sardas/cicatrizes/barba, tom de pele, penteado e cor exata do cabelo, formato do nariz/lábios].
+- Lighting & finish: Even neutral studio softbox PBR lighting with crisp eyelid, iris, brow, lip, and hair-strand sculpting, matte-natural skin roughness (no plastic gloss, no crushed black shadows under the chin or eyes).
 ```
 
 ### 2. Zumbi Humanoide — Lerdo / Corredor / Balofo (`humanoid_zombie`)
@@ -119,6 +151,7 @@ Generate a single clean, ultra-detailed 3D-sculpted painted game-character studi
 
 | Problema | Causa comum | Correção 100% gratuita |
 | :--- | :--- | :--- |
+| **Rosto humano sem nitidez em corpo inteiro** | O rosto ocupa apenas ~80 px na imagem full-body | Gere um segundo render com o **Template 1B (Close-up do Rosto/Busto)**, rode `3d:generate` para `<id>_head_raw.glb` e enxerte a cabeça no corpo rigado com `npm run 3d:graft-head`. |
 | **Olhos borrados / esmagados** | Decimação agressiva no corpo inteiro + textura `1024px` | O `npm run 3d:optimize` agora ativa `--preserve-head-detail` (protege vértices da cabeça/olhos durante a decimação) e `--clean-mesh` (`bmesh` merge-by-distance + recálculo de normais). Use `--max-tris 28000 --max-texture-size 2048`. |
 | **Sombreado facetado (low-poly)** | Normal plana após decimação | O `optimize_for_web.py` aplica *smooth shading* por padrão (use `--flat-shading` somente se quiser facetado). |
 | **Braços/mãos colados no tronco** | Pose fechada na imagem de entrada | Regenere o concept 2D com braços bem abertos em **A-pose** e fundo `#FFFFFF` puro. |

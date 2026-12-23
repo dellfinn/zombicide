@@ -27,6 +27,7 @@
     "3d:extract-hands": "python3 tools/blender-characters/extract_hand_caches.py",
     "3d:validate-hands": "python3 tools/blender-characters/extract_hand_caches.py --validate",
     "3d:refine-post-ai": "python3 tools/blender-characters/refine_post_ai.py",
+    "3d:graft-head": "python3 tools/blender-characters/graft_ai_head.py",
     "3d:colab-pack": "python3 tools/blender-characters/colab_batch_helper.py pack",
     "3d:colab-import": "python3 tools/blender-characters/colab_batch_helper.py import",
     "3d:pipeline": "python3 tools/blender-characters/image_to_3d_pipeline.py"
