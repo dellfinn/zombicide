@@ -77,6 +77,9 @@ export interface SoloDoorAttemptSummary {
   readonly spawnedEnemies: readonly SoloSpawnedEnemySummary[];
   readonly drawnSpawnCardIds?: readonly string[];
   readonly drawnSpawnCards?: readonly SoloDrawnSpawnCardRecord[];
+  readonly extraActivations?: readonly string[];
+  readonly enemyAttacks?: readonly SoloEnemyAttackRecord[];
+  readonly enemyMoves?: readonly SoloEnemyMoveRecord[];
 }
 
 export interface SoloEnemyAttackRecord {
@@ -90,6 +93,7 @@ export interface SoloEnemyAttackRecord {
   readonly blockedByArmor?: boolean;
   readonly armorIgnored?: boolean;
   readonly armorSave?: ResolveArmorSaveResult;
+  readonly extraActivation?: boolean;
 }
 
 export interface SoloSpawnedEnemySummary {
@@ -112,6 +116,7 @@ export interface SoloEnemyMoveRecord {
   readonly fromZoneId: ZoneId;
   readonly toZoneId: ZoneId;
   readonly step: "first_action" | "runner_second_action" | "split";
+  readonly extraActivation?: boolean;
 }
 
 export interface SoloRoundResolution {

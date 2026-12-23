@@ -450,3 +450,194 @@ test("resolveAutoDelayMs avança automaticamente todas as cartas de spawn, necro
   assert.ok(doubleTargetMs !== null && doubleTargetMs > SPAWN_REVEAL_DELAY_MS);
   assert.ok(necroMs !== null && necroMs > SPAWN_REVEAL_DELAY_MS);
 });
+
+test("buildRoundPresentationQueue coloca ataques e movimentos de ativação extra após cartas de spawn e banner extra_activation", () => {
+  const state = makeBaseState();
+  const z08 = state.zombieDeck.cardsById["Z08"];
+  const z37 = state.zombieDeck.cardsById["Z37"];
+  assert.notEqual(z08, undefined);
+  assert.notEqual(z37, undefined);
+
+  const queue = buildRoundPresentationQueue({
+    survivorNamesById: { clovis: "Clovis" },
+    enemyAttacks: [
+      {
+        enemyId: "walker-main",
+        targetSurvivorId: "clovis",
+        zoneId: "t0:s",
+        damageApplied: 1,
+        remainingHealth: 2,
+        armorRolls: [],
+        armorThreshold: null,
+        blockedByArmor: false,
+        armorIgnored: false,
+      },
+      {
+        enemyId: "walker-extra",
+        targetSurvivorId: "clovis",
+        zoneId: "t0:s",
+        damageApplied: 1,
+        remainingHealth: 1,
+        armorRolls: [],
+        armorThreshold: null,
+        blockedByArmor: false,
+        armorIgnored: false,
+        extraActivation: true,
+      },
+    ],
+    enemyMoves: [
+      {
+        enemyId: "walker-1",
+        typeId: "walker",
+        fromZoneId: "t5:e",
+        toZoneId: "t4:s",
+        step: "first_action",
+      },
+      {
+        enemyId: "walker-1",
+        typeId: "walker",
+        fromZoneId: "t4:s",
+        toZoneId: "t3:s",
+        step: "first_action",
+        extraActivation: true,
+      },
+    ],
+    drawnCards: [
+      {
+        card: z08,
+        zoneId: "t5:e",
+        dangerLevel: "yellow",
+        wrapAroundPass: false,
+        reshuffledBeforeDraw: false,
+        effectSummary: formatZombieCardEffect(z08, "yellow"),
+        spawnedCount: 2,
+        spawnedEnemyIds: ["walker-new-1", "walker-new-2"],
+      },
+      {
+        card: z37,
+        zoneId: "t4:a",
+        dangerLevel: "yellow",
+        wrapAroundPass: false,
+        reshuffledBeforeDraw: false,
+        effectSummary: formatZombieCardEffect(z37, "yellow"),
+        spawnedCount: 0,
+        spawnedEnemyIds: [],
+      },
+    ],
+    extraActivations: ["walker"],
+  });
+
+  assert.deepEqual(
+    queue.map((i) => i.kind),
+    [
+      "zombie_attack",
+      "zombie_movement",
+      "spawn_card",
+      "extra_activation",
+      "zombie_attack",
+      "zombie_movement",
+    ],
+  );
+
+  // Durante spawn_card e banner extra_activation, walker-1 permanece em t4:s (antes do movimento extra).
+  const duringSpawnCard = computePresentationEnemyState(queue.slice(2));
+  assert.equal(duringSpawnCard.zoneOverrides["walker-1"], "t4:s");
+  assert.deepEqual(duringSpawnCard.activeMoveFromZones, {});
+
+  const duringExtraBanner = computePresentationEnemyState(queue.slice(3));
+  assert.equal(duringExtraBanner.zoneOverrides["walker-1"], "t4:s");
+  assert.deepEqual(duringExtraBanner.activeMoveFromZones, {});
+
+  // Na onda de movimento extra, walker-1 anima de t4:s para t3:s.
+  const duringExtraMove = computePresentationEnemyState(queue.slice(5));
+  assert.equal(duringExtraMove.zoneOverrides["walker-1"], "t3:s");
+  assert.equal(duringExtraMove.activeMoveFromZones["walker-1"], "t4:s");
+});
+
+test("open_door executa ativação extra em nível amarelo+ e expõe movimentos/ataques marcados com extraActivation", () => {
+  const base = createSoloMatch({
+    scenarioId: 1,
+    characterIds: ["clovis"],
+    difficulty: "normal",
+    seed: 2026,
+    skipDifficultyInitialWave: true,
+  });
+  const closedDoor = Object.values(base.match.navigation.graph.doors).find(
+    (d) => d.state === "closed" && d.metadata?.isVaultDoor !== true,
+  );
+  assert.notEqual(closedDoor, undefined);
+  if (!closedDoor) return;
+
+  const moved = debugMoveSurvivor(base, "clovis", closedDoor.zones[0]);
+  assert.equal(moved.ok, true);
+
+  // Eleva Clovis ao nível Amarelo (xp = 7) e posiciona um lerdo na mesma zona para sofrer ativação extra.
+  const yellowState = {
+    ...moved.state,
+    match: {
+      ...moved.state.match,
+      characters: {
+        ...moved.state.match.characters,
+        clovis: {
+          ...moved.state.match.characters.clovis,
+          xp: 7,
+          dangerLevel: "yellow" as const,
+        },
+      },
+      enemies: [
+        ...moved.state.match.enemies,
+        {
+          id: "walker-door-extra",
+          typeId: "walker" as const,
+          zoneId: closedDoor.zones[0],
+          health: 1,
+        },
+      ],
+    },
+  };
+
+  // Empilha Z37 (ativação extra de lerdos no Amarelo+) no topo do baralho.
+  const stacked = stackZombieDeckTop(yellowState, ["Z37", "Z37", "Z37", "Z37"]);
+  assert.equal(stacked.ok, true);
+
+  let currentState = stacked.state;
+  let openRes = dispatchSoloCommand(currentState, { type: "open_door", doorId: closedDoor.id });
+  while (
+    openRes.ok &&
+    openRes.doorAttempt?.opened === false &&
+    currentState.match.characters.clovis.actionsRemaining > 1
+  ) {
+    currentState = openRes.state;
+    openRes = dispatchSoloCommand(currentState, { type: "open_door", doorId: closedDoor.id });
+  }
+  assert.equal(openRes.ok, true);
+  assert.equal(openRes.doorAttempt?.opened, true);
+  assert.ok(
+    openRes.doorAttempt?.extraActivations?.includes("walker") === true,
+    "open_door deve registrar ativação extra de walker ao revelar Z37 no nível Amarelo",
+  );
+  const extraAttacks = openRes.doorAttempt?.enemyAttacks ?? [];
+  assert.ok(
+    extraAttacks.length > 0 && extraAttacks.every((atk) => atk.extraActivation === true),
+    "ataques disparados por ativação extra em open_door devem vir marcados com extraActivation: true",
+  );
+
+  if (openRes.doorAttempt === undefined) return;
+  const drawnView = buildRoundDrawnCardsView(openRes.doorAttempt, openRes.state);
+  const doorQueue = buildRoundPresentationQueue({
+    drawnCards: drawnView,
+    extraActivations: openRes.doorAttempt.extraActivations,
+    enemyAttacks: openRes.doorAttempt.enemyAttacks,
+    enemyMoves: openRes.doorAttempt.enemyMoves,
+    survivorNamesById: { clovis: "Clovis" },
+  });
+  const firstExtraBannerIdx = doorQueue.findIndex((it) => it.kind === "extra_activation");
+  const firstExtraAttackIdx = doorQueue.findIndex(
+    (it) => it.kind === "zombie_attack" || it.kind === "armor_roll",
+  );
+  assert.ok(firstExtraBannerIdx >= 0, "fila da porta deve exibir banner extra_activation");
+  assert.ok(
+    firstExtraAttackIdx > firstExtraBannerIdx,
+    "ataque da ativação extra deve tocar após o banner extra_activation",
+  );
+});

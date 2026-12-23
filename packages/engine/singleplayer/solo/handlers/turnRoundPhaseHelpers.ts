@@ -92,6 +92,7 @@ function resolveSinglePhaseAttack(
   targetChar: CharacterState,
   armorSaveModeBySurvivor: Extract<SoloCommand, { type: "end_turn" }>["armorSaveModeBySurvivor"],
   rngNext: () => number,
+  extraActivation = false,
 ): void {
   const armorInfo = getArmorAndShieldInfo(
     working.inventories[atk.targetSurvivorId],
@@ -132,6 +133,7 @@ function resolveSinglePhaseAttack(
     blockedByArmor: saveRes.woundsPrevented > 0 && saveRes.woundsTaken === 0,
     armorIgnored: saveRes.armorIgnored,
     armorSave: saveRes,
+    ...(extraActivation ? { extraActivation: true } : {}),
   });
 }
 
@@ -140,11 +142,19 @@ export function applyPhaseAttacks(
   attacks: ReturnType<typeof resolveZombiesPhase>["attacks"],
   armorSaveModeBySurvivor: Extract<SoloCommand, { type: "end_turn" }>["armorSaveModeBySurvivor"],
   rngNext: () => number,
+  extraActivation = false,
 ): void {
   for (const atk of attacks) {
     const targetChar = working.characters[atk.targetSurvivorId];
     if (targetChar === undefined || targetChar.health <= 0) continue;
-    resolveSinglePhaseAttack(working, atk, targetChar, armorSaveModeBySurvivor, rngNext);
+    resolveSinglePhaseAttack(
+      working,
+      atk,
+      targetChar,
+      armorSaveModeBySurvivor,
+      rngNext,
+      extraActivation,
+    );
   }
 }
 
@@ -155,10 +165,11 @@ export function applyZombiePhaseOutcome(
   fallbackType: EnemyState["typeId"],
   armorSaveModeBySurvivor: Extract<SoloCommand, { type: "end_turn" }>["armorSaveModeBySurvivor"],
   rngNext: () => number,
+  extraActivation = false,
 ): void {
   working.totalActivatedCount += phaseRes.activatedEnemyIds.length;
   working.totalSplits += phaseRes.splits.length;
-  applyPhaseAttacks(working, phaseRes.attacks, armorSaveModeBySurvivor, rngNext);
+  applyPhaseAttacks(working, phaseRes.attacks, armorSaveModeBySurvivor, rngNext, extraActivation);
   for (const mv of phaseRes.moves) {
     const typeId =
       phaseRes.state.enemies[mv.enemyId]?.typeId ??
@@ -170,6 +181,7 @@ export function applyZombiePhaseOutcome(
       fromZoneId: mv.fromZoneId,
       toZoneId: mv.toZoneId,
       step: mv.step === "runner_second_action" ? "runner_second_action" : "first_action",
+      ...(extraActivation ? { extraActivation: true } : {}),
     });
   }
   for (const ev of phaseRes.events) {
@@ -193,13 +205,27 @@ export function applyZombiePhaseOutcome(
 
 export function runExtraActivations(params: {
   readonly state: SoloMatchState;
-  readonly command: Extract<SoloCommand, { type: "end_turn" }>;
+  readonly command?: Pick<
+    Extract<SoloCommand, { type: "end_turn" }>,
+    "woundAllocation" | "tieBreakDirection" | "armorSaveModeBySurvivor"
+  >;
   readonly working: RoundWorkingState;
   readonly nextMission: MissionState;
   readonly queue: readonly string[];
   readonly rngNext: () => number;
+  readonly graphOverride?: SoloMatchState["match"]["navigation"]["graph"];
+  readonly noiseByZoneOverride?: Readonly<Record<ZoneId, number>>;
 }): readonly string[] {
-  const { state, command, working, nextMission, queue, rngNext } = params;
+  const {
+    state,
+    command,
+    working,
+    nextMission,
+    queue,
+    rngNext,
+    graphOverride,
+    noiseByZoneOverride,
+  } = params;
   const resolved: string[] = [];
   for (const extraType of queue) {
     const matching = working.enemies.filter((e) => e.health > 0 && e.typeId === extraType);
@@ -209,18 +235,18 @@ export function runExtraActivations(params: {
       working.enemies.filter((e) => e.health > 0).map((e) => [e.id, e]),
     );
     const extraRes = resolveZombiesPhase({
-      graph: state.match.navigation.graph,
+      graph: graphOverride ?? state.match.navigation.graph,
       definitions: state.match.enemyDefinitions,
       enemies: livingRecord,
       survivors: buildSurvivorTargets(state, working.characters),
       litZones: nextMission.litZones,
-      noiseByZone: state.match.noiseByZone ?? {},
+      noiseByZone: noiseByZoneOverride ?? state.match.noiseByZone ?? {},
       spawnZones: working.spawnTokens.filter((t) => t.active).map((t) => t.zoneId),
       spawnTokens: toPhaseSpawnTokens(working.spawnTokens),
       reserveByType: buildReserveByType(working.spawning),
       nextSequenceByType: working.spawning.nextSequenceByType,
-      woundAllocation: command.woundAllocation,
-      tieBreakDirection: command.tieBreakDirection,
+      woundAllocation: command?.woundAllocation,
+      tieBreakDirection: command?.tieBreakDirection,
       survivorCount: state.match.participants.length,
       filterTypeId: extraType,
       skipCabals: true,
@@ -231,8 +257,9 @@ export function runExtraActivations(params: {
       extraRes,
       typeMap,
       extraType,
-      command.armorSaveModeBySurvivor,
+      command?.armorSaveModeBySurvivor,
       rngNext,
+      true,
     );
   }
   return resolved;

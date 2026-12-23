@@ -229,6 +229,7 @@ export function resolveRevealedBuildingSpawns(params: {
       skippedVaultZones: [] as readonly ZoneId[],
       drawnSpawnCardIds: [] as readonly string[],
       drawnSpawnCards: [] as readonly SoloDrawnSpawnCardRecord[],
+      extraActivationTypes: [] as readonly string[],
     };
   }
   const roomOrder = command.roomOrder;
@@ -258,5 +259,6 @@ export function resolveRevealedBuildingSpawns(params: {
     skippedVaultZones: bRes.skippedVaultZoneIds,
     drawnSpawnCardIds: bRes.drawnCards.map((c) => c.cardId),
     drawnSpawnCards: buildDrawnSpawnCards(bRes),
+    extraActivationTypes: bRes.extraActivations.map((ea) => ea.enemyTypeId),
   };
 }

@@ -137,12 +137,17 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
     (doorAttempt: SoloDoorAttemptSummary, nextState: SoloMatchState) => {
       if (!doorAttempt.opened) return [];
       const drawnCards = buildRoundDrawnCardsView(doorAttempt, nextState);
-      if (drawnCards.length === 0) return [];
+      if (drawnCards.length === 0 && (doorAttempt.extraActivations?.length ?? 0) === 0) return [];
+      const survivorNamesById = buildSurvivorNamesById(nextState.match);
       const activeNecromancersCount = nextState.match.enemies.filter(
         (e) => e.health > 0 && e.typeId === "necromancer",
       ).length;
       return buildRoundPresentationQueue({
+        enemyAttacks: doorAttempt.enemyAttacks,
+        enemyMoves: doorAttempt.enemyMoves,
+        survivorNamesById,
         drawnCards,
+        extraActivations: doorAttempt.extraActivations,
         activeNecromancersCount,
       });
     },

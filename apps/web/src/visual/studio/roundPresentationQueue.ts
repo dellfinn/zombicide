@@ -255,8 +255,15 @@ export function buildRoundPresentationQueue(
     return `${prefix}-${seq}-${Date.now()}`;
   };
 
-  appendAttackItems(items, input.enemyAttacks ?? [], input.survivorNamesById, nextId);
-  appendMovementItems(items, input.enemyMoves ?? [], nextId);
+  const allAttacks = input.enemyAttacks ?? [];
+  const allMoves = input.enemyMoves ?? [];
+  const mainAttacks = allAttacks.filter((atk) => atk.extraActivation !== true);
+  const extraAttacks = allAttacks.filter((atk) => atk.extraActivation === true);
+  const mainMoves = allMoves.filter((mv) => mv.extraActivation !== true);
+  const extraMoves = allMoves.filter((mv) => mv.extraActivation === true);
+
+  appendAttackItems(items, mainAttacks, input.survivorNamesById, nextId);
+  appendMovementItems(items, mainMoves, nextId);
   appendDrawnCardItems(items, input.drawnCards ?? [], input.activeNecromancersCount, nextId);
 
   const existingExtraCount = items.filter((it) => it.kind === "extra_activation").length;
@@ -270,6 +277,9 @@ export function buildRoundPresentationQueue(
       });
     }
   }
+
+  appendAttackItems(items, extraAttacks, input.survivorNamesById, nextId);
+  appendMovementItems(items, extraMoves, nextId);
 
   return numberSpawnSteps(items);
 }

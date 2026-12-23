@@ -7,6 +7,8 @@ import type {
   SoloCommand,
   SoloCommandResult,
   SoloDoorAttemptSummary,
+  SoloEnemyAttackRecord,
+  SoloEnemyMoveRecord,
   SoloMatchState,
 } from "../../types.ts";
 import { addNoise, syncMissionSurvivors, syncNavigationEntities } from "../stateSync.ts";
@@ -18,8 +20,101 @@ import {
   validateDoorOpenRequest,
   type DoorValidationResult,
 } from "./movementDoorHelpers.ts";
+import { createRoundWorkingState, runExtraActivations } from "./turnRoundPhaseHelpers.ts";
 
 type ValidDoor = Extract<DoorValidationResult, { ok: true }>;
+
+interface DoorExtraActivationOutcome {
+  readonly characters: Record<string, CharacterState>;
+  readonly inventories: SoloMatchState["match"]["inventories"];
+  readonly equipmentDeck: SoloMatchState["match"]["equipmentDeck"];
+  readonly spawning: SoloMatchState["match"]["spawning"];
+  readonly spawnTokens: SoloMatchState["spawnTokens"];
+  readonly enemies: SoloMatchState["match"]["enemies"];
+  readonly mission: SoloMatchState["match"]["mission"];
+  readonly extraActivations: readonly string[];
+  readonly enemyAttacks: readonly SoloEnemyAttackRecord[];
+  readonly enemyMoves: readonly SoloEnemyMoveRecord[];
+}
+
+function resolveDoorExtraActivations(params: {
+  readonly state: SoloMatchState;
+  readonly syncedAfterOpen: NavigationState;
+  readonly nextMission: SoloMatchState["match"]["mission"];
+  readonly nextCharacters: Record<string, CharacterState>;
+  readonly nextNoise: Readonly<Record<string, number>>;
+  readonly spawnOut: ReturnType<typeof resolveRevealedBuildingSpawns>;
+  readonly rngNext: () => number;
+}): DoorExtraActivationOutcome {
+  const { state, syncedAfterOpen, nextMission, nextCharacters, nextNoise, spawnOut, rngNext } =
+    params;
+  if (spawnOut.extraActivationTypes.length === 0) {
+    return {
+      characters: nextCharacters,
+      inventories: state.match.inventories,
+      equipmentDeck: state.match.equipmentDeck,
+      spawning: spawnOut.nextSpawning,
+      spawnTokens: spawnOut.nextSpawnTokens,
+      enemies: spawnOut.nextEnemies,
+      mission: nextMission,
+      extraActivations: [],
+      enemyAttacks: [],
+      enemyMoves: [],
+    };
+  }
+  const working = createRoundWorkingState({
+    ...state,
+    zombieDeck: spawnOut.nextZombieDeck,
+    spawnTokens: spawnOut.nextSpawnTokens,
+    match: {
+      ...state.match,
+      navigation: syncedAfterOpen,
+      mission: nextMission,
+      characters: nextCharacters,
+      noiseByZone: nextNoise,
+      spawning: spawnOut.nextSpawning,
+      enemies: spawnOut.nextEnemies,
+    },
+  });
+  const extraActivations = runExtraActivations({
+    state,
+    working,
+    nextMission,
+    queue: spawnOut.extraActivationTypes,
+    rngNext,
+    graphOverride: syncedAfterOpen.graph,
+    noiseByZoneOverride: nextNoise,
+  });
+  let finalMission = syncMissionSurvivors(
+    nextMission,
+    {
+      ...state.match,
+      characters: working.characters,
+      inventories: working.inventories,
+      enemies: working.enemies,
+    },
+    working.spawnTokens,
+  );
+  if (working.necromancerDefeatTriggered && finalMission.status === "in_progress") {
+    const escRes = applyMissionCommand(state.match.missionDefinition, finalMission, {
+      type: "RECORD_NECROMANCER_ESCAPE",
+      totalSpawnTokensOnBoard: working.spawnTokens.length,
+    });
+    if (escRes.ok) finalMission = escRes.state;
+  }
+  return {
+    characters: working.characters,
+    inventories: working.inventories,
+    equipmentDeck: working.deck,
+    spawning: working.spawning,
+    spawnTokens: working.spawnTokens,
+    enemies: working.enemies,
+    mission: finalMission,
+    extraActivations,
+    enemyAttacks: working.enemyAttacks,
+    enemyMoves: working.enemyMoves,
+  };
+}
 
 function buildOpenedDoorAttempt(params: {
   readonly state: SoloMatchState;
@@ -29,8 +124,9 @@ function buildOpenedDoorAttempt(params: {
   readonly rolls: readonly number[];
   readonly newlyRevealed: readonly string[];
   readonly spawnOut: ReturnType<typeof resolveRevealedBuildingSpawns>;
+  readonly extraOut: DoorExtraActivationOutcome;
 }): SoloDoorAttemptSummary {
-  const { state, command, ctx, valid, rolls, newlyRevealed, spawnOut } = params;
+  const { state, command, ctx, valid, rolls, newlyRevealed, spawnOut, extraOut } = params;
   return {
     attemptId: `solo-door-${state.match.revision + 1}`,
     actorId: ctx.activeCharId,
@@ -49,6 +145,11 @@ function buildOpenedDoorAttempt(params: {
     spawnedEnemies: spawnOut.spawnedInRooms,
     drawnSpawnCardIds: spawnOut.drawnSpawnCardIds,
     drawnSpawnCards: spawnOut.drawnSpawnCards,
+    ...(extraOut.extraActivations.length > 0
+      ? { extraActivations: extraOut.extraActivations }
+      : {}),
+    ...(extraOut.enemyAttacks.length > 0 ? { enemyAttacks: extraOut.enemyAttacks } : {}),
+    ...(extraOut.enemyMoves.length > 0 ? { enemyMoves: extraOut.enemyMoves } : {}),
   };
 }
 
@@ -57,21 +158,24 @@ function buildOpenedDoorSuccess(params: {
   readonly ctx: SoloCommandContext;
   readonly valid: ValidDoor;
   readonly syncedAfterOpen: NavigationState;
-  readonly nextMission: SoloMatchState["match"]["mission"];
-  readonly nextCharacters: Record<string, CharacterState>;
   readonly nextNoise: Readonly<Record<string, number>>;
   readonly nextRevealed: readonly string[];
   readonly spawnOut: ReturnType<typeof resolveRevealedBuildingSpawns>;
+  readonly extraOut: DoorExtraActivationOutcome;
   readonly attempt: SoloDoorAttemptSummary;
   readonly rolls: readonly number[];
   readonly rngCallsConsumed: number;
 }): SoloCommandResult {
-  const { state, ctx, valid, spawnOut, attempt, rolls } = params;
+  const { state, ctx, valid, spawnOut, extraOut, attempt, rolls } = params;
   const rollText =
     valid.opener.mode === "roll" ? ` (dados: [${rolls.join(", ")}])` : " (automático)";
   const spawnText =
     spawnOut.spawnedInRooms.length > 0
       ? ` ${spawnOut.spawnedInRooms.length} zumbi(s) surgiram nos cômodos revelados!`
+      : "";
+  const extraText =
+    extraOut.extraActivations.length > 0
+      ? ` Ativação extra: ${extraOut.extraActivations.join(", ")}!`
       : "";
   return {
     ok: true,
@@ -79,24 +183,26 @@ function buildOpenedDoorSuccess(params: {
       ...state,
       rngCallsConsumed: params.rngCallsConsumed,
       zombieDeck: spawnOut.nextZombieDeck,
-      spawnTokens: spawnOut.nextSpawnTokens,
+      spawnTokens: extraOut.spawnTokens,
       freeReorganizeAllowedForCharId: null,
       match: {
         ...state.match,
         revision: state.match.revision + 1,
         navigation: params.syncedAfterOpen,
-        mission: params.nextMission,
-        characters: params.nextCharacters,
+        mission: extraOut.mission,
+        characters: extraOut.characters,
+        inventories: extraOut.inventories,
+        equipmentDeck: extraOut.equipmentDeck,
         noiseByZone: params.nextNoise,
         revealedZones: params.nextRevealed,
-        spawning: spawnOut.nextSpawning,
-        enemies: spawnOut.nextEnemies,
+        spawning: extraOut.spawning,
+        enemies: extraOut.enemies,
       },
       stats: { ...state.stats, doorsOpened: state.stats.doorsOpened + 1 },
       lastDoorAttempt: attempt,
     },
     doorAttempt: attempt,
-    message: `${ctx.actorName} abriu a porta com ${valid.opener.itemName}${rollText}.${valid.opener.noisy ? " Barulho gerado." : ""}${spawnText} (-1 ação).`,
+    message: `${ctx.actorName} abriu a porta com ${valid.opener.itemName}${rollText}.${valid.opener.noisy ? " Barulho gerado." : ""}${spawnText}${extraText} (-1 ação).`,
   };
 }
 
@@ -144,6 +250,15 @@ function finalizeOpenedDoor(params: FinalizeOpenedDoorParams): SoloCommandResult
     nextCharacters,
     rngNext: rng.next,
   });
+  const extraOut = resolveDoorExtraActivations({
+    state,
+    syncedAfterOpen,
+    nextMission,
+    nextCharacters,
+    nextNoise,
+    spawnOut,
+    rngNext: rng.next,
+  });
   const attempt = buildOpenedDoorAttempt({
     state,
     command,
@@ -152,17 +267,17 @@ function finalizeOpenedDoor(params: FinalizeOpenedDoorParams): SoloCommandResult
     rolls,
     newlyRevealed,
     spawnOut,
+    extraOut,
   });
   return buildOpenedDoorSuccess({
     state,
     ctx,
     valid,
     syncedAfterOpen,
-    nextMission,
-    nextCharacters,
     nextNoise,
     nextRevealed,
     spawnOut,
+    extraOut,
     attempt,
     rolls,
     rngCallsConsumed: rng.checkpoint().callsConsumed,
