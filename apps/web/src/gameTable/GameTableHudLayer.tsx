@@ -8,6 +8,12 @@ import styles from "../GameApp.module.css";
 import { RenderCounterProbe } from "../perf/renderProfiler";
 import { DiceTrayOverlay } from "../visual/effects";
 import {
+  getEnemyVisualSpec,
+  type EnemyArchetype,
+  type EnemyHoverIntent,
+  type EnemySelectIntent,
+} from "../visual/enemies";
+import {
   ActionBar,
   CharacterSheetPanel,
   EventLogPanel,
@@ -17,10 +23,13 @@ import {
   PartyTurnRail,
   PendingRulesModal,
   TradeModal,
+  ZoneRosterPanel,
   type EquippedItemView,
   type HudActionIntent,
   type HudInventoryAction,
   type TradeConfirmPayload,
+  type ZoneRosterEnemyGroup,
+  type ZoneRosterHeroItem,
 } from "../visual/hud";
 import hudLayoutStyles from "../visual/hud/GameHudLayout.module.css";
 import { Menu, Volume2 } from "../visual/icons";
@@ -46,8 +55,14 @@ export interface GameTableHudLayerProps {
   readonly rejectionNotice: { readonly id: number; readonly message: string } | null;
   readonly modeHint: string;
   readonly presentationQueue: readonly RoundPresentationItem[];
+  readonly activeZoneId: ZoneId | null;
   readonly selectedZoneId: ZoneId | null;
   readonly selectedCharacterId: string;
+  readonly activeCharacterId: string;
+  readonly validAttackTargetSet: ReadonlySet<string>;
+  readonly interactableEnemyIdSet: ReadonlySet<string>;
+  readonly activeHoveredEnemyId: string | null;
+  readonly targetedEnemyIds: readonly string[];
   readonly diceRoll: GameTableState["diceRoll"];
   readonly isTradeModalOpen: boolean;
   readonly logs: GameTableState["logs"];
@@ -84,6 +99,7 @@ export interface GameTableHudLayerProps {
   readonly onBackToSoloSetup?: () => void;
   readonly onDebugScenarioChange?: (scenario: ScenarioNumber, presetState: SoloMatchState) => void;
   readonly setSelectedCharacterId: Dispatch<SetStateAction<string>>;
+  readonly setSelectedZoneId: Dispatch<SetStateAction<ZoneId | null>>;
   readonly setDiceRoll: GameTableState["setDiceRoll"];
   readonly setIsTradeModalOpen: Dispatch<SetStateAction<boolean>>;
   readonly onAdvancePresentation: () => void;
@@ -94,7 +110,18 @@ export interface GameTableHudLayerProps {
   readonly onSelectItem: (characterId: string, item: EquippedItemView) => void;
   readonly onInventoryAction: (action: HudInventoryAction) => void;
   readonly onConfirmTrade: (payload: TradeConfirmPayload) => void;
+  readonly onHoverEnemy: (intent: EnemyHoverIntent | null) => void;
+  readonly onSelectEnemy: (intent: EnemySelectIntent) => void;
 }
+
+const PLURAL_BY_ARCHETYPE: Readonly<Record<EnemyArchetype, string>> = {
+  walker: "Caminhantes",
+  runner: "Corredores",
+  fatty: "Balofos",
+  necromancer: "Necromantes",
+  abomination: "Abominações",
+  generic: "Inimigos",
+};
 
 export const GameTableHudLayer = memo(function GameTableHudLayer({
   soloState,
@@ -107,8 +134,14 @@ export const GameTableHudLayer = memo(function GameTableHudLayer({
   rejectionNotice,
   modeHint,
   presentationQueue,
+  activeZoneId,
   selectedZoneId,
   selectedCharacterId,
+  activeCharacterId,
+  validAttackTargetSet,
+  interactableEnemyIdSet,
+  activeHoveredEnemyId,
+  targetedEnemyIds,
   diceRoll,
   isTradeModalOpen,
   logs,
@@ -141,6 +174,7 @@ export const GameTableHudLayer = memo(function GameTableHudLayer({
   onBackToSoloSetup,
   onDebugScenarioChange,
   setSelectedCharacterId,
+  setSelectedZoneId,
   setDiceRoll,
   setIsTradeModalOpen,
   onAdvancePresentation,
@@ -151,6 +185,8 @@ export const GameTableHudLayer = memo(function GameTableHudLayer({
   onSelectItem,
   onInventoryAction,
   onConfirmTrade,
+  onHoverEnemy,
+  onSelectEnemy,
 }: GameTableHudLayerProps) {
   const [isSheetOpen, setIsSheetOpen] = useState(false);
   const [isLogCollapsed, setIsLogCollapsed] = useState(true);
@@ -207,6 +243,100 @@ export const GameTableHudLayer = memo(function GameTableHudLayer({
       }),
     [match.participants, match.characters, match.characterDefinitions],
   );
+
+  const inspectedZoneId = selectedZoneId ?? activeZoneId;
+  const isOwnInspectedZone = inspectedZoneId !== null && inspectedZoneId === activeZoneId;
+
+  const zoneRosterEnemies = useMemo<readonly ZoneRosterEnemyGroup[]>(() => {
+    if (inspectedZoneId === null) return [];
+    const targetedSet = new Set(targetedEnemyIds);
+    const byType = new Map<string, (typeof match.enemies)[number][]>();
+    for (const enemy of match.enemies) {
+      if (enemy.health <= 0 || enemy.zoneId !== inspectedZoneId) continue;
+      const existing = byType.get(enemy.typeId);
+      if (existing) existing.push(enemy);
+      else byType.set(enemy.typeId, [enemy]);
+    }
+    const groups: ZoneRosterEnemyGroup[] = [];
+    for (const [typeId, list] of byType.entries()) {
+      const spec = getEnemyVisualSpec(typeId);
+      const def = match.enemyDefinitions[typeId];
+      const attackable = list.find((item) => validAttackTargetSet.has(item.id));
+      const interactable = list.find((item) => interactableEnemyIdSet.has(item.id));
+      const representative = attackable ?? interactable ?? list[0];
+      const armor =
+        def?.armor ?? (spec.archetype === "abomination" ? 3 : spec.archetype === "fatty" ? 2 : 1);
+      groups.push({
+        typeId,
+        archetype: spec.archetype,
+        label: def?.name ?? spec.label,
+        pluralLabel: PLURAL_BY_ARCHETYPE[spec.archetype],
+        count: list.length,
+        color: spec.palette.baseRing,
+        representativeEnemyId: representative.id,
+        canAttackNow: attackable !== undefined,
+        canChargeAttack:
+          attackable === undefined && interactionMode === "move" && interactable !== undefined,
+        minDamageRequired: armor,
+        needsDragonBile: spec.archetype === "abomination",
+        isHovered:
+          activeHoveredEnemyId !== null && list.some((item) => item.id === activeHoveredEnemyId),
+        isTargeted: list.some((item) => targetedSet.has(item.id)),
+      });
+    }
+    groups.sort((a, b) => {
+      const prioDiff =
+        getEnemyVisualSpec(b.typeId).priority - getEnemyVisualSpec(a.typeId).priority;
+      return prioDiff !== 0 ? prioDiff : a.typeId.localeCompare(b.typeId);
+    });
+    return groups;
+  }, [
+    inspectedZoneId,
+    match.enemies,
+    match.enemyDefinitions,
+    validAttackTargetSet,
+    interactableEnemyIdSet,
+    interactionMode,
+    activeHoveredEnemyId,
+    targetedEnemyIds,
+  ]);
+
+  const zoneRosterHeroes = useMemo<readonly ZoneRosterHeroItem[]>(() => {
+    if (inspectedZoneId === null) return [];
+    const list: ZoneRosterHeroItem[] = [];
+    for (const participant of match.participants) {
+      const char = match.characters[participant.characterId];
+      if (!char) continue;
+      const charZone = match.navigation.entities[participant.characterId]?.zoneId ?? char.zoneId;
+      if (charZone !== inspectedZoneId) continue;
+      const def = match.characterDefinitions[participant.characterId];
+      list.push({
+        characterId: participant.characterId,
+        name: def?.name ?? participant.displayName,
+        isActive: participant.characterId === activeCharacterId,
+        isAlive: char.health > 0,
+        actionsRemaining: char.actionsRemaining,
+      });
+    }
+    return list;
+  }, [
+    inspectedZoneId,
+    match.participants,
+    match.characters,
+    match.navigation.entities,
+    match.characterDefinitions,
+    activeCharacterId,
+  ]);
+
+  const handleFocusOwnZone = useCallback(() => {
+    if (activeZoneId !== null) {
+      setSelectedZoneId(activeZoneId);
+    }
+  }, [activeZoneId, setSelectedZoneId]);
+
+  const handleOpenZoneTrade = useCallback(() => {
+    setIsTradeModalOpen(true);
+  }, [setIsTradeModalOpen]);
 
   return (
     <>
@@ -394,7 +524,22 @@ export const GameTableHudLayer = memo(function GameTableHudLayer({
               isSheetOpen={isSheetOpen}
               onToggleSheet={handleToggleSheet}
             />
-            {isSheetOpen ? (
+            {!isSheetOpen ? (
+              <ZoneRosterPanel
+                zoneId={inspectedZoneId}
+                isOwnZone={isOwnInspectedZone}
+                enemies={zoneRosterEnemies}
+                heroes={zoneRosterHeroes}
+                canTradeInZone={isOwnInspectedZone && tradeAllySheets.length > 0}
+                onHoverEnemy={onHoverEnemy}
+                onSelectEnemy={onSelectEnemy}
+                onSelectHero={
+                  isSinglePlayerRoomCode(roomCode) ? onSwitchActiveSurvivor : setSelectedCharacterId
+                }
+                onOpenTrade={handleOpenZoneTrade}
+                onFocusOwnZone={handleFocusOwnZone}
+              />
+            ) : (
               <CharacterSheetPanel
                 sheets={sheets}
                 selectedCharacterId={selectedCharacterId}
@@ -404,7 +549,7 @@ export const GameTableHudLayer = memo(function GameTableHudLayer({
                 onToggleOpen={setIsSheetOpen}
                 hideSwitcher
               />
-            ) : null}
+            )}
           </>
         }
         logSlot={

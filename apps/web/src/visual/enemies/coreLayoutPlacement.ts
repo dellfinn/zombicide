@@ -114,6 +114,7 @@ export interface FindEnemyPositionParams {
   readonly placementsCount: number;
   readonly placedOccupied: readonly OccupiedSlot[];
   readonly reservedAreas: readonly ReservedZoneArea[];
+  readonly preferBackHalf?: boolean;
 }
 
 function findUnobstructedAnchor(
@@ -121,7 +122,14 @@ function findUnobstructedAnchor(
   usableHalfW: number,
   usableHalfD: number,
 ): readonly [number, number] | null {
-  const { zoneBounds, radius, margin, zoneAngleSeed, totalEnemies } = params;
+  const { zoneBounds, radius, margin, zoneAngleSeed, totalEnemies, preferBackHalf } = params;
+  if (preferBackHalf && usableHalfD > 0) {
+    const bx = zoneBounds.center[0];
+    const bz = zoneBounds.center[2] - usableHalfD * 0.55;
+    if (fitsWithinZoneBounds(bx, bz, radius, zoneBounds, margin)) {
+      return [bx, bz];
+    }
+  }
   if (
     totalEnemies === 1 &&
     fitsWithinZoneBounds(zoneBounds.center[0], zoneBounds.center[2], radius, zoneBounds, margin)
@@ -143,8 +151,16 @@ function findUnobstructedAnchor(
 export function findEnemyPosition(
   params: FindEnemyPositionParams,
 ): readonly [number, number] | null {
-  const { zoneBounds, radius, margin, padding, zoneAngleSeed, placedOccupied, reservedAreas } =
-    params;
+  const {
+    zoneBounds,
+    radius,
+    margin,
+    padding,
+    zoneAngleSeed,
+    placedOccupied,
+    reservedAreas,
+    preferBackHalf = false,
+  } = params;
   const usableHalfW = Math.max(0, zoneBounds.width / 2 - margin - radius);
   const usableHalfD = Math.max(0, zoneBounds.depth / 2 - margin - radius);
   const hasObstacles = placedOccupied.length > 0 || reservedAreas.length > 0;
@@ -171,7 +187,8 @@ export function findEnemyPosition(
     const minClearance = hasObstacles
       ? computeMinClearance(cx, cz, radius, placedOccupied, reservedAreas)
       : idealClearance;
-    const score = Math.min(minClearance, idealClearance) - distToCenter * 0.08;
+    const backHalfBonus = preferBackHalf ? (zoneBounds.center[2] - cz) * 0.35 : 0;
+    const score = Math.min(minClearance, idealClearance) - distToCenter * 0.08 + backHalfBonus;
     if (score > bestScore) {
       bestScore = score;
       best = [cx, cz];
