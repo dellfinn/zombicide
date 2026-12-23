@@ -116,19 +116,24 @@ test("index.html declara manifest, ícones, viewport-fit e meta tags de app web"
   assert.match(html, /rel="icon".*\/icons\/icon-192\.png/);
 });
 
-test("sw.js existe e ignora rotas em tempo real e internas de desenvolvimento", () => {
+test("sw.js existe e ignora rotas em tempo real, áudio/Range e internas de desenvolvimento", () => {
   const swPath = path.join(publicDir, "sw.js");
   assert.equal(fs.existsSync(swPath), true);
   const sw = fs.readFileSync(swPath, "utf8");
   assert.match(sw, /"\/socket\.io"/);
+  assert.match(sw, /"\/audio\/"/);
   assert.match(sw, /"\/__debug"/);
   assert.match(sw, /"\/__dev_log"/);
   assert.match(sw, /"\/health"/);
+  assert.match(sw, /request\.headers\.has\("range"\)/);
+  assert.match(sw, /response\.status !== 200/);
   assert.match(sw, /caches\.delete/);
 });
 
-test("shouldBypassPwaCache e resolvePwaCacheStrategy protegem Socket.IO e dev server", () => {
+test("shouldBypassPwaCache e resolvePwaCacheStrategy protegem Socket.IO, áudio e dev server", () => {
   assert.equal(shouldBypassPwaCache("/socket.io/?EIO=4&transport=websocket"), true);
+  assert.equal(shouldBypassPwaCache("/audio/exploration.mp3"), true);
+  assert.equal(shouldBypassPwaCache("/audio/footstep.ogg"), true);
   assert.equal(shouldBypassPwaCache("/__debug/events"), true);
   assert.equal(shouldBypassPwaCache("/__dev_log"), true);
   assert.equal(shouldBypassPwaCache("/health"), true);
@@ -137,6 +142,7 @@ test("shouldBypassPwaCache e resolvePwaCacheStrategy protegem Socket.IO e dev se
   assert.equal(shouldBypassPwaCache("/assets/index-abc123.js"), false);
 
   assert.equal(resolvePwaCacheStrategy("/socket.io/", false), "bypass");
+  assert.equal(resolvePwaCacheStrategy("/audio/battle.mp3", false), "bypass");
   assert.equal(resolvePwaCacheStrategy("/assets/index-abc123.js", false), "cache-first");
   assert.equal(resolvePwaCacheStrategy("/draco/draco_decoder.wasm", false), "cache-first");
   assert.equal(resolvePwaCacheStrategy("/icons/icon-192.png", false), "cache-first");

@@ -13,6 +13,7 @@ export interface ServiceWorkerSupportResult {
 
 const BYPASS_PREFIXES: readonly string[] = [
   "/socket.io",
+  "/audio/",
   "/health",
   "/__dev_log",
   "/__debug",

@@ -1,5 +1,5 @@
 const SHELL_CACHE = "vigilia-shell-v1";
-const RUNTIME_CACHE = "vigilia-runtime-v1";
+const RUNTIME_CACHE = "vigilia-runtime-v2";
 const ACTIVE_CACHES = new Set([SHELL_CACHE, RUNTIME_CACHE]);
 
 const PRECACHE_URLS = [
@@ -13,6 +13,7 @@ const PRECACHE_URLS = [
 
 const BYPASS_PREFIXES = [
   "/socket.io",
+  "/audio/",
   "/health",
   "/__dev_log",
   "/__debug",
@@ -66,6 +67,20 @@ function isCacheFirst(pathname) {
 const sw = /** @type {unknown} */ (self);
 
 /**
+ * @param {Cache} cache
+ * @param {Request} request
+ * @param {Response} response
+ */
+async function safeCachePut(cache, request, response) {
+  if (response.status !== 200 || response.type !== "basic") return;
+  try {
+    await cache.put(request, response.clone());
+  } catch {
+    // Falhas de cache (ex.: quota ou resposta não cacheável) não devem bloquear a rede.
+  }
+}
+
+/**
  * @param {Request} request
  * @param {string | null} fallbackUrl
  * @returns {Promise<Response>}
@@ -74,9 +89,7 @@ async function networkFirst(request, fallbackUrl) {
   const cache = await caches.open(RUNTIME_CACHE);
   try {
     const response = await fetch(request);
-    if (response.ok) {
-      await cache.put(request, response.clone());
-    }
+    await safeCachePut(cache, request, response);
     return response;
   } catch (error) {
     const cached = await cache.match(request);
@@ -99,9 +112,7 @@ async function cacheFirst(request) {
   const cached = await cache.match(request);
   if (cached !== undefined) return cached;
   const response = await fetch(request);
-  if (response.ok) {
-    await cache.put(request, response.clone());
-  }
+  await safeCachePut(cache, request, response);
   return response;
 }
 
@@ -138,6 +149,7 @@ sw.addEventListener("message", (event) => {
 sw.addEventListener("fetch", (event) => {
   const { request } = event;
   if (request.method !== "GET") return;
+  if (request.headers.has("range")) return;
 
   const url = new URL(request.url);
   if (url.origin !== sw.location.origin) return;
