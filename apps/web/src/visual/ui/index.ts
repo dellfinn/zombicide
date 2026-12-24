@@ -26,17 +26,21 @@ export {
 export {
   ArmorRollOverlay,
   CombatDiceOverlay,
+  DangerLevelUpBanner,
   ExtraActivationBanner,
   NecromancerSpawnOverlay,
   SearchRevealOverlay,
   SpawnCardOverlay,
+  SurvivorDeathBanner,
   type ArmorRollOverlayProps,
   type CombatDiceOverlayProps,
+  type DangerLevelUpBannerProps,
   type ExtraActivationBannerProps,
   type NecromancerSpawnOverlayProps,
   type SearchRevealOverlayProps,
   type SpawnCardData,
   type SpawnCardOverlayProps,
+  type SurvivorDeathBannerProps,
 } from "./EventOverlays";
 export {
   DANGER_META,

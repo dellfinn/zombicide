@@ -60,6 +60,7 @@ export function appendAttackItems(
         survivorName,
         armorTarget: atk.armorThreshold,
         rolls: atk.armorRolls,
+        currentHealth: atk.remainingHealth + atk.damageApplied,
       });
     } else {
       recordUnarmoredAttack(unarmoredByKey, atk, survivorName);

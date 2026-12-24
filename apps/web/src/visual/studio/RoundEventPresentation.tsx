@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { getSurvivorCardAsset } from "../hud/survivorCardAssets";
+import { DangerLevelUpBanner, SurvivorDeathBanner } from "../ui";
 import { TopEventBanner } from "./RoundEventBanners";
 import { CenterModalEvent, SideSpawnReveal } from "./RoundEventModals";
 import { resolveAutoDelayMs, type RoundPresentationItem } from "./roundPresentationQueue";
@@ -66,6 +68,37 @@ function renderPresentationItem(
     readonly onDismissAll: () => void;
   },
 ) {
+  if (current.kind === "danger_level_up") {
+    return (
+      <DangerLevelUpBanner
+        characterName={current.characterName}
+        xp={current.xp}
+        previousLevel={current.previousLevel}
+        nextLevel={current.nextLevel}
+        tableDangerChanged={current.tableDangerChanged}
+        previousTableDanger={current.previousTableDanger}
+        nextTableDanger={current.nextTableDanger}
+        hasPendingSkillChoice={current.hasPendingSkillChoice}
+        unlockedYellowAction={current.unlockedYellowAction}
+        onContinue={shared.onAdvance}
+      />
+    );
+  }
+  if (current.kind === "survivor_death") {
+    const asset = getSurvivorCardAsset(current.characterId, 0);
+    return (
+      <SurvivorDeathBanner
+        survivorName={current.survivorName}
+        portraitUrl={asset?.portraitUrl}
+        zoneId={current.zoneId}
+        causeLabel={current.causeLabel}
+        remainingSurvivors={current.remainingSurvivors}
+        previousTableDanger={current.previousTableDanger}
+        nextTableDanger={current.nextTableDanger}
+        onContinue={shared.onAdvance}
+      />
+    );
+  }
   if (current.kind === "zombie_movement" || current.kind === "zombie_attack") {
     return <TopEventBanner current={current} {...shared} />;
   }

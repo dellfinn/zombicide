@@ -69,6 +69,7 @@ export interface ArmorRollOverlayProps {
   readonly survivorName: string;
   readonly armorTarget: number;
   readonly rolls: readonly number[];
+  readonly currentHealth?: number;
   readonly canRerollWithShield?: boolean;
   readonly onRerollShield?: () => void;
   readonly onAccept?: () => void;

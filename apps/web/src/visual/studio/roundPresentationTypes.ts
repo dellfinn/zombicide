@@ -34,6 +34,7 @@ export type RoundPresentationItem =
       readonly survivorName: string;
       readonly armorTarget: number;
       readonly rolls: readonly number[];
+      readonly currentHealth?: number;
     }
   | {
       readonly id: string;
@@ -86,6 +87,32 @@ export type RoundPresentationItem =
       readonly zoneId?: string;
       readonly zombieTypeLabel: string;
       readonly reason: string;
+    }
+  | {
+      readonly id: string;
+      readonly kind: "danger_level_up";
+      readonly zoneId?: string;
+      readonly characterId: string;
+      readonly characterName: string;
+      readonly xp: number;
+      readonly previousLevel: DangerLevel;
+      readonly nextLevel: DangerLevel;
+      readonly tableDangerChanged: boolean;
+      readonly previousTableDanger: DangerLevel;
+      readonly nextTableDanger: DangerLevel;
+      readonly hasPendingSkillChoice: boolean;
+      readonly unlockedYellowAction: boolean;
+    }
+  | {
+      readonly id: string;
+      readonly kind: "survivor_death";
+      readonly characterId: string;
+      readonly survivorName: string;
+      readonly zoneId?: string;
+      readonly causeLabel?: string;
+      readonly remainingSurvivors: number;
+      readonly previousTableDanger?: DangerLevel;
+      readonly nextTableDanger?: DangerLevel;
     };
 
 export interface BuildPresentationInput {

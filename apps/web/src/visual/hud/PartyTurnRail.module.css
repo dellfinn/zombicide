@@ -231,6 +231,13 @@
   padding-top: 2px;
 }
 
+.memberNameRow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+}
+
 .memberName {
   font-family: "Cinzel", Georgia, "Times New Roman", serif;
   font-size: 13.5px;
@@ -245,6 +252,35 @@
   text-shadow:
     0 2px 4px rgba(0, 0, 0, 0.95),
     0 0 8px rgba(0, 0, 0, 0.75);
+}
+
+.skillPendingPill {
+  font-size: 8.5px;
+  font-weight: 800;
+  padding: 1px 5px;
+  border-radius: 3px;
+  background: rgba(156, 76, 18, 0.92);
+  border: 1px solid #f5b342;
+  color: #fff2d2;
+  letter-spacing: 0.05em;
+  flex-shrink: 0;
+  box-shadow: 0 0 8px rgba(245, 179, 66, 0.4);
+}
+
+.fallenBadge {
+  display: inline-flex;
+  align-items: center;
+  font-size: 9px;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 2px;
+  background: rgba(122, 22, 22, 0.94);
+  border: 1px solid #d45b52;
+  color: #fce2dd;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  filter: grayscale(0);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.72);
 }
 
 .activeTurn .memberName,
@@ -519,6 +555,12 @@
   font-size: 11.5px;
   line-height: 1.45;
   color: #b8a88e;
+}
+
+.tooltipTrackWrap {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(205, 167, 98, 0.24);
 }
 
 @media (max-width: 860px) {

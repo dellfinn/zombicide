@@ -165,6 +165,13 @@ function detectCriticalAttack(combat: SoloCombatSummary): boolean {
   return sixCount >= 2 || multiKill || combat.totalDamage >= 3 || (sixCount >= 1 && combat.enemyDefeated);
 }
 
+const DANGER_LABEL_PT: Readonly<Record<string, string>> = {
+  blue: "AZUL",
+  yellow: "AMARELO",
+  orange: "LARANJA",
+  red: "VERMELHO",
+};
+
 function appendLevelUpEvents(
   before: PlayableMatchState,
   after: PlayableMatchState,
@@ -172,13 +179,14 @@ function appendLevelUpEvents(
 ): void {
   for (const [charId, afterChar] of Object.entries(after.characters)) {
     const beforeChar = before.characters[charId];
-    if (!beforeChar) continue;
+    if (beforeChar === undefined) continue;
     if (beforeChar.dangerLevel !== afterChar.dangerLevel) {
+      const levelLabel = DANGER_LABEL_PT[afterChar.dangerLevel] ?? afterChar.dangerLevel.toUpperCase();
       events.push({
         kind: "kill",
         vfxId: "level_up_burst",
         targetSurvivorId: charId,
-        badgeText: `NÍVEL ${afterChar.dangerLevel.toUpperCase()}!`,
+        badgeText: `NÍVEL ${levelLabel}!`,
         badgeTone: "levelup",
       });
     }
@@ -306,7 +314,7 @@ export function resolveCommandVfxEvents(
       badgeText: totalXp > 0 ? `FOGO DE DRAGÃO · +${totalXp} XP` : "FOGO DE DRAGÃO!",
       badgeTone: "crit",
     });
-  } else if (command.type === "open_door" && result.doorAttempt?.opened) {
+  } else if (command.type === "open_door" && result.doorAttempt?.opened === true) {
     events.push({
       kind: "door",
       vfxId: "door_breach",

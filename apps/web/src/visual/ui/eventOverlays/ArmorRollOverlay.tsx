@@ -10,6 +10,7 @@ export function ArmorRollOverlay({
   survivorName,
   armorTarget,
   rolls,
+  currentHealth,
   canRerollWithShield = false,
   onRerollShield,
   onAccept,
@@ -21,6 +22,7 @@ export function ArmorRollOverlay({
     delayMs: pos * 100,
   }));
   const wounds = outcomes.filter((o) => !o.success).length;
+  const isFatal = currentHealth !== undefined && wounds >= currentHealth && wounds > 0;
 
   return (
     <dialog
@@ -77,6 +79,27 @@ export function ArmorRollOverlay({
             ))}
           </div>
 
+          {isFatal ? (
+            <div
+              role="alert"
+              style={{
+                marginTop: 10,
+                padding: "7px 12px",
+                borderRadius: 4,
+                background: "rgba(127, 29, 29, 0.88)",
+                border: "1px solid #f87171",
+                color: "#fee2e2",
+                fontSize: 12,
+                fontWeight: 700,
+                textAlign: "center",
+                letterSpacing: "0.02em",
+              }}
+            >
+              GOLPE FATAL: {survivorName} tem {currentHealth} PV e sofreu {wounds} ferimento
+              {wounds > 1 ? "s" : ""}.
+            </div>
+          ) : null}
+
           <div className={styles.armorActionsRow}>
             {canRerollWithShield && onRerollShield ? (
               <OrnateButton
@@ -90,13 +113,15 @@ export function ArmorRollOverlay({
             ) : null}
             {onAccept ? (
               <OrnateButton
-                variant={wounds > 0 ? "default" : "primary"}
+                variant={isFatal ? "danger" : wounds > 0 ? "default" : "primary"}
                 size="sm"
                 onClick={onAccept}
               >
-                {wounds > 0
-                  ? `Aceitar (${wounds} ferimento${wounds > 1 ? "s" : ""})`
-                  : "Sem ferimentos!"}
+                {isFatal
+                  ? "Confirmar queda"
+                  : wounds > 0
+                    ? `Aceitar (${wounds} ferimento${wounds > 1 ? "s" : ""})`
+                    : "Sem ferimentos!"}
               </OrnateButton>
             ) : null}
           </div>

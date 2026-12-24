@@ -34,7 +34,8 @@ export type AudioEvent =
         | "objective"
         | "injury"
         | "survivorDeath"
-        | "equipment";
+        | "equipment"
+        | "level";
     }
   | { type: "horde"; enemies: readonly string[] }
   | {

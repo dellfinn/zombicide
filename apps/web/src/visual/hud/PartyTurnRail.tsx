@@ -13,6 +13,7 @@ import {
 import {
   ActionPips,
   DANGER_META,
+  DangerTrackBar,
   HealthPips,
   resolveDangerLevelFromXp,
   type DangerLevel,
@@ -244,24 +245,31 @@ export function PartyTurnRail({
               </span>
 
               <span className={styles.memberInfo}>
-                <span className={styles.memberName}>
-                  {isFirstPlayer ? (
-                    <Crown
-                      size={11}
-                      aria-label="Primeiro Jogador"
-                      style={{ color: "#f5c55a", marginRight: 4, verticalAlign: "-1px" }}
-                    />
+                <span className={styles.memberNameRow}>
+                  <span className={styles.memberName}>
+                    {isFirstPlayer ? (
+                      <Crown
+                        size={11}
+                        aria-label="Primeiro Jogador"
+                        style={{ color: "#f5c55a", marginRight: 4, verticalAlign: "-1px" }}
+                      />
+                    ) : null}
+                    {sheet.name}
+                    {sheet.isActiveTurn && !isDefeated && !isEscaped
+                      ? " ★"
+                      : isEscaped
+                        ? " · Escapou ✓"
+                        : hasActed
+                          ? " ✓"
+                          : ""}
+                  </span>
+                  {hasPendingSkill && !isDefeated ? (
+                    <span className={styles.skillPendingPill}>+SKILL</span>
                   ) : null}
-                  {sheet.name}
-                  {sheet.isActiveTurn && !isDefeated && !isEscaped
-                    ? " ★"
-                    : isEscaped
-                      ? " · Escapou ✓"
-                      : hasActed
-                        ? " ✓"
-                        : ""}
                 </span>
-                {isInvisible || speedBonusMoves > 0 || hasPendingSkill ? (
+                {isDefeated ? (
+                  <span className={styles.fallenBadge}>CAÍDO</span>
+                ) : isInvisible || speedBonusMoves > 0 ? (
                   <span
                     style={{
                       display: "inline-flex",
@@ -301,22 +309,6 @@ export function PartyTurnRail({
                         }}
                       >
                         +{speedBonusMoves} MOV
-                      </span>
-                    ) : null}
-                    {hasPendingSkill ? (
-                      <span
-                        style={{
-                          fontSize: 8.5,
-                          fontWeight: 800,
-                          padding: "1px 4px",
-                          borderRadius: 3,
-                          background: "rgba(156, 76, 18, 0.9)",
-                          border: "1px solid #f5b342",
-                          color: "#fff2d2",
-                          letterSpacing: "0.04em",
-                        }}
-                      >
-                        +SKILL
                       </span>
                     ) : null}
                   </span>
@@ -428,6 +420,9 @@ export function PartyTurnRail({
                       evoluir.
                     </p>
                   )}
+                  <div className={styles.tooltipTrackWrap}>
+                    <DangerTrackBar xp={sheet.xp} showLabels={false} />
+                  </div>
                 </div>
               </div>
             ) : null}

@@ -5,6 +5,8 @@ export { NecromancerSpawnOverlay } from "./NecromancerSpawnOverlay";
 export { SearchRevealOverlay } from "./SearchRevealOverlay";
 export { CombatDiceOverlay } from "./CombatDiceOverlay";
 export { ArmorRollOverlay } from "./ArmorRollOverlay";
+export { DangerLevelUpBanner, type DangerLevelUpBannerProps } from "./DangerLevelUpBanner";
+export { SurvivorDeathBanner, type SurvivorDeathBannerProps } from "./SurvivorDeathBanner";
 export {
   OFFICIAL_BANDS_ORDER,
   PIP_POSITIONS,

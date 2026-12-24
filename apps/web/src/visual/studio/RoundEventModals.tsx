@@ -229,6 +229,7 @@ export function CenterModalEvent({
           survivorName={current.survivorName}
           armorTarget={current.armorTarget}
           rolls={current.rolls}
+          currentHealth={current.currentHealth}
           onAccept={onAdvance}
         />
       ) : (

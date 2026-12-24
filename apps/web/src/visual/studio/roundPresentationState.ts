@@ -37,6 +37,7 @@ export const AUTO_ADVANCE_MS = {
   doubleSpawn: 2800,
   necromancer: 3000,
   extraActivation: 2600,
+  dangerLevelUp: 4200,
 } as const;
 
 export function resolveAutoDelayMs(current: RoundPresentationItem | undefined): number | null {
@@ -53,6 +54,10 @@ export function resolveAutoDelayMs(current: RoundPresentationItem | undefined): 
   }
   if (current.kind === "necromancer") return AUTO_ADVANCE_MS.necromancer;
   if (current.kind === "extra_activation") return AUTO_ADVANCE_MS.extraActivation;
+  if (current.kind === "danger_level_up") {
+    return current.tableDangerChanged ? null : AUTO_ADVANCE_MS.dangerLevelUp;
+  }
+  // survivor_death e escalada de Perigo da Mesa aguardam clique em Continuar
   return null;
 }
 

@@ -173,6 +173,16 @@ export function audioForSoloResult(
     events.push({ type: "objective" });
   }
   if (command.type === "attack") appendAttackAudio(before, result, events);
+  if (command.type !== "attack") {
+    const anyLeveledUp = Object.entries(result.state.match.characters).some(
+      ([charId, afterChar]) =>
+        before.characters[charId] !== undefined &&
+        before.characters[charId].dangerLevel !== afterChar.dangerLevel,
+    );
+    if (anyLeveledUp) {
+      events.push({ type: "level" });
+    }
+  }
   appendRoundAudio(before, result, events, deferSpawnHorde);
   return events;
 }

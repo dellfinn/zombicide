@@ -46,6 +46,7 @@ import {
   hasPendingRulesDecision,
   shouldDeferAutoEndTurn,
 } from "./presentationGate";
+import { buildMatchTransitionPresentationItems } from "./transitionEvents";
 import { resolveVaultDoorClickAction } from "./vaultHelpers";
 import { getNextAttackMode } from "./weaponSelection";
 
@@ -263,10 +264,23 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
         setEnemyMovements(moves);
         setMovementSeq((v) => v + 1);
       }
+      const autoEndTransitions = buildMatchTransitionPresentationItems(
+        soloState.match,
+        autoEndResult.state.match,
+      );
       if (autoEndResult.roundResolution) {
         const rr = autoEndResult.roundResolution;
         setZombiePhaseNotice(hordeNotice(rr, match));
-        enqueueRoundResolutionPresentation(rr, autoEndResult.state);
+        const roundQueue = buildRoundQueue(rr, autoEndResult.state);
+        const combined = [...roundQueue, ...autoEndTransitions];
+        if (combined.some((item) => item.kind === "zombie_movement")) {
+          setEnemyMovements({});
+        }
+        if (combined.length > 0) {
+          setPresentationQueue(combined);
+        }
+      } else if (autoEndTransitions.length > 0) {
+        setPresentationQueue(autoEndTransitions);
       }
       setSoloState(autoEndResult.state);
       const nextActive = autoEndResult.state.match.participants.find(
@@ -295,7 +309,8 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
     appendLog,
     emitAudio,
     showCommandEffects,
-    enqueueRoundResolutionPresentation,
+    buildRoundQueue,
+    setPresentationQueue,
     audioRevisionGate,
     setEnemyMovements,
     setMovementSeq,
@@ -419,10 +434,14 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
 
       const resolvedRound = result.roundResolution ?? autoEndResult?.roundResolution;
       const roundQueue = resolvedRound ? buildRoundQueue(resolvedRound, finalState) : [];
+      const transitionQueue = buildMatchTransitionPresentationItems(
+        soloState.match,
+        finalState.match,
+      );
       if (resolvedRound) {
         setZombiePhaseNotice(hordeNotice(resolvedRound, match));
       }
-      const combinedQueue = [...doorQueue, ...roundQueue];
+      const combinedQueue = [...doorQueue, ...roundQueue, ...transitionQueue];
       if (combinedQueue.some((item) => item.kind === "zombie_movement")) {
         setEnemyMovements({});
       }
@@ -682,9 +701,22 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
         }
       }
 
+      const seqTransitions = buildMatchTransitionPresentationItems(
+        soloState.match,
+        finalState.match,
+      );
       if (latestRoundResolution) {
         setZombiePhaseNotice(formatZombiePhaseSummary(latestRoundResolution));
-        enqueueRoundResolutionPresentation(latestRoundResolution, finalState);
+        const roundQueue = buildRoundQueue(latestRoundResolution, finalState);
+        const combined = [...roundQueue, ...seqTransitions];
+        if (combined.some((item) => item.kind === "zombie_movement")) {
+          setEnemyMovements({});
+        }
+        if (combined.length > 0) {
+          setPresentationQueue(combined);
+        }
+      } else if (seqTransitions.length > 0) {
+        setPresentationQueue(seqTransitions);
       }
 
       if (autoEndResult) {
@@ -712,7 +744,8 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
       appendLog,
       emitAudio,
       showCommandEffects,
-      enqueueRoundResolutionPresentation,
+      buildRoundQueue,
+      setPresentationQueue,
       audioRevisionGate,
       presentationQueue.length,
       isTradeModalOpen,
@@ -936,7 +969,6 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
       targetedEnemyId,
       appendLog,
       emitAudio,
-      showCommandEffects,
       enqueueRoundResolutionPresentation,
       audioRevisionGate,
       setInteractionMode,

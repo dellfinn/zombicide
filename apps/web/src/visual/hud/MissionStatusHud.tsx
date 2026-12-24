@@ -130,6 +130,12 @@ export function MissionStatusHud({
                           </span>
                         </span>
 
+                        {isDefeated ? (
+                          <span className={styles.initDeadSkullPin} aria-hidden="true">
+                            <Skull size={11} />
+                          </span>
+                        ) : null}
+
                         {sheet.isActiveTurn ? (
                           <img
                             src={activeChevronUrl}
@@ -181,7 +187,10 @@ export function MissionStatusHud({
               className={`${styles.lowerFiligree} ${styles.lowerFiligreeRight}`}
               draggable={false}
             />
-            <div className={styles.tableDangerRibbonBorder}>
+            <div
+              key={tableDanger}
+              className={`${styles.tableDangerRibbonBorder} ${styles.tableDangerPulse}`}
+            >
               <div
                 className={styles.tableDangerRibbonInner}
                 aria-label={`Perigo da mesa: ${dangerMeta.label}, ${view.roundLabel}, nível de pressão ${view.pressureLevel}`}

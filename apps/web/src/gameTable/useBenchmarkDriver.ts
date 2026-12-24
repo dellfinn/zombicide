@@ -32,6 +32,7 @@ export interface ZombicideBenchmarkDriverApi {
   readonly stepNextDeterministic: () => BenchmarkStepResult;
   readonly dispatchCommand: (command: SoloCommand) => void;
   readonly dismissOverlays: () => void;
+  readonly previewUiEvent: (kind: "danger_level_up" | "survivor_death") => void;
 }
 
 declare global {
@@ -110,6 +111,103 @@ export function useBenchmarkDriver({ state, actions }: UseBenchmarkDriverParams)
         const current = latestRef.current.state;
         current.setDiceRoll(null);
         current.handleDismissAllPresentation();
+      },
+      previewUiEvent: (kind) => {
+        const current = latestRef.current.state;
+        const { soloState } = current;
+        current.setDiceRoll(null);
+        if (kind === "danger_level_up") {
+          const clovisId = soloState.match.participants[0]?.characterId ?? "clovis";
+          const clovis = soloState.match.characters[clovisId];
+          if (clovis !== undefined) {
+            const nextChars = {
+              ...soloState.match.characters,
+              [clovisId]: {
+                ...clovis,
+                xp: 19,
+                dangerLevel: "orange" as const,
+                actionsRemaining: 4,
+                pendingSkillChoices: [],
+              },
+            };
+            current.setSoloState({
+              ...soloState,
+              match: {
+                ...soloState.match,
+                round: 4,
+                characters: nextChars,
+              },
+            });
+          }
+          current.setPresentationQueue([
+            {
+              id: `preview-danger-${Date.now()}`,
+              kind: "danger_level_up",
+              characterId: clovisId,
+              characterName: soloState.match.characterDefinitions[clovisId]?.name ?? "Clovis",
+              xp: 19,
+              previousLevel: "yellow",
+              nextLevel: "orange",
+              tableDangerChanged: true,
+              previousTableDanger: "yellow",
+              nextTableDanger: "orange",
+              hasPendingSkillChoice: true,
+              unlockedYellowAction: false,
+            },
+          ]);
+          return;
+        }
+        const nellyId =
+          soloState.match.participants.find((p) => p.characterId === "nelly")?.characterId ??
+          soloState.match.participants[1]?.characterId ??
+          "nelly";
+        const firstId = soloState.match.participants[0]?.characterId;
+        const nelly = soloState.match.characters[nellyId];
+        if (nelly !== undefined) {
+          const nextChars = {
+            ...soloState.match.characters,
+            ...(firstId !== undefined && soloState.match.characters[firstId] !== undefined
+              ? {
+                  [firstId]: {
+                    ...soloState.match.characters[firstId],
+                    xp: 11,
+                    dangerLevel: "yellow" as const,
+                  },
+                }
+              : {}),
+            [nellyId]: {
+              ...nelly,
+              health: 0,
+              xp: 19,
+              dangerLevel: "orange" as const,
+              actionsRemaining: 0,
+            },
+          };
+          current.setSoloState({
+            ...soloState,
+            match: {
+              ...soloState.match,
+              round: 4,
+              characters: nextChars,
+            },
+          });
+        }
+        current.setPresentationQueue([
+          {
+            id: `preview-death-${Date.now()}`,
+            kind: "survivor_death",
+            characterId: nellyId,
+            survivorName: soloState.match.characterDefinitions[nellyId]?.name ?? "Nelly",
+            zoneId: nelly?.zoneId ?? "B2",
+            causeLabel: "Ataque Zumbi",
+            remainingSurvivors: Math.max(
+              0,
+              Object.values(soloState.match.characters).filter((c) => c.health > 0).length - 1,
+            ),
+            previousTableDanger: "orange",
+            nextTableDanger: "yellow",
+          },
+        ]);
       },
     };
 
