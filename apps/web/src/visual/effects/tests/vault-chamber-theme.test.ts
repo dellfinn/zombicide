@@ -115,6 +115,13 @@ describe("visual/effects/vaultChamberTheme", () => {
       );
     }
 
+    // Ferro forjado deve manter roughness fosca e normalScale suave (sem aliasing especular)
+    assert.ok(yellowIron.roughness >= 0.55, "Ferro forjado deve evitar roughness espelhada");
+    assert.ok(
+      yellowIron.normalScale.x <= 0.3,
+      "Ferro forjado deve manter normalScale suave para evitar chuvisco especular",
+    );
+
     // Re-aplicar tema reutiliza o material da instância (zero vazamento em re-render)
     applyVaultChamberMaterials(yellowRoot, {
       color: "yellow",

@@ -7,6 +7,8 @@ export const OUTSKIRTS_GROUND_Y = -0.165;
 export type OutskirtsSurfacePattern =
   | "stone"
   | "stone_moss"
+  | "stone_slab"
+  | "stone_slab_moss"
   | "wood"
   | "bark"
   | "plaster"
@@ -33,37 +35,37 @@ export const OUTSKIRTS_MATERIAL_PALETTE: Readonly<Record<string, OutskirtsMateri
     roughness: 0.9,
     metalness: 0.03,
     bumpScale: 0.045,
-    normalScale: 1.05,
+    normalScale: 0.65,
     grainPattern: "stone",
-    surfacePattern: "stone",
-    uvRepeat: [1.5, 1.5],
+    surfacePattern: "stone_slab",
+    uvRepeat: [1.2, 1.2],
   },
   Mat_Outskirts_StoneMid: {
     color: "#525a64",
     roughness: 0.86,
     metalness: 0.03,
     bumpScale: 0.04,
-    normalScale: 0.95,
+    normalScale: 0.62,
     grainPattern: "stone",
-    surfacePattern: "stone",
-    uvRepeat: [1.5, 1.5],
+    surfacePattern: "stone_slab",
+    uvRepeat: [1.2, 1.2],
   },
   Mat_Outskirts_StoneMoss: {
     color: "#3d4d3e",
     roughness: 0.93,
     metalness: 0.0,
     bumpScale: 0.05,
-    normalScale: 1.1,
+    normalScale: 0.68,
     grainPattern: "stone",
-    surfacePattern: "stone_moss",
-    uvRepeat: [1.5, 1.5],
+    surfacePattern: "stone_slab_moss",
+    uvRepeat: [1.2, 1.2],
   },
   Mat_Outskirts_PlasterAged: {
     color: "#6f675b",
     roughness: 0.9,
     metalness: 0.0,
     bumpScale: 0.024,
-    normalScale: 0.65,
+    normalScale: 0.55,
     grainPattern: "plaster",
     surfacePattern: "plaster",
     uvRepeat: [1.25, 1.25],
@@ -73,40 +75,40 @@ export const OUTSKIRTS_MATERIAL_PALETTE: Readonly<Record<string, OutskirtsMateri
     roughness: 0.84,
     metalness: 0.0,
     bumpScale: 0.032,
-    normalScale: 0.9,
+    normalScale: 0.65,
     grainPattern: "wood",
     surfacePattern: "wood",
-    uvRepeat: [1.5, 1.5],
+    uvRepeat: [1.35, 1.35],
   },
   Mat_Outskirts_WoodCharred: {
     color: "#2b231e",
     roughness: 0.92,
     metalness: 0.0,
     bumpScale: 0.038,
-    normalScale: 0.95,
+    normalScale: 0.68,
     grainPattern: "wood",
     surfacePattern: "wood",
-    uvRepeat: [1.5, 1.5],
+    uvRepeat: [1.35, 1.35],
   },
   Mat_Outskirts_RoofSlate: {
     color: "#333c4a",
     roughness: 0.78,
     metalness: 0.06,
     bumpScale: 0.035,
-    normalScale: 1.15,
+    normalScale: 0.9,
     grainPattern: "stone",
     surfacePattern: "roof",
     uvRepeat: [2.0, 2.0],
   },
   Mat_Outskirts_IronDark: {
     color: "#3f4550",
-    roughness: 0.46,
-    metalness: 0.84,
-    bumpScale: 0.018,
-    normalScale: 0.6,
+    roughness: 0.58,
+    metalness: 0.68,
+    bumpScale: 0.012,
+    normalScale: 0.24,
     grainPattern: "metal",
     surfacePattern: "metal",
-    uvRepeat: [2.0, 2.0],
+    uvRepeat: [1.0, 1.0],
   },
   Mat_Outskirts_BarkDead: {
     color: "#3f342b",
@@ -390,21 +392,70 @@ function samplePlasterSurface(x: number, y: number, size: number, seed: number):
   return { shade, height, roughness, tintR: 1.02, tintG: 1.0, tintB: 0.95 };
 }
 
-function sampleMetalSurface(x: number, y: number, size: number, seed: number): SurfaceSample {
-  const hammer = fbm2D(x * 1.5, y * 1.5, seed + 13, size);
-  const brush = smoothNoise2D(x * 2, y * 0.4, 6, seed + 47, size);
-  const rustMask = fbm2D(x, y, seed + 83, size) > 0.68 ? 0.35 : 0;
+/**
+ * Pedra talhada/granulada sem grade falsa de tijolos — ideal para malhas
+ * que já possuem blocos ou lajes modelados fisicamente em 3D (piso da cripta,
+ * paredes modulares do tabuleiro e arcos/ruínas do outskirts).
+ */
+function sampleStoneSlabSurface(
+  x: number,
+  y: number,
+  size: number,
+  seed: number,
+  withMoss: boolean,
+): SurfaceSample {
+  const macro = smoothNoise2D(x, y, 32, seed + 7, size);
+  const mineral = fbm2D(x, y, seed + 29, size);
+  const fineGrain = smoothNoise2D(x, y, 8, seed + 59, size);
+  const microPit = smoothNoise2D(x, y, 4, seed + 83, size) < 0.14 ? 0.12 : 0;
+  const hairlineCrack = Math.abs(smoothNoise2D(x, y, 24, seed + 71, size) - 0.5) < 0.012 ? 0.16 : 0;
 
-  const shade = 0.76 + hammer * 0.32 + (brush - 0.5) * 0.2;
-  const height = 0.42 + hammer * 0.3 + brush * 0.18;
-  const roughness = Math.min(0.92, 0.34 + (1 - brush) * 0.28 + rustMask * 0.4);
+  let shade =
+    (0.84 + macro * 0.24) * (0.86 + mineral * 0.26) +
+    (fineGrain - 0.5) * 0.1 -
+    microPit * 0.45 -
+    hairlineCrack * 0.4;
+  const height =
+    0.5 + (macro - 0.5) * 0.18 + (mineral - 0.5) * 0.22 - microPit * 0.3 - hairlineCrack * 0.25;
+  let roughness = Math.min(0.97, 0.78 + (1 - mineral) * 0.18 + microPit * 0.1);
+  let tintR = 1;
+  let tintG = 1;
+  let tintB = 1;
+
+  if (withMoss) {
+    const mossField = fbm2D(x, y, seed + 97, size);
+    const m = mossField > 0.52 ? Math.min(0.82, (mossField - 0.52) * 2.2) : 0;
+    tintR = 1 - m * 0.3;
+    tintG = 1 + m * 0.25;
+    tintB = 1 - m * 0.34;
+    shade = shade * (1 - m * 0.12);
+    roughness = Math.min(0.98, roughness + m * 0.1);
+  }
+
+  return { shade, height, roughness, tintR, tintG, tintB };
+}
+
+/**
+ * Ferro forjado fosco/acetinado com variação suave de pátina.
+ * Evita ruído de alta frequência e roughness baixa demais para eliminar
+ * aliasing especular ("chuvisco branco") em bordas metálicas finas.
+ */
+function sampleMetalSurface(x: number, y: number, size: number, seed: number): SurfaceSample {
+  const patina = smoothNoise2D(x, y, 32, seed + 13, size);
+  const forged = smoothNoise2D(x, y, 16, seed + 47, size);
+  const rustField = fbm2D(x, y, seed + 83, size);
+  const rustMask = rustField > 0.66 ? Math.min(0.45, (rustField - 0.66) * 1.4) : 0;
+
+  const shade = 0.84 + patina * 0.22 + (forged - 0.5) * 0.1;
+  const height = 0.48 + patina * 0.14 + (forged - 0.5) * 0.1;
+  const roughness = Math.min(0.92, 0.56 + (1 - patina) * 0.18 + rustMask * 0.26);
   return {
     shade,
     height,
     roughness,
-    tintR: 1 + rustMask * 0.28,
-    tintG: 1 - rustMask * 0.05,
-    tintB: 1 - rustMask * 0.22,
+    tintR: 1 + rustMask * 0.24,
+    tintG: 1 - rustMask * 0.04,
+    tintB: 1 - rustMask * 0.18,
   };
 }
 
@@ -436,6 +487,12 @@ export function getOutskirtsPbrTextures(
           break;
         case "stone_moss":
           s = sampleStoneSurface(x, y, size, seed, true);
+          break;
+        case "stone_slab":
+          s = sampleStoneSlabSurface(x, y, size, seed, false);
+          break;
+        case "stone_slab_moss":
+          s = sampleStoneSlabSurface(x, y, size, seed, true);
           break;
         case "wood":
           s = sampleWoodSurface(x, y, size, seed, false);
@@ -474,13 +531,17 @@ export function getOutskirtsPbrTextures(
   }
 
   const normalStrength =
-    theme.surfacePattern === "bark" || theme.surfacePattern === "roof"
-      ? 2.8
-      : theme.surfacePattern === "stone" || theme.surfacePattern === "stone_moss"
-        ? 2.4
-        : theme.surfacePattern === "wood"
-          ? 2.1
-          : 1.5;
+    theme.surfacePattern === "metal"
+      ? 0.45
+      : theme.surfacePattern === "stone_slab" || theme.surfacePattern === "stone_slab_moss"
+        ? 1.15
+        : theme.surfacePattern === "plaster"
+          ? 1.1
+          : theme.surfacePattern === "wood"
+            ? 1.35
+            : theme.surfacePattern === "bark" || theme.surfacePattern === "roof"
+              ? 2.1
+              : 1.8;
 
   const set: ProceduralPbrTextureSet = {
     map: createTiledTexture(albedoData, size, theme.uvRepeat, true),
