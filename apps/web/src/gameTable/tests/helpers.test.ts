@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { createSoloMatch } from "../../../../../packages/engine/singleplayer/index.ts";
 import {
+  buildActiveTurnFocusKey,
   buildCombatDiceRoll,
   computeCombinedZoneBounds,
   computeEnemyMovements,
@@ -148,5 +149,36 @@ describe("gameTable/helpers (Camada 1)", () => {
     assert.equal(resolveSurvivorPathWaypoints(["t0:n"], "t0:n", zoneBounds), undefined);
     assert.equal(resolveSurvivorPathWaypoints(["t0:n", "t0:c"], "t0:s", zoneBounds), undefined);
     assert.equal(resolveSurvivorPathWaypoints(undefined, "t0:c", zoneBounds), undefined);
+  });
+
+  it("buildActiveTurnFocusKey refoca a câmera ao entrar ou sair de criptas sem mexer em movimentos normais no tabuleiro", () => {
+    const onBoardA = buildActiveTurnFocusKey({
+      matchId: "m1",
+      round: 1,
+      activePlayerId: "solo-1",
+      activeZoneId: "t0:ne",
+    });
+    const onBoardB = buildActiveTurnFocusKey({
+      matchId: "m1",
+      round: 1,
+      activePlayerId: "solo-1",
+      activeZoneId: "t0:c",
+    });
+    const inYellowVault = buildActiveTurnFocusKey({
+      matchId: "m1",
+      round: 1,
+      activePlayerId: "solo-1",
+      activeZoneId: "vault:yellow",
+    });
+    const inVioletVault = buildActiveTurnFocusKey({
+      matchId: "m1",
+      round: 1,
+      activePlayerId: "solo-1",
+      activeZoneId: "vault:violet",
+    });
+
+    assert.equal(onBoardA, onBoardB);
+    assert.notEqual(onBoardA, inYellowVault);
+    assert.notEqual(inYellowVault, inVioletVault);
   });
 });

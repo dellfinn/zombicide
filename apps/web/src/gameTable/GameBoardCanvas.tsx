@@ -53,7 +53,7 @@ import { createVigiliaWebGpuRenderer, resolveR3fCanvas } from "../visual/rendere
 import { SurvivorsLayer } from "../visual/survivors";
 import { GameLoadingOverlay } from "../visual/ui/GameLoadingOverlay";
 import { ActiveTurnCameraFocus, PresentationCameraFocus } from "./CameraFocusControllers";
-import { GAME_TABLE_CAMERA_CONFIG, type InteractionMode } from "./helpers";
+import { buildActiveTurnFocusKey, GAME_TABLE_CAMERA_CONFIG, type InteractionMode } from "./helpers";
 import type { GameTableState } from "./useGameTableState";
 import type { GameTableViewModels } from "./useGameTableViewModels";
 import { buildVaultDoorLabel, isVaultDoorLocked } from "./vaultHelpers";
@@ -542,7 +542,12 @@ export const GameBoardCanvas = memo(function GameBoardCanvas({
           />
           <ActiveTurnCameraFocus
             controllerRef={cameraControllerRef}
-            turnKey={`${match.matchId}:${match.round}:${match.activePlayerId}`}
+            turnKey={buildActiveTurnFocusKey({
+              matchId: match.matchId,
+              round: match.round,
+              activePlayerId: match.activePlayerId,
+              activeZoneId,
+            })}
             position={activeHeroPosition}
             reducedMotion={reducedMotion}
             enabled={match.mission.status === "in_progress" && !hasBlockingDialog}

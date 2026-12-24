@@ -187,3 +187,16 @@ export function computeCombinedZoneBounds(
     depth: Math.max(1, maxZ - minZ),
   };
 }
+
+export function buildActiveTurnFocusKey(params: {
+  readonly matchId: string;
+  readonly round: number;
+  readonly activePlayerId: string;
+  readonly activeZoneId: ZoneId | null;
+}): string {
+  const locationSegment =
+    params.activeZoneId !== null && params.activeZoneId.startsWith("vault:")
+      ? params.activeZoneId
+      : "board";
+  return `${params.matchId}:${params.round}:${params.activePlayerId}:${locationSegment}`;
+}
