@@ -19,6 +19,7 @@ function finalizeVaultArtifactPickup(
   const artifactEv = missionRes.events.find((e) => e.type === "VAULT_ARTIFACT_TAKEN");
   const artifactId = artifactEv?.type === "VAULT_ARTIFACT_TAKEN" ? artifactEv.artifactId : "";
   let nextInv = state.match.inventories[activeCharId];
+  let addedArtifact = false;
   if (artifactId.length > 0) {
     const instance: ItemInstance = {
       instanceId: `vault:${vaultId}:${artifactId}#${state.match.revision + 1}`,
@@ -28,7 +29,10 @@ function finalizeVaultArtifactPickup(
       ...getBodyContextForCharacter(state, activeCharId),
       preferSlot: "backpack",
     });
-    if (lootRes.ok) nextInv = lootRes.inventory;
+    if (lootRes.ok) {
+      nextInv = lootRes.inventory;
+      addedArtifact = true;
+    }
   }
   const nextCharacters: Record<string, CharacterState> = {
     ...state.match.characters,
@@ -53,6 +57,12 @@ function finalizeVaultArtifactPickup(
         mission: missionRes.state,
         inventories: { ...state.match.inventories, [activeCharId]: nextInv },
         characters: nextCharacters,
+        conservation: addedArtifact
+          ? {
+              ...state.match.conservation,
+              expectedEquipmentCards: state.match.conservation.expectedEquipmentCards + 1,
+            }
+          : state.match.conservation,
       },
     },
     message: `${actorName} coletou o artefato de cofre ${artifactId} (-1 ação, não conta como Procura).`,

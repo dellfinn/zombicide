@@ -8,9 +8,8 @@
   align-items: center;
   justify-content: center;
   padding: 20px;
-  background: radial-gradient(circle at 50% 45%, rgba(15, 11, 8, 0.68), rgba(4, 3, 2, 0.88));
-  backdrop-filter: blur(4px);
-  animation: bpFadeIn 160ms ease-out;
+  background: radial-gradient(circle at 50% 45%, rgba(12, 9, 6, 0.78), rgba(4, 3, 2, 0.92));
+  animation: bpFadeIn 140ms ease-out;
 }
 
 .dialogBox {

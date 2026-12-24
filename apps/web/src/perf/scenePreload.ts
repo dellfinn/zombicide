@@ -1,5 +1,7 @@
 import { loadGltfAsset } from "../visual/assets/assetLoader.ts";
 import { PIECE_MANIFEST, resolveAssetUrl } from "../visual/assets/assetManifest.ts";
+import { prewarmEnemyModelPool } from "../visual/enemies/enemyModelPool.ts";
+import { EQUIPMENT_CARD_CATALOG } from "../visual/hud/equipmentCardCatalog.ts";
 import { collectWarmupEnemyAssetUrls } from "./shaderWarmup.ts";
 
 export interface ScenePreloadSurvivorInput {
@@ -136,6 +138,10 @@ export async function preloadBoardSceneAssets(
   }
 
   if (!isCancelled()) {
+    if (options.loadAsset === undefined) {
+      prewarmEnemyModelPool(options.baseUrl);
+      scheduleEquipmentCardArtPrewarm(options.baseUrl);
+    }
     options.onProgress?.({ loaded: settledCount, total: totalUrls, percent: 100 });
   }
 
@@ -145,4 +151,41 @@ export async function preloadBoardSceneAssets(
     failedCount,
     timedOut,
   };
+}
+
+let equipmentCardArtsWarmed = false;
+
+/**
+ * Pré-carrega e decodifica em segundo plano as artes `.webp` do baralho base
+ * de Black Plague para evitar bloqueio de decodificação de imagem na primeira
+ * abertura do modal de busca (`search`).
+ */
+export function scheduleEquipmentCardArtPrewarm(baseUrl?: string): void {
+  if (equipmentCardArtsWarmed || typeof Image === "undefined") return;
+  equipmentCardArtsWarmed = true;
+
+  const coreEntries = Object.values(EQUIPMENT_CARD_CATALOG).filter((entry) => entry.isBlackPlague);
+  const runBatch = () => {
+    for (const entry of coreEntries) {
+      const cleanPath = entry.imagePath.replace(/^\/+/, "");
+      const src =
+        baseUrl === undefined || baseUrl === "" || baseUrl === "/"
+          ? `/${cleanPath}`
+          : `${baseUrl.replace(/\/+$/, "")}/${cleanPath}`;
+      const img = new Image();
+      img.decoding = "async";
+      img.src = src;
+      if (typeof img.decode === "function") {
+        void img.decode().catch(() => {
+          /* ignora falhas de rede/decode em segundo plano */
+        });
+      }
+    }
+  };
+
+  if (typeof window !== "undefined" && typeof window.requestIdleCallback === "function") {
+    window.requestIdleCallback(runBatch, { timeout: 1500 });
+  } else {
+    setTimeout(runBatch, 150);
+  }
 }

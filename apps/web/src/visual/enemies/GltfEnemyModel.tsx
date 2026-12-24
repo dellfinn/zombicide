@@ -1,15 +1,14 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { memo, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
-import * as THREE from "three";
-import { CharacterAnimationController, type VisualAnimationState } from "../animations";
-import {
-  ENEMY_BOARD_SCALE,
-  getLoadedModelWithAnimationsSync,
-  loadModelWithAnimations,
-  stableHash32,
-} from "../assets";
-import { attachNecromancerSignatureProps, prepareCharacterGltfHierarchy } from "../equipment";
+import type { VisualAnimationState } from "../animations";
+import { loadModelWithAnimations, stableHash32 } from "../assets";
 import { sharedEnemyAnimationScheduler } from "./enemyAnimationScheduler";
+import {
+  acquirePooledEnemyInstanceSync,
+  buildEnemyGltfInstance,
+  releasePooledEnemyInstance,
+  type PooledEnemyInstance,
+} from "./enemyModelPool";
 import type { EnemyArchetype } from "./types";
 
 export interface GltfEnemyModelProps {
@@ -28,8 +27,7 @@ type EnemyModelLoadStatus = "loading" | "loaded" | "error";
 
 interface EnemyLoadedEntry {
   readonly key: string;
-  readonly wrapper: THREE.Group;
-  readonly controller: CharacterAnimationController | null;
+  readonly pooled: PooledEnemyInstance;
 }
 
 function buildEnemyCacheKey(
@@ -38,68 +36,6 @@ function buildEnemyCacheKey(
   animationUrl: string | undefined,
 ): string {
   return `${enemyId}|${modelUrl}|${animationUrl ?? ""}`;
-}
-
-function computeEnemyScale(
-  scene: THREE.Object3D,
-  modelUrl: string,
-  targetHeight: number,
-  targetDiameter: number,
-): { scale: number; center: THREE.Vector3; minY: number } {
-  scene.updateMatrixWorld(true);
-  const box = new THREE.Box3();
-  scene.traverse((node) => {
-    if (node instanceof THREE.Mesh && node.visible) box.expandByObject(node);
-  });
-  const size = box.getSize(new THREE.Vector3());
-  const center = box.getCenter(new THREE.Vector3());
-  const diameter = Math.hypot(size.x, size.z);
-  const scale =
-    modelUrl.includes("/previews/") || box.isEmpty() || !Number.isFinite(size.y) || size.y <= 1e-4
-      ? ENEMY_BOARD_SCALE
-      : Math.min(targetHeight / size.y, targetDiameter / Math.max(diameter, 1e-4));
-  return { scale, center, minY: box.min.y };
-}
-
-function buildEnemyGltfInstance(params: {
-  scene: THREE.Object3D;
-  animations: readonly THREE.AnimationClip[];
-  archetype: EnemyArchetype;
-  modelUrl: string;
-  targetHeight: number;
-  baseHeight: number;
-  targetDiameter: number;
-  phaseOffsetSec: number;
-  initialState: VisualAnimationState;
-}): { wrapper: THREE.Group; controller: CharacterAnimationController | null } {
-  const { scene, animations, archetype, modelUrl, targetHeight, baseHeight, targetDiameter } =
-    params;
-  if (archetype === "necromancer") {
-    prepareCharacterGltfHierarchy(scene, {
-      presentationNodes: ["Cajado", "Caveira"],
-      hideBaseNode: false,
-    });
-  }
-  const { scale, center, minY } = computeEnemyScale(scene, modelUrl, targetHeight, targetDiameter);
-  const wrapper = new THREE.Group();
-  scene.position.set(-center.x, -minY, -center.z);
-  wrapper.scale.setScalar(scale);
-  wrapper.position.y = baseHeight;
-  wrapper.add(scene);
-
-  if (archetype === "necromancer") attachNecromancerSignatureProps(scene);
-  const controller =
-    animations.length > 0
-      ? new CharacterAnimationController(scene, animations, {
-          defaultFadeSec: 0.14,
-          idlePhaseOffsetSec: params.phaseOffsetSec,
-        })
-      : null;
-  if (controller) {
-    controller.transitionTo(params.initialState, { fadeInSec: 0 });
-    controller.update(0);
-  }
-  return { wrapper, controller };
 }
 
 /**
@@ -116,50 +52,14 @@ export function resolveEnemyModelRenderMode(
   return status === "error" ? "fallback" : "none";
 }
 
-function tryBuildSyncEnemyEntry(
-  props: Omit<GltfEnemyModelProps, "fallback" | "animationState">,
-  phaseOffsetSec: number,
-  cacheKey: string,
-): EnemyLoadedEntry | null {
-  const cached = getLoadedModelWithAnimationsSync(props.modelUrl, props.animationUrl);
-  if (!cached) return null;
-  const { wrapper, controller } = buildEnemyGltfInstance({
-    scene: cached.scene,
-    animations: cached.animations,
-    archetype: props.archetype,
-    modelUrl: props.modelUrl,
-    targetHeight: props.targetHeight,
-    baseHeight: props.baseHeight,
-    targetDiameter: props.targetDiameter,
-    phaseOffsetSec,
-    initialState: "IDLE",
-  });
-  return { key: cacheKey, wrapper, controller };
-}
-
 function useGltfEnemyLoader(props: Omit<GltfEnemyModelProps, "fallback">, invalidate: () => void) {
   const { enemyId, archetype, modelUrl, animationUrl, targetHeight, baseHeight, targetDiameter } =
     props;
   const phaseOffsetSec = useMemo(() => ((stableHash32(enemyId) % 1000) / 1000) * 2.4, [enemyId]);
   const cacheKey = buildEnemyCacheKey(enemyId, modelUrl, animationUrl);
 
-  const initialEntry = useMemo(
-    () =>
-      tryBuildSyncEnemyEntry(
-        {
-          enemyId,
-          archetype,
-          modelUrl,
-          animationUrl,
-          targetHeight,
-          baseHeight,
-          targetDiameter,
-        },
-        phaseOffsetSec,
-        cacheKey,
-      ),
-    [
-      enemyId,
+  const initialEntry = useMemo<EnemyLoadedEntry | null>(() => {
+    const pooled = acquirePooledEnemyInstanceSync({
       archetype,
       modelUrl,
       animationUrl,
@@ -167,9 +67,19 @@ function useGltfEnemyLoader(props: Omit<GltfEnemyModelProps, "fallback">, invali
       baseHeight,
       targetDiameter,
       phaseOffsetSec,
-      cacheKey,
-    ],
-  );
+      initialState: "IDLE",
+    });
+    return pooled ? { key: cacheKey, pooled } : null;
+  }, [
+    archetype,
+    modelUrl,
+    animationUrl,
+    targetHeight,
+    baseHeight,
+    targetDiameter,
+    phaseOffsetSec,
+    cacheKey,
+  ]);
 
   const [asyncEntry, setAsyncEntry] = useState<EnemyLoadedEntry | null>(null);
   const [failedKey, setFailedKey] = useState<string | null>(null);
@@ -185,31 +95,32 @@ function useGltfEnemyLoader(props: Omit<GltfEnemyModelProps, "fallback">, invali
   useEffect(() => {
     if (initialEntry) {
       return () => {
-        initialEntry.controller?.dispose();
+        releasePooledEnemyInstance(initialEntry.pooled);
       };
     }
 
     let cancelled = false;
-    let mountedController: CharacterAnimationController | null = null;
+    let acquiredAsync: PooledEnemyInstance | null = null;
 
     loadModelWithAnimations(modelUrl, animationUrl)
       .then(({ scene, animations }) => {
         if (cancelled) return null;
-        const { wrapper, controller } = buildEnemyGltfInstance({
+        const built = buildEnemyGltfInstance({
           scene,
           animations,
           archetype,
           modelUrl,
+          animationUrl,
           targetHeight,
           baseHeight,
           targetDiameter,
           phaseOffsetSec,
           initialState: initialStateRef.current,
         });
-        mountedController = controller;
-        setAsyncEntry({ key: cacheKey, wrapper, controller });
+        acquiredAsync = built;
+        setAsyncEntry({ key: cacheKey, pooled: built });
         invalidate();
-        return wrapper;
+        return built.wrapper;
       })
       .catch(() => {
         if (cancelled) return;
@@ -219,7 +130,9 @@ function useGltfEnemyLoader(props: Omit<GltfEnemyModelProps, "fallback">, invali
 
     return () => {
       cancelled = true;
-      mountedController?.dispose();
+      if (acquiredAsync) {
+        releasePooledEnemyInstance(acquiredAsync);
+      }
     };
   }, [
     initialEntry,
@@ -235,14 +148,14 @@ function useGltfEnemyLoader(props: Omit<GltfEnemyModelProps, "fallback">, invali
   ]);
 
   return {
-    loadedRoot: activeEntry?.wrapper ?? null,
-    controller: activeEntry?.controller ?? null,
+    loadedRoot: activeEntry?.pooled.wrapper ?? null,
+    controller: activeEntry?.pooled.controller ?? null,
     status,
     initialStateRef,
   };
 }
 
-export function GltfEnemyModel(props: GltfEnemyModelProps) {
+export const GltfEnemyModel = memo(function GltfEnemyModel(props: GltfEnemyModelProps) {
   const { enemyId, animationState, fallback } = props;
   const invalidate = useThree((state) => state.invalidate);
   const { loadedRoot, controller, status, initialStateRef } = useGltfEnemyLoader(props, invalidate);
@@ -283,4 +196,4 @@ export function GltfEnemyModel(props: GltfEnemyModelProps) {
     return fallback;
   }
   return null;
-}
+});

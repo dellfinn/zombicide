@@ -15,7 +15,14 @@ import {
   planMoveAndPickupObjective,
   type SoloMatchState,
 } from "../../../../packages/engine/singleplayer";
-import type { GraphicsQuality } from "../gameSettings";
+import {
+  resolveEffectiveAntialias,
+  resolveEffectiveDprRange,
+  type AntialiasSetting,
+  type FpsLimitSetting,
+  type GraphicsQuality,
+  type MaxDprSetting,
+} from "../gameSettings";
 import styles from "../GameApp.module.css";
 import { RenderCounterProbe } from "../perf/renderProfiler";
 import { recordShaderWarmupStats, registerWebGlRendererForPerf } from "../perf/runtimeMetrics";
@@ -113,6 +120,43 @@ function BoardShaderWarmup({ onWarmupComplete }: { readonly onWarmupComplete: ()
   return null;
 }
 
+function FrameRatePacer({
+  fpsLimit,
+  isHidden,
+}: {
+  readonly fpsLimit: FpsLimitSetting;
+  readonly isHidden: boolean;
+}) {
+  const invalidate = useThree((state) => state.invalidate);
+
+  useEffect(() => {
+    if (isHidden || fpsLimit === "auto" || typeof requestAnimationFrame !== "function") {
+      return () => {};
+    }
+    let cancelled = false;
+    let rafId = 0;
+    const minIntervalMs = 1000 / fpsLimit;
+    let lastRenderTs = performance.now() - minIntervalMs;
+
+    const step = (now: number) => {
+      if (cancelled) return;
+      if (now - lastRenderTs >= minIntervalMs - 0.5) {
+        lastRenderTs = now;
+        invalidate();
+      }
+      rafId = requestAnimationFrame(step);
+    };
+
+    rafId = requestAnimationFrame(step);
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(rafId);
+    };
+  }, [fpsLimit, isHidden, invalidate]);
+
+  return null;
+}
+
 export interface GameBoardCanvasProps {
   readonly soloState: SoloMatchState;
   readonly match: PlayableMatchState;
@@ -120,6 +164,13 @@ export interface GameBoardCanvasProps {
   readonly floorManifest: GameTableState["floorManifest"];
   readonly shadowsEnabled: boolean;
   readonly graphicsQuality: GraphicsQuality;
+  readonly fpsLimit?: FpsLimitSetting;
+  readonly maxDpr?: MaxDprSetting;
+  readonly adaptiveDpr?: boolean;
+  readonly enableBloom?: boolean;
+  readonly enableAO?: boolean;
+  readonly enableFilmGrain?: boolean;
+  readonly antialiasSetting?: AntialiasSetting;
   readonly cameraControllerRef: GameTableState["cameraControllerRef"];
   readonly interactionMode: InteractionMode;
   readonly hasBlockingDialog: boolean;
@@ -185,6 +236,13 @@ export const GameBoardCanvas = memo(function GameBoardCanvas({
   floorManifest,
   shadowsEnabled,
   graphicsQuality,
+  fpsLimit = "auto",
+  maxDpr = "auto",
+  adaptiveDpr = true,
+  enableBloom = true,
+  enableAO = true,
+  enableFilmGrain = true,
+  antialiasSetting = "auto",
   cameraControllerRef,
   interactionMode,
   hasBlockingDialog,
@@ -311,22 +369,83 @@ export const GameBoardCanvas = memo(function GameBoardCanvas({
   }, [isCanvasCreated, isPreloadDone, isWarmupDone, setIsSceneReady]);
 
   const dpr = useMemo<[number, number]>(
-    () =>
-      graphicsQuality === "low" ? [1, 1] : graphicsQuality === "medium" ? [1, 1.25] : [1, 1.5],
-    [graphicsQuality],
+    () => resolveEffectiveDprRange(graphicsQuality, maxDpr),
+    [graphicsQuality, maxDpr],
   );
+
+  const effectiveAntialias = resolveEffectiveAntialias(graphicsQuality, antialiasSetting);
 
   const createGl = useCallback(
     (defaultProps: { readonly canvas: HTMLCanvasElement | EventTarget }) =>
       createVigiliaWebGpuRenderer({
         canvas: resolveR3fCanvas(defaultProps.canvas),
-        antialias: graphicsQuality === "low",
+        antialias: effectiveAntialias,
         shadows: shadowsEnabled,
         toneMapping: THREE.AgXToneMapping,
         toneMappingExposure: 1.16,
       }),
-    [graphicsQuality, shadowsEnabled],
+    [effectiveAntialias, shadowsEnabled],
   );
+
+  const objectiveTokenEntries = useMemo(() => {
+    const items: {
+      readonly id: string;
+      readonly zoneId: ZoneId;
+      readonly bounds: GameTableViewModels["zoneBoundsById"][string];
+      readonly isHeroHere: boolean;
+      readonly displayColor: "red" | "blue" | "green";
+      readonly isBlackBook: boolean;
+      readonly tokenLabel: string;
+    }[] = [];
+    for (const token of Object.values(match.mission.objectiveTokens ?? {})) {
+      if (token.taken || !Object.hasOwn(zoneBoundsById, token.zoneId)) continue;
+      const bounds = zoneBoundsById[token.zoneId];
+      const isBlackBook = token.id === "q2-black-book";
+      const displayColor: "red" | "blue" | "green" = token.revealed
+        ? token.color === "blue" || token.color === "green"
+          ? token.color
+          : "red"
+        : "red";
+      const isHeroHere = activeZoneId === token.zoneId;
+      const colorSuffix = token.revealed
+        ? token.color === "blue"
+          ? " Azul"
+          : token.color === "green"
+            ? " Verde"
+            : " Vermelho"
+        : "";
+      const baseLabel = isBlackBook ? "O Livro Negro (+5 XP)" : `Objetivo${colorSuffix} (+5 XP)`;
+      const pickupPlan =
+        interactionMode === "move" && match.mission.status === "in_progress"
+          ? planMoveAndPickupObjective(soloState, token.id, activeCharacterId)
+          : null;
+      const tokenLabel = isHeroHere
+        ? `${baseLabel} · Clique para coletar (1 PA)`
+        : pickupPlan?.ok === true && pickupPlan.willPickup
+          ? `${baseLabel} · Clique para ir e coletar (${pickupPlan.totalApCost} PA)`
+          : pickupPlan?.ok === true
+            ? `${baseLabel} · Clique para mover até aqui (${pickupPlan.totalApCost} PA)`
+            : baseLabel;
+      items.push({
+        id: token.id,
+        zoneId: token.zoneId,
+        bounds,
+        isHeroHere,
+        displayColor,
+        isBlackBook,
+        tokenLabel,
+      });
+    }
+    return items;
+  }, [
+    match.mission.objectiveTokens,
+    match.mission.status,
+    zoneBoundsById,
+    activeZoneId,
+    interactionMode,
+    soloState,
+    activeCharacterId,
+  ]);
 
   const handleCreated = useCallback(
     (state: { readonly gl: THREE.WebGLRenderer; readonly scene: THREE.Scene }) => {
@@ -397,7 +516,7 @@ export const GameBoardCanvas = memo(function GameBoardCanvas({
     >
       <CameraProvider>
         <Canvas
-          frameloop={isHidden ? "never" : "always"}
+          frameloop={isHidden ? "never" : fpsLimit === "auto" ? "always" : "demand"}
           orthographic
           shadows={shadowsEnabled}
           dpr={dpr}
@@ -405,9 +524,17 @@ export const GameBoardCanvas = memo(function GameBoardCanvas({
           camera={CAMERA_SETTINGS}
           onCreated={handleCreated}
         >
+          <FrameRatePacer fpsLimit={fpsLimit} isHidden={isHidden} />
           <RenderCounterProbe id="GameBoardCanvasTree" />
           <color attach="background" args={BACKGROUND_ARGS} />
-          <SceneEnvironmentAndPost quality={graphicsQuality} />
+          <SceneEnvironmentAndPost
+            quality={graphicsQuality}
+            enableBloom={enableBloom}
+            enableAO={enableAO}
+            enableFilmGrain={enableFilmGrain}
+            adaptiveDpr={adaptiveDpr}
+            maxDprCap={dpr[1]}
+          />
           <CameraController
             boardBounds={cameraBoardBounds}
             controllerRef={cameraControllerRef}
@@ -522,52 +649,22 @@ export const GameBoardCanvas = memo(function GameBoardCanvas({
               );
             })}
 
-            {Object.values(match.mission.objectiveTokens ?? {})
-              .filter((token) => !token.taken)
-              .map((token) => {
-                if (!Object.hasOwn(zoneBoundsById, token.zoneId)) return null;
-                const bounds = zoneBoundsById[token.zoneId];
-                const isBlackBook = token.id === "q2-black-book";
-                const displayColor = token.revealed ? token.color : "red";
-                const isHeroHere = activeZoneId === token.zoneId;
-                const colorSuffix = token.revealed
-                  ? token.color === "blue"
-                    ? " Azul"
-                    : token.color === "green"
-                      ? " Verde"
-                      : " Vermelho"
-                  : "";
-                const baseLabel = isBlackBook
-                  ? "O Livro Negro (+5 XP)"
-                  : `Objetivo${colorSuffix} (+5 XP)`;
-                const pickupPlan =
-                  interactionMode === "move" && match.mission.status === "in_progress"
-                    ? planMoveAndPickupObjective(soloState, token.id, activeCharacterId)
-                    : null;
-                const tokenLabel = isHeroHere
-                  ? `${baseLabel} · Clique para coletar (1 PA)`
-                  : pickupPlan?.ok === true && pickupPlan.willPickup
-                    ? `${baseLabel} · Clique para ir e coletar (${pickupPlan.totalApCost} PA)`
-                    : pickupPlan?.ok === true
-                      ? `${baseLabel} · Clique para mover até aqui (${pickupPlan.totalApCost} PA)`
-                      : baseLabel;
-                return (
-                  <ObjectiveBeacon3D
-                    key={`objective-token-${token.id}`}
-                    id={token.id}
-                    zone={bounds}
-                    status={isHeroHere ? "lit" : "unlit"}
-                    variant="beacon"
-                    objectiveColor={displayColor}
-                    objectiveKind={isBlackBook ? "black_book" : "token"}
-                    tileSize={DEFAULT_TILE_SIZE}
-                    label={tokenLabel}
-                    onSelect={() => {
-                      onSelectObjectiveToken(token.id, token.zoneId);
-                    }}
-                  />
-                );
-              })}
+            {objectiveTokenEntries.map((item) => (
+              <ObjectiveBeacon3D
+                key={`objective-token-${item.id}`}
+                id={item.id}
+                zone={item.bounds}
+                status={item.isHeroHere ? "lit" : "unlit"}
+                variant="beacon"
+                objectiveColor={item.displayColor}
+                objectiveKind={item.isBlackBook ? "black_book" : "token"}
+                tileSize={DEFAULT_TILE_SIZE}
+                label={item.tokenLabel}
+                onSelect={() => {
+                  onSelectObjectiveToken(item.id, item.zoneId);
+                }}
+              />
+            ))}
 
             {match.necromancerSpawnZones?.map((zoneId) => {
               if (!Object.hasOwn(zoneBoundsById, zoneId)) return null;

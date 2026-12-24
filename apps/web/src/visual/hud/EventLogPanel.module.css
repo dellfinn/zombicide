@@ -9,9 +9,7 @@
   text-align: left;
   background:
     radial-gradient(120% 90% at 0% 0%, rgba(214, 168, 83, 0.1), transparent 65%),
-    linear-gradient(180deg, rgba(28, 22, 16, 0.88) 0%, rgba(16, 12, 9, 0.94) 100%);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+    linear-gradient(180deg, rgba(28, 22, 16, 0.94) 0%, rgba(16, 12, 9, 0.97) 100%);
   border: 1px solid rgba(176, 134, 66, 0.45);
   box-shadow:
     0 10px 26px rgba(0, 0, 0, 0.68),
@@ -78,9 +76,7 @@
   border-radius: 5px;
   background:
     radial-gradient(120% 80% at 50% 0%, rgba(214, 168, 83, 0.12), transparent 60%),
-    linear-gradient(180deg, rgba(28, 22, 16, 0.96) 0%, rgba(15, 11, 8, 0.98) 100%);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+    linear-gradient(180deg, rgba(28, 22, 16, 0.97) 0%, rgba(15, 11, 8, 0.99) 100%);
   border: 1.5px solid #9a7438;
   outline: 1px solid rgba(9, 7, 5, 0.9);
   box-shadow:

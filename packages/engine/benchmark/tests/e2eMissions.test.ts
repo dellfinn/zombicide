@@ -32,13 +32,15 @@ void test("E2E determinístico: todas as 11 missões (0 a 10) executam fluxo com
       mission.totalCommands > 0,
       `Missão ${mission.scenarioId} deveria executar ao menos 1 comando`,
     );
-    const nonVaultIssues = mission.invariantsIssues.filter(
-      (issue) => issue !== "inventoryValid=false",
+    assert.equal(
+      mission.invariantsOk,
+      true,
+      `Invariantes violadas na Missão ${mission.scenarioId}: ${mission.invariantsIssues.join(", ")}`,
     );
     assert.deepEqual(
-      nonVaultIssues,
+      mission.invariantsIssues,
       [],
-      `Invariantes de pool/baralho violadas na Missão ${mission.scenarioId}: ${nonVaultIssues.join(", ")}`,
+      `Invariantes violadas na Missão ${mission.scenarioId}: ${mission.invariantsIssues.join(", ")}`,
     );
   }
 });

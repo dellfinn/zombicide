@@ -1,3 +1,4 @@
+import { memo } from "react";
 import {
   getSkillMetadata,
   type SkillId,
@@ -51,7 +52,7 @@ function formatSpawnTokenKind(kind: string): string {
   }
 }
 
-export function PendingRulesModal({
+export const PendingRulesModal = memo(function PendingRulesModal({
   soloState,
   onResolveSearchLoot,
   onChooseNecromancerSpawnRemoval,
@@ -265,4 +266,4 @@ export function PendingRulesModal({
   }
 
   return null;
-}
+});

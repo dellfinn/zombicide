@@ -62,6 +62,64 @@ describe("GameSettings e encerramento automático de turno", () => {
     assert.deepEqual(loadGameSettings(corruptStorage), DEFAULT_GAME_SETTINGS);
   });
 
+  it("persiste, restaura e valida novas opções de FPS, DPR, pós-processamento e contador de FPS", async () => {
+    const { resolveEffectiveAntialias, resolveEffectiveDprRange, resolveEffectiveReducedMotion } =
+      await import("../gameSettings.ts");
+
+    const storage = createMemoryStorage();
+    saveGameSettings(
+      {
+        autoEndTurnWhenOutOfActions: true,
+        fpsLimit: 60,
+        maxDpr: 1,
+        adaptiveDpr: false,
+        enableBloom: false,
+        enableAO: false,
+        enableFilmGrain: false,
+        antialias: "on",
+        reducedMotion: "on",
+        showFpsCounter: true,
+      },
+      storage,
+    );
+
+    const loaded = loadGameSettings(storage);
+    assert.equal(loaded.fpsLimit, 60);
+    assert.equal(loaded.maxDpr, 1);
+    assert.equal(loaded.adaptiveDpr, false);
+    assert.equal(loaded.enableBloom, false);
+    assert.equal(loaded.enableAO, false);
+    assert.equal(loaded.enableFilmGrain, false);
+    assert.equal(loaded.antialias, "on");
+    assert.equal(loaded.reducedMotion, "on");
+    assert.equal(loaded.showFpsCounter, true);
+
+    assert.deepEqual(resolveEffectiveDprRange("high", "auto"), [1, 1.5]);
+    assert.deepEqual(resolveEffectiveDprRange("high", 1), [1, 1]);
+    assert.deepEqual(resolveEffectiveDprRange("low", 2), [1, 2]);
+    assert.equal(resolveEffectiveAntialias("high", "auto"), false);
+    assert.equal(resolveEffectiveAntialias("low", "auto"), true);
+    assert.equal(resolveEffectiveAntialias("high", "on"), true);
+    assert.equal(resolveEffectiveReducedMotion(false, "system"), false);
+    assert.equal(resolveEffectiveReducedMotion(false, "on"), true);
+    assert.equal(resolveEffectiveReducedMotion(true, "off"), false);
+
+    // Valores inválidos no storage caem nos defaults seguros
+    const badValuesStorage = createMemoryStorage({
+      [GAME_SETTINGS_STORAGE_KEY]: JSON.stringify({
+        fpsLimit: 999,
+        maxDpr: 8,
+        antialias: "ultra",
+        reducedMotion: "maybe",
+      }),
+    });
+    const sanitized = loadGameSettings(badValuesStorage);
+    assert.equal(sanitized.fpsLimit, "auto");
+    assert.equal(sanitized.maxDpr, "auto");
+    assert.equal(sanitized.antialias, "auto");
+    assert.equal(sanitized.reducedMotion, "system");
+  });
+
   it("encerra o turno automaticamente quando as ações do personagem ativo chegam a 0 e a opção está ativa", () => {
     const { match, spec } = buildTestMatch();
     const firstParticipant = match.participants[0];

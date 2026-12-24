@@ -1,8 +1,13 @@
 import { DEFAULT_GAME_FLOOR_RENDER_MODE, type FloorRenderMode } from "./visual/board";
 import type { PlayableMatchState, ScenarioNumber } from "../../../packages/engine/scenarios";
 import type { SoloMatchConfig, SoloMatchState } from "../../../packages/engine/singleplayer";
-import { DEFAULT_GAME_SETTINGS, type GameSettings } from "./gameSettings";
+import {
+  DEFAULT_GAME_SETTINGS,
+  resolveEffectiveReducedMotion,
+  type GameSettings,
+} from "./gameSettings";
 import styles from "./GameApp.module.css";
+import { FpsCounterOverlay } from "./visual/hud/FpsCounterOverlay";
 import { useRenderCounter } from "./perf/renderProfiler";
 import { GameBoardCanvas } from "./gameTable/GameBoardCanvas";
 import { GameTableHudLayer } from "./gameTable/GameTableHudLayer";
@@ -72,6 +77,13 @@ export function GameTable3D({
         floorManifest={state.floorManifest}
         shadowsEnabled={settings.shadowsEnabled}
         graphicsQuality={settings.graphicsQuality}
+        fpsLimit={settings.fpsLimit}
+        maxDpr={settings.maxDpr}
+        adaptiveDpr={settings.adaptiveDpr}
+        enableBloom={settings.enableBloom}
+        enableAO={settings.enableAO}
+        enableFilmGrain={settings.enableFilmGrain}
+        antialiasSetting={settings.antialias}
         cameraControllerRef={state.cameraControllerRef}
         interactionMode={state.interactionMode}
         hasBlockingDialog={hasBlockingTableDialog({
@@ -106,7 +118,10 @@ export function GameTable3D({
         contestedZoneIds={viewModels.contestedZoneIds}
         survivorOccupiedSlotsByZone={viewModels.survivorOccupiedSlotsByZone}
         pathPreview={viewModels.pathPreview}
-        reducedMotion={viewModels.reducedMotion}
+        reducedMotion={resolveEffectiveReducedMotion(
+          viewModels.reducedMotion,
+          settings.reducedMotion,
+        )}
         darkTiles={viewModels.darkTiles}
         darkZones={viewModels.darkZones}
         noiseEntries={viewModels.noiseEntries}
@@ -195,6 +210,7 @@ export function GameTable3D({
         onHoverEnemy={actions.handleHoverEnemy}
         onSelectEnemy={actions.handleSelectEnemy}
       />
+      <FpsCounterOverlay enabled={settings.showFpsCounter} />
     </div>
   );
 }

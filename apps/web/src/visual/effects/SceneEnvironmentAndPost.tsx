@@ -23,6 +23,10 @@ export interface SceneEnvironmentAndPostProps {
   readonly enableAO?: boolean;
   /** Enables subtle film grain to reduce dark-fog banding and add cinematic texture. */
   readonly enableFilmGrain?: boolean;
+  /** Enables automatic HiDPI DPR scaling under frame-time pressure. */
+  readonly adaptiveDpr?: boolean;
+  /** Optional upper DPR cap configured by user settings. */
+  readonly maxDprCap?: number;
 }
 
 const ADAPTIVE_DPR_ACTIVATION_THRESHOLD = 1.25;
@@ -51,7 +55,15 @@ function isWebGpuRenderer(renderer: unknown): renderer is WebGPURenderer {
   );
 }
 
-function AdaptiveDprGuard({ quality }: { readonly quality: GraphicsQuality }) {
+function AdaptiveDprGuard({
+  quality,
+  enabled,
+  maxDprCap,
+}: {
+  readonly quality: GraphicsQuality;
+  readonly enabled: boolean;
+  readonly maxDprCap?: number;
+}) {
   const setDpr = useThree((state) => state.setDpr);
   const trackerRef = useRef<AdaptiveDprState>({
     emaMs: 8.0,
@@ -61,8 +73,12 @@ function AdaptiveDprGuard({ quality }: { readonly quality: GraphicsQuality }) {
   });
 
   const deviceDpr = typeof window !== "undefined" ? window.devicePixelRatio : 1;
-  const active = quality === "high" && deviceDpr > ADAPTIVE_DPR_ACTIVATION_THRESHOLD;
-  const maxDpr = Math.min(deviceDpr, ADAPTIVE_DPR_MAX_CAP);
+  const resolvedCap = maxDprCap ?? ADAPTIVE_DPR_MAX_CAP;
+  const active =
+    enabled &&
+    (quality === "high" || resolvedCap > ADAPTIVE_DPR_ACTIVATION_THRESHOLD) &&
+    Math.min(deviceDpr, resolvedCap) > ADAPTIVE_DPR_ACTIVATION_THRESHOLD;
+  const maxDpr = Math.min(deviceDpr, resolvedCap);
 
   useEffect(() => {
     if (!active) return;
@@ -211,6 +227,8 @@ export function SceneEnvironmentAndPost({
   enableBloom = true,
   enableAO = true,
   enableFilmGrain = true,
+  adaptiveDpr = true,
+  maxDprCap,
 }: SceneEnvironmentAndPostProps) {
   const gl = useThree((state) => state.gl);
   const invalidate = useThree((state) => state.invalidate);
@@ -238,7 +256,9 @@ export function SceneEnvironmentAndPost({
   if (isWebGpuRenderer(gl)) {
     return (
       <>
-        {postConfig.enabled ? <AdaptiveDprGuard quality={quality} /> : null}
+        {postConfig.enabled ? (
+          <AdaptiveDprGuard quality={quality} enabled={adaptiveDpr} maxDprCap={maxDprCap} />
+        ) : null}
         <WebGpuEnvironmentRig renderer={gl} environmentIntensity={environmentIntensity} />
         {postConfig.enabled ? <WebGpuPostProcessing renderer={gl} config={postConfig} /> : null}
       </>
@@ -247,7 +267,9 @@ export function SceneEnvironmentAndPost({
 
   return (
     <>
-      {postConfig.enabled ? <AdaptiveDprGuard quality={quality} /> : null}
+      {postConfig.enabled ? (
+        <AdaptiveDprGuard quality={quality} enabled={adaptiveDpr} maxDprCap={maxDprCap} />
+      ) : null}
       <LegacyWebGlEnvironmentRig renderer={gl} environmentIntensity={environmentIntensity} />
     </>
   );

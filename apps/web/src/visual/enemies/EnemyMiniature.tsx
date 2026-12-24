@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, type RefObject } from "react";
+import { memo, useEffect, useMemo, useRef, type RefObject } from "react";
 import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import type * as THREE from "three";
 import { Html } from "../HtmlOverlay";
@@ -215,7 +215,7 @@ function useEnemyMiniatureState(props: EnemyMiniatureProps) {
   };
 }
 
-export function EnemyMiniature(props: EnemyMiniatureProps) {
+export const EnemyMiniature = memo(function EnemyMiniature(props: EnemyMiniatureProps) {
   const s = useEnemyMiniatureState(props);
   const fallback = (
     <ProceduralEnemySculpt
@@ -273,4 +273,4 @@ export function EnemyMiniature(props: EnemyMiniatureProps) {
       ) : null}
     </group>
   );
-}
+});

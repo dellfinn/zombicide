@@ -14,6 +14,10 @@ import {
 } from "../../../packages/engine/singleplayer/index.ts";
 
 export type GraphicsQuality = "low" | "medium" | "high";
+export type FpsLimitSetting = "auto" | 30 | 60 | 90 | 120;
+export type MaxDprSetting = "auto" | 1 | 1.25 | 1.5 | 2;
+export type AntialiasSetting = "auto" | "on" | "off";
+export type ReducedMotionSetting = "system" | "on" | "off";
 
 export interface GameSettings {
   readonly autoEndTurnWhenOutOfActions: boolean;
@@ -22,6 +26,15 @@ export interface GameSettings {
   readonly sfxVolume: number;
   readonly graphicsQuality: GraphicsQuality;
   readonly shadowsEnabled: boolean;
+  readonly fpsLimit: FpsLimitSetting;
+  readonly maxDpr: MaxDprSetting;
+  readonly adaptiveDpr: boolean;
+  readonly enableBloom: boolean;
+  readonly enableAO: boolean;
+  readonly enableFilmGrain: boolean;
+  readonly antialias: AntialiasSetting;
+  readonly reducedMotion: ReducedMotionSetting;
+  readonly showFpsCounter: boolean;
 }
 
 export const DEFAULT_GAME_SETTINGS: GameSettings = {
@@ -31,6 +44,15 @@ export const DEFAULT_GAME_SETTINGS: GameSettings = {
   sfxVolume: 85,
   graphicsQuality: "high",
   shadowsEnabled: true,
+  fpsLimit: "auto",
+  maxDpr: "auto",
+  adaptiveDpr: true,
+  enableBloom: true,
+  enableAO: true,
+  enableFilmGrain: true,
+  antialias: "auto",
+  reducedMotion: "system",
+  showFpsCounter: false,
 };
 
 export const GAME_SETTINGS_STORAGE_KEY = "vigilia:game:settings:v1";
@@ -55,6 +77,58 @@ function resolveStorage(storage?: SettingsStorageLike | null): SettingsStorageLi
 function clampPercent(value: unknown, fallback: number): number {
   if (typeof value !== "number" || !Number.isFinite(value)) return fallback;
   return Math.max(0, Math.min(100, Math.round(value)));
+}
+
+function parseFpsLimit(value: unknown, fallback: FpsLimitSetting): FpsLimitSetting {
+  if (value === "auto" || value === 30 || value === 60 || value === 90 || value === 120) {
+    return value;
+  }
+  return fallback;
+}
+
+function parseMaxDpr(value: unknown, fallback: MaxDprSetting): MaxDprSetting {
+  if (value === "auto" || value === 1 || value === 1.25 || value === 1.5 || value === 2) {
+    return value;
+  }
+  return fallback;
+}
+
+function parseAntialias(value: unknown, fallback: AntialiasSetting): AntialiasSetting {
+  if (value === "auto" || value === "on" || value === "off") return value;
+  return fallback;
+}
+
+function parseReducedMotion(value: unknown, fallback: ReducedMotionSetting): ReducedMotionSetting {
+  if (value === "system" || value === "on" || value === "off") return value;
+  return fallback;
+}
+
+export function resolveEffectiveDprRange(
+  graphicsQuality: GraphicsQuality,
+  maxDpr: MaxDprSetting,
+): [number, number] {
+  if (maxDpr !== "auto") return [1, maxDpr];
+  if (graphicsQuality === "low") return [1, 1];
+  if (graphicsQuality === "medium") return [1, 1.25];
+  return [1, 1.5];
+}
+
+export function resolveEffectiveAntialias(
+  graphicsQuality: GraphicsQuality,
+  antialias: AntialiasSetting,
+): boolean {
+  if (antialias === "on") return true;
+  if (antialias === "off") return false;
+  return graphicsQuality === "low";
+}
+
+export function resolveEffectiveReducedMotion(
+  systemReducedMotion: boolean,
+  reducedMotion: ReducedMotionSetting,
+): boolean {
+  if (reducedMotion === "on") return true;
+  if (reducedMotion === "off") return false;
+  return systemReducedMotion;
 }
 
 export function loadGameSettings(storage?: SettingsStorageLike | null): GameSettings {
@@ -88,6 +162,33 @@ export function loadGameSettings(storage?: SettingsStorageLike | null): GameSett
         typeof candidate.shadowsEnabled === "boolean"
           ? candidate.shadowsEnabled
           : DEFAULT_GAME_SETTINGS.shadowsEnabled,
+      fpsLimit: parseFpsLimit(candidate.fpsLimit, DEFAULT_GAME_SETTINGS.fpsLimit),
+      maxDpr: parseMaxDpr(candidate.maxDpr, DEFAULT_GAME_SETTINGS.maxDpr),
+      adaptiveDpr:
+        typeof candidate.adaptiveDpr === "boolean"
+          ? candidate.adaptiveDpr
+          : DEFAULT_GAME_SETTINGS.adaptiveDpr,
+      enableBloom:
+        typeof candidate.enableBloom === "boolean"
+          ? candidate.enableBloom
+          : DEFAULT_GAME_SETTINGS.enableBloom,
+      enableAO:
+        typeof candidate.enableAO === "boolean"
+          ? candidate.enableAO
+          : DEFAULT_GAME_SETTINGS.enableAO,
+      enableFilmGrain:
+        typeof candidate.enableFilmGrain === "boolean"
+          ? candidate.enableFilmGrain
+          : DEFAULT_GAME_SETTINGS.enableFilmGrain,
+      antialias: parseAntialias(candidate.antialias, DEFAULT_GAME_SETTINGS.antialias),
+      reducedMotion: parseReducedMotion(
+        candidate.reducedMotion,
+        DEFAULT_GAME_SETTINGS.reducedMotion,
+      ),
+      showFpsCounter:
+        typeof candidate.showFpsCounter === "boolean"
+          ? candidate.showFpsCounter
+          : DEFAULT_GAME_SETTINGS.showFpsCounter,
     };
   } catch {
     return { ...DEFAULT_GAME_SETTINGS };
