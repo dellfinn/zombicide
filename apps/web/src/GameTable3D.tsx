@@ -188,6 +188,8 @@ export function GameTable3D({
         canThrowDragonBile={viewModels.dragonBileTargetZoneIds.length > 0}
         canIgniteDragonFire={viewModels.dragonFireTargetZoneIds.length > 0}
         canCastRepulse={viewModels.repulseTargetZoneIds.length > 0}
+        canCastHealing={viewModels.healingTargetSurvivorIds.length > 0}
+        onSelectEnchantmentTargetSurvivor={actions.handleSelectEnchantmentTargetSurvivor}
         onSelectAttackWeapon={actions.handleSelectAttackWeapon}
         onCycleAttackMode={actions.handleCycleAttackMode}
         onReloadWeapon={actions.handleReloadWeapon}

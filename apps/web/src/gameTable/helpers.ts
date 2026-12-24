@@ -19,7 +19,8 @@ export type InteractionMode =
   | "dragon_bile"
   | "dragon_fire"
   | "repulse_source"
-  | "repulse_destination";
+  | "repulse_destination"
+  | "enchantment_target";
 
 export interface ActiveDiceRoll {
   readonly id: string;

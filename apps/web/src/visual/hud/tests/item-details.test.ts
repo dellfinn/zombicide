@@ -529,3 +529,37 @@ test("computeItemActions habilita Conjurar Repulsão quando há alvo válido e d
   assert.equal(castDisabled.enabled, false);
   assert.match(castDisabled.disabledReason ?? "", /alcance 0–1/i);
 });
+
+test("computeItemActions habilita Conjurar Cura quando canCastHealing é true mesmo com conjurador de vida cheia", () => {
+  const healing = makeItem("hand-healing", "healing");
+  const fullHpSheet = makeFullInventorySheet({
+    health: 3,
+    maxHealth: 3,
+    hands: [healing, makeItem("hand-1", "torch")],
+    backpack: [],
+  });
+
+  const enabledForAlly = computeItemActions(
+    healing,
+    "leftHand",
+    fullHpSheet,
+    DEFAULT_ITEM_DEFINITIONS,
+    { canCastHealing: true },
+  );
+  const castEnabled = enabledForAlly.actions.find((a) => a.kind === "cast_enchantment");
+  assert.ok(castEnabled && castEnabled.enchantmentId === "healing");
+  assert.equal(castEnabled.enabled, true);
+  assert.equal(castEnabled.disabledReason, null);
+
+  const disabledNoneWounded = computeItemActions(
+    healing,
+    "leftHand",
+    fullHpSheet,
+    DEFAULT_ITEM_DEFINITIONS,
+    { canCastHealing: false },
+  );
+  const castDisabled = disabledNoneWounded.actions.find((a) => a.kind === "cast_enchantment");
+  assert.ok(castDisabled && castDisabled.enchantmentId === "healing");
+  assert.equal(castDisabled.enabled, false);
+  assert.match(castDisabled.disabledReason ?? "", /sobrevivente ferido/i);
+});

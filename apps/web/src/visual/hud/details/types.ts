@@ -141,6 +141,7 @@ export interface ComputeItemActionsOptions {
   readonly canThrowDragonBile?: boolean;
   readonly canIgniteDragonFire?: boolean;
   readonly canCastRepulse?: boolean;
+  readonly canCastHealing?: boolean;
 }
 
 export interface ItemActionModel {

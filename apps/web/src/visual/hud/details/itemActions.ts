@@ -187,8 +187,8 @@ function buildCastEnchantmentAction(
   if (!details.isEnchantment || !details.enchantmentId) return null;
 
   const alreadyCast = Boolean(options.castEnchantmentCopyIdsThisTurn?.includes(item.instanceId));
-  const isHealingFullHp =
-    details.enchantmentId === "healing" && ctx.sheet.health >= ctx.sheet.maxHealth;
+  const canHealAnyTarget = options.canCastHealing ?? ctx.sheet.health < ctx.sheet.maxHealth;
+  const isHealingUnavailable = details.enchantmentId === "healing" && !canHealAnyTarget;
   const isRepulse = details.enchantmentId === "repulse";
 
   let castDisabledReason: string | null = null;
@@ -198,8 +198,11 @@ function buildCastEnchantmentAction(
     castDisabledReason = "Esta cópia já foi conjurada neste turno.";
   } else if (!ctx.hasActionAp) {
     castDisabledReason = ctx.noApReason;
-  } else if (isHealingFullHp) {
-    castDisabledReason = `${ctx.sheet.name} já está com vida máxima.`;
+  } else if (isHealingUnavailable) {
+    castDisabledReason =
+      options.canCastHealing === false
+        ? "Nenhum sobrevivente ferido em alcance 0–1 com linha de visão."
+        : `${ctx.sheet.name} já está com vida máxima.`;
   } else if (isRepulse && options.canCastRepulse === false) {
     castDisabledReason = "Nenhuma zona com zumbis em alcance 0–1 com linha de visão e saída livre.";
   }

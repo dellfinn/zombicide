@@ -88,6 +88,8 @@ export interface GameTableHudLayerProps {
   readonly canThrowDragonBile: boolean;
   readonly canIgniteDragonFire: boolean;
   readonly canCastRepulse: boolean;
+  readonly canCastHealing: boolean;
+  readonly onSelectEnchantmentTargetSurvivor: (characterId: string) => void;
   readonly onSelectAttackWeapon: (instanceId: string) => void;
   readonly onCycleAttackMode: () => void;
   readonly onReloadWeapon: (weaponInstanceId?: string) => void;
@@ -174,6 +176,8 @@ export const GameTableHudLayer = memo(function GameTableHudLayer({
   canThrowDragonBile,
   canIgniteDragonFire,
   canCastRepulse,
+  canCastHealing,
+  onSelectEnchantmentTargetSurvivor,
   onSelectAttackWeapon,
   onCycleAttackMode,
   onReloadWeapon,
@@ -422,7 +426,11 @@ export const GameTableHudLayer = memo(function GameTableHudLayer({
             mission={missionStatusView}
             sheets={sheets}
             selectedCharacterId={selectedCharacterId}
-            onSelectCharacter={setSelectedCharacterId}
+            onSelectCharacter={
+              interactionMode === "enchantment_target"
+                ? onSelectEnchantmentTargetSurvivor
+                : setSelectedCharacterId
+            }
           />
         }
         leftSlot={
@@ -435,9 +443,17 @@ export const GameTableHudLayer = memo(function GameTableHudLayer({
             invisibleSurvivorIds={soloState.invisibleSurvivorIds}
             speedBonusMovesByChar={soloState.speedBonusMovesByChar}
             pendingSkillChoiceCharacterIds={pendingSkillChoiceCharacterIds}
-            onSelectCharacter={setSelectedCharacterId}
+            onSelectCharacter={
+              interactionMode === "enchantment_target"
+                ? onSelectEnchantmentTargetSurvivor
+                : setSelectedCharacterId
+            }
             onSwitchActiveSurvivor={
-              isSinglePlayerRoomCode(roomCode) ? onSwitchActiveSurvivor : undefined
+              interactionMode === "enchantment_target"
+                ? onSelectEnchantmentTargetSurvivor
+                : isSinglePlayerRoomCode(roomCode)
+                  ? onSwitchActiveSurvivor
+                  : undefined
             }
           />
         }
@@ -457,14 +473,16 @@ export const GameTableHudLayer = memo(function GameTableHudLayer({
                     : interactionMode === "skill" ||
                         interactionMode === "dragon_bile" ||
                         interactionMode === "repulse_source" ||
-                        interactionMode === "repulse_destination"
+                        interactionMode === "repulse_destination" ||
+                        interactionMode === "enchantment_target"
                       ? "#fff1d6"
                       : "#f9ebd2",
                 background:
                   interactionMode === "attack" || interactionMode === "dragon_fire"
                     ? "rgba(135, 24, 24, 0.92)"
                     : interactionMode === "repulse_source" ||
-                        interactionMode === "repulse_destination"
+                        interactionMode === "repulse_destination" ||
+                        interactionMode === "enchantment_target"
                       ? "rgba(76, 36, 130, 0.94)"
                       : interactionMode === "skill" || interactionMode === "dragon_bile"
                         ? "rgba(140, 62, 18, 0.94)"
@@ -473,7 +491,8 @@ export const GameTableHudLayer = memo(function GameTableHudLayer({
                   interactionMode === "attack" || interactionMode === "dragon_fire"
                     ? "1px solid #f06a5c"
                     : interactionMode === "repulse_source" ||
-                        interactionMode === "repulse_destination"
+                        interactionMode === "repulse_destination" ||
+                        interactionMode === "enchantment_target"
                       ? "1px solid #b88cff"
                       : interactionMode === "skill" || interactionMode === "dragon_bile"
                         ? "1px solid #f5a623"
@@ -557,7 +576,11 @@ export const GameTableHudLayer = memo(function GameTableHudLayer({
                 onHoverEnemy={onHoverEnemy}
                 onSelectEnemy={onSelectEnemy}
                 onSelectHero={
-                  isSinglePlayerRoomCode(roomCode) ? onSwitchActiveSurvivor : setSelectedCharacterId
+                  interactionMode === "enchantment_target"
+                    ? onSelectEnchantmentTargetSurvivor
+                    : isSinglePlayerRoomCode(roomCode)
+                      ? onSwitchActiveSurvivor
+                      : setSelectedCharacterId
                 }
                 onOpenTrade={handleOpenZoneTrade}
                 onFocusOwnZone={handleFocusOwnZone}
@@ -611,6 +634,7 @@ export const GameTableHudLayer = memo(function GameTableHudLayer({
             canThrowDragonBile={canThrowDragonBile}
             canIgniteDragonFire={canIgniteDragonFire}
             canCastRepulse={canCastRepulse}
+            canCastHealing={canCastHealing}
             extraAvailability={extraAvailability}
           />
         }

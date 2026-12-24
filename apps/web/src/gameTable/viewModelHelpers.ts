@@ -274,6 +274,7 @@ export function computeModeHint(params: {
   readonly activeCharacterActions: number;
   readonly interactionMode: InteractionMode;
   readonly activeSkillName?: string | null;
+  readonly activeEnchantmentName?: string | null;
   readonly activeWeaponLabel?: string | null;
   readonly attackPriorityHint?: string | null;
 }): string {
@@ -282,6 +283,7 @@ export function computeModeHint(params: {
     activeCharacterActions,
     interactionMode,
     activeSkillName,
+    activeEnchantmentName,
     activeWeaponLabel,
     attackPriorityHint,
   } = params;
@@ -302,15 +304,17 @@ export function computeModeHint(params: {
             ? "Repulsão: escolha uma zona destacada com zumbis (alcance 0–1)"
             : interactionMode === "repulse_destination"
               ? "Repulsão: escolha a zona adjacente para onde empurrar os zumbis"
-              : interactionMode === "attack"
-                ? hasPriorityHint
-                  ? `${weaponPrefix}${attackPriorityHint}`
-                  : `${weaponPrefix}Escolha um zumbi ao alcance`
-                : interactionMode === "door"
-                  ? "Escolha a porta adjacente"
-                  : interactionMode === "move"
-                    ? "Escolha o destino"
-                    : "";
+              : interactionMode === "enchantment_target"
+                ? `${activeEnchantmentName !== undefined && activeEnchantmentName !== null && activeEnchantmentName !== "" ? activeEnchantmentName : "Encantamento"}: clique no sobrevivente alvo (no tabuleiro ou na lista lateral)`
+                : interactionMode === "attack"
+                  ? hasPriorityHint
+                    ? `${weaponPrefix}${attackPriorityHint}`
+                    : `${weaponPrefix}Escolha um zumbi ao alcance`
+                  : interactionMode === "door"
+                    ? "Escolha a porta adjacente"
+                    : interactionMode === "move"
+                      ? "Escolha o destino"
+                      : "";
   const base = `Vez de ${activeCharacterName} · ${activeCharacterActions} ${activeCharacterActions === 1 ? "ação" : "ações"}`;
   if (prompt) {
     return `${base} · ${prompt} (Esc cancela)`;

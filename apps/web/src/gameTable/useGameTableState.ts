@@ -20,6 +20,7 @@ import {
 import type { BoardCameraHandle } from "../visual/camera";
 import type { HudLogEntry } from "../visual/hud";
 import type { RoundPresentationItem } from "../visual/studio/RoundEventPresentation";
+import type { EnchantmentTargetPendingState } from "./enchantmentHelpers";
 import type { ActiveDiceRoll, InteractionMode } from "./helpers";
 import type { RepulsePendingState } from "./repulseHelpers";
 import type { WeaponPreferencesByCharacter } from "./weaponSelection";
@@ -99,6 +100,8 @@ export function useGameTableState({
   const [interactionMode, setInteractionMode] = useState<InteractionMode>("inspect");
   const [activeSkillId, setActiveSkillId] = useState<SkillId | null>(null);
   const [repulsePending, setRepulsePending] = useState<RepulsePendingState | null>(null);
+  const [enchantmentTargetPending, setEnchantmentTargetPending] =
+    useState<EnchantmentTargetPendingState | null>(null);
   const [zombiePhaseNotice, setZombiePhaseNotice] = useState<string | null>(null);
   const [rejectionNotice, setRejectionNotice] = useState<{
     readonly id: number;
@@ -192,6 +195,7 @@ export function useGameTableState({
     setInteractionMode("inspect");
     setActiveSkillId(null);
     setRepulsePending(null);
+    setEnchantmentTargetPending(null);
     setTargetedEnemyId(null);
     setHoveredEnemyId(null);
     setIsTradeModalOpen(false);
@@ -205,6 +209,7 @@ export function useGameTableState({
         setInteractionMode("inspect");
         setActiveSkillId(null);
         setRepulsePending(null);
+        setEnchantmentTargetPending(null);
         setTargetedEnemyId(null);
       }
     };
@@ -281,6 +286,8 @@ export function useGameTableState({
     setActiveSkillId,
     repulsePending,
     setRepulsePending,
+    enchantmentTargetPending,
+    setEnchantmentTargetPending,
     zombiePhaseNotice,
     setZombiePhaseNotice,
     rejectionNotice,

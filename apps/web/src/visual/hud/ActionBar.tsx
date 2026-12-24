@@ -54,6 +54,7 @@ export function ActionBar({
   canThrowDragonBile = true,
   canIgniteDragonFire = false,
   canCastRepulse = true,
+  canCastHealing,
   onReloadWeapon,
   activatableSkills = EMPTY_ACTIVATABLE_SKILLS,
   onActivateSkill,
@@ -319,6 +320,7 @@ export function ActionBar({
             canThrowDragonBile,
             canIgniteDragonFire,
             canCastRepulse,
+            canCastHealing,
           },
         )
       : null;

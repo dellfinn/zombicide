@@ -69,6 +69,11 @@ import {
   type SurvivorVisualEntry,
 } from "../visual/survivors";
 import { resolveGameCursor } from "../visual/ui/cursor";
+import {
+  getEnchantmentDisplayName,
+  getEnchantmentTargetSurvivorIds,
+  getEnchantmentTargetZoneIds,
+} from "./enchantmentHelpers";
 import { resolvePresentationGate } from "./presentationGate";
 import { resolveSurvivorPathWaypoints } from "./helpers";
 import { getRepulseDestinationZoneIds, getRepulseTargetZoneIds } from "./repulseHelpers";
@@ -120,6 +125,7 @@ export function useGameTableViewModels(params: {
     interactionMode,
     activeSkillId,
     repulsePending,
+    enchantmentTargetPending,
     enemyMovements,
     survivorMovePaths,
     movementSeq,
@@ -328,7 +334,8 @@ export function useGameTableViewModels(params: {
           interactionMode === "dragon_bile" ||
           interactionMode === "dragon_fire" ||
           interactionMode === "repulse_source" ||
-          interactionMode === "repulse_destination"
+          interactionMode === "repulse_destination" ||
+          interactionMode === "enchantment_target"
             ? "inspect"
             : interactionMode,
         skillTargetZoneIds: activeSkill?.validTargetZoneIds,
@@ -394,6 +401,37 @@ export function useGameTableViewModels(params: {
     return getRepulseDestinationZoneIds(match, repulsePending.sourceZoneId);
   }, [match, repulsePending]);
 
+  const healingTargetSurvivorIds = useMemo<readonly string[]>(() => {
+    return getEnchantmentTargetSurvivorIds(match, activeCharacterId, "healing");
+  }, [match, activeCharacterId]);
+
+  const invisibilityTargetSurvivorIds = useMemo<readonly string[]>(() => {
+    return getEnchantmentTargetSurvivorIds(match, activeCharacterId, "invisibility");
+  }, [match, activeCharacterId]);
+
+  const speedTargetSurvivorIds = useMemo<readonly string[]>(() => {
+    return getEnchantmentTargetSurvivorIds(match, activeCharacterId, "speed");
+  }, [match, activeCharacterId]);
+
+  const activeEnchantmentTargetSurvivorIds = useMemo<readonly string[]>(() => {
+    if (enchantmentTargetPending === null) return [];
+    if (enchantmentTargetPending.enchantmentId === "healing") return healingTargetSurvivorIds;
+    if (enchantmentTargetPending.enchantmentId === "invisibility") {
+      return invisibilityTargetSurvivorIds;
+    }
+    return speedTargetSurvivorIds;
+  }, [
+    enchantmentTargetPending,
+    healingTargetSurvivorIds,
+    invisibilityTargetSurvivorIds,
+    speedTargetSurvivorIds,
+  ]);
+
+  const activeEnchantmentTargetZoneIds = useMemo<readonly ZoneId[]>(() => {
+    if (activeEnchantmentTargetSurvivorIds.length === 0) return [];
+    return getEnchantmentTargetZoneIds(match, activeEnchantmentTargetSurvivorIds);
+  }, [match, activeEnchantmentTargetSurvivorIds]);
+
   const hasFreeReload = useMemo(() => {
     const activeChar = match.characters[activeCharacterId];
     if (activeChar === undefined) return false;
@@ -432,6 +470,9 @@ export function useGameTableViewModels(params: {
     if (interactionMode === "repulse_destination") {
       return [...repulseDestinationZoneIds];
     }
+    if (interactionMode === "enchantment_target") {
+      return [...activeEnchantmentTargetZoneIds];
+    }
     if (interactionMode !== "attack") {
       const noZones: ZoneId[] | undefined = undefined;
       return noZones;
@@ -450,6 +491,7 @@ export function useGameTableViewModels(params: {
     dragonFireTargetZoneIds,
     repulseTargetZoneIds,
     repulseDestinationZoneIds,
+    activeEnchantmentTargetZoneIds,
     match.enemies,
     validAttackTargetSet,
   ]);
@@ -901,6 +943,10 @@ export function useGameTableViewModels(params: {
     activeCharacterActions,
     interactionMode,
     activeSkillName: activeSkill?.name,
+    activeEnchantmentName:
+      enchantmentTargetPending !== null
+        ? getEnchantmentDisplayName(enchantmentTargetPending.enchantmentId)
+        : null,
     activeWeaponLabel,
     attackPriorityHint,
   });
@@ -941,6 +987,11 @@ export function useGameTableViewModels(params: {
     dragonFireTargetZoneIds,
     repulseTargetZoneIds,
     repulseDestinationZoneIds,
+    healingTargetSurvivorIds,
+    invisibilityTargetSurvivorIds,
+    speedTargetSurvivorIds,
+    activeEnchantmentTargetSurvivorIds,
+    activeEnchantmentTargetZoneIds,
     hasFreeReload,
     firstPlayerCharacterId,
     pendingSkillChoiceCharacterIds,

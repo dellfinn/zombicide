@@ -345,6 +345,7 @@ export interface ActionBarProps {
   readonly canThrowDragonBile?: boolean;
   readonly canIgniteDragonFire?: boolean;
   readonly canCastRepulse?: boolean;
+  readonly canCastHealing?: boolean;
   readonly onReloadWeapon?: (weaponInstanceId: string) => void;
   readonly activatableSkills?: readonly ActivatableSkillView[];
   readonly onActivateSkill?: (skillId: string) => void;

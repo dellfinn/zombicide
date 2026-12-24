@@ -46,6 +46,10 @@ import {
   hasPendingRulesDecision,
   shouldDeferAutoEndTurn,
 } from "./presentationGate";
+import {
+  resolveEnchantmentZoneClick,
+  resolveSurvivorEnchantmentCastStep,
+} from "./enchantmentHelpers";
 import { getRepulseDestinationZoneIds, resolveRepulseCastStep } from "./repulseHelpers";
 import { buildMatchTransitionPresentationItems } from "./transitionEvents";
 import { resolveVaultDoorClickAction } from "./vaultHelpers";
@@ -71,6 +75,8 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
     setActiveSkillId,
     repulsePending,
     setRepulsePending,
+    enchantmentTargetPending,
+    setEnchantmentTargetPending,
     setZombiePhaseNotice,
     setEnemyMovements,
     setSurvivorMovePaths,
@@ -124,6 +130,10 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
     dragonFireTargetZoneIds,
     repulseTargetZoneIds,
     repulseDestinationZoneIds,
+    healingTargetSurvivorIds,
+    invisibilityTargetSurvivorIds,
+    speedTargetSurvivorIds,
+    activeEnchantmentTargetSurvivorIds,
     contextualInteraction,
     showCommandEffects,
   } = viewModels;
@@ -1226,6 +1236,39 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
         }
         return;
       }
+      if (interactionMode === "enchantment_target" && enchantmentTargetPending !== null) {
+        const zoneClick = resolveEnchantmentZoneClick({
+          match,
+          targetSurvivorIds: activeEnchantmentTargetSurvivorIds,
+          zoneId,
+        });
+        if (zoneClick.kind === "cast_now") {
+          const { enchantmentId, copyInstanceId } = enchantmentTargetPending;
+          setEnchantmentTargetPending(null);
+          setInteractionMode("inspect");
+          executeCommand({
+            type: "cast_enchantment",
+            enchantmentId,
+            copyInstanceId,
+            targetSurvivorId: zoneClick.targetSurvivorId,
+          });
+        } else if (zoneClick.kind === "ambiguous") {
+          appendLog(
+            "rejection",
+            "Há mais de um sobrevivente válido nesta zona. Clique diretamente na miniatura ou no retrato do sobrevivente desejado.",
+            activeCharacterName,
+          );
+        } else {
+          appendLog(
+            "rejection",
+            enchantmentTargetPending.enchantmentId === "healing"
+              ? "Nenhum sobrevivente ferido nesta zona ao alcance da Cura (0–1 com linha de visão). Pressione ESC para cancelar."
+              : "Nenhum sobrevivente válido nesta zona (alcance 0–1 com linha de visão). Pressione ESC para cancelar.",
+            activeCharacterName,
+          );
+        }
+        return;
+      }
       if (interactionMode === "skill" && activeSkill) {
         if (activeSkillZoneSet.has(zoneId)) {
           executeActiveSkillOnZone(activeSkill, zoneId);
@@ -1284,6 +1327,9 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
       repulseTargetZoneIds,
       repulseDestinationZoneIds,
       setRepulsePending,
+      enchantmentTargetPending,
+      activeEnchantmentTargetSurvivorIds,
+      setEnchantmentTargetPending,
       match,
       setInteractionMode,
       activeSkill,
@@ -1366,12 +1412,56 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
     [interactableEnemyIdSet, setHoveredEnemyId],
   );
 
+  const handleSelectEnchantmentTargetSurvivor = useCallback(
+    (characterId: string) => {
+      if (interactionMode !== "enchantment_target" || enchantmentTargetPending === null) return;
+      if (!activeEnchantmentTargetSurvivorIds.includes(characterId)) {
+        appendLog(
+          "rejection",
+          enchantmentTargetPending.enchantmentId === "healing"
+            ? "Escolha um sobrevivente ferido em alcance 0–1 com linha de visão, ou pressione ESC para cancelar."
+            : "Escolha um sobrevivente vivo em alcance 0–1 com linha de visão, ou pressione ESC para cancelar.",
+          activeCharacterName,
+        );
+        return;
+      }
+      const { enchantmentId, copyInstanceId } = enchantmentTargetPending;
+      setEnchantmentTargetPending(null);
+      setInteractionMode("inspect");
+      executeCommand({
+        type: "cast_enchantment",
+        enchantmentId,
+        copyInstanceId,
+        targetSurvivorId: characterId,
+      });
+    },
+    [
+      interactionMode,
+      enchantmentTargetPending,
+      activeEnchantmentTargetSurvivorIds,
+      appendLog,
+      activeCharacterName,
+      setEnchantmentTargetPending,
+      setInteractionMode,
+      executeCommand,
+    ],
+  );
+
   const handleSelectSurvivor = useCallback(
     (entityId: string, zoneId: ZoneId) => {
+      if (interactionMode === "enchantment_target") {
+        handleSelectEnchantmentTargetSurvivor(entityId);
+        return;
+      }
       setSelectedCharacterId(entityId);
       setSelectedZoneId(zoneId);
     },
-    [setSelectedCharacterId, setSelectedZoneId],
+    [
+      interactionMode,
+      handleSelectEnchantmentTargetSurvivor,
+      setSelectedCharacterId,
+      setSelectedZoneId,
+    ],
   );
 
   const handleRequestOpenDoor = useCallback(
@@ -1653,12 +1743,39 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
             setInteractionMode("repulse_source");
             return;
           }
-          executeCommand({
-            type: "cast_enchantment",
-            enchantmentId: action.enchantmentId,
-            copyInstanceId: action.copyInstanceId,
-          });
-          return;
+          {
+            const targetSurvivorIds =
+              action.enchantmentId === "healing"
+                ? healingTargetSurvivorIds
+                : action.enchantmentId === "invisibility"
+                  ? invisibilityTargetSurvivorIds
+                  : speedTargetSurvivorIds;
+            const step = resolveSurvivorEnchantmentCastStep({
+              targetSurvivorIds,
+              enchantmentId: action.enchantmentId,
+            });
+            if (step.kind === "unavailable") {
+              appendLog("rejection", step.reason, activeCharacterName);
+              return;
+            }
+            if (step.kind === "cast_now") {
+              setEnchantmentTargetPending(null);
+              setInteractionMode("inspect");
+              executeCommand({
+                type: "cast_enchantment",
+                enchantmentId: action.enchantmentId,
+                copyInstanceId: action.copyInstanceId,
+                targetSurvivorId: step.targetSurvivorId,
+              });
+              return;
+            }
+            setEnchantmentTargetPending({
+              enchantmentId: action.enchantmentId,
+              copyInstanceId: action.copyInstanceId,
+            });
+            setInteractionMode("enchantment_target");
+            return;
+          }
         case "reload_weapon":
           executeCommand({
             type: "reload_weapon",
@@ -1715,7 +1832,11 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
       dragonBileTargetZoneIds,
       dragonFireTargetZoneIds,
       repulseTargetZoneIds,
+      healingTargetSurvivorIds,
+      invisibilityTargetSurvivorIds,
+      speedTargetSurvivorIds,
       setRepulsePending,
+      setEnchantmentTargetPending,
       setSelectedZoneId,
       setInteractionMode,
       appendLog,
@@ -2017,6 +2138,7 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
     handleSelectZone,
     handleSelectEnemy,
     handleHoverEnemy,
+    handleSelectEnchantmentTargetSurvivor,
     handleSelectSurvivor,
     handleRequestOpenDoor,
     handleSelectObjectiveToken,
