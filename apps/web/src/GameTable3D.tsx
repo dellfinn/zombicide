@@ -10,6 +10,7 @@ import { useGameTableState } from "./gameTable/useGameTableState";
 import { useGameTableViewModels } from "./gameTable/useGameTableViewModels";
 import { useGameTableActions } from "./gameTable/useGameTableActions";
 import { useFlightRecorder } from "./gameTable/useFlightRecorder";
+import { useBenchmarkDriver } from "./gameTable/useBenchmarkDriver";
 import { hasBlockingTableDialog, hasPendingRulesDecision } from "./gameTable/presentationGate";
 
 export interface GameTable3DProps {
@@ -60,6 +61,7 @@ export function GameTable3D({
   const viewModels = useGameTableViewModels({ state, roomCode, initialMatch });
   const actions = useGameTableActions({ state, viewModels, settings });
   useFlightRecorder({ state, viewModels });
+  useBenchmarkDriver({ state, actions });
 
   return (
     <div className={styles.stage}>

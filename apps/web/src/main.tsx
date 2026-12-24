@@ -14,7 +14,12 @@ import {
 import { installDevBrowserLogging, sendDevLog } from "./devLogger";
 import { registerPwa } from "./pwa/registerPwa";
 import { ChevronLeft } from "./visual/icons";
-import { listScenarioSummaries, type ScenarioNumber } from "../../../packages/engine/scenarios";
+import {
+  getScenarioSpec,
+  listScenarioSummaries,
+  type ScenarioNumber,
+} from "../../../packages/engine/scenarios";
+import { DEFAULT_MISSION_HEROES, DEFAULT_MISSION_SEEDS } from "../../../packages/engine/benchmark";
 import {
   createSoloMatch,
   type SoloMatchConfig,
@@ -79,14 +84,57 @@ function clearAllVigiliaLocalStateFromQuery(): void {
 
 clearAllVigiliaLocalStateFromQuery();
 
+function resolveAutostartSoloFromQuery(): {
+  readonly scenarioNumber: ScenarioNumber;
+  readonly config: SoloMatchConfig;
+  readonly state: SoloMatchState;
+} | null {
+  if (typeof window === "undefined") return null;
+  const params = new URLSearchParams(window.location.search);
+  const autostart = params.get("autostart");
+  if (autostart !== "1" && autostart !== "true") return null;
+
+  const parsedScenario = parseScenarioNumber(params.get("scenario") ?? "0") ?? 0;
+  const rawSeed = params.get("seed");
+  const parsedSeed =
+    rawSeed !== null && rawSeed.trim() !== "" && Number.isFinite(Number(rawSeed))
+      ? Math.trunc(Number(rawSeed))
+      : DEFAULT_MISSION_SEEDS[parsedScenario];
+  const spec = getScenarioSpec(parsedScenario);
+  const heroCount = spec.officialQuest.exactSurvivorCount ?? 4;
+  const config: SoloMatchConfig = {
+    scenarioId: parsedScenario,
+    characterIds: DEFAULT_MISSION_HEROES.slice(
+      0,
+      Math.min(heroCount, DEFAULT_MISSION_HEROES.length),
+    ),
+    difficulty: "normal",
+    seed: parsedSeed,
+  };
+  return {
+    scenarioNumber: parsedScenario,
+    config,
+    state: createSoloMatch(config),
+  };
+}
+
 function App() {
   const scenarios = useMemo(() => listScenarioSummaries(), []);
-  const [mode, setMode] = useState<ViewMode>(() => detectInitialMode());
-  const [scenarioNumber, setScenarioNumber] = useState<ScenarioNumber>(4);
+  const [autostartSolo] = useState(() => resolveAutostartSoloFromQuery());
+  const [mode, setMode] = useState<ViewMode>(() =>
+    autostartSolo !== null ? "table3d" : detectInitialMode(),
+  );
+  const [scenarioNumber, setScenarioNumber] = useState<ScenarioNumber>(
+    () => autostartSolo?.scenarioNumber ?? 4,
+  );
   const [extras, setExtras] = useState<Record<string, string>>({});
   const [savedSolo, setSavedSolo] = useState<SavedSoloMatchSummary | null>(() => loadSoloMatch());
-  const [activeSoloConfig, setActiveSoloConfig] = useState<SoloMatchConfig | null>(null);
-  const [activeSoloState, setActiveSoloState] = useState<SoloMatchState | null>(null);
+  const [activeSoloConfig, setActiveSoloConfig] = useState<SoloMatchConfig | null>(
+    () => autostartSolo?.config ?? null,
+  );
+  const [activeSoloState, setActiveSoloState] = useState<SoloMatchState | null>(
+    () => autostartSolo?.state ?? null,
+  );
   const [tableInstanceKey, setTableInstanceKey] = useState<number>(1);
   const [settings, setSettings] = useState<GameSettings>(() => loadGameSettings());
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
