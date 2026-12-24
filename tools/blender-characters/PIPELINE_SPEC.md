@@ -109,6 +109,32 @@ npm run 3d:pipeline -- --id abominacao_v2 --archetype humanoid_brute --fallback 
 - **Lotes rápidos no Google Colab (L4/A100 — ideal com Google AI Pro):** veja [colab/README.md](colab/README.md) e o notebook [colab/zombicide_batch_3d_colab.ipynb](colab/zombicide_batch_3d_colab.ipynb) com o preset padrão `AUTO_BY_ARCHETYPE` na L4 (~3,0–3,5 unidades para 18 personagens, fallback anti-OOM) e os comandos `npm run 3d:colab-pack` / `npm run 3d:colab-import` (aplica orçamento por tier `28k`/`16k` e Normal Map Sobel automático).
 - **Refino facial local:** `npm run 3d:refine-face -- --input <rigged.glb> --output <refined.glb> --mode <abomination|hero>` (`abomination` adiciona olhos emissivos/dentes 3D; `hero` aplica *delighting* de sombras faciais + normal map Sobel suavizado com pele amortecida).
 - **Validação visual antes/depois no Debug Studio 3D:** após `3d:refine-post-ai` e `3d:validate-hands` (`6/6 PASS`), inspecionar via Playwright (`tests/visual-equipment-qa.spec.ts` ou `scripts/capture-hand-qa.mjs`) em `http://localhost:5173/debug/studio?modelo=<id>` antes de promover qualquer `.glb` para `previews/`.
+
+## Pipeline Pós-IA v2: Canonical Head & Hands Swap + Validação Estrita (`FrontSide`)
+
+Para eliminar rostos deformados de IA, mãos fundidas, furos de `FrontSide` em armaduras e *spikes* em saias/capas durante animações:
+
+1. **Preservação de normais em malhas não-manifold (`optimize_for_web.py`):** `bmesh.ops.recalc_face_normals` agora é estritamente *opt-in* (`--recalc-normals`, padrão desligado). Recalcular normais globalmente em malhas pós-IA inverte faces e gera buracos visíveis no Three.js (`THREE.FrontSide`).
+2. **Substituição Anatômica de Rosto, Olhos 3D e Mãos (`swap_canonical_head_hands.py`):**
+   - Extrai do doador canônico (`previews/pipeline/backup_legacy_glbs/herois/<id>.glb`) a malha frontal unificada de rosto (`face` + `lip`), globos oculares 3D (`Canon_Eyes`) e íris 3D (`Canon_Irises`), centralizados estritamente no osso `Head` com recuo suave do rosto de IA e textura sRGB 512×512 (sobrancelhas, pálpebras com sombra suave, nariz, lábios e cor de pele casada com o pescoço).
+   - Extrai apenas as mãos canônicas de 5 dedos (excluindo braceletes legados), corta o antebraço da IA com `bmesh.ops.bisect_plane` localizado (borda limpa, sem dentes de serra), afunila os últimos `3,0 cm` do antebraço para o anel exato do punho e insere um colar interno (`Canon_LeftWristBridge` / `Canon_RightWristBridge`) alinhado ao punho.
+   - Equilibra automaticamente a malha total para `<= 28.500` triângulos, aplica suavização laplaciana topológica segura nos pesos de saia/capa e limita `Metallic <= 0.48` (evitando efeito cromado preto sob WebGPU).
+3. **Gate Estrito de Validação (`validate_character_strict.py`):**
+   - Simula o *backface culling* `FrontSide` do Three.js diretamente no Cycles (`ShaderNodeNewGeometry.Backfacing -> Transparent BSDF`).
+   - Valida altura (`±0,04 m`), contato com o piso (`|min_z| <= 0,03 m`), orçamento (`<= 30.000` triângulos), esqueleto de 53 ossos com 30 ossos de dedos e *sockets*, além de gerar prancha de 4 painéis (`Frente FrontSide | 3/4 | Close Rosto | Close Mão`) e render de 3 clipes animados (`repouso`, `andar`, `atacar`) verificando ausência de *spikes*.
+
+```sh
+# Exemplo unificado (swap anatômico + validação estrita FrontSide/animação):
+python3 tools/blender-characters/refine_post_ai.py \
+  --id ann \
+  --input previews/pipeline/backup_legacy_glbs/herois_pre_refine/ann.glb \
+  --template-rig previews/pipeline/backup_legacy_glbs/herois/ann.glb \
+  --skip-face-refine \
+  --swap-head-hands \
+  --hand-style gauntlet \
+  --skin-rgb 0.74,0.53,0.42 --iris-rgb 0.25,0.14,0.08 --brow-rgb 0.14,0.09,0.06 \
+  --strict-validate --anim-glb previews/animacoes/ann.glb --target-height 1.76
+```
 - **Cota ZeroGPU:** `generate_image_to_3d.py` carrega `HF_TOKEN` automaticamente do arquivo `.env` na raiz do projeto (permissão `600`, ignorado pelo Git). Contas gratuitas têm **300 s/dia** (janela rolante de 24 h).
 - **Carregamento Draco no Three.js:** `apps/web/src/visual/assets/assetLoader.ts` configura `DRACOLoader` apontando para `/draco/`, e o plugin `vigilia-draco-decoders` em `apps/web/vite.config.ts` serve/copia `draco_decoder.js`, `draco_decoder.wasm` e `draco_wasm_wrapper.js` localmente (sem CDN externo).
 - **Segurança dos assets ativos:** a saída padrão vai para `previews/pipeline/generated/`, preservando os 106 GLBs ativos em `previews/`.

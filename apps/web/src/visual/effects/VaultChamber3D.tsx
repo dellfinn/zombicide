@@ -51,6 +51,22 @@ function createRadialGlowTexture(): THREE.CanvasTexture | null {
   return texture;
 }
 
+function syncVaultAuxiliaryMaterials(
+  mats: {
+    readonly rimMat: THREE.MeshStandardMaterial;
+    readonly artifactMat: THREE.MeshStandardMaterial;
+    readonly floorGlowMat: THREE.MeshBasicMaterial;
+    readonly lanternHaloMat: THREE.SpriteMaterial;
+  },
+  isAccessible: boolean,
+  isOccupiedByActiveHero: boolean,
+): void {
+  mats.rimMat.emissiveIntensity = isOccupiedByActiveHero ? 0.32 : isAccessible ? 0.22 : 0.06;
+  mats.artifactMat.emissiveIntensity = isOccupiedByActiveHero ? 0.85 : 0.48;
+  mats.floorGlowMat.opacity = isOccupiedByActiveHero ? 0.18 : isAccessible ? 0.13 : 0.09;
+  mats.lanternHaloMat.opacity = isOccupiedByActiveHero ? 0.68 : isAccessible ? 0.56 : 0.44;
+}
+
 export function VaultChamber3D({
   vaultId,
   color,
@@ -90,14 +106,14 @@ export function VaultChamber3D({
     const rimMat = new THREE.MeshStandardMaterial({
       color: theme.rim,
       emissive: theme.accent,
-      emissiveIntensity: isOccupiedByActiveHero ? 0.32 : isAccessible ? 0.22 : 0.06,
+      emissiveIntensity: 0.06,
       roughness: 0.68,
       metalness: 0.28,
     });
     const artifactMat = new THREE.MeshStandardMaterial({
       color: theme.accent,
       emissive: theme.accent,
-      emissiveIntensity: isOccupiedByActiveHero ? 0.85 : 0.48,
+      emissiveIntensity: 0.48,
       roughness: 0.24,
       metalness: 0.65,
     });
@@ -105,7 +121,7 @@ export function VaultChamber3D({
       color: theme.floorGlowColor,
       map: glowTexture,
       transparent: true,
-      opacity: isOccupiedByActiveHero ? 0.18 : isAccessible ? 0.13 : 0.09,
+      opacity: 0.09,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     });
@@ -113,7 +129,7 @@ export function VaultChamber3D({
       color: theme.lanternEmissive,
       map: glowTexture,
       transparent: true,
-      opacity: isOccupiedByActiveHero ? 0.68 : isAccessible ? 0.56 : 0.44,
+      opacity: 0.44,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     });
@@ -125,9 +141,11 @@ export function VaultChamber3D({
     theme.floorGlowColor,
     theme.lanternEmissive,
     glowTexture,
-    isAccessible,
-    isOccupiedByActiveHero,
   ]);
+
+  useEffect(() => {
+    syncVaultAuxiliaryMaterials(materials, isAccessible, isOccupiedByActiveHero);
+  }, [materials, isAccessible, isOccupiedByActiveHero]);
 
   useEffect(() => {
     return () => {
@@ -155,17 +173,16 @@ export function VaultChamber3D({
     };
   }, [glowTexture]);
 
-  const handleSceneReady = useCallback(
-    (scene: THREE.Object3D) => {
-      sceneRef.current = scene;
-      applyVaultChamberMaterials(scene, {
-        color,
-        isAccessible,
-        isOccupiedByActiveHero,
-      });
-    },
-    [color, isAccessible, isOccupiedByActiveHero],
-  );
+  const latestMaterialStateRef = useRef({ color, isAccessible, isOccupiedByActiveHero });
+
+  useEffect(() => {
+    latestMaterialStateRef.current = { color, isAccessible, isOccupiedByActiveHero };
+  }, [color, isAccessible, isOccupiedByActiveHero]);
+
+  const handleSceneReady = useCallback((scene: THREE.Object3D) => {
+    sceneRef.current = scene;
+    applyVaultChamberMaterials(scene, latestMaterialStateRef.current);
+  }, []);
 
   useEffect(() => {
     const scene = sceneRef.current;

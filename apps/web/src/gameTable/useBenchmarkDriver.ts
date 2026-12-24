@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { chooseNextDeterministicCommand } from "../../../../packages/engine/benchmark";
 import type { SoloCommand } from "../../../../packages/engine/singleplayer";
+import { sortImmutable } from "../../../../packages/engine/singleplayer/sortHelper";
 import type { GameTableActions } from "./useGameTableActions";
 import type { GameTableState } from "./useGameTableState";
 
@@ -11,6 +12,8 @@ export interface BenchmarkDriverStateSnapshot {
   readonly revision: number;
   readonly status: "in_progress" | "victory" | "defeat";
   readonly activePlayerId: string;
+  readonly activeZoneId: string;
+  readonly activeIsVault: boolean;
   readonly enemyCount: number;
   readonly aliveSurvivors: number;
   readonly doorsOpened: number;
@@ -18,6 +21,13 @@ export interface BenchmarkDriverStateSnapshot {
   readonly enemiesEliminated: number;
   readonly hasDiceRoll: boolean;
   readonly presentationQueueLength: number;
+}
+
+export interface BenchmarkCameraPlacement {
+  readonly playerId: string;
+  readonly characterId: string;
+  readonly zoneId: string;
+  readonly isVault: boolean;
 }
 
 export interface BenchmarkStepResult {
@@ -32,6 +42,7 @@ export interface ZombicideBenchmarkDriverApi {
   readonly stepNextDeterministic: () => BenchmarkStepResult;
   readonly dispatchCommand: (command: SoloCommand) => void;
   readonly dismissOverlays: () => void;
+  readonly setupCameraPanStressLayout: () => readonly BenchmarkCameraPlacement[];
   readonly previewUiEvent: (kind: "danger_level_up" | "survivor_death") => void;
 }
 
@@ -49,6 +60,12 @@ interface UseBenchmarkDriverParams {
 function buildSnapshot(state: GameTableState): BenchmarkDriverStateSnapshot {
   const { soloState, diceRoll, presentationQueue } = state;
   const { match, stats } = soloState;
+  const activeParticipant = match.participants.find((p) => p.playerId === match.activePlayerId);
+  const activeChar = activeParticipant
+    ? match.characters[activeParticipant.characterId]
+    : undefined;
+  const activeZoneId = activeChar?.zoneId ?? "";
+  const activeZone = activeZoneId ? match.navigation.graph.zones[activeZoneId] : undefined;
   return {
     scenarioNumber: match.scenarioNumber,
     seed: match.seed,
@@ -56,6 +73,8 @@ function buildSnapshot(state: GameTableState): BenchmarkDriverStateSnapshot {
     revision: match.revision,
     status: match.mission.status,
     activePlayerId: match.activePlayerId,
+    activeZoneId,
+    activeIsVault: activeZone?.category === "vault",
     enemyCount: match.enemies.filter((e) => e.health > 0).length,
     aliveSurvivors: Object.values(match.characters).filter((c) => c.health > 0).length,
     doorsOpened: stats.doorsOpened,
@@ -64,6 +83,82 @@ function buildSnapshot(state: GameTableState): BenchmarkDriverStateSnapshot {
     hasDiceRoll: diceRoll !== null,
     presentationQueueLength: presentationQueue.length,
   };
+}
+
+function applyCameraPanStressLayout(state: GameTableState): readonly BenchmarkCameraPlacement[] {
+  const { soloState } = state;
+  const { match } = soloState;
+  const allZones = Object.values(match.navigation.graph.zones);
+  const vaultZones = sortImmutable(
+    allZones.filter((z) => z.category === "vault"),
+    (a, b) => a.id.localeCompare(b.id),
+  );
+  const surfaceZones = sortImmutable(
+    allZones.filter((z) => z.category !== "vault"),
+    (a, b) => {
+      const tileCmp = a.tileId.localeCompare(b.tileId);
+      return tileCmp !== 0 ? tileCmp : a.id.localeCompare(b.id);
+    },
+  );
+
+  const cornerA = surfaceZones[0];
+  const cornerB = surfaceZones.at(-1) ?? cornerA;
+  const vaultA = vaultZones[0] ?? cornerA;
+  const vaultB = vaultZones[1] ?? vaultA ?? cornerB;
+
+  if (cornerA === undefined || cornerB === undefined) {
+    return [];
+  }
+
+  const slotTargets = [cornerA, cornerB, vaultA, cornerA, vaultB, cornerB];
+  const nextCharacters = { ...match.characters };
+  const nextEntities = { ...match.navigation.entities };
+  const placements: BenchmarkCameraPlacement[] = [];
+
+  for (const [idx, participant] of match.participants.entries()) {
+    const char = nextCharacters[participant.characterId];
+    if (char === undefined || char.health <= 0) continue;
+    const targetZone = slotTargets[idx % slotTargets.length] ?? cornerA;
+    nextCharacters[participant.characterId] = {
+      ...char,
+      zoneId: targetZone.id,
+      actionsRemaining: Math.max(1, char.actionsRemaining),
+    };
+    const navEntity = nextEntities[participant.characterId];
+    if (navEntity !== undefined) {
+      nextEntities[participant.characterId] = {
+        ...navEntity,
+        zoneId: targetZone.id,
+        actionsRemaining: Math.max(1, navEntity.actionsRemaining),
+      };
+    }
+    placements.push({
+      playerId: participant.playerId,
+      characterId: participant.characterId,
+      zoneId: targetZone.id,
+      isVault: targetZone.category === "vault",
+    });
+  }
+
+  const firstPlayerId = match.participants[0]?.playerId ?? match.activePlayerId;
+  state.setDiceRoll(null);
+  state.handleDismissAllPresentation();
+  state.setSoloState({
+    ...soloState,
+    match: {
+      ...match,
+      activePlayerId: firstPlayerId,
+      revision: match.revision + 1,
+      characters: nextCharacters,
+      navigation: {
+        ...match.navigation,
+        activePlayerId: firstPlayerId,
+        entities: nextEntities,
+      },
+    },
+  });
+
+  return placements;
 }
 
 export function useBenchmarkDriver({ state, actions }: UseBenchmarkDriverParams): void {
@@ -112,6 +207,7 @@ export function useBenchmarkDriver({ state, actions }: UseBenchmarkDriverParams)
         current.setDiceRoll(null);
         current.handleDismissAllPresentation();
       },
+      setupCameraPanStressLayout: () => applyCameraPanStressLayout(latestRef.current.state),
       previewUiEvent: (kind) => {
         const current = latestRef.current.state;
         const { soloState } = current;

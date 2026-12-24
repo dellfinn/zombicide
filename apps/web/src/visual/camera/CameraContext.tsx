@@ -46,10 +46,10 @@ export interface CameraContextInternalValue {
   readonly notifyAnimatingState: (animating: boolean) => void;
   readonly notifyPoseChange: (pose: CameraPose) => void;
   readonly getHandle: () => BoardCameraHandle | null;
+  readonly getLastPose: () => CameraPose;
   readonly isReady: boolean;
   readonly isDragging: boolean;
   readonly isAnimating: boolean;
-  readonly lastPose: CameraPose;
 }
 
 const CameraContext = createContext<CameraContextInternalValue | null>(null);
@@ -108,16 +108,17 @@ function buildContextHandle(
 
 function useCameraProviderValue(): CameraContextInternalValue {
   const handleRef = useRef<BoardCameraHandle | null>(null);
+  const lastPoseRef = useRef<CameraPose>(FALLBACK_POSE);
   const [isReady, setIsReady] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
   const [isAnimating, setIsAnimating] = useState(false);
-  const [lastPose, setLastPose] = useState<CameraPose>(FALLBACK_POSE);
 
   const registerController = useCallback((handle: BoardCameraHandle | null) => {
     handleRef.current = handle;
     setIsReady(handle !== null);
-    if (handle !== null) setLastPose(handle.getPose());
-    else {
+    if (handle !== null) {
+      lastPoseRef.current = handle.getPose();
+    } else {
       setIsDragging(false);
       setIsAnimating(false);
     }
@@ -129,29 +130,34 @@ function useCameraProviderValue(): CameraContextInternalValue {
   const notifyAnimatingState = useCallback((a: boolean) => {
     setIsAnimating((p) => (p === a ? p : a));
   }, []);
+  const notifyPoseChange = useCallback((pose: CameraPose) => {
+    lastPoseRef.current = pose;
+  }, []);
   const getHandle = useCallback(() => handleRef.current, []);
+  const getLastPose = useCallback(() => lastPoseRef.current, []);
 
   return useMemo(
     () => ({
       registerController,
       notifyDragState,
       notifyAnimatingState,
-      notifyPoseChange: setLastPose,
+      notifyPoseChange,
       getHandle,
+      getLastPose,
       isReady,
       isDragging,
       isAnimating,
-      lastPose,
     }),
     [
       registerController,
       notifyDragState,
       notifyAnimatingState,
+      notifyPoseChange,
       getHandle,
+      getLastPose,
       isReady,
       isDragging,
       isAnimating,
-      lastPose,
     ],
   );
 }
@@ -192,7 +198,7 @@ export function useBoardCamera(): UseBoardCameraResult {
       isReady: ctx?.isReady ?? false,
       dragging: ctx?.isDragging ?? false,
       animating: ctx?.isAnimating ?? false,
-      pose: ctx?.lastPose ?? FALLBACK_POSE,
+      pose: ctx?.getHandle()?.getPose() ?? ctx?.getLastPose() ?? FALLBACK_POSE,
       handle: ctx?.getHandle() ?? null,
     }),
     [actions, ctx],

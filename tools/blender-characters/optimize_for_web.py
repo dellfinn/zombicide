@@ -209,7 +209,12 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--no-clean-mesh",
         action="store_true",
-        help="Desativa limpeza bmesh (merge-by-distance e recálculo de normais) antes da decimação.",
+        help="Desativa limpeza bmesh (merge-by-distance e remoção de ilhas) antes da decimação.",
+    )
+    parser.add_argument(
+        "--recalc-normals",
+        action="store_true",
+        help="Força bmesh.ops.recalc_face_normals (DESATIVADO por padrão: em malhas não-manifold de IA pode inverter faces finas e abrir buracos no Three.js FrontSide).",
     )
     parser.add_argument(
         "--remove-small-islands-ratio",
@@ -391,7 +396,8 @@ def _run_in_blender(args: argparse.Namespace) -> int:
                         removed_small_islands += len(drop_indices)
                         removed_island_faces += len(drop_faces)
                         bmesh.ops.delete(bm, geom=drop_faces, context="FACES")
-                bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+                if getattr(args, "recalc_normals", False):
+                    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
                 bm.to_mesh(obj.data)
                 obj.data.update()
             finally:

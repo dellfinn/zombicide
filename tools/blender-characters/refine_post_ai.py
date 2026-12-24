@@ -25,6 +25,8 @@ DEFAULT_OUT_DIR = os.path.join(REPO_ROOT, "previews", "pipeline", "generated")
 OPTIMIZE_SCRIPT = os.path.join(SCRIPT_DIR, "optimize_for_web.py")
 AUTORIG_SCRIPT = os.path.join(SCRIPT_DIR, "autorig_character.py")
 REFINE_FACE_SCRIPT = os.path.join(SCRIPT_DIR, "refine_character_face.py")
+SWAP_HEAD_HANDS_SCRIPT = os.path.join(SCRIPT_DIR, "swap_canonical_head_hands.py")
+STRICT_VALIDATE_SCRIPT = os.path.join(SCRIPT_DIR, "validate_character_strict.py")
 EXTRACT_HANDS_SCRIPT = os.path.join(SCRIPT_DIR, "extract_hand_caches.py")
 
 
@@ -37,6 +39,9 @@ def build_refinement_plan(args: argparse.Namespace) -> dict[str, Any]:
     rig_report = os.path.join(out_dir, f"{cid}_refined_rig_report.json")
     final_glb = os.path.join(out_dir, f"{cid}_refined_final.glb")
     face_report = os.path.join(out_dir, f"{cid}_refined_face_report.json")
+    swapped_glb = os.path.join(out_dir, f"{cid}_refined_swapped.glb")
+    swap_report = os.path.join(out_dir, f"{cid}_refined_swap_report.json")
+    qa_dir = os.path.join(out_dir, f"{cid}_strict_qa")
 
     steps: list[dict[str, Any]] = []
 
@@ -110,6 +115,71 @@ def build_refinement_plan(args: argparse.Namespace) -> dict[str, Any]:
         steps.append({"stage": "refine_face", "cmd": face_cmd, "output": final_glb, "report": face_report})
         current_glb = final_glb
 
+    if getattr(args, "swap_head_hands", False):
+        donor_glb = getattr(args, "donor_glb", None) or args.template_rig
+        if not donor_glb:
+            raise ValueError("--swap-head-hands requer --donor-glb ou --template-rig.")
+        swap_cmd = [
+            sys.executable,
+            SWAP_HEAD_HANDS_SCRIPT,
+            "--body-input",
+            current_glb,
+            "--donor-glb",
+            os.path.abspath(donor_glb),
+            "--output",
+            swapped_glb,
+            "--hand-style",
+            str(getattr(args, "hand_style", "bare")),
+            "--skin-rgb",
+            str(getattr(args, "skin_rgb", "0.76,0.56,0.44")),
+            "--iris-rgb",
+            str(getattr(args, "iris_rgb", "0.22,0.16,0.10")),
+            "--brow-rgb",
+            str(getattr(args, "brow_rgb", "0.18,0.12,0.08")),
+            "--face-scale",
+            str(getattr(args, "face_scale", "1.08,1.02,1.02")),
+            "--face-offset",
+            str(getattr(args, "face_offset", "0.0,0.0,-0.006")),
+            "--hand-scale",
+            str(getattr(args, "hand_scale", 0.96)),
+            "--wrist-overlap",
+            str(getattr(args, "wrist_overlap", 0.018)),
+            "--target-max-tris",
+            str(args.max_tris),
+            "--max-metallic",
+            str(getattr(args, "max_metallic", 0.48)),
+            "--report",
+            swap_report,
+        ]
+        steps.append({"stage": "swap_head_hands", "cmd": swap_cmd, "output": swapped_glb, "report": swap_report})
+        current_glb = swapped_glb
+
+    if getattr(args, "strict_validate", False):
+        strict_cmd = [
+            sys.executable,
+            STRICT_VALIDATE_SCRIPT,
+            "--model",
+            current_glb,
+            "--id",
+            cid,
+            "--out-dir",
+            qa_dir,
+        ]
+        anim_glb = getattr(args, "anim_glb", None)
+        if anim_glb:
+            strict_cmd.extend(["--anim", os.path.abspath(anim_glb)])
+        target_height = getattr(args, "target_height", None)
+        if target_height is not None:
+            strict_cmd.extend(["--target-height", str(target_height)])
+        steps.append(
+            {
+                "stage": "strict_validate",
+                "cmd": strict_cmd,
+                "output": os.path.join(qa_dir, f"{cid}_qa_sheet.png"),
+                "report": os.path.join(qa_dir, f"{cid}_strict_qa.json"),
+            }
+        )
+
     if args.validate_hands:
         val_cmd = [sys.executable, EXTRACT_HANDS_SCRIPT, "--validate"]
         steps.append({"stage": "validate_hands", "cmd": val_cmd, "output": None, "report": None})
@@ -125,14 +195,14 @@ def build_refinement_plan(args: argparse.Namespace) -> dict[str, Any]:
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        description="Orquestra refinamento pós-IA completo (otimização + fitting/skinning + delighting + validação)."
+        description="Orquestra refinamento pós-IA completo (otimização + fitting/skinning + swap anatômico + validação estrita)."
     )
     parser.add_argument("--id", required=True, help="Identificador do personagem (ex.: clovis, samson).")
     parser.add_argument("--input", required=True, help="GLB bruto gerado por IA (ex.: previews/pipeline/generated/clovis_3d_colab_raw.glb).")
     parser.add_argument("--archetype", default="humanoid_hero", help="Arquétipo em archetypes.json.")
     parser.add_argument("--template-rig", default=None, help="GLB canônico de rig (ex.: previews/pipeline/backup_legacy_glbs/herois/clovis.glb).")
     parser.add_argument("--out-dir", default=DEFAULT_OUT_DIR)
-    parser.add_argument("--max-tris", type=int, default=28000)
+    parser.add_argument("--max-tris", type=int, default=28500)
     parser.add_argument("--max-texture-size", type=int, default=2048)
     parser.add_argument("--rotate-y", type=float, default=0.0)
     parser.add_argument("--normal-map-strength", type=float, default=0.45)
@@ -142,6 +212,20 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--no-clean-weight-bleeding", action="store_true")
     parser.add_argument("--face-mode", choices=["hero", "abomination"], default=None)
     parser.add_argument("--skip-face-refine", action="store_true")
+    parser.add_argument("--swap-head-hands", action="store_true", help="Aplica swap anatômico de rosto + olhos 3D + mãos canônicas de 5 dedos.")
+    parser.add_argument("--donor-glb", default=None, help="GLB doador canônico para --swap-head-hands (padrão: --template-rig).")
+    parser.add_argument("--hand-style", choices=["bare", "gauntlet", "glove"], default="bare")
+    parser.add_argument("--skin-rgb", default="0.76,0.56,0.44")
+    parser.add_argument("--iris-rgb", default="0.22,0.16,0.10")
+    parser.add_argument("--brow-rgb", default="0.18,0.12,0.08")
+    parser.add_argument("--face-scale", default="1.08,1.02,1.02")
+    parser.add_argument("--face-offset", default="0.0,0.0,-0.006")
+    parser.add_argument("--hand-scale", type=float, default=0.96)
+    parser.add_argument("--wrist-overlap", type=float, default=0.018)
+    parser.add_argument("--max-metallic", type=float, default=0.48)
+    parser.add_argument("--strict-validate", action="store_true", help="Executa validate_character_strict.py (FrontSide + 3 clipes de animação).")
+    parser.add_argument("--anim-glb", default=None, help="GLB de animações para --strict-validate (ex.: previews/animacoes/ann.glb).")
+    parser.add_argument("--target-height", type=float, default=None, help="Altura alvo em metros para --strict-validate.")
     parser.add_argument("--validate-hands", action="store_true")
     parser.add_argument("--dry-run", action="store_true")
     return parser

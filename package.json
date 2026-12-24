@@ -22,6 +22,7 @@
     "bench:engine": "node scripts/benchmark-e2e-engine.ts",
     "bench:engine:test": "node --test packages/engine/benchmark/tests/e2eMissions.test.ts packages/engine/benchmark/tests/benchmark.test.ts",
     "bench:3d": "PERF_UNCAPPED=1 playwright test tests/perf-e2e-missions-benchmark.spec.ts --reporter=list",
+    "bench:3d:camera": "PERF_UNCAPPED=1 playwright test tests/perf-e2e-camera-pan-benchmark.spec.ts --reporter=list",
     "bench:3d:vsync": "playwright test tests/perf-e2e-missions-benchmark.spec.ts --reporter=list",
     "bench:all": "npm run bench:engine && npm run bench:engine:test && npm run bench:3d",
     "3d:check-spaces": "uv run tools/blender-characters/generate_image_to_3d.py --check-spaces",

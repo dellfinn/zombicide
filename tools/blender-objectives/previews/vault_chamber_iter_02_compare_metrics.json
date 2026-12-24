@@ -1,0 +1,54 @@
+{
+  "mode": "asset_3panel",
+  "label": "vault_chamber | iter 02 | 7996 tris",
+  "output_png": "/Volumes/SSD/Projects/zombicide/tools/blender-objectives/previews/vault_chamber_iter_02_compare.png",
+  "panels": [
+    "reference_crop",
+    "render_3_4",
+    "render_iso_game_angle"
+  ],
+  "iso_vs_ref": {
+    "ref": {
+      "mean_luma": 0.1768,
+      "std_luma": 0.1058,
+      "mean_sat": 0.4412,
+      "mean_r": 0.2206,
+      "mean_g": 0.168,
+      "mean_b": 0.1352
+    },
+    "candidate": {
+      "mean_luma": 0.1161,
+      "std_luma": 0.0652,
+      "mean_sat": 0.3246,
+      "mean_r": 0.1265,
+      "mean_g": 0.1135,
+      "mean_b": 0.1111
+    },
+    "luma_delta": -0.0607,
+    "sat_delta": -0.1166,
+    "rgb_distance": 0.1114,
+    "palette_status": "PASS"
+  },
+  "r34_vs_ref": {
+    "ref": {
+      "mean_luma": 0.1768,
+      "std_luma": 0.1058,
+      "mean_sat": 0.4412,
+      "mean_r": 0.2206,
+      "mean_g": 0.168,
+      "mean_b": 0.1352
+    },
+    "candidate": {
+      "mean_luma": 0.1018,
+      "std_luma": 0.0672,
+      "mean_sat": 0.3992,
+      "mean_r": 0.1071,
+      "mean_g": 0.1,
+      "mean_b": 0.1039
+    },
+    "luma_delta": -0.075,
+    "sat_delta": -0.042,
+    "rgb_distance": 0.136,
+    "palette_status": "PASS"
+  }
+}

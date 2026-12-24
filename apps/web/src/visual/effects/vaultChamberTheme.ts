@@ -11,6 +11,7 @@ import {
   positionLocal,
   normalLocal,
   texture,
+  uniform,
   vec3,
 } from "three/tsl";
 import type { ZoneWorldBounds } from "../board/types.ts";
@@ -227,20 +228,32 @@ function buildSingleLanternTerm(lx: number, ly: number, lz: number) {
   return ndotl.mul(atten);
 }
 
+interface VaultMaterialUniformHandles {
+  readonly strengthUniform: ReturnType<typeof uniform<number>>;
+  readonly tintUniform: ReturnType<typeof uniform<THREE.Color>>;
+}
+
+const VAULT_MATERIAL_UNIFORMS = new WeakMap<THREE.Material, VaultMaterialUniformHandles>();
+
 function buildFourLanternEmissiveNode(
   albedoMap: THREE.DataTexture | null,
   baseColorHex: string,
   lanternTintHex: string,
   strength: number,
 ) {
+  const strengthUniform = uniform(strength);
+  const tintUniform = uniform(new THREE.Color(lanternTintHex));
   const [p0, p1, p2, p3] = LOCAL_LANTERN_POSITIONS;
   const lightSum = buildSingleLanternTerm(p0[0], p0[1], p0[2])
     .add(buildSingleLanternTerm(p1[0], p1[1], p1[2]))
     .add(buildSingleLanternTerm(p2[0], p2[1], p2[2]))
     .add(buildSingleLanternTerm(p3[0], p3[1], p3[2]));
-  const clamped = clamp(lightSum.mul(strength), 0.0, 0.95);
+  const clamped = clamp(lightSum.mul(strengthUniform), 0.0, 0.95);
   const surfaceAlbedo = albedoMap ? texture(albedoMap).rgb : color(baseColorHex);
-  return surfaceAlbedo.mul(color(lanternTintHex)).mul(clamped);
+  return {
+    node: surfaceAlbedo.mul(tintUniform).mul(clamped),
+    handles: { strengthUniform, tintUniform },
+  };
 }
 
 function normalizeMaterialBaseName(name: string): string {
@@ -298,13 +311,15 @@ function buildVaultInstanceMaterial(
       emissive: theme.lanternEmissive,
       emissiveIntensity: state.isOccupiedByActiveHero ? 0.24 : state.isAccessible ? 0.14 : 0.08,
     });
-    trimMat.emissiveNode = buildFourLanternEmissiveNode(
+    const emissiveBuilt = buildFourLanternEmissiveNode(
       pbr ? pbr.map : null,
       theme.trimColor,
       theme.lightmapTint,
       0.52 * intensity,
     );
+    trimMat.emissiveNode = emissiveBuilt.node;
     trimMat.userData = { ...source.userData, vaultChamberCloned: true };
+    VAULT_MATERIAL_UNIFORMS.set(trimMat, emissiveBuilt.handles);
     return trimMat;
   }
 
@@ -325,13 +340,15 @@ function buildVaultInstanceMaterial(
     emissive: theme.lightmapTint,
     emissiveIntensity: preset.lanternBounce * intensity,
   });
-  nodeMat.emissiveNode = buildFourLanternEmissiveNode(
+  const emissiveBuilt = buildFourLanternEmissiveNode(
     pbr ? pbr.map : null,
     preset.color,
     theme.lightmapTint,
     preset.lanternBounce * 0.62 * intensity,
   );
+  nodeMat.emissiveNode = emissiveBuilt.node;
   nodeMat.userData = { ...source.userData, vaultChamberCloned: true };
+  VAULT_MATERIAL_UNIFORMS.set(nodeMat, emissiveBuilt.handles);
   return nodeMat;
 }
 
@@ -347,50 +364,28 @@ function updateExistingVaultMaterial(
     mat.color.set(theme.lanternColor);
     mat.emissive.set(theme.lanternEmissive);
     mat.emissiveIntensity = 3.4 * intensity;
-    mat.needsUpdate = true;
     return;
   }
+
+  const handles = VAULT_MATERIAL_UNIFORMS.get(mat);
 
   if (baseName === "Mat_Vault_AccentTrim") {
     mat.emissive.set(theme.lanternEmissive);
     mat.emissiveIntensity = state.isOccupiedByActiveHero ? 0.24 : state.isAccessible ? 0.14 : 0.08;
-    if (mat instanceof MeshStandardNodeMaterial) {
-      const trimTheme: OutskirtsMaterialTheme = {
-        color: theme.trimColor,
-        roughness: 0.5,
-        metalness: 0.68,
-        bumpScale: 0.012,
-        normalScale: 0.2,
-        grainPattern: "metal",
-        surfacePattern: "metal",
-        uvRepeat: [1.0, 1.0],
-      };
-      const pbr = getOutskirtsPbrTextures(`Vault_AccentTrim_${state.color}`, trimTheme);
-      if (pbr) mat.map = pbr.map;
-      mat.emissiveNode = buildFourLanternEmissiveNode(
-        pbr ? pbr.map : null,
-        theme.trimColor,
-        theme.lightmapTint,
-        0.52 * intensity,
-      );
+    if (handles) {
+      handles.strengthUniform.value = 0.52 * intensity;
+      handles.tintUniform.value.set(theme.lightmapTint);
     }
-    mat.needsUpdate = true;
     return;
   }
 
   const preset = VAULT_SURFACE_PRESETS[baseName] ?? VAULT_SURFACE_PRESETS.Mat_Vault_StoneMid;
   mat.emissive.set(theme.lightmapTint);
   mat.emissiveIntensity = preset.lanternBounce * intensity;
-  if (mat instanceof MeshStandardNodeMaterial) {
-    const pbr = getOutskirtsPbrTextures(preset.key, presetToOutskirtsTheme(preset));
-    mat.emissiveNode = buildFourLanternEmissiveNode(
-      pbr ? pbr.map : null,
-      preset.color,
-      theme.lightmapTint,
-      preset.lanternBounce * 0.62 * intensity,
-    );
+  if (handles) {
+    handles.strengthUniform.value = preset.lanternBounce * 0.62 * intensity;
+    handles.tintUniform.value.set(theme.lightmapTint);
   }
-  mat.needsUpdate = true;
 }
 
 /**
