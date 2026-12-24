@@ -137,6 +137,7 @@ describe("Debug Studio 3D — Catálogo, validação de animações e rotas", ()
     assert.equal(buildStudioUrl("samson", "pipeline"), "/debug/studio?modelo=samson&aba=pipeline");
     assert.equal(buildStudioUrl(undefined, "pipeline"), "/debug/studio?aba=pipeline");
     assert.equal(buildStudioUrl(undefined, "simulator"), "/debug/studio?aba=simulator");
+    assert.equal(buildStudioUrl(undefined, "vfx"), "/debug/studio?aba=vfx");
     assert.equal(parseStudioModelIdFromSearch("?modelo=ann"), "ann");
     assert.equal(parseStudioModelIdFromSearch("?model=necromante"), "necromante");
     assert.equal(parseStudioModelIdFromSearch("?modelo=espada-longa"), "espada-longa");
@@ -145,6 +146,7 @@ describe("Debug Studio 3D — Catálogo, validação de animações e rotas", ()
     assert.equal(parseStudioTabFromSearch("?tab=qa"), "pipeline");
     assert.equal(parseStudioTabFromSearch("?aba=simulator"), "simulator");
     assert.equal(parseStudioTabFromSearch("?aba=loop"), "simulator");
+    assert.equal(parseStudioTabFromSearch("?aba=vfx"), "vfx");
     assert.equal(parseStudioTabFromSearch("?modelo=samson"), "inspector");
     assert.equal(formatTimeSec(1.234), "1.23s");
     assert.equal(formatTimeSec(-1), "0.00s");

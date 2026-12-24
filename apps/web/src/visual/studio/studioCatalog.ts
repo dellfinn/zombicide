@@ -206,13 +206,14 @@ export function parseStudioTabFromSearch(search: string): StudioRightTab {
   if (raw === "pipeline" || raw === "qa") return "pipeline";
   if (raw === "simulator" || raw === "simulador" || raw === "loop" || raw === "gameplay")
     return "simulator";
+  if (raw === "vfx" || raw === "efeitos" || raw === "effects") return "vfx";
   return "inspector";
 }
 
 export function buildStudioUrl(modelId?: string, tab: StudioRightTab = "inspector"): string {
   const params = new URLSearchParams();
   if (modelId !== undefined && modelId.length > 0) params.set("modelo", modelId);
-  if (tab === "pipeline" || tab === "simulator") params.set("aba", tab);
+  if (tab === "pipeline" || tab === "simulator" || tab === "vfx") params.set("aba", tab);
   const qs = params.toString();
   return qs.length > 0 ? `/debug/studio?${qs}` : "/debug/studio";
 }

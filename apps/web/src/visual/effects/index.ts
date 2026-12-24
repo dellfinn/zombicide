@@ -1,5 +1,48 @@
 export { BoardToken3D, type BoardToken3DProps, type BoardTokenKind } from "./BoardToken3D";
 export {
+  VFX_CATALOG,
+  VFX_QUALITY_BUDGETS,
+  ZOMBIE_IMPACT_PROFILES,
+  getVfxCatalogList,
+  normalizeZombieClass,
+  resolveDamageTypeForWeapon,
+  resolveDeathVfxId,
+  resolveEnchantmentVfxId,
+  resolveQualityBudget,
+  resolveVfxRecipe,
+  resolveWeaponVfxId,
+  resolveZombieImpactProfile,
+  type VfxBurstSpec,
+  type VfxCategory,
+  type VfxDamageType,
+  type VfxEffectId,
+  type VfxPhaseTiming,
+  type VfxPoolChannel,
+  type VfxQualityBudget,
+  type VfxQualityTier,
+  type VfxRecipe,
+  type VfxSignatureKind,
+  type VfxZombieClass,
+  type VfxZombieImpactProfile,
+} from "./vfxCatalog";
+export { VfxParticlePool, type VfxPoolStats, type VfxSpawnRecipeParams } from "./vfxParticlePool";
+export {
+  createPoolSpriteMaterial,
+  createVfxGlowMaterial,
+  createVfxPillarMaterial,
+  createVfxShockwaveMaterial,
+  createVfxSlashMaterial,
+  getSharedVfxTexture,
+  type VfxSignatureMaterialHandles,
+  type VfxTextureKind,
+} from "./vfxShaders";
+export { VfxSignatureMesh, type VfxSignatureMeshProps } from "./VfxSignatureMesh";
+export {
+  resolveCommandVfxEvents,
+  type RichBoardVfxEvent,
+  type RichVfxBadgeTone,
+} from "./boardEvents";
+export {
   CRYPT_LEFT_LEAF_OPEN_RAD,
   CRYPT_RIGHT_LEAF_OPEN_RAD,
   CryptMarker3D,

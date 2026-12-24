@@ -79,6 +79,7 @@ function TopBarModeTabs({
     { id: "inspector", label: "Inspetor 3D" },
     { id: "pipeline", label: "Pipeline 3D · QA" },
     { id: "simulator", label: "Simulador Loop" },
+    { id: "vfx", label: "Galeria VFX" },
   ];
   return (
     <div className={styles.pillGroup} role="tablist" aria-label="Modo do Debug Studio">
@@ -142,7 +143,7 @@ export const StudioTopBar = memo(function StudioTopBar(props: StudioTopBarProps)
           <span className={styles.brandBadge}>Modelos & Animações</span>
         </div>
       </div>
-      {props.activeTab !== "simulator" ? (
+      {props.activeTab !== "simulator" && props.activeTab !== "vfx" ? (
         <TopBarViewportPresets
           cameraPreset={props.cameraPreset}
           lightingPreset={props.lightingPreset}
@@ -152,7 +153,7 @@ export const StudioTopBar = memo(function StudioTopBar(props: StudioTopBarProps)
       ) : null}
       <div className={styles.topRight}>
         <TopBarModeTabs activeTab={props.activeTab} onSelectTab={props.onSelectTab} />
-        {props.activeTab !== "simulator" ? (
+        {props.activeTab !== "simulator" && props.activeTab !== "vfx" ? (
           <TopBarCameraActions
             autoRotate={props.autoRotate}
             onToggleAutoRotate={props.onToggleAutoRotate}

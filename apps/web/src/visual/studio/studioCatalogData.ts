@@ -23,7 +23,7 @@ export type StudioModelKind = "hero" | "enemy" | "item";
 export type StudioCategoryFilter = "all" | StudioModelKind;
 export type StudioCameraPresetId = "front" | "isometric" | "side" | "back" | "face";
 export type StudioLightingPresetId = "studio" | "tabletop" | "contrast";
-export type StudioRightTab = "inspector" | "pipeline" | "simulator";
+export type StudioRightTab = "inspector" | "pipeline" | "simulator" | "vfx";
 
 export type StudioEquipmentStance =
   | "unarmed"
