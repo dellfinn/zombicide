@@ -1,11 +1,21 @@
-import { useEffect, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { Html } from "../HtmlOverlay";
 import { DEFAULT_TILE_THICKNESS, type ZoneWorldBounds } from "../board";
+import { GltfPieceModel } from "./GltfPieceModel";
+import {
+  applyVaultChamberMaterials,
+  computeVaultChamberScale,
+  disposeVaultChamberMaterials,
+  VAULT_CHAMBER_MODEL_PATH,
+  VAULT_CHAMBER_ROTATION_Y,
+  VAULT_CHAMBER_THEMES,
+  type VaultChamberColor,
+} from "./vaultChamberTheme";
 
 export interface VaultChamber3DProps {
   readonly vaultId: string;
-  readonly color: "yellow" | "violet";
+  readonly color: VaultChamberColor;
   readonly bounds: ZoneWorldBounds;
   readonly isAccessible: boolean;
   readonly isOccupiedByActiveHero: boolean;
@@ -13,20 +23,33 @@ export interface VaultChamber3DProps {
   readonly onPickupArtifact?: (vaultId: string) => void;
 }
 
-const VAULT_PALETTE = {
-  yellow: {
-    title: "Cripta Amarela",
-    accent: "#e5b93b",
-    rim: "#7c5f1e",
-    floor: "#231e19",
-  },
-  violet: {
-    title: "Cripta Violeta",
-    accent: "#b576ec",
-    rim: "#563274",
-    floor: "#1e1a24",
-  },
-} as const;
+const LANTERN_CORNER_SIGNS: readonly (readonly [number, number])[] = [
+  [-1, -1],
+  [1, -1],
+  [-1, 1],
+  [1, 1],
+];
+
+function createRadialGlowTexture(): THREE.CanvasTexture | null {
+  if (typeof document === "undefined") return null;
+  const size = 128;
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return null;
+  const half = size / 2;
+  const grad = ctx.createRadialGradient(half, half, 2, half, half, half);
+  grad.addColorStop(0, "rgba(255, 255, 255, 0.95)");
+  grad.addColorStop(0.35, "rgba(255, 255, 255, 0.45)");
+  grad.addColorStop(0.7, "rgba(255, 255, 255, 0.12)");
+  grad.addColorStop(1, "rgba(255, 255, 255, 0)");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, size, size);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.needsUpdate = true;
+  return texture;
+}
 
 export function VaultChamber3D({
   vaultId,
@@ -37,9 +60,11 @@ export function VaultChamber3D({
   remainingArtifactsCount,
   onPickupArtifact,
 }: VaultChamber3DProps) {
-  const palette = VAULT_PALETTE[color];
+  const theme = VAULT_CHAMBER_THEMES[color];
   const frameThickness = 0.14;
   const wallHeight = 0.22;
+  const modelScale = computeVaultChamberScale(bounds.width);
+  const sceneRef = useRef<THREE.Object3D | null>(null);
 
   const geometries = useMemo(() => {
     const slab = new THREE.BoxGeometry(bounds.width, DEFAULT_TILE_THICKNESS, bounds.depth);
@@ -49,32 +74,60 @@ export function VaultChamber3D({
       wallHeight,
       Math.max(0.2, bounds.depth - frameThickness * 2),
     );
-    const artifactGem = new THREE.OctahedronGeometry(0.2, 0);
-    return { slab, northSouthRim, eastWestRim, artifactGem };
+    const artifactGem = new THREE.OctahedronGeometry(0.22, 0);
+    const floorGlow = new THREE.PlaneGeometry(bounds.width * 0.78, bounds.depth * 0.78);
+    return { slab, northSouthRim, eastWestRim, artifactGem, floorGlow };
   }, [bounds.width, bounds.depth]);
+
+  const glowTexture = useMemo(() => createRadialGlowTexture(), []);
 
   const materials = useMemo(() => {
     const floorMat = new THREE.MeshStandardMaterial({
-      color: palette.floor,
+      color: theme.floor,
       roughness: 0.86,
       metalness: 0.12,
     });
     const rimMat = new THREE.MeshStandardMaterial({
-      color: palette.rim,
-      emissive: palette.accent,
+      color: theme.rim,
+      emissive: theme.accent,
       emissiveIntensity: isOccupiedByActiveHero ? 0.32 : isAccessible ? 0.22 : 0.06,
       roughness: 0.68,
       metalness: 0.28,
     });
     const artifactMat = new THREE.MeshStandardMaterial({
-      color: palette.accent,
-      emissive: palette.accent,
-      emissiveIntensity: isOccupiedByActiveHero ? 0.75 : 0.4,
-      roughness: 0.28,
+      color: theme.accent,
+      emissive: theme.accent,
+      emissiveIntensity: isOccupiedByActiveHero ? 0.85 : 0.48,
+      roughness: 0.24,
       metalness: 0.65,
     });
-    return { floorMat, rimMat, artifactMat };
-  }, [palette.floor, palette.rim, palette.accent, isAccessible, isOccupiedByActiveHero]);
+    const floorGlowMat = new THREE.MeshBasicMaterial({
+      color: theme.floorGlowColor,
+      map: glowTexture,
+      transparent: true,
+      opacity: isOccupiedByActiveHero ? 0.42 : isAccessible ? 0.32 : 0.22,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    const lanternHaloMat = new THREE.SpriteMaterial({
+      color: theme.lanternEmissive,
+      map: glowTexture,
+      transparent: true,
+      opacity: isOccupiedByActiveHero ? 0.78 : isAccessible ? 0.64 : 0.48,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    return { floorMat, rimMat, artifactMat, floorGlowMat, lanternHaloMat };
+  }, [
+    theme.floor,
+    theme.rim,
+    theme.accent,
+    theme.floorGlowColor,
+    theme.lanternEmissive,
+    glowTexture,
+    isAccessible,
+    isOccupiedByActiveHero,
+  ]);
 
   useEffect(() => {
     return () => {
@@ -82,6 +135,7 @@ export function VaultChamber3D({
       geometries.northSouthRim.dispose();
       geometries.eastWestRim.dispose();
       geometries.artifactGem.dispose();
+      geometries.floorGlow.dispose();
     };
   }, [geometries]);
 
@@ -90,11 +144,54 @@ export function VaultChamber3D({
       materials.floorMat.dispose();
       materials.rimMat.dispose();
       materials.artifactMat.dispose();
+      materials.floorGlowMat.dispose();
+      materials.lanternHaloMat.dispose();
     };
   }, [materials]);
 
+  useEffect(() => {
+    return () => {
+      glowTexture?.dispose();
+    };
+  }, [glowTexture]);
+
+  const handleSceneReady = useCallback(
+    (scene: THREE.Object3D) => {
+      sceneRef.current = scene;
+      applyVaultChamberMaterials(scene, {
+        color,
+        isAccessible,
+        isOccupiedByActiveHero,
+      });
+    },
+    [color, isAccessible, isOccupiedByActiveHero],
+  );
+
+  useEffect(() => {
+    const scene = sceneRef.current;
+    if (!scene) return;
+    applyVaultChamberMaterials(scene, {
+      color,
+      isAccessible,
+      isOccupiedByActiveHero,
+    });
+  }, [color, isAccessible, isOccupiedByActiveHero]);
+
+  useEffect(() => {
+    return () => {
+      if (sceneRef.current) {
+        disposeVaultChamberMaterials(sceneRef.current);
+        sceneRef.current = null;
+      }
+    };
+  }, []);
+
   const halfW = bounds.width / 2;
   const halfD = bounds.depth / 2;
+  const lanternOffset = 1.12 * modelScale;
+  const lanternHeight = 1.24 * modelScale;
+  const lanternHaloSize = 0.78 * modelScale;
+
   const statusText =
     remainingArtifactsCount > 0
       ? isOccupiedByActiveHero
@@ -102,8 +199,8 @@ export function VaultChamber3D({
         : `Artefato disponível (${remainingArtifactsCount})`
       : "Câmara vazia";
 
-  return (
-    <group name={`vault-chamber-${vaultId}`} position={[bounds.center[0], 0, bounds.center[2]]}>
+  const proceduralFallback = (
+    <group>
       <mesh
         geometry={geometries.slab}
         material={materials.floorMat}
@@ -138,12 +235,45 @@ export function VaultChamber3D({
         castShadow
         receiveShadow
       />
+    </group>
+  );
+
+  return (
+    <group name={`vault-chamber-${vaultId}`} position={[bounds.center[0], 0, bounds.center[2]]}>
+      <GltfPieceModel
+        previewPath={VAULT_CHAMBER_MODEL_PATH}
+        scale={modelScale}
+        rotationY={VAULT_CHAMBER_ROTATION_Y}
+        yOffset={0}
+        onSceneReady={handleSceneReady}
+        fallback={proceduralFallback}
+      />
+
+      {/* Banho de luz aditivo sobre o piso de lajes (zero PointLights extras) */}
+      <mesh
+        geometry={geometries.floorGlow}
+        material={materials.floorGlowMat}
+        position={[0, 0.068 * modelScale, 0]}
+        rotation={[-Math.PI / 2, 0, 0]}
+        renderOrder={2}
+      />
+
+      {/* Halos leves nos 4 lampiões dos cantos (SpriteMaterial compartilhado, zero PointLights) */}
+      {LANTERN_CORNER_SIGNS.map(([sx, sz]) => (
+        <sprite
+          key={`lantern-halo-${sx}-${sz}`}
+          material={materials.lanternHaloMat}
+          position={[sx * lanternOffset, lanternHeight, sz * lanternOffset]}
+          scale={[lanternHaloSize, lanternHaloSize, 1]}
+          renderOrder={3}
+        />
+      ))}
 
       {remainingArtifactsCount > 0 ? (
         <mesh
           geometry={geometries.artifactGem}
           material={materials.artifactMat}
-          position={[halfW - 0.52, 0.34, -halfD + 0.52]}
+          position={[halfW * 0.42, 0.34, -halfD * 0.42]}
           castShadow
           onClick={
             isOccupiedByActiveHero && onPickupArtifact
@@ -157,7 +287,7 @@ export function VaultChamber3D({
       ) : null}
 
       <Html
-        position={[0, 0.42, -halfD - 0.16]}
+        position={[0, 1.48 * modelScale, -halfD - 0.14]}
         center
         zIndexRange={[20, 0]}
         style={{ pointerEvents: "none" }}
@@ -167,7 +297,7 @@ export function VaultChamber3D({
             padding: "3px 8px",
             borderRadius: "5px",
             background: "rgba(15, 12, 16, 0.92)",
-            border: `1px solid ${palette.accent}`,
+            border: `1px solid ${theme.accent}`,
             color: "#f8edd8",
             fontSize: "10px",
             fontWeight: 700,
@@ -175,7 +305,7 @@ export function VaultChamber3D({
             textAlign: "center",
           }}
         >
-          <div>{palette.title}</div>
+          <div>{theme.title}</div>
           <div style={{ fontSize: "9px", fontWeight: 500, opacity: 0.85 }}>{statusText}</div>
         </div>
       </Html>

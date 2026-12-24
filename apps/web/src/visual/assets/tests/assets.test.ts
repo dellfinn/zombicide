@@ -15,6 +15,7 @@ import {
   getDoorPieceAsset,
   getEquipmentAsset,
   getNecromancerPortalAsset,
+  getPieceAsset,
   listAllManifestPaths,
   resolveEnemyVariantAsset,
 } from "../assetRegistry.ts";
@@ -26,7 +27,7 @@ const previewsRoot = path.join(repoRoot, "previews");
 describe("visual/assets manifest & deterministic registry", () => {
   it("valida que 100% dos caminhos GLB do manifesto existem fisicamente em previews/ (zero 404)", () => {
     const paths = listAllManifestPaths();
-    assert.equal(paths.length, 126, "Esperado exatamente 126 GLBs ativos no manifesto");
+    assert.equal(paths.length, 127, "Esperado exatamente 127 GLBs ativos no manifesto");
 
     for (const relPath of paths) {
       assert.equal(
@@ -122,6 +123,7 @@ describe("visual/assets manifest & deterministic registry", () => {
   it("resolve portas, criptas, portais do Necromante, equipamentos e BASE_URL configurável", () => {
     assert.equal(getDoorPieceAsset("blue", false).path, "pecas/porta-azul-fechada.glb");
     assert.equal(getCryptPieceAsset("violet", true).path, "pecas/cripta-violeta-aberta.glb");
+    assert.equal(getPieceAsset("camara-cripta")?.path, "pecas/camara-cripta.glb");
     assert.equal(getEquipmentAsset("short_sword")?.path, "equipamentos/espada-curta.glb");
     assert.equal(getEquipmentAsset("plate_armor")?.path, "equipamentos/armadura-de-placas.glb");
 
@@ -133,7 +135,7 @@ describe("visual/assets manifest & deterministic registry", () => {
       resolveAssetUrl("herois/silas.glb", "/vigilia/"),
       "/vigilia/previews/herois/silas.glb",
     );
-    assert.equal(ALL_ASSET_MANIFEST_ENTRIES.length, 126);
+    assert.equal(ALL_ASSET_MANIFEST_ENTRIES.length, 127);
   });
 
   it("mantém escalas de heróis, inimigos e portas proporcionais ao tabuleiro (DEFAULT_TILE_SIZE = 5)", () => {

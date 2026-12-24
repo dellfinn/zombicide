@@ -53,6 +53,9 @@ export const PIECE_MANIFEST: Readonly<Record<string, AssetManifestEntry>> = {
   "cripta-violeta-aberta": piece("cripta-violeta-aberta", 0.52, 0, {
     fallbackId: "crypt-procedural",
   }),
+  "camara-cripta": piece("camara-cripta", 1, 0, {
+    fallbackId: "vault-chamber-procedural",
+  }),
   "surgimento-vermelho": piece("surgimento-vermelho", 0.56, 0.015, {
     fallbackId: "spawn-procedural",
   }),
