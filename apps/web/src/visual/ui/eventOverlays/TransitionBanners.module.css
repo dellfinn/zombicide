@@ -1,12 +1,12 @@
 /* ==========================================================================
    Heraldic Transition Banners (Danger Level Up & Survivor Death)
-   Zero backdrop-filter: blur() for WebGPU 120 FPS compliance
+   Unified sculpted medieval bronze frame — Zero backdrop-filter: blur()
    ========================================================================== */
 
 @keyframes bannerEnter {
   from {
     opacity: 0;
-    transform: translate(-50%, -14px) scale(0.97);
+    transform: translate(-50%, -12px) scale(0.97);
   }
   to {
     opacity: 1;
@@ -20,92 +20,180 @@
   left: 50%;
   transform: translateX(-50%);
   z-index: 19000010;
-  width: min(760px, calc(100vw - 32px));
+  width: fit-content;
+  min-width: 560px;
+  max-width: min(720px, calc(100vw - 48px));
   pointer-events: none;
   animation: bannerEnter 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+/* Unified medieval sculpted bronze plaque for both Danger & Death banners */
 .bannerShell {
   pointer-events: auto;
   position: relative;
   display: flex;
   align-items: center;
   gap: 16px;
-  padding: 13px 18px 13px 16px;
-  border-radius: 4px;
+  min-height: 76px;
+  padding: 13px 18px 13px 54px;
+  margin-left: 30px;
+  border-radius: 3px;
   background:
-    radial-gradient(ellipse at 14% 50%, var(--banner-glow, rgba(249, 115, 22, 0.22)) 0%, transparent 56%),
-    linear-gradient(180deg, rgba(28, 20, 14, 0.96) 0%, rgba(15, 11, 9, 0.98) 100%);
-  border: 1.5px solid var(--banner-border, #c88b3a);
+    radial-gradient(ellipse 36% 145% at 0% 50%, var(--banner-glow, rgba(249, 115, 22, 0.42)) 0%, transparent 72%),
+    linear-gradient(
+      90deg,
+      var(--banner-bg-left, rgba(58, 28, 12, 0.96)) 0%,
+      var(--banner-bg-mid, rgba(31, 20, 14, 0.97)) 42%,
+      var(--banner-bg-right, rgba(22, 15, 11, 0.98)) 100%
+    );
+  border: 2px solid #9e783d;
   box-shadow:
-    0 18px 44px rgba(0, 0, 0, 0.86),
-    0 0 26px var(--banner-outer-glow, rgba(249, 115, 22, 0.28)),
-    inset 0 0 0 1px rgba(255, 228, 172, 0.22),
-    inset 0 0 0 3px #120d09,
-    inset 0 0 0 4px var(--banner-inner-border, rgba(200, 139, 58, 0.42));
+    0 18px 42px rgba(0, 0, 0, 0.9),
+    0 4px 14px rgba(0, 0, 0, 0.85),
+    0 0 28px var(--banner-outer-glow, rgba(249, 115, 22, 0.24)),
+    inset 0 1px 0 rgba(255, 228, 165, 0.42),
+    inset 0 -1px 0 rgba(70, 44, 16, 0.85),
+    inset 0 0 0 3px #140d09,
+    inset 0 0 0 4px rgba(198, 154, 82, 0.56);
+}
+
+/* Subtle top & bottom hammered bronze bevel highlights */
+.bannerShell::before {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border: 1px solid rgba(220, 180, 108, 0.14);
+  pointer-events: none;
 }
 
 .bannerDangerBlue {
-  --banner-glow: rgba(59, 130, 246, 0.24);
-  --banner-outer-glow: rgba(59, 130, 246, 0.26);
-  --banner-border: #60a5fa;
-  --banner-inner-border: rgba(96, 165, 250, 0.42);
+  --banner-glow: rgba(59, 130, 246, 0.42);
+  --banner-outer-glow: rgba(59, 130, 246, 0.24);
+  --banner-bg-left: rgba(18, 36, 62, 0.97);
+  --banner-bg-mid: rgba(18, 23, 32, 0.97);
+  --banner-bg-right: rgba(15, 17, 22, 0.98);
 }
 
 .bannerDangerYellow {
-  --banner-glow: rgba(234, 179, 8, 0.26);
-  --banner-outer-glow: rgba(234, 179, 8, 0.3);
-  --banner-border: #eab308;
-  --banner-inner-border: rgba(234, 179, 8, 0.45);
+  --banner-glow: rgba(234, 179, 8, 0.44);
+  --banner-outer-glow: rgba(234, 179, 8, 0.26);
+  --banner-bg-left: rgba(60, 42, 12, 0.97);
+  --banner-bg-mid: rgba(34, 24, 13, 0.97);
+  --banner-bg-right: rgba(22, 16, 11, 0.98);
 }
 
 .bannerDangerOrange {
-  --banner-glow: rgba(249, 115, 22, 0.3);
-  --banner-outer-glow: rgba(249, 115, 22, 0.34);
-  --banner-border: #f97316;
-  --banner-inner-border: rgba(249, 115, 22, 0.48);
+  --banner-glow: rgba(249, 115, 22, 0.48);
+  --banner-outer-glow: rgba(249, 115, 22, 0.28);
+  --banner-bg-left: rgba(68, 30, 11, 0.97);
+  --banner-bg-mid: rgba(38, 21, 13, 0.97);
+  --banner-bg-right: rgba(24, 15, 11, 0.98);
 }
 
 .bannerDangerRed {
-  --banner-glow: rgba(220, 38, 38, 0.32);
-  --banner-outer-glow: rgba(220, 38, 38, 0.36);
-  --banner-border: #ef4444;
-  --banner-inner-border: rgba(239, 68, 68, 0.5);
+  --banner-glow: rgba(220, 38, 38, 0.48);
+  --banner-outer-glow: rgba(220, 38, 38, 0.3);
+  --banner-bg-left: rgba(68, 16, 16, 0.97);
+  --banner-bg-mid: rgba(38, 14, 14, 0.97);
+  --banner-bg-right: rgba(24, 11, 11, 0.98);
 }
 
 .bannerDeath {
-  --banner-glow: rgba(153, 27, 27, 0.36);
+  --banner-glow: rgba(185, 28, 28, 0.46);
   --banner-outer-glow: rgba(153, 27, 27, 0.32);
-  --banner-border: #a3443c;
-  --banner-inner-border: rgba(178, 72, 62, 0.45);
-  background:
-    radial-gradient(ellipse at 12% 50%, rgba(168, 28, 28, 0.38) 0%, transparent 56%),
-    linear-gradient(180deg, rgba(44, 16, 16, 0.96) 0%, rgba(20, 10, 10, 0.98) 100%);
+  --banner-bg-left: rgba(74, 18, 20, 0.97);
+  --banner-bg-mid: rgba(46, 15, 16, 0.97);
+  --banner-bg-right: rgba(28, 11, 12, 0.98);
+  border-color: #9b6a48;
+  box-shadow:
+    0 18px 42px rgba(0, 0, 0, 0.92),
+    0 4px 14px rgba(0, 0, 0, 0.88),
+    0 0 30px rgba(153, 27, 27, 0.32),
+    inset 0 1px 0 rgba(244, 198, 150, 0.36),
+    inset 0 -1px 0 rgba(64, 24, 18, 0.85),
+    inset 0 0 0 3px #180909,
+    inset 0 0 0 4px rgba(182, 116, 78, 0.54);
 }
 
-/* Emblem medallion on the left (flame crest or fallen portrait) */
-.crestShield {
-  position: relative;
-  width: 56px;
-  height: 56px;
-  flex-shrink: 0;
-  border-radius: 50%;
+/* Sculpted bronze filigree corners shared by both banners */
+.cornerFiligree {
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.cornerTL {
+  top: -2px;
+  left: -2px;
+}
+
+.cornerTR {
+  top: -2px;
+  right: -2px;
+  transform: scaleX(-1);
+}
+
+.cornerBR {
+  bottom: -2px;
+  right: -2px;
+  transform: scale(-1, -1);
+}
+
+.cornerBL {
+  bottom: -2px;
+  left: -2px;
+  transform: scaleY(-1);
+}
+
+/* Left overhanging heraldic emblem (Danger kite shield OR Death portrait medallion) */
+.emblemOverhang {
+  position: absolute;
+  left: -34px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 5;
+  pointer-events: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: radial-gradient(circle at 50% 35%, rgba(255, 198, 92, 0.22) 0%, rgba(20, 12, 8, 0.95) 75%);
-  border: 2px solid var(--banner-border, #d4a853);
-  box-shadow:
-    0 4px 14px rgba(0, 0, 0, 0.85),
-    0 0 18px var(--banner-outer-glow, rgba(249, 115, 22, 0.38)),
-    inset 0 0 10px rgba(0, 0, 0, 0.72);
+}
+
+.crestShieldWrap {
+  width: 78px;
+  height: 86px;
+  filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.92))
+    drop-shadow(0 0 18px var(--banner-outer-glow, rgba(249, 115, 22, 0.45)));
 }
 
 .deathMedallionWrap {
   position: relative;
-  width: 60px;
-  height: 60px;
-  flex-shrink: 0;
+  width: 78px;
+  height: 78px;
+  filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.92));
+}
+
+.deathPortraitRing {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  padding: 4px;
+  background: conic-gradient(
+    from 135deg,
+    #e5c17b 0deg,
+    #8d652c 70deg,
+    #4c3314 140deg,
+    #c69b52 220deg,
+    #6e4d20 300deg,
+    #e5c17b 360deg
+  );
+  box-shadow:
+    inset 0 1px 2px rgba(255, 240, 198, 0.55),
+    0 0 0 1.5px #1a0f09;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .deathPortraitCircle {
@@ -113,11 +201,9 @@
   height: 100%;
   border-radius: 50%;
   overflow: hidden;
-  border: 2px solid #9f7c43;
+  border: 2px solid #24140d;
   background: #140c0c;
-  box-shadow:
-    0 4px 14px rgba(0, 0, 0, 0.88),
-    inset 0 0 12px rgba(0, 0, 0, 0.78);
+  box-shadow: inset 0 0 14px rgba(0, 0, 0, 0.82);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -128,53 +214,55 @@
   height: 100%;
   object-fit: cover;
   object-position: 35% 15%;
-  transform: scale(1.6);
+  transform: scale(1.55);
   transform-origin: 35% 18%;
-  filter: grayscale(1) contrast(1.08) brightness(0.84);
+  filter: grayscale(1) contrast(1.12) brightness(0.86);
   display: block;
 }
 
 .deathPortraitInitial {
   font-family: "Cinzel", Georgia, "Times New Roman", serif;
-  font-size: 22px;
+  font-size: 26px;
   font-weight: 700;
   color: #c8b8a4;
 }
 
 .deathSkullPin {
   position: absolute;
-  bottom: -4px;
-  left: -4px;
-  width: 24px;
-  height: 24px;
+  bottom: -3px;
+  left: -3px;
+  width: 28px;
+  height: 28px;
   border-radius: 50%;
-  background: radial-gradient(circle at 40% 35%, #b91c1c 0%, #5c0a0a 100%);
-  border: 1.5px solid #e6b87a;
-  color: #fde8d8;
+  background: radial-gradient(circle at 38% 32%, #dc2626 0%, #8f1414 58%, #470707 100%);
+  border: 2px solid #deb872;
+  color: #fff0e3;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.9);
+  box-shadow:
+    0 3px 9px rgba(0, 0, 0, 0.92),
+    inset 0 1px 2px rgba(255, 220, 200, 0.35);
 }
 
 /* Text body */
 .body {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 3px;
   min-width: 0;
   flex: 1;
 }
 
 .headline {
   font-family: "Cinzel", Georgia, "Times New Roman", serif;
-  font-size: clamp(13.5px, 1.3vw, 16.5px);
+  font-size: clamp(14px, 1.32vw, 17px);
   font-weight: 800;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.045em;
   text-transform: uppercase;
   color: #f6e7c8;
-  line-height: 1.22;
-  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.95);
+  line-height: 1.18;
+  text-shadow: 0 2px 5px rgba(0, 0, 0, 0.96);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -187,67 +275,125 @@
 }
 
 .subtitle {
-  font-size: 12.5px;
-  line-height: 1.4;
+  font-size: 12px;
+  line-height: 1.38;
   color: #dfd1b8;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.94);
 }
 
 .subHighlight {
   color: #fde68a;
-  font-weight: 600;
+  font-weight: 700;
 }
 
+/* Sculpted medieval bronze ribbon button ("Continuar") */
 .actions {
   display: flex;
   align-items: center;
-  gap: 8px;
   flex-shrink: 0;
-  margin-left: auto;
+  margin-left: 8px;
 }
 
 .continueBtn {
+  position: relative;
   cursor: pointer;
-  padding: 8px 16px;
-  border-radius: 3px;
+  padding: 8px 20px;
+  border-radius: 2px;
   border: 1.5px solid #c9a156;
-  background: linear-gradient(180deg, #4b341b 0%, #2b1d0f 100%);
-  color: #f8e8c6;
+  background: linear-gradient(
+    180deg,
+    #664823 0%,
+    #493115 48%,
+    #2f1f0d 100%
+  );
+  color: #faeacc;
   font-family: "Cinzel", Georgia, "Times New Roman", serif;
   font-size: 12.5px;
   font-weight: 700;
   letter-spacing: 0.05em;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.92);
   box-shadow:
-    0 3px 10px rgba(0, 0, 0, 0.72),
-    inset 0 1px 0 rgba(255, 232, 178, 0.35);
+    0 4px 12px rgba(0, 0, 0, 0.8),
+    inset 0 1px 0 rgba(255, 232, 178, 0.48),
+    inset 0 -1px 0 rgba(36, 20, 8, 0.85),
+    inset 0 0 0 2px rgba(20, 12, 6, 0.55);
   transition:
     filter 0.14s ease,
-    border-color 0.14s ease;
+    border-color 0.14s ease,
+    transform 0.12s ease;
+}
+
+.continueBtn::before,
+.continueBtn::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  background: linear-gradient(135deg, #e0bc74 0%, #8a642c 100%);
+  border: 1px solid #2b1a0c;
+  transform: translateY(-50%) rotate(45deg);
+  pointer-events: none;
+}
+
+.continueBtn::before {
+  left: -4px;
+}
+
+.continueBtn::after {
+  right: -4px;
 }
 
 .continueBtn:hover {
-  filter: brightness(1.14);
+  filter: brightness(1.15);
   border-color: #f3d082;
 }
 
+.continueBtn:active {
+  transform: translateY(1px);
+}
+
 .continueBtnDeath {
-  border-color: #a96f4d;
-  background: linear-gradient(180deg, #46211c 0%, #261210 100%);
+  border-color: #b48256;
+  background: linear-gradient(
+    180deg,
+    #582c24 0%,
+    #3d1c16 48%,
+    #25100d 100%
+  );
 }
 
 @media (max-width: 720px) {
   .stage {
-    top: 96px;
+    top: 98px;
+    min-width: 0;
+    width: calc(100vw - 24px);
   }
 
   .bannerShell {
+    margin-left: 16px;
+    padding: 10px 12px 10px 44px;
     flex-wrap: wrap;
     gap: 10px;
-    padding: 10px 12px;
+  }
+
+  .emblemOverhang {
+    left: -24px;
+  }
+
+  .crestShieldWrap {
+    width: 58px;
+    height: 64px;
+  }
+
+  .deathMedallionWrap {
+    width: 58px;
+    height: 58px;
   }
 
   .actions {
     width: 100%;
     justify-content: flex-end;
+    margin-left: 0;
   }
 }

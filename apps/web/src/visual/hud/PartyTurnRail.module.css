@@ -54,9 +54,15 @@
   opacity: 1;
 }
 
-.defeated {
-  opacity: 0.54;
-  filter: grayscale(0.82);
+.defeated .portraitShell,
+.defeated .pipsRow,
+.defeated .skillsStrip {
+  opacity: 0.62;
+  filter: grayscale(0.95) brightness(0.84);
+}
+
+.defeated .memberName {
+  color: #a69c8f;
 }
 
 /* Moldura gótica de bronze esculpido */
@@ -255,32 +261,33 @@
 }
 
 .skillPendingPill {
-  font-size: 8.5px;
+  font-size: 9px;
   font-weight: 800;
-  padding: 1px 5px;
+  padding: 1px 6px;
   border-radius: 3px;
-  background: rgba(156, 76, 18, 0.92);
-  border: 1px solid #f5b342;
-  color: #fff2d2;
+  background: linear-gradient(180deg, #b87a24 0%, #7d4a10 100%);
+  border: 1px solid #f5c869;
+  color: #fff6dc;
   letter-spacing: 0.05em;
   flex-shrink: 0;
-  box-shadow: 0 0 8px rgba(245, 179, 66, 0.4);
+  box-shadow: 0 0 10px rgba(245, 194, 86, 0.45);
 }
 
 .fallenBadge {
   display: inline-flex;
   align-items: center;
-  font-size: 9px;
+  font-size: 9.5px;
   font-weight: 800;
-  padding: 1px 6px;
+  padding: 2px 7px;
   border-radius: 2px;
-  background: rgba(122, 22, 22, 0.94);
-  border: 1px solid #d45b52;
-  color: #fce2dd;
+  background: linear-gradient(180deg, #8e1c1c 0%, #5b0f0f 100%);
+  border: 1px solid #e06c62;
+  color: #fff0ec;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  filter: grayscale(0);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.72);
+  box-shadow:
+    0 2px 8px rgba(0, 0, 0, 0.85),
+    0 0 8px rgba(185, 28, 28, 0.35);
 }
 
 .activeTurn .memberName,

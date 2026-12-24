@@ -127,7 +127,13 @@ export function useBenchmarkDriver({ state, actions }: UseBenchmarkDriverParams)
                 xp: 19,
                 dangerLevel: "orange" as const,
                 actionsRemaining: 4,
-                pendingSkillChoices: [],
+                pendingSkillChoices: [
+                  {
+                    tier: "orange" as const,
+                    options:
+                      soloState.match.characterDefinitions[clovisId]?.skillTree?.orange ?? [],
+                  },
+                ],
               },
             };
             current.setSoloState({

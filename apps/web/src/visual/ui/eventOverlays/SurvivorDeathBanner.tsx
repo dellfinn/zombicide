@@ -13,6 +13,28 @@ export interface SurvivorDeathBannerProps {
   readonly onContinue?: () => void;
 }
 
+function BronzeCornerFiligree({ className }: { readonly className: string }) {
+  return (
+    <svg className={`${styles.cornerFiligree} ${className}`} viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        d="M2 22V6C2 3.8 3.8 2 6 2H22"
+        fill="none"
+        stroke="#dfb97a"
+        strokeWidth="2"
+        strokeLinecap="round"
+      />
+      <path
+        d="M5 17V7C5 5.9 5.9 5 7 5H17"
+        fill="none"
+        stroke="#845435"
+        strokeWidth="1.2"
+        strokeLinecap="round"
+      />
+      <circle cx="5.5" cy="5.5" r="2" fill="#f0cfa0" stroke="#3a1912" strokeWidth="0.9" />
+    </svg>
+  );
+}
+
 export function SurvivorDeathBanner({
   survivorName,
   portraitUrl,
@@ -44,24 +66,33 @@ export function SurvivorDeathBanner({
   return (
     <div className={styles.stage} role="alert" aria-live="assertive">
       <div className={`${styles.bannerShell} ${styles.bannerDeath}`}>
-        <div className={styles.deathMedallionWrap} aria-hidden="true">
-          <div className={styles.deathPortraitCircle}>
-            {portraitUrl !== undefined && portraitUrl !== "" ? (
-              <img
-                src={portraitUrl}
-                alt=""
-                className={styles.deathPortraitImg}
-                draggable={false}
-              />
-            ) : (
-              <span className={styles.deathPortraitInitial}>
-                {survivorName.slice(0, 1).toUpperCase()}
-              </span>
-            )}
+        <BronzeCornerFiligree className={styles.cornerTL} />
+        <BronzeCornerFiligree className={styles.cornerTR} />
+        <BronzeCornerFiligree className={styles.cornerBR} />
+        <BronzeCornerFiligree className={styles.cornerBL} />
+
+        <div className={styles.emblemOverhang}>
+          <div className={styles.deathMedallionWrap}>
+            <div className={styles.deathPortraitRing}>
+              <div className={styles.deathPortraitCircle}>
+                {portraitUrl !== undefined && portraitUrl !== "" ? (
+                  <img
+                    src={portraitUrl}
+                    alt=""
+                    className={styles.deathPortraitImg}
+                    draggable={false}
+                  />
+                ) : (
+                  <span className={styles.deathPortraitInitial}>
+                    {survivorName.slice(0, 1).toUpperCase()}
+                  </span>
+                )}
+              </div>
+            </div>
+            <span className={styles.deathSkullPin}>
+              <Skull size={15} />
+            </span>
           </div>
-          <span className={styles.deathSkullPin}>
-            <Skull size={13} />
-          </span>
         </div>
 
         <div className={styles.body}>
