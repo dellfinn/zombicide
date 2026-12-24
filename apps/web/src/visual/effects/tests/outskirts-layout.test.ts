@@ -319,10 +319,25 @@ describe("outskirtsLayout", () => {
     assert.ok(stoneMat.normalMap instanceof THREE.DataTexture);
     assert.ok(stoneMat.roughnessMap instanceof THREE.DataTexture);
 
+    // Garante ausência de dupla conversão de gama (sRGB): a luminância média em bytes
+    // da textura de albedo de Mat_Outskirts_PlasterAged (#6f675b -> ~103) deve ficar próxima
+    // do sRGB original (e não esmagada para ~15 por dupla curva linear->sRGB).
     assert.equal(plasterMat.aoMap, null);
     assert.ok(plasterMat.map instanceof THREE.DataTexture);
     assert.ok(plasterMat.normalMap instanceof THREE.DataTexture);
     assert.ok(plasterMat.roughnessMap instanceof THREE.DataTexture);
+    const rawData: unknown = plasterMat.map.image.data;
+    assert.ok(rawData instanceof Uint8Array, "Esperado Uint8Array no DataTexture de albedo");
+    let sumR = 0;
+    const pixelCount = rawData.length / 4;
+    for (let i = 0; i < rawData.length; i += 4) {
+      sumR += rawData[i];
+    }
+    const avgR = sumR / pixelCount;
+    assert.ok(
+      avgR >= 80 && avgR <= 135,
+      `Albedo sRGB de PlasterAged fora da faixa esperada (possível dupla conversão de gama): avgR=${avgR.toFixed(1)}`,
+    );
 
     aoTexture.dispose();
     for (const mat of materials) mat.dispose();

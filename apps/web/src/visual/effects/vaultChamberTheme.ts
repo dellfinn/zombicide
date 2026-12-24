@@ -238,7 +238,7 @@ function buildFourLanternEmissiveNode(
     .add(buildSingleLanternTerm(p1[0], p1[1], p1[2]))
     .add(buildSingleLanternTerm(p2[0], p2[1], p2[2]))
     .add(buildSingleLanternTerm(p3[0], p3[1], p3[2]));
-  const clamped = clamp(lightSum.mul(strength), 0.0, 1.35);
+  const clamped = clamp(lightSum.mul(strength), 0.0, 0.95);
   const surfaceAlbedo = albedoMap ? texture(albedoMap).rgb : color(baseColorHex);
   return surfaceAlbedo.mul(color(lanternTintHex)).mul(clamped);
 }
@@ -329,7 +329,7 @@ function buildVaultInstanceMaterial(
     pbr ? pbr.map : null,
     preset.color,
     theme.lightmapTint,
-    preset.lanternBounce * 0.95 * intensity,
+    preset.lanternBounce * 0.62 * intensity,
   );
   nodeMat.userData = { ...source.userData, vaultChamberCloned: true };
   return nodeMat;
@@ -387,7 +387,7 @@ function updateExistingVaultMaterial(
       pbr ? pbr.map : null,
       preset.color,
       theme.lightmapTint,
-      preset.lanternBounce * 0.95 * intensity,
+      preset.lanternBounce * 0.62 * intensity,
     );
   }
   mat.needsUpdate = true;

@@ -196,6 +196,17 @@ function clampByte(v: number): number {
   return Math.max(0, Math.min(255, Math.round(v * 255)));
 }
 
+/**
+ * Converte um canal em espaço linear [0..1] para byte sRGB [0..255].
+ * Evita dupla aplicação de gama ao gravar cores derivadas de THREE.Color
+ * (armazenadas em linear) em DataTexture marcada com THREE.SRGBColorSpace.
+ */
+function linearToSrgbByte(linear: number): number {
+  const c = Math.max(0, Math.min(1, linear));
+  const srgb = c <= 0.0031308 ? c * 12.92 : 1.055 * c ** (1 / 2.4) - 0.055;
+  return clampByte(srgb);
+}
+
 function createTiledTexture(
   data: Uint8Array,
   size: number,
@@ -449,9 +460,9 @@ export function getOutskirtsPbrTextures(
       heights[pIdx] = s.height;
 
       const idx = pIdx * 4;
-      albedoData[idx] = clampByte(baseColor.r * s.shade * s.tintR);
-      albedoData[idx + 1] = clampByte(baseColor.g * s.shade * s.tintG);
-      albedoData[idx + 2] = clampByte(baseColor.b * s.shade * s.tintB);
+      albedoData[idx] = linearToSrgbByte(baseColor.r * s.shade * s.tintR);
+      albedoData[idx + 1] = linearToSrgbByte(baseColor.g * s.shade * s.tintG);
+      albedoData[idx + 2] = linearToSrgbByte(baseColor.b * s.shade * s.tintB);
       albedoData[idx + 3] = 255;
 
       const rByte = clampByte(s.roughness);
