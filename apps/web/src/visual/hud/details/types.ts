@@ -140,6 +140,7 @@ export interface ComputeItemActionsOptions {
   readonly hasFreeReload?: boolean;
   readonly canThrowDragonBile?: boolean;
   readonly canIgniteDragonFire?: boolean;
+  readonly canCastRepulse?: boolean;
 }
 
 export interface ItemActionModel {

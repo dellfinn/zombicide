@@ -53,6 +53,7 @@ export function ActionBar({
   hasFreeReload = false,
   canThrowDragonBile = true,
   canIgniteDragonFire = false,
+  canCastRepulse = true,
   onReloadWeapon,
   activatableSkills = EMPTY_ACTIVATABLE_SKILLS,
   onActivateSkill,
@@ -317,6 +318,7 @@ export function ActionBar({
             hasFreeReload,
             canThrowDragonBile,
             canIgniteDragonFire,
+            canCastRepulse,
           },
         )
       : null;

@@ -200,8 +200,8 @@ function buildCastEnchantmentAction(
     castDisabledReason = ctx.noApReason;
   } else if (isHealingFullHp) {
     castDisabledReason = `${ctx.sheet.name} já está com vida máxima.`;
-  } else if (isRepulse) {
-    castDisabledReason = "Repulsão exige selecionar uma zona alvo com zumbis.";
+  } else if (isRepulse && options.canCastRepulse === false) {
+    castDisabledReason = "Nenhuma zona com zumbis em alcance 0–1 com linha de visão e saída livre.";
   }
 
   const castLabel =

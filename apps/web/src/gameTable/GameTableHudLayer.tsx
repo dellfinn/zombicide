@@ -87,6 +87,7 @@ export interface GameTableHudLayerProps {
   readonly hasFreeReload: boolean;
   readonly canThrowDragonBile: boolean;
   readonly canIgniteDragonFire: boolean;
+  readonly canCastRepulse: boolean;
   readonly onSelectAttackWeapon: (instanceId: string) => void;
   readonly onCycleAttackMode: () => void;
   readonly onReloadWeapon: (weaponInstanceId?: string) => void;
@@ -172,6 +173,7 @@ export const GameTableHudLayer = memo(function GameTableHudLayer({
   hasFreeReload,
   canThrowDragonBile,
   canIgniteDragonFire,
+  canCastRepulse,
   onSelectAttackWeapon,
   onCycleAttackMode,
   onReloadWeapon,
@@ -452,21 +454,30 @@ export const GameTableHudLayer = memo(function GameTableHudLayer({
                 color:
                   interactionMode === "attack" || interactionMode === "dragon_fire"
                     ? "#ffdedb"
-                    : interactionMode === "skill" || interactionMode === "dragon_bile"
+                    : interactionMode === "skill" ||
+                        interactionMode === "dragon_bile" ||
+                        interactionMode === "repulse_source" ||
+                        interactionMode === "repulse_destination"
                       ? "#fff1d6"
                       : "#f9ebd2",
                 background:
                   interactionMode === "attack" || interactionMode === "dragon_fire"
                     ? "rgba(135, 24, 24, 0.92)"
-                    : interactionMode === "skill" || interactionMode === "dragon_bile"
-                      ? "rgba(140, 62, 18, 0.94)"
-                      : "rgba(24, 18, 13, 0.88)",
+                    : interactionMode === "repulse_source" ||
+                        interactionMode === "repulse_destination"
+                      ? "rgba(76, 36, 130, 0.94)"
+                      : interactionMode === "skill" || interactionMode === "dragon_bile"
+                        ? "rgba(140, 62, 18, 0.94)"
+                        : "rgba(24, 18, 13, 0.88)",
                 border:
                   interactionMode === "attack" || interactionMode === "dragon_fire"
                     ? "1px solid #f06a5c"
-                    : interactionMode === "skill" || interactionMode === "dragon_bile"
-                      ? "1px solid #f5a623"
-                      : "1px solid rgba(244, 200, 98, 0.55)",
+                    : interactionMode === "repulse_source" ||
+                        interactionMode === "repulse_destination"
+                      ? "1px solid #b88cff"
+                      : interactionMode === "skill" || interactionMode === "dragon_bile"
+                        ? "1px solid #f5a623"
+                        : "1px solid rgba(244, 200, 98, 0.55)",
                 boxShadow: "0 3px 10px rgba(0, 0, 0, 0.5)",
                 pointerEvents: "auto",
               }}
@@ -599,6 +610,7 @@ export const GameTableHudLayer = memo(function GameTableHudLayer({
             hasFreeReload={hasFreeReload}
             canThrowDragonBile={canThrowDragonBile}
             canIgniteDragonFire={canIgniteDragonFire}
+            canCastRepulse={canCastRepulse}
             extraAvailability={extraAvailability}
           />
         }

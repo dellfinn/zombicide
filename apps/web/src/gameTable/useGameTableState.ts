@@ -21,6 +21,7 @@ import type { BoardCameraHandle } from "../visual/camera";
 import type { HudLogEntry } from "../visual/hud";
 import type { RoundPresentationItem } from "../visual/studio/RoundEventPresentation";
 import type { ActiveDiceRoll, InteractionMode } from "./helpers";
+import type { RepulsePendingState } from "./repulseHelpers";
 import type { WeaponPreferencesByCharacter } from "./weaponSelection";
 import type { WoundAllocationZonePrompt } from "./woundAllocationHelpers";
 import {
@@ -97,6 +98,7 @@ export function useGameTableState({
 
   const [interactionMode, setInteractionMode] = useState<InteractionMode>("inspect");
   const [activeSkillId, setActiveSkillId] = useState<SkillId | null>(null);
+  const [repulsePending, setRepulsePending] = useState<RepulsePendingState | null>(null);
   const [zombiePhaseNotice, setZombiePhaseNotice] = useState<string | null>(null);
   const [rejectionNotice, setRejectionNotice] = useState<{
     readonly id: number;
@@ -189,6 +191,7 @@ export function useGameTableState({
     setPrevTurnResetKey(turnResetKey);
     setInteractionMode("inspect");
     setActiveSkillId(null);
+    setRepulsePending(null);
     setTargetedEnemyId(null);
     setHoveredEnemyId(null);
     setIsTradeModalOpen(false);
@@ -201,6 +204,7 @@ export function useGameTableState({
       if (event.key === "Escape") {
         setInteractionMode("inspect");
         setActiveSkillId(null);
+        setRepulsePending(null);
         setTargetedEnemyId(null);
       }
     };
@@ -275,6 +279,8 @@ export function useGameTableState({
     setInteractionMode,
     activeSkillId,
     setActiveSkillId,
+    repulsePending,
+    setRepulsePending,
     zombiePhaseNotice,
     setZombiePhaseNotice,
     rejectionNotice,

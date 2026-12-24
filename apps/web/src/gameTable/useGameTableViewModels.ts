@@ -71,6 +71,7 @@ import {
 import { resolveGameCursor } from "../visual/ui/cursor";
 import { resolvePresentationGate } from "./presentationGate";
 import { resolveSurvivorPathWaypoints } from "./helpers";
+import { getRepulseDestinationZoneIds, getRepulseTargetZoneIds } from "./repulseHelpers";
 import type { GameTableState } from "./useGameTableState";
 import { buildVaultZoneBounds, expandBoundsForVaults } from "./vaultHelpers";
 import {
@@ -118,6 +119,7 @@ export function useGameTableViewModels(params: {
     emitAudio,
     interactionMode,
     activeSkillId,
+    repulsePending,
     enemyMovements,
     survivorMovePaths,
     movementSeq,
@@ -323,7 +325,10 @@ export function useGameTableViewModels(params: {
       getInteractableEnemyIds(soloState, {
         characterId: activeCharacterId,
         mode:
-          interactionMode === "dragon_bile" || interactionMode === "dragon_fire"
+          interactionMode === "dragon_bile" ||
+          interactionMode === "dragon_fire" ||
+          interactionMode === "repulse_source" ||
+          interactionMode === "repulse_destination"
             ? "inspect"
             : interactionMode,
         skillTargetZoneIds: activeSkill?.validTargetZoneIds,
@@ -378,6 +383,17 @@ export function useGameTableViewModels(params: {
     return dragonBileTargetZoneIds.filter((zoneId) => bileSet.has(zoneId));
   }, [soloState.dragonBileTokens, dragonBileTargetZoneIds]);
 
+  const repulseTargetZoneIds = useMemo<readonly ZoneId[]>(() => {
+    return getRepulseTargetZoneIds(match, activeCharacterId);
+  }, [match, activeCharacterId]);
+
+  const repulseDestinationZoneIds = useMemo<readonly ZoneId[]>(() => {
+    if (repulsePending?.sourceZoneId === undefined || repulsePending.sourceZoneId === null) {
+      return [];
+    }
+    return getRepulseDestinationZoneIds(match, repulsePending.sourceZoneId);
+  }, [match, repulsePending]);
+
   const hasFreeReload = useMemo(() => {
     const activeChar = match.characters[activeCharacterId];
     if (activeChar === undefined) return false;
@@ -410,6 +426,12 @@ export function useGameTableViewModels(params: {
     if (interactionMode === "dragon_fire") {
       return [...dragonFireTargetZoneIds];
     }
+    if (interactionMode === "repulse_source") {
+      return [...repulseTargetZoneIds];
+    }
+    if (interactionMode === "repulse_destination") {
+      return [...repulseDestinationZoneIds];
+    }
     if (interactionMode !== "attack") {
       const noZones: ZoneId[] | undefined = undefined;
       return noZones;
@@ -426,6 +448,8 @@ export function useGameTableViewModels(params: {
     activeSkill,
     dragonBileTargetZoneIds,
     dragonFireTargetZoneIds,
+    repulseTargetZoneIds,
+    repulseDestinationZoneIds,
     match.enemies,
     validAttackTargetSet,
   ]);
@@ -915,6 +939,8 @@ export function useGameTableViewModels(params: {
     targetedEnemyIds,
     dragonBileTargetZoneIds,
     dragonFireTargetZoneIds,
+    repulseTargetZoneIds,
+    repulseDestinationZoneIds,
     hasFreeReload,
     firstPlayerCharacterId,
     pendingSkillChoiceCharacterIds,

@@ -17,7 +17,9 @@ export type InteractionMode =
   | "door"
   | "skill"
   | "dragon_bile"
-  | "dragon_fire";
+  | "dragon_fire"
+  | "repulse_source"
+  | "repulse_destination";
 
 export interface ActiveDiceRoll {
   readonly id: string;

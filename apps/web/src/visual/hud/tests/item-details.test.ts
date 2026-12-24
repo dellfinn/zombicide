@@ -505,3 +505,27 @@ test("computeItemActions expõe recarga de arma (1 PA ou grátis) e Bílis/Fogo 
   const throwBtn = bileReady.actions.find((a) => a.kind === "throw_dragon_bile");
   assert.ok(throwBtn && throwBtn.enabled && throwBtn.apCost === 1);
 });
+
+test("computeItemActions habilita Conjurar Repulsão quando há alvo válido e desabilita quando canCastRepulse é false", () => {
+  const repulse = makeItem("hand-repulse", "repulse");
+  const sheet = makeFullInventorySheet({
+    hands: [repulse, makeItem("hand-1", "torch")],
+    backpack: [],
+  });
+
+  const enabledModel = computeItemActions(repulse, "leftHand", sheet, DEFAULT_ITEM_DEFINITIONS, {
+    canCastRepulse: true,
+  });
+  const castEnabled = enabledModel.actions.find((a) => a.kind === "cast_enchantment");
+  assert.ok(castEnabled && castEnabled.enchantmentId === "repulse");
+  assert.equal(castEnabled.enabled, true);
+  assert.equal(castEnabled.disabledReason, null);
+
+  const disabledModel = computeItemActions(repulse, "leftHand", sheet, DEFAULT_ITEM_DEFINITIONS, {
+    canCastRepulse: false,
+  });
+  const castDisabled = disabledModel.actions.find((a) => a.kind === "cast_enchantment");
+  assert.ok(castDisabled && castDisabled.enchantmentId === "repulse");
+  assert.equal(castDisabled.enabled, false);
+  assert.match(castDisabled.disabledReason ?? "", /alcance 0–1/i);
+});

@@ -46,6 +46,7 @@ import {
   hasPendingRulesDecision,
   shouldDeferAutoEndTurn,
 } from "./presentationGate";
+import { getRepulseDestinationZoneIds, resolveRepulseCastStep } from "./repulseHelpers";
 import { buildMatchTransitionPresentationItems } from "./transitionEvents";
 import { resolveVaultDoorClickAction } from "./vaultHelpers";
 import { getNextAttackMode, setCharacterWeaponPreference } from "./weaponSelection";
@@ -68,12 +69,15 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
     setInteractionMode,
     activeSkillId,
     setActiveSkillId,
+    repulsePending,
+    setRepulsePending,
     setZombiePhaseNotice,
     setEnemyMovements,
     setSurvivorMovePaths,
     setMovementSeq,
     presentationQueue,
     setPresentationQueue,
+    selectedZoneId,
     setSelectedZoneId,
     setHoveredEnemyId,
     selectedCharacterId,
@@ -118,6 +122,8 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
     interactableEnemyIdSet,
     dragonBileTargetZoneIds,
     dragonFireTargetZoneIds,
+    repulseTargetZoneIds,
+    repulseDestinationZoneIds,
     contextualInteraction,
     showCommandEffects,
   } = viewModels;
@@ -1159,6 +1165,67 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
         }
         return;
       }
+      if (interactionMode === "repulse_source") {
+        if (repulsePending !== null && repulseTargetZoneIds.includes(zoneId)) {
+          const destinations = getRepulseDestinationZoneIds(match, zoneId);
+          if (destinations.length === 1) {
+            const copyInstanceId = repulsePending.copyInstanceId;
+            setRepulsePending(null);
+            setInteractionMode("inspect");
+            executeCommand({
+              type: "cast_enchantment",
+              enchantmentId: "repulse",
+              copyInstanceId,
+              targetZoneId: zoneId,
+              repulseDestinationZoneId: destinations[0],
+            });
+          } else if (destinations.length > 1) {
+            setRepulsePending({
+              copyInstanceId: repulsePending.copyInstanceId,
+              sourceZoneId: zoneId,
+            });
+            setInteractionMode("repulse_destination");
+          } else {
+            appendLog(
+              "rejection",
+              "Esta zona não possui nenhuma saída acessível para empurrar os zumbis.",
+              activeCharacterName,
+            );
+          }
+        } else {
+          appendLog(
+            "rejection",
+            "Selecione uma zona destacada com zumbis em alcance 0–1 (com linha de visão), ou pressione ESC para cancelar.",
+            activeCharacterName,
+          );
+        }
+        return;
+      }
+      if (interactionMode === "repulse_destination") {
+        if (
+          repulsePending !== null &&
+          repulsePending.sourceZoneId !== null &&
+          repulseDestinationZoneIds.includes(zoneId)
+        ) {
+          const { copyInstanceId, sourceZoneId } = repulsePending;
+          setRepulsePending(null);
+          setInteractionMode("inspect");
+          executeCommand({
+            type: "cast_enchantment",
+            enchantmentId: "repulse",
+            copyInstanceId,
+            targetZoneId: sourceZoneId,
+            repulseDestinationZoneId: zoneId,
+          });
+        } else {
+          appendLog(
+            "rejection",
+            "Escolha uma zona adjacente destacada (sem parede nem porta fechada) para empurrar os zumbis, ou pressione ESC para cancelar.",
+            activeCharacterName,
+          );
+        }
+        return;
+      }
       if (interactionMode === "skill" && activeSkill) {
         if (activeSkillZoneSet.has(zoneId)) {
           executeActiveSkillOnZone(activeSkill, zoneId);
@@ -1213,12 +1280,15 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
       interactionMode,
       dragonBileTargetZoneIds,
       dragonFireTargetZoneIds,
+      repulsePending,
+      repulseTargetZoneIds,
+      repulseDestinationZoneIds,
+      setRepulsePending,
+      match,
       setInteractionMode,
       activeSkill,
       activeSkillZoneSet,
       executeActiveSkillOnZone,
-      match.enemies,
-      match.mission.status,
       validAttackTargetSet,
       activeWeaponInstanceId,
       isDualModeWeapon,
@@ -1545,6 +1615,44 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
           });
           return;
         case "cast_enchantment":
+          if (action.enchantmentId === "repulse") {
+            const step = resolveRepulseCastStep({
+              match,
+              targetZoneIds: repulseTargetZoneIds,
+              selectedZoneId,
+            });
+            if (step.kind === "unavailable") {
+              appendLog("rejection", step.reason, activeCharacterName);
+              return;
+            }
+            if (step.kind === "cast_now") {
+              setRepulsePending(null);
+              setInteractionMode("inspect");
+              executeCommand({
+                type: "cast_enchantment",
+                enchantmentId: "repulse",
+                copyInstanceId: action.copyInstanceId,
+                targetZoneId: step.targetZoneId,
+                repulseDestinationZoneId: step.destinationZoneId,
+              });
+              return;
+            }
+            if (step.kind === "pick_destination") {
+              setRepulsePending({
+                copyInstanceId: action.copyInstanceId,
+                sourceZoneId: step.sourceZoneId,
+              });
+              setSelectedZoneId(step.sourceZoneId);
+              setInteractionMode("repulse_destination");
+              return;
+            }
+            setRepulsePending({
+              copyInstanceId: action.copyInstanceId,
+              sourceZoneId: null,
+            });
+            setInteractionMode("repulse_source");
+            return;
+          }
           executeCommand({
             type: "cast_enchantment",
             enchantmentId: action.enchantmentId,
@@ -1602,8 +1710,13 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
       activeCharacterId,
       soloState.freeReorganizeAllowedForCharId,
       soloState.dragonBileTokens,
+      match,
+      selectedZoneId,
       dragonBileTargetZoneIds,
       dragonFireTargetZoneIds,
+      repulseTargetZoneIds,
+      setRepulsePending,
+      setSelectedZoneId,
       setInteractionMode,
       appendLog,
       activeCharacterName,

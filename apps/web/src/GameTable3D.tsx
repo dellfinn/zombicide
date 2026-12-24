@@ -187,6 +187,7 @@ export function GameTable3D({
         hasFreeReload={viewModels.hasFreeReload}
         canThrowDragonBile={viewModels.dragonBileTargetZoneIds.length > 0}
         canIgniteDragonFire={viewModels.dragonFireTargetZoneIds.length > 0}
+        canCastRepulse={viewModels.repulseTargetZoneIds.length > 0}
         onSelectAttackWeapon={actions.handleSelectAttackWeapon}
         onCycleAttackMode={actions.handleCycleAttackMode}
         onReloadWeapon={actions.handleReloadWeapon}
