@@ -53,6 +53,7 @@ export {
   getMovementCostForZone,
   getTradeEligibleAllies,
   getValidAttackTargetIds,
+  hasFreeMoveAvailable,
   hasUsableTypedFreeAction,
   type ActivatableSkillInfo,
   type ActivatableSkillTargeting,

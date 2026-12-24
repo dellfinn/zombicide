@@ -157,8 +157,16 @@ function simulateMoveSteps(
 
   for (let i = 0; i < stepZones.length; i += 1) {
     const nextZone = stepZones[i];
-    const stepCost = getMovementCostForZone(workingState, charId, nextZone);
-    const moveCommand: SoloCommand = { type: "move", targetZoneId: nextZone };
+    const hasSpeedBonus = (workingState.speedBonusMovesByChar[charId] ?? 0) > 0;
+    const intermediateHasZombies = workingState.match.enemies.some(
+      (e) => e.health > 0 && e.zoneId === nextZone,
+    );
+    const canSpeedTwoZones = hasSpeedBonus && i + 1 < stepZones.length && !intermediateHasZombies;
+    const stepTargetZone = canSpeedTwoZones ? stepZones[i + 1] : nextZone;
+    const stepCost = getMovementCostForZone(workingState, charId, stepTargetZone);
+    const moveCommand: SoloCommand = canSpeedTwoZones
+      ? { type: "move", targetZoneId: stepTargetZone, pathZoneIds: [nextZone, stepTargetZone] }
+      : { type: "move", targetZoneId: stepTargetZone };
     const stepRes = dispatchSoloCommand(workingState, moveCommand);
     if (!stepRes.ok) {
       return buildMoveStepFailure(
@@ -180,6 +188,7 @@ function simulateMoveSteps(
     if (stepCost.usesFreeMove) usesFreeMoveCount += 1;
     commands.push(moveCommand);
     workingState = stepRes.state;
+    if (canSpeedTwoZones) i += 1;
     if (workingState.match.mission.status !== "in_progress") break;
   }
 

@@ -626,8 +626,19 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
           latestRoundResolution = step.result.roundResolution;
         }
         if (step.command.type === "move") {
-          lastMovedZone = step.command.targetZoneId;
-          movedZonePath.push(step.command.targetZoneId);
+          const actualZone =
+            step.result.state.match.navigation.entities[activeCharacterId]?.zoneId ??
+            step.result.state.match.characters[activeCharacterId]?.zoneId ??
+            step.command.targetZoneId;
+          lastMovedZone = actualZone;
+          if (step.command.pathZoneIds !== undefined && step.command.pathZoneIds.length > 0) {
+            for (const stepZone of step.command.pathZoneIds) {
+              movedZonePath.push(stepZone);
+              if (stepZone === actualZone) break;
+            }
+          } else {
+            movedZonePath.push(actualZone);
+          }
           appendLog(
             "action",
             step.result.message,

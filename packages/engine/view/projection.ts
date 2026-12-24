@@ -140,6 +140,7 @@ function buildActionAvailabilities(
   const hasActions = state.actionsRemaining > 0;
   const freePool = getSurvivorFreeActions(state);
   const hasFreeMove =
+    input.hasFreeMove === true ||
     canUseTypedFreeAction(freePool, "move") ||
     (state.pendingHitAndRunMoves ?? 0) > 0 ||
     (state.pendingBlitzMoves ?? 0) > 0;
@@ -239,6 +240,9 @@ export function projectCharacterSheet(
     hands: inventory.hands.map(resolveItem),
     backpack: inventory.backpack.map(resolveItem),
     armor: inventory.armor ? resolveItem(inventory.armor) : null,
+    ...(definition.bodySlotEquipmentId !== undefined
+      ? { bodySlotEquipmentId: definition.bodySlotEquipmentId }
+      : {}),
     handCapacity: inventory.handCapacity,
     backpackCapacity: inventory.backpackCapacity,
     actions: buildActionAvailabilities(input, isActiveTurn),

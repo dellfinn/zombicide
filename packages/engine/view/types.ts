@@ -81,6 +81,7 @@ export interface CharacterSheetViewModel {
   readonly hands: readonly EquippedItemView[];
   readonly backpack: readonly EquippedItemView[];
   readonly armor: EquippedItemView | null;
+  readonly bodySlotEquipmentId?: string;
   readonly handCapacity: number;
   readonly backpackCapacity: number;
   readonly actions: readonly ActionAvailability[];
@@ -93,6 +94,7 @@ export interface CharacterSheetProjectionInput {
   readonly itemDefinitions: Readonly<Record<string, ItemDefinition>>;
   readonly activePlayerId?: string;
   readonly hasAccessibleMoves?: boolean;
+  readonly hasFreeMove?: boolean;
   readonly hasAdjacentClosedDoor?: boolean;
   readonly hasValidAttackTarget?: boolean;
   readonly hasAllyInSameZone?: boolean;

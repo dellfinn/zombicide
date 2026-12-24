@@ -13,6 +13,7 @@ export {
   getSoloDifficultyMeta,
   getTradeEligibleAllies,
   getValidAttackTargetIds,
+  hasFreeMoveAvailable,
   hasUsableTypedFreeAction,
   serializeSoloMatch,
   type ActivatableSkillInfo,

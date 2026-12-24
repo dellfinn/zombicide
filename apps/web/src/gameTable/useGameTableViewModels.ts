@@ -22,6 +22,7 @@ import {
   getMovementCostForZone,
   getTradeEligibleAllies,
   getValidAttackTargetIds,
+  hasFreeMoveAvailable,
   planMultiStepMove,
 } from "../../../../packages/engine/singleplayer";
 import {
@@ -540,6 +541,7 @@ export function useGameTableViewModels(params: {
         activePlayerId:
           match.mission.status === "in_progress" ? match.activePlayerId : "closed:match",
         hasAccessibleMoves: isTurn && boardView.accessibleDestinationIds.length > 0,
+        hasFreeMove: isTurn && hasFreeMoveAvailable(soloState, charId),
         hasAdjacentClosedDoor: isTurn && charDoors.length > 0 && charOpener !== null,
         hasValidAttackTarget: isTurn && charTargets.length > 0,
         canSearchDeck: isTurn && charSearch.allowed,

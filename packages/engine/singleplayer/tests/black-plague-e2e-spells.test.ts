@@ -1,7 +1,15 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { getAccessibleZones } from "../../navigation/index.ts";
-import { createSoloMatch, dispatchSoloCommand, type SoloMatchState } from "../index.ts";
+import { DEFAULT_ITEM_DEFINITIONS } from "../../scenarios/index.ts";
+import { projectCharacterSheet } from "../../view/index.ts";
+import {
+  createSoloMatch,
+  dispatchSoloCommand,
+  hasFreeMoveAvailable,
+  planMultiStepMove,
+  type SoloMatchState,
+} from "../index.ts";
 
 function placeCharacter(
   state: SoloMatchState,
@@ -170,5 +178,103 @@ void describe("Zombicide: Black Plague — Suíte E2E (Grupo 4)", () => {
     assert.equal(pickObj.ok, true);
     assert.equal(pickObj.state.match.characters.baldric.xp, xpBeforeObj + 5);
     assert.equal(pickObj.state.match.mission.objectiveTokens?.[objToken.id]?.taken, true);
+  });
+
+  void it("Velocidade (Speed) habilita MOVER com 0 PA na ficha e permite mover até 2 zonas sem zumbis (parando em zumbi)", () => {
+    let state = createSoloMatch({
+      scenarioId: 1,
+      characterIds: ["samson"],
+      seed: 1005,
+      skipDifficultyInitialWave: true,
+    });
+
+    const originZone = state.match.characters.samson.zoneId;
+    const step1Zones = getAccessibleZones(state.match.navigation.graph, originZone);
+    assert.ok(step1Zones.length > 0, "Samson deve ter pelo menos uma zona adjacente acessível");
+
+    let step1Zone: string | null = null;
+    let step2Zone: string | null = null;
+    for (const z1 of step1Zones) {
+      const z2Candidates = getAccessibleZones(state.match.navigation.graph, z1).filter(
+        (z) => z !== originZone && !step1Zones.includes(z),
+      );
+      if (z2Candidates.length > 0) {
+        step1Zone = z1;
+        step2Zone = z2Candidates[0];
+        break;
+      }
+    }
+    assert.ok(
+      step1Zone !== null && step2Zone !== null,
+      "Cenário deve possuir caminho aberto de 2 zonas a partir da origem",
+    );
+
+    // Samson com apenas 1 PA conjura Speed em si mesmo -> fica com 0 PA e speedBonusMovesByChar.samson === 1
+    state = {
+      ...state,
+      match: {
+        ...state.match,
+        enemies: [],
+        characters: {
+          ...state.match.characters,
+          samson: { ...state.match.characters.samson, actionsRemaining: 1 },
+        },
+        inventories: {
+          ...state.match.inventories,
+          samson: {
+            ...state.match.inventories.samson,
+            hands: [{ instanceId: "enc-speed", definitionId: "speed" }],
+          },
+        },
+      },
+    };
+
+    const castRes = dispatchSoloCommand(state, {
+      type: "cast_enchantment",
+      enchantmentId: "speed",
+      copyInstanceId: "enc-speed",
+      targetSurvivorId: "samson",
+    });
+    assert.equal(castRes.ok, true);
+    assert.equal(castRes.state.match.characters.samson.actionsRemaining, 0);
+    assert.equal(castRes.state.speedBonusMovesByChar.samson, 1);
+    assert.equal(hasFreeMoveAvailable(castRes.state, "samson"), true);
+
+    // 1) Projeção da ficha para o HUD deve manter ação 'move' habilitada com 0 PA
+    const sheet = projectCharacterSheet({
+      definition: castRes.state.match.characterDefinitions.samson,
+      state: castRes.state.match.characters.samson,
+      inventory: castRes.state.match.inventories.samson,
+      itemDefinitions: DEFAULT_ITEM_DEFINITIONS,
+      activePlayerId: castRes.state.match.activePlayerId,
+      hasAccessibleMoves: true,
+      hasFreeMove: hasFreeMoveAvailable(castRes.state, "samson"),
+    });
+    const moveAction = sheet.actions.find((a) => a.action === "move");
+    assert.equal(moveAction?.enabled, true, "MOVER deve ficar habilitado com Speed ativo e 0 PA");
+    assert.equal(sheet.bodySlotEquipmentId, "shield");
+
+    // 2) Sem zumbis no caminho: move 2 zonas em 1 única ação gratuita (0 PA) e consome Speed
+    const twoZonePlan = planMultiStepMove(castRes.state, step2Zone, "samson");
+    assert.equal(twoZonePlan.ok, true, twoZonePlan.message);
+    assert.equal(twoZonePlan.totalApCost, 0);
+    assert.equal(twoZonePlan.commands.length, 1);
+    assert.equal(twoZonePlan.finalZoneId, step2Zone);
+    assert.equal(twoZonePlan.previewState?.speedBonusMovesByChar.samson, 0);
+
+    // 3) Com zumbi na zona intermediária: entrar na zona com zumbi encerra o movimento (não atravessa para step2Zone com 0 PA)
+    const blockedState: SoloMatchState = {
+      ...castRes.state,
+      match: {
+        ...castRes.state.match,
+        enemies: [{ id: "w-block", typeId: "walker", zoneId: step1Zone, health: 1 }],
+      },
+    };
+    const blockedPlan = planMultiStepMove(blockedState, step2Zone, "samson");
+    assert.equal(
+      blockedPlan.ok,
+      false,
+      "Speed com 0 PA não pode atravessar zona intermediária ocupada por zumbi",
+    );
   });
 });
