@@ -128,6 +128,7 @@ function buildBackpackSlotActions(
 }
 
 function buildEquippedSlotActions(
+  details: ItemDetailInfo,
   slotLocation: Exclude<ItemSlotLocation, "backpack">,
   definitions: Readonly<Record<string, ItemDefinition>>,
   ctx: ActionContext,
@@ -136,6 +137,42 @@ function buildEquippedSlotActions(
   const actions: InventoryActionOption[] = [];
   const costLabel = isFreeReorganize ? "Grátis" : "1 PA";
   const hasBackpackSpace = sheet.backpack.length < sheet.backpackCapacity;
+  const bodyOpts =
+    sheet.bodySlotEquipmentId !== undefined
+      ? { bodySlotEquipmentId: sheet.bodySlotEquipmentId }
+      : undefined;
+
+  if (slotLocation !== "armor" && details.canEquipInArmor && !sheet.armor) {
+    actions.push({
+      id: "equip-armor",
+      kind: "equip",
+      label: "Equipar no Corpo",
+      sublabel: costLabel,
+      apCost: reorgCost,
+      targetSlot: "armor",
+      enabled: hasReorgAp,
+      disabledReason: reorgDisabledReason,
+      tone: "primary",
+    });
+  }
+
+  if (
+    slotLocation === "armor" &&
+    details.canEquipInHands &&
+    sheet.hands.length < sheet.handCapacity
+  ) {
+    actions.push({
+      id: "equip-hands",
+      kind: "equip",
+      label: "Equipar na Mão",
+      sublabel: costLabel,
+      apCost: reorgCost,
+      targetSlot: "hands",
+      enabled: hasReorgAp,
+      disabledReason: reorgDisabledReason,
+      tone: "primary",
+    });
+  }
 
   if (hasBackpackSpace) {
     actions.push({
@@ -151,7 +188,7 @@ function buildEquippedSlotActions(
   }
 
   const compatibleBackpackItems = sheet.backpack.filter((bpItem) => {
-    const bpDetails = resolveItemDetails(bpItem, definitions);
+    const bpDetails = resolveItemDetails(bpItem, definitions, bodyOpts);
     return slotLocation === "armor" ? bpDetails.canEquipInArmor : bpDetails.canEquipInHands;
   });
 
@@ -347,7 +384,11 @@ export function computeItemActions(
   definitions: Readonly<Record<string, ItemDefinition>>,
   options: ComputeItemActionsOptions = {},
 ): ItemActionModel {
-  const baseDetails = resolveItemDetails(item, definitions);
+  const bodyOpts =
+    sheet.bodySlotEquipmentId !== undefined
+      ? { bodySlotEquipmentId: sheet.bodySlotEquipmentId }
+      : undefined;
+  const baseDetails = resolveItemDetails(item, definitions, bodyOpts);
   const isUnloaded = Boolean(options.unloadedWeaponIds?.includes(item.instanceId));
   const details: ItemDetailInfo = isUnloaded
     ? {
@@ -360,7 +401,7 @@ export function computeItemActions(
   const slotResult =
     slotLocation === "backpack"
       ? buildBackpackSlotActions(details, ctx)
-      : buildEquippedSlotActions(slotLocation, definitions, ctx);
+      : buildEquippedSlotActions(details, slotLocation, definitions, ctx);
 
   const actions: InventoryActionOption[] = [];
 

@@ -213,12 +213,17 @@ function buildItemDescription(
   return "Equipamento tático de sobrevivência.";
 }
 
+export interface ResolveItemDetailsOptions {
+  readonly bodySlotEquipmentId?: string;
+}
+
 /**
  * Resolve metadados, atributos, tags e descrição PT-BR completa de qualquer carta de equipamento.
  */
 export function resolveItemDetails(
   item: EquippedItemView,
   definitions: Readonly<Record<string, ItemDefinition>>,
+  options?: ResolveItemDetailsOptions,
 ): ItemDetailInfo {
   const def = definitions[item.definitionId];
   const meta: Readonly<Record<string, unknown>> = def?.metadata ?? {};
@@ -230,16 +235,21 @@ export function resolveItemDetails(
     BACKPACK_ONLY_IDS.has(item.definitionId);
 
   const isHandRestricted = def?.slotRestriction === "hand" || meta.shieldReroll === true;
+  const isSpecialBodyItem =
+    options?.bodySlotEquipmentId !== undefined &&
+    options.bodySlotEquipmentId.length > 0 &&
+    options.bodySlotEquipmentId === item.definitionId;
 
   const canEquipInArmor =
     !isBackpackPassive &&
-    !isHandRestricted &&
-    (def?.category === "armor" ||
-      def?.equippableInArmorSlot === true ||
-      def?.slotRestriction === "body");
+    (isSpecialBodyItem ||
+      (!isHandRestricted &&
+        (def?.category === "armor" ||
+          def?.equippableInArmorSlot === true ||
+          def?.slotRestriction === "body")));
 
-  // Armaduras vestíveis vão apenas no slot de Corpo/Armadura; Escudo tem símbolo Hand e equipa nas Mãos
-  const isPureArmor = canEquipInArmor && (def?.handsRequired ?? 0) === 0;
+  // Armaduras vestíveis vão apenas no slot de Corpo/Armadura; Escudo e itens especiais de corpo vão nas Mãos ou no Corpo
+  const isPureArmor = canEquipInArmor && !isSpecialBodyItem && (def?.handsRequired ?? 0) === 0;
   const canEquipInHands = !isBackpackPassive && !isPureArmor;
 
   const isEnchantment = meta.enchantment === true;

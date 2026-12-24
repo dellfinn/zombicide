@@ -155,7 +155,7 @@ export function ActionBar({
     (item: EquippedItemView | null, slotLocation: ItemSlotLocation) => {
       if (!sheet || !item) return;
       const isHandWeapon =
-        (slotLocation === "leftHand" || slotLocation === "rightHand") &&
+        (slotLocation === "leftHand" || slotLocation === "rightHand" || slotLocation === "armor") &&
         resolveEquipmentStats(item, DEFAULT_ITEM_DEFINITIONS).kind === "weapon";
       if (isHandWeapon && sheet.isActiveTurn && onSelectAttackWeapon) {
         onSelectAttackWeapon(item.instanceId);
@@ -292,7 +292,13 @@ export function ActionBar({
   );
 
   const hoveredBaseDetails = hoveredItem
-    ? resolveItemDetails(hoveredItem.item, DEFAULT_ITEM_DEFINITIONS)
+    ? resolveItemDetails(
+        hoveredItem.item,
+        DEFAULT_ITEM_DEFINITIONS,
+        sheet?.bodySlotEquipmentId !== undefined
+          ? { bodySlotEquipmentId: sheet.bodySlotEquipmentId }
+          : undefined,
+      )
     : null;
   const hoveredDetails =
     hoveredBaseDetails && hoveredItem && unloadedWeaponIds.includes(hoveredItem.item.instanceId)
@@ -406,6 +412,7 @@ export function ActionBar({
             leftHand={leftHand}
             rightHand={rightHand}
             bodyArmor={bodyArmor}
+            bodySlotEquipmentId={sheet?.bodySlotEquipmentId}
             isActiveTurn={Boolean(sheet?.isActiveTurn)}
             hasInventoryAction={Boolean(onInventoryAction)}
             canDragItems={canDragItems}

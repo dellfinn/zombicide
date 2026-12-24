@@ -11,6 +11,7 @@ export interface EquipmentSlotsSectionProps {
   readonly leftHand: EquippedItemView | null;
   readonly rightHand: EquippedItemView | null;
   readonly bodyArmor: EquippedItemView | null;
+  readonly bodySlotEquipmentId?: string;
   readonly isActiveTurn: boolean;
   readonly hasInventoryAction: boolean;
   readonly canDragItems: boolean;
@@ -91,6 +92,7 @@ export const EquipmentSlotsSection = memo(function EquipmentSlotsSection({
   leftHand,
   rightHand,
   bodyArmor,
+  bodySlotEquipmentId,
   isActiveTurn,
   hasInventoryAction,
   canDragItems,
@@ -120,6 +122,7 @@ export const EquipmentSlotsSection = memo(function EquipmentSlotsSection({
 
   const leftIsWeapon = isAttackWeaponItem(leftHand);
   const rightIsWeapon = isAttackWeaponItem(rightHand);
+  const bodyIsWeapon = isAttackWeaponItem(bodyArmor);
   const leftIsUnloaded = Boolean(leftHand && unloadedWeaponIds?.includes(leftHand.instanceId));
   const rightIsUnloaded = Boolean(rightHand && unloadedWeaponIds?.includes(rightHand.instanceId));
   const canReloadNow = isActiveTurn && (hasFreeReload || actionsRemaining >= 1);
@@ -135,6 +138,16 @@ export const EquipmentSlotsSection = memo(function EquipmentSlotsSection({
     activeWeaponInstanceId !== null &&
     (rightHand.instanceId === activeWeaponInstanceId ||
       rightHand.definitionId === activeWeaponInstanceId);
+  const bodyIsActiveWeapon =
+    bodyIsWeapon &&
+    bodyArmor !== null &&
+    activeWeaponInstanceId !== null &&
+    (bodyArmor.instanceId === activeWeaponInstanceId ||
+      bodyArmor.definitionId === activeWeaponInstanceId);
+  const specialBodyItemName =
+    bodySlotEquipmentId !== undefined
+      ? (DEFAULT_ITEM_DEFINITIONS[bodySlotEquipmentId]?.name ?? null)
+      : null;
 
   return (
     <div className={styles.equipSection} aria-label="Equipamentos ativos">
@@ -386,13 +399,41 @@ export const EquipmentSlotsSection = memo(function EquipmentSlotsSection({
 
       {/* Slot 3: Body Armor (no elevated tab, label at bottom like BODY ARMOR) */}
       <div className={`${styles.equipSlotWrap} ${styles.equipSlotArmorWrap}`}>
+        {bodyIsWeapon && bodyArmor && isActiveTurn && onSelectAttackWeapon ? (
+          <button
+            type="button"
+            className={`${styles.weaponSelectChip} ${bodyIsActiveWeapon ? styles.weaponSelectChipActive : ""}`}
+            title={
+              bodyIsActiveWeapon
+                ? "Arma equipada no Corpo selecionada para atacar"
+                : `Selecionar ${bodyArmor.name} para atacar`
+            }
+            aria-label={
+              bodyIsActiveWeapon
+                ? `${bodyArmor.name} selecionada para atacar`
+                : `Selecionar ${bodyArmor.name} para atacar`
+            }
+            aria-pressed={bodyIsActiveWeapon}
+            onClick={(e) => {
+              e.stopPropagation();
+              onSelectAttackWeapon(bodyArmor.instanceId);
+            }}
+          >
+            {bodyIsActiveWeapon ? "ATIVA" : "USAR"}
+          </button>
+        ) : null}
         <button
           type="button"
           draggable={Boolean(bodyArmor && canDragItems)}
           data-drop-slot="armor"
-          className={`${styles.equipCard} ${styles.equipCardArmor} ${bodyArmor ? styles.equipCardFilled : styles.equipCardEmpty} ${bodyArmor && canDragItems ? styles.draggableSlot : ""} ${isSlotInspected(bodyArmor, "armor") ? styles.itemInspectorActive : ""} ${getSlotDragClass("armor", armorTarget)}`}
+          className={`${styles.equipCard} ${styles.equipCardArmor} ${bodyArmor ? styles.equipCardFilled : styles.equipCardEmpty} ${bodyIsActiveWeapon ? styles.equipCardWeaponActive : ""} ${bodyArmor && canDragItems ? styles.draggableSlot : ""} ${isSlotInspected(bodyArmor, "armor") ? styles.itemInspectorActive : ""} ${getSlotDragClass("armor", armorTarget)}`}
           disabled={!hasInventoryAction && (!bodyArmor || !isActiveTurn)}
           aria-disabled={!bodyArmor || undefined}
+          title={
+            !bodyArmor && specialBodyItemName !== null
+              ? `Espaço de Corpo: aceita Armadura ou ${specialBodyItemName}`
+              : undefined
+          }
           onClick={() => {
             onItemClick(bodyArmor, "armor");
           }}
@@ -423,8 +464,10 @@ export const EquipmentSlotsSection = memo(function EquipmentSlotsSection({
           }}
           aria-label={
             bodyArmor
-              ? `Armadura: ${bodyArmor.name} (${formatStatsTooltip(bodyArmor, DEFAULT_ITEM_DEFINITIONS)})`
-              : "Armadura: vazio"
+              ? `Corpo: ${bodyArmor.name} (${formatStatsTooltip(bodyArmor, DEFAULT_ITEM_DEFINITIONS)})`
+              : specialBodyItemName !== null
+                ? `Corpo (Armadura ou ${specialBodyItemName}): vazio`
+                : "Armadura: vazio"
           }
           aria-expanded={
             bodyArmor && hasInventoryAction ? isSlotInspected(bodyArmor, "armor") : undefined
@@ -445,7 +488,11 @@ export const EquipmentSlotsSection = memo(function EquipmentSlotsSection({
             {bodyArmor ? (
               renderStatBar(bodyArmor, "ARMADURA")
             ) : (
-              <span className={styles.armorBottomLabel}>ARMADURA</span>
+              <span className={styles.armorBottomLabel}>
+                {specialBodyItemName !== null
+                  ? `CORPO / ${specialBodyItemName.toUpperCase()}`
+                  : "ARMADURA"}
+              </span>
             )}
           </span>
         </button>

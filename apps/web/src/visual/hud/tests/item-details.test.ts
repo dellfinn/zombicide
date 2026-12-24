@@ -563,3 +563,100 @@ test("computeItemActions habilita Conjurar Cura quando canCastHealing é true me
   assert.equal(castDisabled.enabled, false);
   assert.match(castDisabled.disabledReason ?? "", /sobrevivente ferido/i);
 });
+
+test("bodySlotEquipmentId permite Ann equipar Adaga no Corpo (botão e drag-and-drop) e Clovis equipar Escudo no Corpo", () => {
+  const dagger = makeItem("bp-dagger", "dagger");
+  const shortSword = makeItem("hand-sword", "short-sword");
+  const shield = makeItem("bp-shield", "shield");
+  const leather = makeItem("armor-leather", "leather-armor");
+
+  // Ann tem bodySlotEquipmentId: "dagger"
+  const annSheet = makeFullInventorySheet({
+    characterId: "ann",
+    name: "Ann",
+    bodySlotEquipmentId: "dagger",
+    hands: [shortSword],
+    backpack: [dagger],
+    armor: null,
+  });
+
+  const daggerDetailsForAnn = resolveItemDetails(dagger, DEFAULT_ITEM_DEFINITIONS, {
+    bodySlotEquipmentId: "dagger",
+  });
+  assert.equal(daggerDetailsForAnn.canEquipInArmor, true);
+  assert.equal(daggerDetailsForAnn.canEquipInHands, true);
+  assert.equal(daggerDetailsForAnn.slotHint, "Equipa na Mão ou Corpo");
+
+  const annActions = computeItemActions(dagger, "backpack", annSheet, DEFAULT_ITEM_DEFINITIONS);
+  assert.ok(
+    annActions.actions.some((a) => a.kind === "equip" && a.targetSlot === "armor" && a.enabled),
+    "Ann deve ver opção Equipar no Corpo para Adaga na mochila",
+  );
+
+  // Drag-and-drop da Adaga da mochila para slot de Corpo vazio da Ann
+  assert.deepEqual(
+    resolveInventoryDropAction(
+      { instanceId: dagger.instanceId, item: dagger, slotLocation: "backpack" },
+      { slotLocation: "armor", existingItem: null },
+      annSheet,
+      DEFAULT_ITEM_DEFINITIONS,
+    ),
+    {
+      type: "equip",
+      characterId: "ann",
+      instanceId: "bp-dagger",
+      targetSlot: "armor",
+    },
+  );
+
+  // Drag-and-drop da Adaga da mochila trocando com Armadura de Couro já equipada na Ann
+  const annArmoredSheet = { ...annSheet, armor: leather };
+  assert.deepEqual(
+    resolveInventoryDropAction(
+      { instanceId: dagger.instanceId, item: dagger, slotLocation: "backpack" },
+      { slotLocation: "armor", existingItem: leather },
+      annArmoredSheet,
+      DEFAULT_ITEM_DEFINITIONS,
+    ),
+    {
+      type: "swap",
+      characterId: "ann",
+      instanceIdA: "bp-dagger",
+      instanceIdB: "armor-leather",
+    },
+  );
+
+  // Clovis tem bodySlotEquipmentId: "shield" -> pode equipar Escudo no Corpo, mas NÃO Adaga
+  const clovisSheet = makeFullInventorySheet({
+    characterId: "clovis",
+    name: "Clovis",
+    bodySlotEquipmentId: "shield",
+    hands: [shortSword],
+    backpack: [shield, dagger],
+    armor: null,
+  });
+  assert.deepEqual(
+    resolveInventoryDropAction(
+      { instanceId: shield.instanceId, item: shield, slotLocation: "backpack" },
+      { slotLocation: "armor", existingItem: null },
+      clovisSheet,
+      DEFAULT_ITEM_DEFINITIONS,
+    ),
+    {
+      type: "equip",
+      characterId: "clovis",
+      instanceId: "bp-shield",
+      targetSlot: "armor",
+    },
+  );
+  assert.equal(
+    resolveInventoryDropAction(
+      { instanceId: dagger.instanceId, item: dagger, slotLocation: "backpack" },
+      { slotLocation: "armor", existingItem: null },
+      clovisSheet,
+      DEFAULT_ITEM_DEFINITIONS,
+    ),
+    null,
+    "Clovis não deve poder equipar Adaga no espaço de Corpo",
+  );
+});

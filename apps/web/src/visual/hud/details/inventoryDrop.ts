@@ -41,12 +41,16 @@ export function resolveInventoryDropAction(
   if (target.existingItem?.instanceId === source.instanceId) return null;
   if (source.slotLocation === "backpack" && target.slotLocation === "backpack") return null;
 
-  const sourceDetails = resolveItemDetails(source.item, definitions);
+  const bodyOpts =
+    sheet.bodySlotEquipmentId !== undefined
+      ? { bodySlotEquipmentId: sheet.bodySlotEquipmentId }
+      : undefined;
+  const sourceDetails = resolveItemDetails(source.item, definitions, bodyOpts);
   if (!canItemFitSlot(sourceDetails, target.slotLocation)) return null;
 
   // Espaço de destino ocupado -> substitui o item do destino (troca atômica entre os dois espaços)
   if (target.existingItem) {
-    const targetDetails = resolveItemDetails(target.existingItem, definitions);
+    const targetDetails = resolveItemDetails(target.existingItem, definitions, bodyOpts);
     if (!canItemFitSlot(targetDetails, source.slotLocation)) return null;
     return {
       type: "swap",
