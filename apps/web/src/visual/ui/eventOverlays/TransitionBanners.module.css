@@ -1,6 +1,7 @@
 /* ==========================================================================
    Heraldic Transition Banners (Danger Level Up & Survivor Death)
-   Unified sculpted medieval bronze frame — Zero backdrop-filter: blur()
+   Built with sculpted WebP UI sprites (BG3 / Black Plague aesthetic)
+   Zero backdrop-filter: blur() for 120 FPS WebGPU compliance
    ========================================================================== */
 
 @keyframes bannerEnter {
@@ -16,237 +17,154 @@
 
 .stage {
   position: fixed;
-  top: 126px;
+  top: 120px;
   left: 50%;
   transform: translateX(-50%);
   z-index: 19000010;
-  width: fit-content;
-  min-width: 560px;
-  max-width: min(780px, calc(100vw - 48px));
+  width: min(740px, calc(100vw - 56px));
   pointer-events: none;
   animation: bannerEnter 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-/* Unified medieval sculpted bronze plaque for both Danger & Death banners */
 .bannerShell {
   pointer-events: auto;
   position: relative;
   display: flex;
   align-items: center;
-  gap: 16px;
-  min-height: 76px;
-  padding: 13px 18px 13px 54px;
-  margin-left: 30px;
-  border-radius: 3px;
-  background:
-    radial-gradient(ellipse 36% 145% at 0% 50%, var(--banner-glow, rgba(249, 115, 22, 0.42)) 0%, transparent 72%),
-    linear-gradient(
-      90deg,
-      var(--banner-bg-left, rgba(58, 28, 12, 0.96)) 0%,
-      var(--banner-bg-mid, rgba(31, 20, 14, 0.97)) 42%,
-      var(--banner-bg-right, rgba(22, 15, 11, 0.98)) 100%
-    );
-  border: 2px solid #9e783d;
-  box-shadow:
-    0 18px 42px rgba(0, 0, 0, 0.9),
-    0 4px 14px rgba(0, 0, 0, 0.85),
-    0 0 28px var(--banner-outer-glow, rgba(249, 115, 22, 0.24)),
-    inset 0 1px 0 rgba(255, 228, 165, 0.42),
-    inset 0 -1px 0 rgba(70, 44, 16, 0.85),
-    inset 0 0 0 3px #140d09,
-    inset 0 0 0 4px rgba(198, 154, 82, 0.56);
+  gap: 14px;
+  min-height: 112px;
+  padding: 20px 30px 20px 76px;
+  margin-left: 24px;
+  filter: drop-shadow(0 16px 32px rgba(0, 0, 0, 0.9))
+    drop-shadow(0 4px 10px rgba(0, 0, 0, 0.85));
 }
 
-/* Subtle top & bottom hammered bronze bevel highlights */
-.bannerShell::before {
-  content: "";
+.bannerPlateImg {
   position: absolute;
-  inset: 5px;
-  border: 1px solid rgba(220, 180, 108, 0.14);
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
   pointer-events: none;
+  user-select: none;
+  z-index: 0;
 }
 
-.bannerDangerBlue {
-  --banner-glow: rgba(59, 130, 246, 0.42);
-  --banner-outer-glow: rgba(59, 130, 246, 0.24);
-  --banner-bg-left: rgba(18, 36, 62, 0.97);
-  --banner-bg-mid: rgba(18, 23, 32, 0.97);
-  --banner-bg-right: rgba(15, 17, 22, 0.98);
+.bannerPlateBlue {
+  filter: hue-rotate(185deg) saturate(1.1);
 }
 
-.bannerDangerYellow {
-  --banner-glow: rgba(234, 179, 8, 0.44);
-  --banner-outer-glow: rgba(234, 179, 8, 0.26);
-  --banner-bg-left: rgba(60, 42, 12, 0.97);
-  --banner-bg-mid: rgba(34, 24, 13, 0.97);
-  --banner-bg-right: rgba(22, 16, 11, 0.98);
+.bannerPlateYellow {
+  filter: hue-rotate(14deg) brightness(1.06);
 }
 
-.bannerDangerOrange {
-  --banner-glow: rgba(249, 115, 22, 0.48);
-  --banner-outer-glow: rgba(249, 115, 22, 0.28);
-  --banner-bg-left: rgba(68, 30, 11, 0.97);
-  --banner-bg-mid: rgba(38, 21, 13, 0.97);
-  --banner-bg-right: rgba(24, 15, 11, 0.98);
+.bannerPlateOrange {
+  filter: none;
 }
 
-.bannerDangerRed {
-  --banner-glow: rgba(220, 38, 38, 0.48);
-  --banner-outer-glow: rgba(220, 38, 38, 0.3);
-  --banner-bg-left: rgba(68, 16, 16, 0.97);
-  --banner-bg-mid: rgba(38, 14, 14, 0.97);
-  --banner-bg-right: rgba(24, 11, 11, 0.98);
+.bannerPlateRed {
+  filter: hue-rotate(-14deg) saturate(1.18);
 }
 
-.bannerDeath {
-  --banner-glow: rgba(185, 28, 28, 0.46);
-  --banner-outer-glow: rgba(153, 27, 27, 0.32);
-  --banner-bg-left: rgba(74, 18, 20, 0.97);
-  --banner-bg-mid: rgba(46, 15, 16, 0.97);
-  --banner-bg-right: rgba(28, 11, 12, 0.98);
-  border-color: #9b6a48;
-  box-shadow:
-    0 18px 42px rgba(0, 0, 0, 0.92),
-    0 4px 14px rgba(0, 0, 0, 0.88),
-    0 0 30px rgba(153, 27, 27, 0.32),
-    inset 0 1px 0 rgba(244, 198, 150, 0.36),
-    inset 0 -1px 0 rgba(64, 24, 18, 0.85),
-    inset 0 0 0 3px #180909,
-    inset 0 0 0 4px rgba(182, 116, 78, 0.54);
-}
-
-/* Sculpted bronze filigree corners shared by both banners */
-.cornerFiligree {
-  position: absolute;
-  width: 24px;
-  height: 24px;
-  pointer-events: none;
-  z-index: 3;
-}
-
-.cornerTL {
-  top: -2px;
-  left: -2px;
-}
-
-.cornerTR {
-  top: -2px;
-  right: -2px;
-  transform: scaleX(-1);
-}
-
-.cornerBR {
-  bottom: -2px;
-  right: -2px;
-  transform: scale(-1, -1);
-}
-
-.cornerBL {
-  bottom: -2px;
-  left: -2px;
-  transform: scaleY(-1);
-}
-
-/* Left overhanging heraldic emblem (Danger kite shield OR Death portrait medallion) */
+/* Overhanging left heraldic emblem (Danger Flame Shield or Death Portrait Medallion) */
 .emblemOverhang {
   position: absolute;
   left: -34px;
   top: 50%;
   transform: translateY(-50%);
-  z-index: 5;
+  z-index: 3;
   pointer-events: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
 }
 
-.crestShieldWrap {
-  width: 78px;
-  height: 86px;
+.crestShieldImg {
+  width: 104px;
+  height: 104px;
+  object-fit: contain;
+  display: block;
+  user-select: none;
   filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.92))
-    drop-shadow(0 0 18px var(--banner-outer-glow, rgba(249, 115, 22, 0.45)));
+    drop-shadow(0 0 18px rgba(249, 115, 22, 0.42));
 }
 
+.crestBlue {
+  filter: hue-rotate(185deg) saturate(1.22) drop-shadow(0 8px 16px rgba(0, 0, 0, 0.92))
+    drop-shadow(0 0 18px rgba(59, 130, 246, 0.45));
+}
+
+.crestYellow {
+  filter: hue-rotate(14deg) brightness(1.08) drop-shadow(0 8px 16px rgba(0, 0, 0, 0.92))
+    drop-shadow(0 0 18px rgba(234, 179, 8, 0.45));
+}
+
+.crestOrange {
+  filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.92))
+    drop-shadow(0 0 18px rgba(249, 115, 22, 0.45));
+}
+
+.crestRed {
+  filter: hue-rotate(-16deg) saturate(1.28) drop-shadow(0 8px 16px rgba(0, 0, 0, 0.92))
+    drop-shadow(0 0 18px rgba(220, 38, 38, 0.5));
+}
+
+/* Death circular medallion: desaturated survivor portrait behind transparent bronze+skull frame */
 .deathMedallionWrap {
   position: relative;
-  width: 78px;
-  height: 78px;
-  filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.92));
+  width: 104px;
+  height: 104px;
+  filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.92));
 }
 
-.deathPortraitRing {
-  width: 100%;
-  height: 100%;
-  border-radius: 50%;
-  padding: 4px;
-  background: conic-gradient(
-    from 135deg,
-    #e5c17b 0deg,
-    #8d652c 70deg,
-    #4c3314 140deg,
-    #c69b52 220deg,
-    #6e4d20 300deg,
-    #e5c17b 360deg
-  );
-  box-shadow:
-    inset 0 1px 2px rgba(255, 240, 198, 0.55),
-    0 0 0 1.5px #1a0f09;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.deathPortraitCircle {
-  width: 100%;
-  height: 100%;
+.deathPortraitWindow {
+  position: absolute;
+  top: 13%;
+  left: 13%;
+  width: 74%;
+  height: 74%;
   border-radius: 50%;
   overflow: hidden;
-  border: 2px solid #24140d;
-  background: #140c0c;
-  box-shadow: inset 0 0 14px rgba(0, 0, 0, 0.82);
+  background: radial-gradient(circle at 50% 35%, #261c1a 0%, #120c0c 85%);
   display: flex;
   align-items: center;
   justify-content: center;
+  z-index: 1;
 }
 
 .deathPortraitImg {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: 35% 15%;
-  transform: scale(1.55);
-  transform-origin: 35% 18%;
+  object-position: 36% 14%;
+  transform: scale(1.48);
+  transform-origin: 36% 18%;
   filter: grayscale(1) contrast(1.12) brightness(0.86);
   display: block;
 }
 
 .deathPortraitInitial {
   font-family: "Cinzel", Georgia, "Times New Roman", serif;
-  font-size: 26px;
+  font-size: 28px;
   font-weight: 700;
   color: #c8b8a4;
 }
 
-.deathSkullPin {
+.deathFrameImg {
   position: absolute;
-  bottom: -3px;
-  left: -3px;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 38% 32%, #dc2626 0%, #8f1414 58%, #470707 100%);
-  border: 2px solid #deb872;
-  color: #fff0e3;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow:
-    0 3px 9px rgba(0, 0, 0, 0.92),
-    inset 0 1px 2px rgba(255, 220, 200, 0.35);
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+  z-index: 2;
 }
 
-/* Text body */
+/* Text content layer above the sculpted bronze plate */
 .body {
+  position: relative;
+  z-index: 2;
   display: flex;
   flex-direction: column;
   gap: 3px;
@@ -256,13 +174,15 @@
 
 .headline {
   font-family: "Cinzel", Georgia, "Times New Roman", serif;
-  font-size: clamp(13.5px, 1.26vw, 16.5px);
+  font-size: clamp(13px, 1.24vw, 16px);
   font-weight: 800;
   letter-spacing: 0.045em;
   text-transform: uppercase;
   color: #f6e7c8;
   line-height: 1.18;
-  text-shadow: 0 2px 5px rgba(0, 0, 0, 0.96);
+  text-shadow:
+    0 2px 5px rgba(0, 0, 0, 0.98),
+    0 0 10px rgba(0, 0, 0, 0.72);
   display: flex;
   flex-wrap: nowrap;
   white-space: nowrap;
@@ -276,10 +196,10 @@
 }
 
 .subtitle {
-  font-size: 12px;
+  font-size: 11.8px;
   line-height: 1.38;
-  color: #dfd1b8;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.94);
+  color: #e6d7bd;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.96);
 }
 
 .subHighlight {
@@ -287,109 +207,93 @@
   font-weight: 700;
 }
 
-/* Sculpted medieval bronze ribbon button ("Continuar") */
+/* Sculpted forged-bronze Continue button */
 .actions {
+  position: relative;
+  z-index: 2;
   display: flex;
   align-items: center;
   flex-shrink: 0;
-  margin-left: 8px;
+  margin-left: 6px;
 }
 
 .continueBtn {
   position: relative;
   cursor: pointer;
-  padding: 8px 20px;
-  border-radius: 2px;
-  border: 1.5px solid #c9a156;
-  background: linear-gradient(
-    180deg,
-    #664823 0%,
-    #493115 48%,
-    #2f1f0d 100%
-  );
-  color: #faeacc;
+  width: 132px;
+  height: 36px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition:
+    filter 0.14s ease,
+    transform 0.12s ease;
+}
+
+.continueBtnBg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  pointer-events: none;
+  user-select: none;
+  z-index: 0;
+}
+
+.continueBtnLabel {
+  position: relative;
+  z-index: 1;
   font-family: "Cinzel", Georgia, "Times New Roman", serif;
   font-size: 12.5px;
   font-weight: 700;
   letter-spacing: 0.05em;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.92);
-  box-shadow:
-    0 4px 12px rgba(0, 0, 0, 0.8),
-    inset 0 1px 0 rgba(255, 232, 178, 0.48),
-    inset 0 -1px 0 rgba(36, 20, 8, 0.85),
-    inset 0 0 0 2px rgba(20, 12, 6, 0.55);
-  transition:
-    filter 0.14s ease,
-    border-color 0.14s ease,
-    transform 0.12s ease;
-}
-
-.continueBtn::before,
-.continueBtn::after {
-  content: "";
-  position: absolute;
-  top: 50%;
-  width: 7px;
-  height: 7px;
-  background: linear-gradient(135deg, #e0bc74 0%, #8a642c 100%);
-  border: 1px solid #2b1a0c;
-  transform: translateY(-50%) rotate(45deg);
-  pointer-events: none;
-}
-
-.continueBtn::before {
-  left: -4px;
-}
-
-.continueBtn::after {
-  right: -4px;
+  color: #faeacc;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.96);
 }
 
 .continueBtn:hover {
-  filter: brightness(1.15);
-  border-color: #f3d082;
+  filter: brightness(1.16) drop-shadow(0 0 8px rgba(240, 198, 114, 0.48));
 }
 
 .continueBtn:active {
   transform: translateY(1px);
 }
 
-.continueBtnDeath {
-  border-color: #b48256;
-  background: linear-gradient(
-    180deg,
-    #582c24 0%,
-    #3d1c16 48%,
-    #25100d 100%
-  );
+.continueBtnDeath .continueBtnBg {
+  filter: hue-rotate(-14deg) saturate(1.12) brightness(0.92);
 }
 
-@media (max-width: 720px) {
+@media (max-width: 760px) {
   .stage {
-    top: 98px;
-    min-width: 0;
+    top: 96px;
     width: calc(100vw - 24px);
   }
 
   .bannerShell {
     margin-left: 16px;
-    padding: 10px 12px 10px 44px;
+    min-height: 92px;
+    padding: 16px 18px 16px 56px;
     flex-wrap: wrap;
-    gap: 10px;
+    gap: 8px;
+  }
+
+  .headline {
+    flex-wrap: wrap;
+    white-space: normal;
   }
 
   .emblemOverhang {
     left: -24px;
   }
 
-  .crestShieldWrap {
-    width: 58px;
-    height: 64px;
-  }
-
+  .crestShieldImg,
   .deathMedallionWrap {
-    width: 58px;
-    height: 58px;
+    width: 72px;
+    height: 72px;
   }
 
   .actions {

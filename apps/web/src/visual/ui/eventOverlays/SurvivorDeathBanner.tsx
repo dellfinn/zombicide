@@ -1,4 +1,6 @@
-import { Skull } from "../../icons";
+import bannerPlateDeath from "../assets/overlays/banner-plate-death.webp";
+import btnBannerContinue from "../assets/overlays/btn-banner-continue.webp";
+import deathMedallionFrame from "../assets/overlays/death-medallion-frame.webp";
 import { DANGER_META, type DangerLevel } from "../uiKitHelpers";
 import styles from "./TransitionBanners.module.css";
 
@@ -11,28 +13,6 @@ export interface SurvivorDeathBannerProps {
   readonly previousTableDanger?: DangerLevel;
   readonly nextTableDanger?: DangerLevel;
   readonly onContinue?: () => void;
-}
-
-function BronzeCornerFiligree({ className }: { readonly className: string }) {
-  return (
-    <svg className={`${styles.cornerFiligree} ${className}`} viewBox="0 0 24 24" aria-hidden="true">
-      <path
-        d="M2 22V6C2 3.8 3.8 2 6 2H22"
-        fill="none"
-        stroke="#dfb97a"
-        strokeWidth="2"
-        strokeLinecap="round"
-      />
-      <path
-        d="M5 17V7C5 5.9 5.9 5 7 5H17"
-        fill="none"
-        stroke="#845435"
-        strokeWidth="1.2"
-        strokeLinecap="round"
-      />
-      <circle cx="5.5" cy="5.5" r="2" fill="#f0cfa0" stroke="#3a1912" strokeWidth="0.9" />
-    </svg>
-  );
 }
 
 export function SurvivorDeathBanner({
@@ -65,33 +45,37 @@ export function SurvivorDeathBanner({
 
   return (
     <div className={styles.stage} role="alert" aria-live="assertive">
-      <div className={`${styles.bannerShell} ${styles.bannerDeath}`}>
-        <BronzeCornerFiligree className={styles.cornerTL} />
-        <BronzeCornerFiligree className={styles.cornerTR} />
-        <BronzeCornerFiligree className={styles.cornerBR} />
-        <BronzeCornerFiligree className={styles.cornerBL} />
+      <div className={styles.bannerShell}>
+        <img
+          src={bannerPlateDeath}
+          alt=""
+          className={styles.bannerPlateImg}
+          draggable={false}
+          aria-hidden="true"
+        />
 
-        <div className={styles.emblemOverhang}>
+        <div className={styles.emblemOverhang} aria-hidden="true">
           <div className={styles.deathMedallionWrap}>
-            <div className={styles.deathPortraitRing}>
-              <div className={styles.deathPortraitCircle}>
-                {portraitUrl !== undefined && portraitUrl !== "" ? (
-                  <img
-                    src={portraitUrl}
-                    alt=""
-                    className={styles.deathPortraitImg}
-                    draggable={false}
-                  />
-                ) : (
-                  <span className={styles.deathPortraitInitial}>
-                    {survivorName.slice(0, 1).toUpperCase()}
-                  </span>
-                )}
-              </div>
+            <div className={styles.deathPortraitWindow}>
+              {portraitUrl !== undefined && portraitUrl !== "" ? (
+                <img
+                  src={portraitUrl}
+                  alt=""
+                  className={styles.deathPortraitImg}
+                  draggable={false}
+                />
+              ) : (
+                <span className={styles.deathPortraitInitial}>
+                  {survivorName.slice(0, 1).toUpperCase()}
+                </span>
+              )}
             </div>
-            <span className={styles.deathSkullPin}>
-              <Skull size={15} />
-            </span>
+            <img
+              src={deathMedallionFrame}
+              alt=""
+              className={styles.deathFrameImg}
+              draggable={false}
+            />
           </div>
         </div>
 
@@ -127,7 +111,14 @@ export function SurvivorDeathBanner({
               className={`${styles.continueBtn} ${styles.continueBtnDeath}`}
               onClick={onContinue}
             >
-              Continuar
+              <img
+                src={btnBannerContinue}
+                alt=""
+                className={styles.continueBtnBg}
+                draggable={false}
+                aria-hidden="true"
+              />
+              <span className={styles.continueBtnLabel}>Continuar</span>
             </button>
           </div>
         ) : null}
