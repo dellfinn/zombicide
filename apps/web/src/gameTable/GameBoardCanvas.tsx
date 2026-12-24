@@ -39,6 +39,7 @@ import {
   type DoorInstancedItem,
   type OutskirtsExclusionZone,
 } from "../visual/effects";
+import { computeVaultChamberExclusionZone } from "../visual/effects/vaultChamberTheme";
 import { ActiveHeroLight } from "../visual/effects/ActiveHeroLight";
 import { Atmosphere } from "../visual/effects/Atmosphere";
 import { BoardDecalsLayer } from "../visual/effects/BoardDecalsLayer";
@@ -460,15 +461,7 @@ export const GameBoardCanvas = memo(function GameBoardCanvas({
     for (const vault of match.missionDefinition.vaults ?? []) {
       if (!Object.hasOwn(zoneBoundsById, vault.zoneId)) continue;
       const vb = zoneBoundsById[vault.zoneId];
-      const halfW = vb.width / 2;
-      const halfD = vb.depth / 2;
-      zones.push({
-        id: `vault:${vault.id}`,
-        minX: vb.center[0] - halfW,
-        maxX: vb.center[0] + halfW,
-        minZ: vb.center[2] - halfD,
-        maxZ: vb.center[2] + halfD,
-      });
+      zones.push(computeVaultChamberExclusionZone(vault.id, vb));
     }
     return zones;
   }, [match.missionDefinition.vaults, zoneBoundsById]);

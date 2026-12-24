@@ -23,6 +23,7 @@ import {
   OUTSKIRTS_MATERIAL_PALETTE,
   applyOutskirtsThemeMaterials,
 } from "../outskirtsMaterials.ts";
+import { computeVaultChamberExclusionZone } from "../vaultChamberTheme.ts";
 
 function makeBounds(
   cols: number,
@@ -196,16 +197,19 @@ describe("outskirtsLayout", () => {
     assert.equal(check.ok, true, JSON.stringify(check));
   });
 
-  it("keeps outskirts props completely clear of off-board VaultChamber3D exclusion zones", () => {
+  it("keeps outskirts props completely clear of off-board VaultChamber3D exclusion zones (including open hatches)", () => {
     const bounds = makeBounds(2, 3);
     const vaultExclusions = [
-      {
-        id: "vault:yellow",
-        minX: bounds.maxX + 1.8,
-        maxX: bounds.maxX + 5.2,
-        minZ: bounds.center[2] - 2.6,
-        maxZ: bounds.center[2] + 0.8,
-      },
+      computeVaultChamberExclusionZone("vault:yellow", {
+        center: [bounds.maxX + 3.5, 0, bounds.center[2] - 2.1],
+        width: 3.1,
+        depth: 3.1,
+      }),
+      computeVaultChamberExclusionZone("vault:violet", {
+        center: [bounds.maxX + 3.5, 0, bounds.center[2] + 2.1],
+        width: 3.1,
+        depth: 3.1,
+      }),
     ];
     const placements = computeOutskirtsPlacements(bounds, 1337, vaultExclusions);
     const check = validateOutskirtsPlacements(placements, bounds, {
@@ -292,7 +296,7 @@ describe("outskirtsLayout", () => {
     }
   });
 
-  it("preserves baked aoMap from GLB and configures aoMapIntensity when applying outskirts materials", () => {
+  it("attaches procedural PBR textures (albedo, normal, roughness) and preserves baked aoMap on outskirts materials", () => {
     const aoTexture = new THREE.DataTexture(new Uint8Array([180, 180, 180, 255]), 1, 1);
     const matWithAo = new THREE.MeshStandardMaterial({
       name: "Mat_Outskirts_StoneDark",
@@ -305,12 +309,23 @@ describe("outskirtsLayout", () => {
 
     applyOutskirtsThemeMaterials(mesh);
 
-    assert.equal(matWithAo.aoMap, aoTexture);
-    assert.equal(matWithAo.aoMapIntensity, 0.9);
-    assert.equal(matWithoutAo.aoMap, null);
+    const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+    const stoneMat = materials[0];
+    const plasterMat = materials[1];
+
+    assert.equal(stoneMat.aoMap, aoTexture);
+    assert.equal(stoneMat.aoMapIntensity, 0.9);
+    assert.ok(stoneMat.map instanceof THREE.DataTexture);
+    assert.ok(stoneMat.normalMap instanceof THREE.DataTexture);
+    assert.ok(stoneMat.roughnessMap instanceof THREE.DataTexture);
+
+    assert.equal(plasterMat.aoMap, null);
+    assert.ok(plasterMat.map instanceof THREE.DataTexture);
+    assert.ok(plasterMat.normalMap instanceof THREE.DataTexture);
+    assert.ok(plasterMat.roughnessMap instanceof THREE.DataTexture);
+
     aoTexture.dispose();
-    matWithAo.dispose();
-    matWithoutAo.dispose();
+    for (const mat of materials) mat.dispose();
     mesh.geometry.dispose();
   });
 });

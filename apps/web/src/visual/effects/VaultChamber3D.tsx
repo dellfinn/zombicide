@@ -105,7 +105,7 @@ export function VaultChamber3D({
       color: theme.floorGlowColor,
       map: glowTexture,
       transparent: true,
-      opacity: isOccupiedByActiveHero ? 0.42 : isAccessible ? 0.32 : 0.22,
+      opacity: isOccupiedByActiveHero ? 0.18 : isAccessible ? 0.13 : 0.09,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     });
@@ -113,7 +113,7 @@ export function VaultChamber3D({
       color: theme.lanternEmissive,
       map: glowTexture,
       transparent: true,
-      opacity: isOccupiedByActiveHero ? 0.78 : isAccessible ? 0.64 : 0.48,
+      opacity: isOccupiedByActiveHero ? 0.68 : isAccessible ? 0.56 : 0.44,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     });
