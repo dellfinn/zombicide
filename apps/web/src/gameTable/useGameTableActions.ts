@@ -49,6 +49,7 @@ import {
 import { buildMatchTransitionPresentationItems } from "./transitionEvents";
 import { resolveVaultDoorClickAction } from "./vaultHelpers";
 import { getNextAttackMode } from "./weaponSelection";
+import { collectPendingWoundAllocationZones } from "./woundAllocationHelpers";
 
 export interface UseGameTableActionsParams {
   readonly state: GameTableState;
@@ -85,6 +86,8 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
     setDiceRoll,
     isTradeModalOpen,
     setIsTradeModalOpen,
+    pendingWoundAllocation,
+    setPendingWoundAllocation,
     appendLog,
   } = state;
 
@@ -93,6 +96,7 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
     presentationQueueLength: presentationQueue.length,
     isTradeModalOpen,
     hasPendingRulesDecision: hasPendingRulesDecision(soloState),
+    hasPendingWoundAllocation: pendingWoundAllocation !== null,
   });
 
   const {
@@ -240,6 +244,11 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
       };
     }
     const timer = window.setTimeout(() => {
+      const woundZones = collectPendingWoundAllocationZones(soloState);
+      if (woundZones.length > 0) {
+        setPendingWoundAllocation(woundZones);
+        return;
+      }
       const actorName = match.characterDefinitions[activeCharacterId]?.name ?? activeCharacterId;
       const autoEndResult = dispatchSoloCommand(soloState, { type: "end_turn" });
       if (!autoEndResult.ok) return;
@@ -317,10 +326,18 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
     setZombiePhaseNotice,
     setSoloState,
     setSelectedCharacterId,
+    setPendingWoundAllocation,
   ]);
 
   const executeCommand = useCallback(
     (command: SoloCommand) => {
+      if (command.type === "end_turn" && command.woundAllocation === undefined) {
+        const woundZones = collectPendingWoundAllocationZones(soloState);
+        if (woundZones.length > 0) {
+          setPendingWoundAllocation(woundZones);
+          return;
+        }
+      }
       const actorName = match.characterDefinitions[activeCharacterId]?.name ?? activeCharacterId;
       const beforeChar = soloState.match.characters[activeCharacterId];
       const beforeZone =
@@ -360,6 +377,9 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
         hasPendingPresentation: doorQueue.length > 0 || presentationQueue.length > 0,
         isTradeModalOpen,
         hasPendingRulesDecision: hasPendingRulesDecision(result.state),
+        hasPendingWoundAllocation:
+          pendingWoundAllocation !== null ||
+          collectPendingWoundAllocationZones(result.state).length > 0,
       });
 
       let finalState = result.state;
@@ -532,6 +552,8 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
       audioRevisionGate,
       presentationQueue.length,
       isTradeModalOpen,
+      pendingWoundAllocation,
+      setPendingWoundAllocation,
       setPresentationQueue,
       setDiceRoll,
       setEnemyMovements,
@@ -657,6 +679,9 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
         hasPendingPresentation: presentationQueue.length > 0,
         isTradeModalOpen,
         hasPendingRulesDecision: hasPendingRulesDecision(finalState),
+        hasPendingWoundAllocation:
+          pendingWoundAllocation !== null ||
+          collectPendingWoundAllocationZones(finalState).length > 0,
       });
       if (
         !deferSeqAutoEnd &&
@@ -749,6 +774,7 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
       audioRevisionGate,
       presentationQueue.length,
       isTradeModalOpen,
+      pendingWoundAllocation,
       setInteractionMode,
       setDiceRoll,
       setTargetedEnemyId,
@@ -848,6 +874,9 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
               hasPendingPresentation: presentationQueue.length > 0,
               isTradeModalOpen,
               hasPendingRulesDecision: hasPendingRulesDecision(attackRes.state),
+              hasPendingWoundAllocation:
+                pendingWoundAllocation !== null ||
+                collectPendingWoundAllocationZones(attackRes.state).length > 0,
             });
             let chainedAutoEndResult: ReturnType<typeof dispatchSoloCommand> | null = null;
             let chainedFinalState = attackRes.state;
@@ -936,6 +965,7 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
       if (
         !hasBlockingDialog &&
         !hasPendingRulesDecision(skillRes.state) &&
+        collectPendingWoundAllocationZones(skillRes.state).length === 0 &&
         shouldAutoEndTurn(skillRes.state.match, settings, getSoloFreeActionOptions(skillRes.state))
       ) {
         const autoEnd = dispatchSoloCommand(skillRes.state, { type: "end_turn" });
@@ -981,6 +1011,7 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
       hasBlockingDialog,
       presentationQueue.length,
       isTradeModalOpen,
+      pendingWoundAllocation,
       setDiceRoll,
       setTargetedEnemyId,
       setSelectedCharacterId,
@@ -1834,6 +1865,18 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
     [executeCommand],
   );
 
+  const handleConfirmWoundAllocation = useCallback(
+    (woundAllocation: Readonly<Record<ZoneId, readonly string[]>>) => {
+      setPendingWoundAllocation(null);
+      executeCommand({ type: "end_turn", woundAllocation });
+    },
+    [executeCommand, setPendingWoundAllocation],
+  );
+
+  const handleCancelWoundAllocation = useCallback(() => {
+    setPendingWoundAllocation(null);
+  }, [setPendingWoundAllocation]);
+
   return {
     handleDebugApplyStep,
     executeCommand,
@@ -1861,6 +1904,8 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
     handleResolveSearchLoot,
     handleChooseNecromancerSpawnRemoval,
     handleChooseSkill,
+    handleConfirmWoundAllocation,
+    handleCancelWoundAllocation,
   };
 }
 

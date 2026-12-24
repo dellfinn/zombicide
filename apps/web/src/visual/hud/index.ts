@@ -25,6 +25,8 @@ export type {
 export { EventLogPanel } from "./EventLogPanel";
 export { PendingRulesModal } from "./PendingRulesModal";
 export type { PendingRulesModalProps } from "./PendingRulesModal";
+export { WoundAllocationModal } from "./WoundAllocationModal";
+export type { WoundAllocationModalProps } from "./WoundAllocationModal";
 export { TradeModal } from "./TradeModal";
 export type { TradeConfirmPayload, TradeModalProps } from "./TradeModal";
 export { computeTradePreview } from "./tradeHelpers";

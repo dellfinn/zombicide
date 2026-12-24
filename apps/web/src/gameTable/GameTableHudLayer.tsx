@@ -23,6 +23,7 @@ import {
   PartyTurnRail,
   PendingRulesModal,
   TradeModal,
+  WoundAllocationModal,
   ZoneRosterPanel,
   type EquippedItemView,
   type HudActionIntent,
@@ -43,6 +44,7 @@ import type { InteractionMode } from "./helpers";
 import { isSinglePlayerRoomCode } from "./stateHelpers";
 import type { GameTableState } from "./useGameTableState";
 import type { GameTableViewModels } from "./useGameTableViewModels";
+import type { WoundAllocationZonePrompt } from "./woundAllocationHelpers";
 
 export interface GameTableHudLayerProps {
   readonly soloState: SoloMatchState;
@@ -65,6 +67,8 @@ export interface GameTableHudLayerProps {
   readonly targetedEnemyIds: readonly string[];
   readonly diceRoll: GameTableState["diceRoll"];
   readonly isTradeModalOpen: boolean;
+  readonly pendingWoundAllocation: readonly WoundAllocationZonePrompt[] | null;
+  readonly canCancelWoundAllocation: boolean;
   readonly logs: GameTableState["logs"];
   readonly debugDirectorEnabled: boolean;
   readonly missionStatusView: GameTableViewModels["missionStatusView"];
@@ -94,6 +98,10 @@ export interface GameTableHudLayerProps {
     tier: SkillTierWithChoice,
     skillId: SkillId,
   ) => void;
+  readonly onConfirmWoundAllocation: (
+    woundAllocation: Readonly<Record<ZoneId, readonly string[]>>,
+  ) => void;
+  readonly onCancelWoundAllocation: () => void;
   readonly onOpenSystemMenu?: () => void;
   readonly onRestartSolo?: () => void;
   readonly onBackToSoloSetup?: () => void;
@@ -144,6 +152,8 @@ export const GameTableHudLayer = memo(function GameTableHudLayer({
   targetedEnemyIds,
   diceRoll,
   isTradeModalOpen,
+  pendingWoundAllocation,
+  canCancelWoundAllocation,
   logs,
   debugDirectorEnabled,
   missionStatusView,
@@ -169,6 +179,8 @@ export const GameTableHudLayer = memo(function GameTableHudLayer({
   onResolveSearchLoot,
   onChooseNecromancerSpawnRemoval,
   onChooseSkill,
+  onConfirmWoundAllocation,
+  onCancelWoundAllocation,
   onOpenSystemMenu,
   onRestartSolo,
   onBackToSoloSetup,
@@ -623,6 +635,15 @@ export const GameTableHudLayer = memo(function GameTableHudLayer({
           onResolveSearchLoot={onResolveSearchLoot}
           onChooseNecromancerSpawnRemoval={onChooseNecromancerSpawnRemoval}
           onChooseSkill={onChooseSkill}
+        />
+      ) : null}
+
+      {presentationQueue.length === 0 && pendingWoundAllocation !== null ? (
+        <WoundAllocationModal
+          zones={pendingWoundAllocation}
+          canCancelToTurn={canCancelWoundAllocation}
+          onConfirm={onConfirmWoundAllocation}
+          onCancel={onCancelWoundAllocation}
         />
       ) : null}
 

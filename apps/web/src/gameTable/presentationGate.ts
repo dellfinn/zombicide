@@ -83,18 +83,21 @@ export interface TableDialogGateInput {
   readonly presentationQueueLength: number;
   readonly isTradeModalOpen?: boolean;
   readonly hasPendingRulesDecision?: boolean;
+  readonly hasPendingWoundAllocation?: boolean;
 }
 
 /**
  * Retorna verdadeiro enquanto houver qualquer diálogo/apresentação ativo na mesa
- * (rolagem de dados, apresentação de spawns/eventos de rodada, modal de troca ou decisão de regra).
+ * (rolagem de dados, apresentação de spawns/eventos de rodada, modal de troca, decisão de regra
+ * ou distribuição de ferimentos).
  */
 export function hasBlockingTableDialog(input: TableDialogGateInput): boolean {
   return (
     input.diceRoll !== null ||
     input.presentationQueueLength > 0 ||
     input.isTradeModalOpen === true ||
-    input.hasPendingRulesDecision === true
+    input.hasPendingRulesDecision === true ||
+    input.hasPendingWoundAllocation === true
   );
 }
 
@@ -103,18 +106,20 @@ export interface AutoEndTurnDeferInput {
   readonly hasPendingPresentation: boolean;
   readonly isTradeModalOpen?: boolean;
   readonly hasPendingRulesDecision?: boolean;
+  readonly hasPendingWoundAllocation?: boolean;
 }
 
 /**
  * Indica se o fim de turno automático deve ser adiado porque o comando recém-executado
  * abriu ou mantém um diálogo/apresentação na tela (ex.: rolagem de dados ao abrir porta
- * ou atacar, cartas de spawn pendentes ou modais de decisão de regra).
+ * ou atacar, cartas de spawn pendentes, modais de decisão de regra ou distribuição de ferimentos).
  */
 export function shouldDeferAutoEndTurn(input: AutoEndTurnDeferInput): boolean {
   return (
     input.opensDiceDialog ||
     input.hasPendingPresentation ||
     input.isTradeModalOpen === true ||
-    input.hasPendingRulesDecision === true
+    input.hasPendingRulesDecision === true ||
+    input.hasPendingWoundAllocation === true
   );
 }

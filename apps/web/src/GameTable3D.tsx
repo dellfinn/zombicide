@@ -91,6 +91,7 @@ export function GameTable3D({
           presentationQueueLength: state.presentationQueue.length,
           isTradeModalOpen: state.isTradeModalOpen,
           hasPendingRulesDecision: hasPendingRulesDecision(state.soloState),
+          hasPendingWoundAllocation: state.pendingWoundAllocation !== null,
         })}
         activePresentationItem={viewModels.activePresentationItem}
         isSceneReady={state.isSceneReady}
@@ -166,6 +167,8 @@ export function GameTable3D({
         targetedEnemyIds={viewModels.targetedEnemyIds}
         diceRoll={state.diceRoll}
         isTradeModalOpen={state.isTradeModalOpen}
+        pendingWoundAllocation={state.pendingWoundAllocation}
+        canCancelWoundAllocation={viewModels.activeCharacterActions > 0}
         logs={state.logs}
         debugDirectorEnabled={debugDirectorEnabled}
         missionStatusView={viewModels.missionStatusView}
@@ -191,6 +194,8 @@ export function GameTable3D({
         onResolveSearchLoot={actions.handleResolveSearchLoot}
         onChooseNecromancerSpawnRemoval={actions.handleChooseNecromancerSpawnRemoval}
         onChooseSkill={actions.handleChooseSkill}
+        onConfirmWoundAllocation={actions.handleConfirmWoundAllocation}
+        onCancelWoundAllocation={actions.handleCancelWoundAllocation}
         onOpenSystemMenu={onOpenSystemMenu}
         onRestartSolo={onRestartSolo}
         onBackToSoloSetup={onBackToSoloSetup}

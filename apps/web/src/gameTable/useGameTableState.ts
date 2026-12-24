@@ -22,6 +22,7 @@ import type { BoardCameraHandle } from "../visual/camera";
 import type { HudLogEntry } from "../visual/hud";
 import type { RoundPresentationItem } from "../visual/studio/RoundEventPresentation";
 import type { ActiveDiceRoll, InteractionMode } from "./helpers";
+import type { WoundAllocationZonePrompt } from "./woundAllocationHelpers";
 import {
   computeAudioContextInputs,
   createInitialLogEntry,
@@ -130,6 +131,9 @@ export function useGameTableState({
   const [isSceneReady, setIsSceneReady] = useState(false);
   const [diceRoll, setDiceRoll] = useState<ActiveDiceRoll | null>(null);
   const [isTradeModalOpen, setIsTradeModalOpen] = useState(false);
+  const [pendingWoundAllocation, setPendingWoundAllocation] = useState<
+    readonly WoundAllocationZonePrompt[] | null
+  >(null);
   const [logs, setLogs] = useState<readonly HudLogEntry[]>(() => [
     createInitialLogEntry({ isSinglePlayer, soloState, effectiveScenarioNumber }),
   ]);
@@ -182,6 +186,7 @@ export function useGameTableState({
     setSelectedAttackMode(null);
     setHoveredEnemyId(null);
     setIsTradeModalOpen(false);
+    setPendingWoundAllocation(null);
     setRejectionNotice(null);
   }
 
@@ -300,6 +305,8 @@ export function useGameTableState({
     setDiceRoll,
     isTradeModalOpen,
     setIsTradeModalOpen,
+    pendingWoundAllocation,
+    setPendingWoundAllocation,
     logs,
     appendLog,
     floorManifest,
