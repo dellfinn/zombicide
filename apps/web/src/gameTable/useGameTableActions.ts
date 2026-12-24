@@ -48,7 +48,7 @@ import {
 } from "./presentationGate";
 import { buildMatchTransitionPresentationItems } from "./transitionEvents";
 import { resolveVaultDoorClickAction } from "./vaultHelpers";
-import { getNextAttackMode } from "./weaponSelection";
+import { getNextAttackMode, setCharacterWeaponPreference } from "./weaponSelection";
 import { collectPendingWoundAllocationZones } from "./woundAllocationHelpers";
 
 export interface UseGameTableActionsParams {
@@ -80,8 +80,7 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
     setSelectedCharacterId,
     targetedEnemyId,
     setTargetedEnemyId,
-    setSelectedWeaponInstanceId,
-    setSelectedAttackMode,
+    setWeaponPreferencesByChar,
     diceRoll,
     setDiceRoll,
     isTradeModalOpen,
@@ -1780,34 +1779,52 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
   const handleSelectAttackWeapon = useCallback(
     (instanceId: string) => {
       if (instanceId === activeWeaponInstanceId && isDualModeWeapon) {
-        setSelectedAttackMode(getNextAttackMode(supportedAttackModes, activeAttackMode));
+        const nextMode = getNextAttackMode(supportedAttackModes, activeAttackMode);
+        setWeaponPreferencesByChar((prev) =>
+          setCharacterWeaponPreference(prev, activeCharacterId, {
+            weaponInstanceId: activeWeaponInstanceId,
+            attackMode: nextMode,
+          }),
+        );
         setTargetedEnemyId(null);
         return;
       }
-      setSelectedWeaponInstanceId(instanceId);
-      setSelectedAttackMode(null);
+      setWeaponPreferencesByChar((prev) =>
+        setCharacterWeaponPreference(prev, activeCharacterId, {
+          weaponInstanceId: instanceId,
+          attackMode: null,
+        }),
+      );
       setTargetedEnemyId(null);
     },
     [
+      activeCharacterId,
       activeWeaponInstanceId,
       isDualModeWeapon,
       supportedAttackModes,
       activeAttackMode,
-      setSelectedWeaponInstanceId,
-      setSelectedAttackMode,
+      setWeaponPreferencesByChar,
       setTargetedEnemyId,
     ],
   );
 
   const handleCycleAttackMode = useCallback(() => {
     if (!isDualModeWeapon) return;
-    setSelectedAttackMode(getNextAttackMode(supportedAttackModes, activeAttackMode));
+    const nextMode = getNextAttackMode(supportedAttackModes, activeAttackMode);
+    setWeaponPreferencesByChar((prev) =>
+      setCharacterWeaponPreference(prev, activeCharacterId, {
+        weaponInstanceId: activeWeaponInstanceId,
+        attackMode: nextMode,
+      }),
+    );
     setTargetedEnemyId(null);
   }, [
+    activeCharacterId,
+    activeWeaponInstanceId,
     isDualModeWeapon,
     supportedAttackModes,
     activeAttackMode,
-    setSelectedAttackMode,
+    setWeaponPreferencesByChar,
     setTargetedEnemyId,
   ]);
 

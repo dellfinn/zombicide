@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { SkillId } from "../../../../packages/engine/characters";
-import type { AttackKind } from "../../../../packages/engine/combat";
 import type { ZoneId } from "../../../../packages/engine/navigation";
 import {
   DEFAULT_CHARACTER_CATALOG,
@@ -22,6 +21,7 @@ import type { BoardCameraHandle } from "../visual/camera";
 import type { HudLogEntry } from "../visual/hud";
 import type { RoundPresentationItem } from "../visual/studio/RoundEventPresentation";
 import type { ActiveDiceRoll, InteractionMode } from "./helpers";
+import type { WeaponPreferencesByCharacter } from "./weaponSelection";
 import type { WoundAllocationZonePrompt } from "./woundAllocationHelpers";
 import {
   computeAudioContextInputs,
@@ -125,8 +125,8 @@ export function useGameTableState({
     () => match.participants[0]?.characterId ?? DEFAULT_CHARACTER_CATALOG[0].id,
   );
   const [targetedEnemyId, setTargetedEnemyId] = useState<string | null>(null);
-  const [selectedWeaponInstanceId, setSelectedWeaponInstanceId] = useState<string | null>(null);
-  const [selectedAttackMode, setSelectedAttackMode] = useState<AttackKind | null>(null);
+  const [weaponPreferencesByChar, setWeaponPreferencesByChar] =
+    useState<WeaponPreferencesByCharacter>({});
   const [isDraggingBoard, setIsDraggingBoard] = useState(false);
   const [isSceneReady, setIsSceneReady] = useState(false);
   const [diceRoll, setDiceRoll] = useState<ActiveDiceRoll | null>(null);
@@ -174,7 +174,15 @@ export function useGameTableState({
     [match.round],
   );
 
-  // Volta à inspeção ao trocar de turno ativo (sem setState em effect)
+  // Limpa preferências de arma apenas ao iniciar uma nova partida
+  const [prevMatchId, setPrevMatchId] = useState(match.matchId);
+  if (prevMatchId !== match.matchId) {
+    setPrevMatchId(match.matchId);
+    setWeaponPreferencesByChar({});
+  }
+
+  // Volta à inspeção ao trocar de turno ativo (sem setState em effect),
+  // preservando a arma ativa escolhida de cada sobrevivente entre turnos
   const turnResetKey = `${match.activePlayerId}:${match.round}`;
   const [prevTurnResetKey, setPrevTurnResetKey] = useState(turnResetKey);
   if (prevTurnResetKey !== turnResetKey) {
@@ -182,8 +190,6 @@ export function useGameTableState({
     setInteractionMode("inspect");
     setActiveSkillId(null);
     setTargetedEnemyId(null);
-    setSelectedWeaponInstanceId(null);
-    setSelectedAttackMode(null);
     setHoveredEnemyId(null);
     setIsTradeModalOpen(false);
     setPendingWoundAllocation(null);
@@ -293,10 +299,8 @@ export function useGameTableState({
     setSelectedCharacterId,
     targetedEnemyId,
     setTargetedEnemyId,
-    selectedWeaponInstanceId,
-    setSelectedWeaponInstanceId,
-    selectedAttackMode,
-    setSelectedAttackMode,
+    weaponPreferencesByChar,
+    setWeaponPreferencesByChar,
     isDraggingBoard,
     setIsDraggingBoard,
     isSceneReady,

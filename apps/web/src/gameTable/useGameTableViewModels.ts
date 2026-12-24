@@ -80,7 +80,11 @@ import {
   computeModeHint,
   resolveEffectiveExitZoneId,
 } from "./viewModelHelpers";
-import { formatAttackModeBadge, resolveActiveAttackWeapon } from "./weaponSelection";
+import {
+  formatAttackModeBadge,
+  getCharacterWeaponPreference,
+  resolveActiveAttackWeapon,
+} from "./weaponSelection";
 
 const PRESET_KEYS = Object.keys(SURVIVOR_MODEL_PRESETS);
 
@@ -124,8 +128,7 @@ export function useGameTableViewModels(params: {
     hoveredEnemyId,
     selectedCharacterId,
     targetedEnemyId,
-    selectedWeaponInstanceId,
-    selectedAttackMode,
+    weaponPreferencesByChar,
     isDraggingBoard,
     floorManifest,
   } = state;
@@ -225,14 +228,23 @@ export function useGameTableViewModels(params: {
     ],
   );
 
+  const activeWeaponPreference = getCharacterWeaponPreference(
+    weaponPreferencesByChar,
+    activeCharacterId,
+  );
+
   const activeWeaponResolution = useMemo(
     () =>
       resolveActiveAttackWeapon({
         equippedWeapons: activeWeaponProfiles,
-        selectedWeaponInstanceId,
-        selectedAttackMode,
+        selectedWeaponInstanceId: activeWeaponPreference.weaponInstanceId,
+        selectedAttackMode: activeWeaponPreference.attackMode,
       }),
-    [activeWeaponProfiles, selectedWeaponInstanceId, selectedAttackMode],
+    [
+      activeWeaponProfiles,
+      activeWeaponPreference.weaponInstanceId,
+      activeWeaponPreference.attackMode,
+    ],
   );
 
   const {

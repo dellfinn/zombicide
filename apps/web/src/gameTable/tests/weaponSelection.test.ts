@@ -8,9 +8,12 @@ import {
 import { computeModeHint } from "../viewModelHelpers.ts";
 import {
   formatAttackModeBadge,
+  getCharacterWeaponPreference,
   getNextAttackMode,
   getWeaponSupportedModes,
   resolveActiveAttackWeapon,
+  setCharacterWeaponPreference,
+  type WeaponPreferencesByCharacter,
 } from "../weaponSelection.ts";
 
 const SHORT_SWORD: WeaponProfile = {
@@ -240,5 +243,43 @@ describe("gameTable/weaponSelection", () => {
     );
     // Besta Orc no modo ranged tem alcance 0–1 (atinge tanto a mesma zona quanto adjacente)
     assert.deepEqual(xbowRangedTargets, ["z-far", "z-near"]);
+  });
+
+  it("persiste arma e modo selecionados de forma independente por personagem entre turnos", () => {
+    let prefs: WeaponPreferencesByCharacter = {};
+
+    // Clovis escolhe o Arco Longo (mão direita) e Baldric escolhe Besta Orc em modo corpo a corpo
+    prefs = setCharacterWeaponPreference(prefs, "clovis", {
+      weaponInstanceId: "inst-bow-1",
+      attackMode: null,
+    });
+    prefs = setCharacterWeaponPreference(prefs, "baldric", {
+      weaponInstanceId: "inst-xbow-1",
+      attackMode: "melee",
+    });
+
+    // Ao voltar para Clovis na rodada seguinte, sua escolha continua preservada
+    const clovisPref = getCharacterWeaponPreference(prefs, "clovis");
+    const clovisResolved = resolveActiveAttackWeapon({
+      equippedWeapons: [SHORT_SWORD, LONGBOW],
+      selectedWeaponInstanceId: clovisPref.weaponInstanceId,
+      selectedAttackMode: clovisPref.attackMode,
+    });
+    assert.equal(clovisResolved.activeWeaponInstanceId, "inst-bow-1");
+    assert.equal(clovisResolved.activeAttackMode, "ranged");
+
+    // Baldric também preserva seu modo selecionado sem interferência
+    const baldricPref = getCharacterWeaponPreference(prefs, "baldric");
+    const baldricResolved = resolveActiveAttackWeapon({
+      equippedWeapons: [SHORT_SWORD, ORCISH_CROSSBOW],
+      selectedWeaponInstanceId: baldricPref.weaponInstanceId,
+      selectedAttackMode: baldricPref.attackMode,
+    });
+    assert.equal(baldricResolved.activeWeaponInstanceId, "inst-xbow-1");
+    assert.equal(baldricResolved.activeAttackMode, "melee");
+
+    // Personagem sem escolha prévia usa o primeiro equipamento por padrão
+    const annPref = getCharacterWeaponPreference(prefs, "ann");
+    assert.deepEqual(annPref, { weaponInstanceId: null, attackMode: null });
   });
 });

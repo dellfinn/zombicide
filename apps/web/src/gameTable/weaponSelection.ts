@@ -1,5 +1,35 @@
 import type { AttackKind, WeaponProfile } from "../../../../packages/engine/combat/index.ts";
 
+export interface CharacterWeaponPreference {
+  readonly weaponInstanceId: string | null;
+  readonly attackMode: AttackKind | null;
+}
+
+export type WeaponPreferencesByCharacter = Readonly<Record<string, CharacterWeaponPreference>>;
+
+const EMPTY_WEAPON_PREFERENCE: CharacterWeaponPreference = {
+  weaponInstanceId: null,
+  attackMode: null,
+};
+
+export function getCharacterWeaponPreference(
+  preferences: WeaponPreferencesByCharacter,
+  characterId: string,
+): CharacterWeaponPreference {
+  return preferences[characterId] ?? EMPTY_WEAPON_PREFERENCE;
+}
+
+export function setCharacterWeaponPreference(
+  preferences: WeaponPreferencesByCharacter,
+  characterId: string,
+  next: CharacterWeaponPreference,
+): WeaponPreferencesByCharacter {
+  return {
+    ...preferences,
+    [characterId]: next,
+  };
+}
+
 export interface ActiveAttackWeaponResolution {
   readonly activeWeapon: WeaponProfile | null;
   readonly activeWeaponInstanceId: string | null;
