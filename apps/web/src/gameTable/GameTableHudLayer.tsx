@@ -305,8 +305,8 @@ export const GameTableHudLayer = memo(function GameTableHudLayer({
     if (inspectedZoneId === null) return [];
     const list: ZoneRosterHeroItem[] = [];
     for (const participant of match.participants) {
+      if (!Object.hasOwn(match.characters, participant.characterId)) continue;
       const char = match.characters[participant.characterId];
-      if (!char) continue;
       const charZone = match.navigation.entities[participant.characterId]?.zoneId ?? char.zoneId;
       if (charZone !== inspectedZoneId) continue;
       const def = match.characterDefinitions[participant.characterId];
@@ -617,12 +617,14 @@ export const GameTableHudLayer = memo(function GameTableHudLayer({
         onClose={handleCloseTradeModal}
       />
 
-      <PendingRulesModal
-        soloState={soloState}
-        onResolveSearchLoot={onResolveSearchLoot}
-        onChooseNecromancerSpawnRemoval={onChooseNecromancerSpawnRemoval}
-        onChooseSkill={onChooseSkill}
-      />
+      {presentationQueue.length === 0 ? (
+        <PendingRulesModal
+          soloState={soloState}
+          onResolveSearchLoot={onResolveSearchLoot}
+          onChooseNecromancerSpawnRemoval={onChooseNecromancerSpawnRemoval}
+          onChooseSkill={onChooseSkill}
+        />
+      ) : null}
 
       {debugDirectorEnabled ? (
         <DebugDirectorDrawer
