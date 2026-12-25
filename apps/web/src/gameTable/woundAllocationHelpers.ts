@@ -3,6 +3,7 @@ import { DEFAULT_ITEM_DEFINITIONS } from "../../../../packages/engine/scenarios/
 import type { ZoneId } from "../../../../packages/engine/navigation/index.ts";
 import {
   getEnemyTypeLabelPt,
+  previewPendingWoundAttacks,
   type SoloMatchState,
 } from "../../../../packages/engine/singleplayer/index.ts";
 
@@ -27,6 +28,8 @@ export interface WoundAllocationZonePrompt {
   readonly zoneId: ZoneId;
   readonly totalAttacks: number;
   readonly hasAbomination: boolean;
+  readonly runnerSecondActionAttacks?: number;
+  readonly isExtraActivation?: boolean;
   readonly enemyGroups: readonly WoundAllocationEnemyGroup[];
   readonly survivors: readonly WoundAllocationSurvivorOption[];
 }
@@ -142,13 +145,19 @@ function summarizeSurvivorArmor(
 
 /**
  * Coleta as zonas contestadas que exigem escolha de distribuição de ferimentos
- * (2+ sobreviventes visíveis e vivos na mesma zona que 1+ zumbi vivo)
- * imediatamente antes da Fase dos Zumbis.
+ * (2+ sobreviventes visíveis e vivos na mesma zona que receberá 1+ ataque zumbi):
+ * - Antes da Fase dos Zumbis: inclui zumbis já na zona E Corredores que entram e atacam na 2ª ação.
+ * - Em `pendingExtraActivationWounds`: inclui todos os ataques iminentes da Ativação Extra.
  */
 export function collectPendingWoundAllocationZones(
   state: SoloMatchState,
 ): readonly WoundAllocationZonePrompt[] {
-  if (!willEndTurnTriggerZombiesPhase(state)) return [];
+  const isExtraActivation =
+    state.pendingExtraActivationWounds !== null && state.pendingExtraActivationWounds !== undefined;
+  if (!isExtraActivation && !willEndTurnTriggerZombiesPhase(state)) return [];
+
+  const previewedAttacks = previewPendingWoundAttacks(state);
+  if (previewedAttacks.length === 0) return [];
 
   const survivorsByZone = new Map<ZoneId, WoundAllocationSurvivorOption[]>();
   for (const participant of state.match.participants) {
@@ -177,27 +186,28 @@ export function collectPendingWoundAllocationZones(
     survivorsByZone.set(zoneId, list);
   }
 
-  const enemiesByZone = new Map<ZoneId, (typeof state.match.enemies)[number][]>();
-  for (const enemy of state.match.enemies) {
-    if (enemy.health <= 0) continue;
-    const list = enemiesByZone.get(enemy.zoneId) ?? [];
-    list.push(enemy);
-    enemiesByZone.set(enemy.zoneId, list);
+  const attacksByZone = new Map<ZoneId, (typeof previewedAttacks)[number][]>();
+  for (const atk of previewedAttacks) {
+    const list = attacksByZone.get(atk.zoneId) ?? [];
+    list.push(atk);
+    attacksByZone.set(atk.zoneId, list);
   }
 
   const prompts: WoundAllocationZonePrompt[] = [];
-  const sortedZones = [...survivorsByZone.keys()].toSorted((a, b) => a.localeCompare(b));
+  const sortedZones = [...attacksByZone.keys()].toSorted((a, b) => a.localeCompare(b));
   for (const zoneId of sortedZones) {
     const survivors = survivorsByZone.get(zoneId) ?? [];
     if (survivors.length < 2) continue;
-    const enemies = enemiesByZone.get(zoneId) ?? [];
-    if (enemies.length === 0) continue;
+    const zoneAttacks = attacksByZone.get(zoneId) ?? [];
+    if (zoneAttacks.length === 0) continue;
 
     const countsByType = new Map<string, number>();
     let hasAbomination = false;
-    for (const enemy of enemies) {
-      countsByType.set(enemy.typeId, (countsByType.get(enemy.typeId) ?? 0) + 1);
-      if (enemy.typeId === "abomination") hasAbomination = true;
+    let runnerSecondActionAttacks = 0;
+    for (const atk of zoneAttacks) {
+      countsByType.set(atk.enemyTypeId, (countsByType.get(atk.enemyTypeId) ?? 0) + 1);
+      if (atk.ignoresArmor || atk.enemyTypeId === "abomination") hasAbomination = true;
+      if (atk.step === "runner_second_action") runnerSecondActionAttacks += 1;
     }
 
     const enemyGroups: WoundAllocationEnemyGroup[] = [...countsByType.entries()]
@@ -214,8 +224,10 @@ export function collectPendingWoundAllocationZones(
     );
     prompts.push({
       zoneId,
-      totalAttacks: enemies.length,
+      totalAttacks: zoneAttacks.length,
       hasAbomination,
+      ...(runnerSecondActionAttacks > 0 ? { runnerSecondActionAttacks } : {}),
+      ...(isExtraActivation ? { isExtraActivation: true } : {}),
       enemyGroups,
       survivors: sortedSurvivors,
     });

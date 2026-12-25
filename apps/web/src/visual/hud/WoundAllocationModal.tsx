@@ -102,11 +102,21 @@ export const WoundAllocationModal = memo(function WoundAllocationModal({
     onConfirm(buildWoundAllocationMap(zones, fallbackCounts));
   };
 
+  const isExtraActivation = zones.some((z) => z.isExtraActivation === true);
+
   return (
     <OrnateDialog
       isOpen
-      title="Distribuir Ferimentos da Horda"
-      subtitle="Escolha como os sobreviventes na mesma zona dividem os ataques dos zumbis antes das rolagens de Armadura."
+      title={
+        isExtraActivation
+          ? "Distribuir Ferimentos · Ativação Extra"
+          : "Distribuir Ferimentos da Horda"
+      }
+      subtitle={
+        isExtraActivation
+          ? "Uma Ativação Extra vai atingir zonas com vários sobreviventes. Escolha quem recebe cada ataque antes das rolagens de Armadura."
+          : "Escolha como os sobreviventes na mesma zona dividem os ataques dos zumbis antes das rolagens de Armadura."
+      }
       icon={<Skull size={18} aria-hidden="true" />}
       variant="crimson"
       onClose={handleClose}
@@ -162,6 +172,14 @@ export const WoundAllocationModal = memo(function WoundAllocationModal({
                   </span>
                 </div>
               </div>
+
+              {(zone.runnerSecondActionAttacks ?? 0) > 0 ? (
+                <p className={styles.intro}>
+                  Inclui {zone.runnerSecondActionAttacks} ataque
+                  {zone.runnerSecondActionAttacks === 1 ? "" : "s"} de Corredor na 2ª ação após
+                  entrar na zona.
+                </p>
+              ) : null}
 
               {zone.hasAbomination ? (
                 <p className={styles.abominationWarn}>

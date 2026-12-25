@@ -18,7 +18,12 @@ export type SoloCommand =
       readonly targetZoneId: ZoneId;
       readonly pathZoneIds?: readonly ZoneId[];
     }
-  | { readonly type: "open_door"; readonly doorId: DoorId; readonly roomOrder?: readonly ZoneId[] }
+  | {
+      readonly type: "open_door";
+      readonly doorId: DoorId;
+      readonly roomOrder?: readonly ZoneId[];
+      readonly pauseForExtraActivationWounds?: boolean;
+    }
   | {
       readonly type: "search";
       readonly preferSlot?: "hands" | "backpack";
@@ -104,4 +109,9 @@ export type SoloCommand =
       readonly woundAllocation?: Readonly<Record<ZoneId, readonly string[]>>;
       readonly tieBreakDirection?: Readonly<Record<string, ZoneId>>;
       readonly armorSaveModeBySurvivor?: Readonly<Record<string, ArmorSaveChoiceMode>>;
+      readonly pauseForExtraActivationWounds?: boolean;
+    }
+  | {
+      readonly type: "resolve_extra_activation_wounds";
+      readonly woundAllocation?: Readonly<Record<ZoneId, readonly string[]>>;
     };

@@ -20,12 +20,14 @@ import type { SoloCommandContext } from "./context.ts";
 import { finalizeEndRoundState } from "./turnRoundFinalize.ts";
 import {
   applyZombiePhaseOutcome,
+  buildDrawnSpawnCards,
   buildReserveByType,
   buildSurvivorTargets,
   createRoundWorkingState,
   runExtraActivations,
   type RoundWorkingState,
 } from "./turnRoundPhaseHelpers.ts";
+import { previewExtraActivationContestedAttacks } from "./woundPreviewHelpers.ts";
 
 function advanceToNextPlayerInRound(
   state: SoloMatchState,
@@ -208,6 +210,82 @@ function syncEndOfRoundMission(
   return endRoundRes.ok ? endRoundRes.state : nextMission;
 }
 
+function pauseEndOfRoundForExtraActivationWounds(params: {
+  readonly state: SoloMatchState;
+  readonly command: Extract<SoloCommand, { type: "end_turn" }>;
+  readonly working: RoundWorkingState;
+  readonly nextMission: SoloMatchState["match"]["mission"];
+  readonly nextPressure: SoloMatchState["match"]["pressure"];
+  readonly spawnStepRes: ReturnType<typeof runSpawnStepForRound>["spawnStepRes"];
+  readonly spawnedSummaries: ReturnType<typeof runSpawnStepForRound>["spawnedSummaries"];
+  readonly extraQueue: readonly string[];
+  readonly rngCallsConsumed: number;
+}): SoloCommandResult {
+  const {
+    state,
+    command,
+    working,
+    nextMission,
+    nextPressure,
+    spawnStepRes,
+    spawnedSummaries,
+    extraQueue,
+    rngCallsConsumed,
+  } = params;
+  const roundResolution = {
+    roundCompleted: state.match.round,
+    nextRound: state.match.round,
+    activatedEnemyCount: working.totalActivatedCount,
+    enemyAttacks: working.enemyAttacks,
+    enemyMoves: working.enemyMoves,
+    extinguishedLights: working.extinguishedLights,
+    spawnedEnemies: spawnedSummaries,
+    drawnSpawnCardIds: spawnStepRes.drawnCards.map((c) => c.cardId),
+    drawnSpawnCards: buildDrawnSpawnCards(spawnStepRes),
+    extraActivations: extraQueue,
+    escapedNecromancerIds: working.escapedNecromancerIds,
+    splitCount: working.totalSplits,
+    reloadedWeaponIds: [],
+    pressureLevel: nextPressure.level,
+    missionStatus: nextMission.status,
+  };
+  const nextState: SoloMatchState = {
+    ...state,
+    rngCallsConsumed,
+    zombieDeck: working.zombieDeck,
+    spawnTokens: working.spawnTokens,
+    pendingExtraActivationWounds: {
+      source: "end_turn",
+      queue: extraQueue,
+      ...(command.tieBreakDirection !== undefined
+        ? { tieBreakDirection: command.tieBreakDirection }
+        : {}),
+      ...(command.armorSaveModeBySurvivor !== undefined
+        ? { armorSaveModeBySurvivor: command.armorSaveModeBySurvivor }
+        : {}),
+    },
+    match: {
+      ...state.match,
+      revision: state.match.revision + 1,
+      mission: nextMission,
+      pressure: nextPressure,
+      characters: working.characters,
+      inventories: working.inventories,
+      equipmentDeck: working.deck,
+      spawning: working.spawning,
+      enemies: working.enemies,
+      spawnZones: working.spawnTokens.filter((t) => t.active).map((t) => t.zoneId),
+    },
+    lastRoundResolution: roundResolution,
+  };
+  return {
+    ok: true,
+    state: nextState,
+    roundResolution,
+    message: `Ativação extra (${extraQueue.join(", ")}) disparada — escolha quem recebe os ferimentos.`,
+  };
+}
+
 function runEndOfRoundZombiesAndSpawns(
   state: SoloMatchState,
   command: Extract<SoloCommand, { type: "end_turn" }>,
@@ -226,6 +304,31 @@ function runEndOfRoundZombiesAndSpawns(
     ...phaseRes.extraActivationTypes,
     ...spawnStepRes.extraActivations.map((ea) => ea.enemyTypeId),
   ];
+  if (command.pauseForExtraActivationWounds === true && extraQueue.length > 0) {
+    const contestedExtraAttacks = previewExtraActivationContestedAttacks({
+      state,
+      enemies: working.enemies,
+      characters: working.characters,
+      spawning: working.spawning,
+      spawnTokens: working.spawnTokens,
+      mission: post.nextMission,
+      queue: extraQueue,
+      tieBreakDirection: command.tieBreakDirection,
+    });
+    if (contestedExtraAttacks.length > 0) {
+      return pauseEndOfRoundForExtraActivationWounds({
+        state,
+        command,
+        working,
+        nextMission: post.nextMission,
+        nextPressure: post.nextPressure,
+        spawnStepRes,
+        spawnedSummaries,
+        extraQueue,
+        rngCallsConsumed: rng.checkpoint().callsConsumed,
+      });
+    }
+  }
   const extraActivationsResolved = runExtraActivations({
     state,
     command,
@@ -243,6 +346,122 @@ function runEndOfRoundZombiesAndSpawns(
     spawnStepRes,
     spawnedSummaries,
     extraActivationsResolved,
+    rngCallsConsumed: rng.checkpoint().callsConsumed,
+  });
+}
+
+export function handleResolveExtraActivationWounds(
+  state: SoloMatchState,
+  command: Extract<SoloCommand, { type: "resolve_extra_activation_wounds" }>,
+): SoloCommandResult {
+  const pending = state.pendingExtraActivationWounds;
+  if (pending === null || pending === undefined || pending.queue.length === 0) {
+    return {
+      ok: false,
+      state,
+      errorCode: "NO_PENDING_EXTRA_ACTIVATION",
+      message: "Nenhuma ativação extra pendente para distribuição de ferimentos.",
+    };
+  }
+  const rng = createTrackedSeededRandom(state.match.seed, state.rngCallsConsumed);
+  const working = createRoundWorkingState(state);
+  const extraActivationsResolved = runExtraActivations({
+    state,
+    command: {
+      woundAllocation: command.woundAllocation,
+      tieBreakDirection: pending.tieBreakDirection,
+      armorSaveModeBySurvivor: pending.armorSaveModeBySurvivor,
+    },
+    working,
+    nextMission: state.match.mission,
+    queue: pending.queue,
+    rngNext: rng.next,
+    noiseByZoneOverride: pending.noiseByZoneOverride,
+  });
+  const clearedState: SoloMatchState = {
+    ...state,
+    pendingExtraActivationWounds: null,
+  };
+  if (pending.source === "open_door") {
+    let finalMission = syncMissionSurvivors(
+      state.match.mission,
+      {
+        ...state.match,
+        characters: working.characters,
+        inventories: working.inventories,
+        enemies: working.enemies,
+      },
+      working.spawnTokens,
+    );
+    if (working.necromancerDefeatTriggered && finalMission.status === "in_progress") {
+      const escRes = applyMissionCommand(state.match.missionDefinition, finalMission, {
+        type: "RECORD_NECROMANCER_ESCAPE",
+        totalSpawnTokensOnBoard: working.spawnTokens.length,
+      });
+      if (escRes.ok) finalMission = escRes.state;
+    }
+    const roundResolution = {
+      roundCompleted: state.match.round,
+      nextRound: state.match.round,
+      activatedEnemyCount: working.totalActivatedCount,
+      enemyAttacks: working.enemyAttacks,
+      enemyMoves: working.enemyMoves,
+      extinguishedLights: working.extinguishedLights,
+      spawnedEnemies: [],
+      drawnSpawnCardIds: [],
+      drawnSpawnCards: [],
+      extraActivations: [],
+      escapedNecromancerIds: working.escapedNecromancerIds,
+      splitCount: working.totalSplits,
+      reloadedWeaponIds: [],
+      pressureLevel: state.match.pressure.level,
+      missionStatus: finalMission.status,
+    };
+    return {
+      ok: true,
+      state: {
+        ...clearedState,
+        rngCallsConsumed: rng.checkpoint().callsConsumed,
+        spawnTokens: working.spawnTokens,
+        match: {
+          ...state.match,
+          revision: state.match.revision + 1,
+          mission: finalMission,
+          characters: working.characters,
+          inventories: working.inventories,
+          equipmentDeck: working.deck,
+          spawning: working.spawning,
+          enemies: working.enemies,
+          spawnZones: working.spawnTokens.filter((t) => t.active).map((t) => t.zoneId),
+        },
+        lastRoundResolution: roundResolution,
+      },
+      roundResolution,
+      message: `Ativação extra resolvida (${extraActivationsResolved.join(", ")}). ${working.enemyAttacks.length} ataque(s) contra sobreviventes.`,
+    };
+  }
+
+  const finalMission = syncEndOfRoundMission(clearedState, working, state.match.mission);
+  const emptySpawnStep = {
+    spawnState: working.spawning,
+    deck: working.zombieDeck,
+    spawnTokens: working.spawnTokens,
+    resolvedZoneOrder: [],
+    spawnedEnemies: [],
+    spawnedNecromancers: [],
+    drawnCards: [],
+    extraActivations: [],
+    wrappedAround: false,
+    events: [],
+  };
+  return finalizeEndRoundState({
+    state: clearedState,
+    working,
+    finalMission,
+    nextPressure: state.match.pressure,
+    spawnStepRes: emptySpawnStep,
+    spawnedSummaries: [],
+    extraActivationsResolved: [],
     rngCallsConsumed: rng.checkpoint().callsConsumed,
   });
 }

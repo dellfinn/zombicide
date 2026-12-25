@@ -203,6 +203,31 @@ export function applyZombiePhaseOutcome(
   working.enemies = Object.values(phaseRes.state.enemies);
 }
 
+function sliceRemainingWoundAllocation(
+  woundAllocation: Readonly<Record<ZoneId, readonly string[]>> | undefined,
+  executedAttacks: readonly SoloEnemyAttackRecord[],
+): Readonly<Record<ZoneId, readonly string[]>> | undefined {
+  if (woundAllocation === undefined) return undefined;
+  const usedByZone = new Map<ZoneId, number>();
+  for (const atk of executedAttacks) {
+    usedByZone.set(atk.zoneId, (usedByZone.get(atk.zoneId) ?? 0) + 1);
+  }
+  if (usedByZone.size === 0) return woundAllocation;
+  const next: Record<ZoneId, readonly string[]> = {};
+  for (const [zoneId, order] of Object.entries(woundAllocation)) {
+    const used = usedByZone.get(zoneId) ?? 0;
+    const last = order.at(-1);
+    if (used === 0 || order.length === 0) {
+      next[zoneId] = order;
+    } else if (used < order.length) {
+      next[zoneId] = order.slice(used);
+    } else if (last !== undefined) {
+      next[zoneId] = [last];
+    }
+  }
+  return next;
+}
+
 export function runExtraActivations(params: {
   readonly state: SoloMatchState;
   readonly command?: Pick<
@@ -234,6 +259,10 @@ export function runExtraActivations(params: {
     const livingRecord = Object.fromEntries(
       working.enemies.filter((e) => e.health > 0).map((e) => [e.id, e]),
     );
+    const remainingWoundAllocation = sliceRemainingWoundAllocation(
+      command?.woundAllocation,
+      working.enemyAttacks,
+    );
     const extraRes = resolveZombiesPhase({
       graph: graphOverride ?? state.match.navigation.graph,
       definitions: state.match.enemyDefinitions,
@@ -245,7 +274,7 @@ export function runExtraActivations(params: {
       spawnTokens: toPhaseSpawnTokens(working.spawnTokens),
       reserveByType: buildReserveByType(working.spawning),
       nextSequenceByType: working.spawning.nextSequenceByType,
-      woundAllocation: command?.woundAllocation,
+      woundAllocation: remainingWoundAllocation,
       tieBreakDirection: command?.tieBreakDirection,
       survivorCount: state.match.participants.length,
       filterTypeId: extraType,

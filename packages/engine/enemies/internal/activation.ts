@@ -35,6 +35,7 @@ export interface PhaseRuntimeContext {
   readonly extraActivationTypes: string[];
   readonly decisions: EnemyDecision[];
   readonly events: ZombiesPhaseEvent[];
+  readonly woundAllocationCursorByZone: Record<ZoneId, number>;
   defeatTriggered: boolean;
 }
 
@@ -187,11 +188,12 @@ export function resolveGlobalAttackPass(
     if (initialVisible.length === 0) continue;
 
     const zoneEnemies = sortCopy(enemiesByZone.get(zoneId) ?? [], (a, b) => compareIds(a.id, b.id));
-    for (let i = 0; i < zoneEnemies.length; i++) {
-      const enemy = zoneEnemies[i];
+    for (const enemy of zoneEnemies) {
+      const attackIndex = ctx.woundAllocationCursorByZone[zoneId] ?? 0;
+      ctx.woundAllocationCursorByZone[zoneId] = attackIndex + 1;
       const target = pickWoundTarget(
         zoneId,
-        i,
+        attackIndex,
         initialVisible,
         ctx.survivors,
         ctx.input.woundAllocation,

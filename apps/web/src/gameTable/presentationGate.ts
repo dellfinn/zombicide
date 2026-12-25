@@ -64,6 +64,12 @@ export function hasPendingRulesDecision(state: SoloMatchState): boolean {
   if (state.match.mission.status !== "in_progress") return false;
   if (state.pendingSearchLoot !== null && state.pendingSearchLoot !== undefined) return true;
   if (
+    state.pendingExtraActivationWounds !== null &&
+    state.pendingExtraActivationWounds !== undefined
+  ) {
+    return true;
+  }
+  if (
     state.pendingNecromancerKillRewards.length > 0 &&
     state.spawnTokens.some((token) => token.active)
   ) {

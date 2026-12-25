@@ -44,6 +44,7 @@ export function resolveZombiesPhase(input: ZombiesPhaseInput): ZombiesPhaseResul
     extraActivationTypes: [],
     decisions: [],
     events: [],
+    woundAllocationCursorByZone: {},
     defeatTriggered: false,
   };
 

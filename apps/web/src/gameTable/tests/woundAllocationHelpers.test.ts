@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { getAccessibleZones } from "../../../../../packages/engine/navigation/index.ts";
 import {
   createSoloMatch,
   dispatchSoloCommand,
+  stackZombieDeckTop,
   type SoloMatchState,
 } from "../../../../../packages/engine/singleplayer/index.ts";
 import {
@@ -179,5 +181,173 @@ describe("gameTable/woundAllocationHelpers", () => {
     const attack = res.roundResolution.enemyAttacks.find((a) => a.enemyId === "e-test-1");
     assert.ok(attack);
     assert.equal(attack.targetSurvivorId, "clovis");
+  });
+
+  it("collectPendingWoundAllocationZones detecta Corredor adjacente que entra na 1ª ação e ataca na 2ª ação e respeita woundAllocation", () => {
+    const solo = createSoloMatch({
+      scenarioId: 4,
+      characterIds: ["ann", "clovis"],
+      difficulty: "normal",
+      seed: 505,
+      skipDifficultyInitialWave: true,
+    });
+    const [p1, p2] = solo.match.participants;
+    assert.ok(p1 !== undefined && p2 !== undefined);
+    const sharedZone = solo.match.characters[p1.characterId].zoneId;
+    const adjacentZone = getAccessibleZones(solo.match.navigation.graph, sharedZone)[0];
+    assert.ok(adjacentZone !== undefined, "zona inicial deve ter ao menos 1 vizinha acessível");
+
+    // Zona dos sobreviventes começa SEM zumbis, mas há 1 Corredor na zona adjacente
+    const runnerAdjacentState = withActiveSurvivorsAndEnemies(solo, {
+      activePlayerId: p2.playerId,
+      activatedPlayerIdsThisRound: [p1.playerId],
+      enemies: [{ id: "runner-adj", typeId: "runner", zoneId: adjacentZone, health: 1 }],
+    });
+
+    const prompts = collectPendingWoundAllocationZones(runnerAdjacentState);
+    assert.equal(prompts.length, 1);
+    assert.equal(prompts[0].zoneId, sharedZone);
+    assert.equal(prompts[0].totalAttacks, 1);
+    assert.equal(prompts[0].runnerSecondActionAttacks, 1);
+
+    // Escolhe Clovis para receber o ataque do Corredor na 2ª ação
+    const chosenMap = buildWoundAllocationMap(prompts, {
+      [sharedZone]: { ann: 0, clovis: 1 },
+    });
+    const res = dispatchSoloCommand(runnerAdjacentState, {
+      type: "end_turn",
+      woundAllocation: chosenMap,
+    });
+    assert.equal(res.ok, true);
+    const runnerAttack = res.roundResolution?.enemyAttacks.find((a) => a.enemyId === "runner-adj");
+    assert.ok(runnerAttack, "Corredor deve ter entrado e atacado na 2ª ação");
+    assert.equal(runnerAttack.targetSurvivorId, "clovis");
+  });
+
+  it("ataque combinado (1 Lerdo na zona + 1 Corredor entrando na 2ª ação) consome woundAllocation em sequência", () => {
+    const solo = createSoloMatch({
+      scenarioId: 4,
+      characterIds: ["ann", "clovis"],
+      difficulty: "normal",
+      seed: 606,
+      skipDifficultyInitialWave: true,
+    });
+    const [p1, p2] = solo.match.participants;
+    assert.ok(p1 !== undefined && p2 !== undefined);
+    const sharedZone = solo.match.characters[p1.characterId].zoneId;
+    const adjacentZone = getAccessibleZones(solo.match.navigation.graph, sharedZone)[0];
+    assert.ok(adjacentZone !== undefined);
+
+    const combinedState = withActiveSurvivorsAndEnemies(solo, {
+      activePlayerId: p2.playerId,
+      activatedPlayerIdsThisRound: [p1.playerId],
+      enemies: [
+        { id: "walker-in", typeId: "walker", zoneId: sharedZone, health: 1 },
+        { id: "runner-adj", typeId: "runner", zoneId: adjacentZone, health: 1 },
+      ],
+    });
+
+    const prompts = collectPendingWoundAllocationZones(combinedState);
+    assert.equal(prompts.length, 1);
+    assert.equal(prompts[0].totalAttacks, 2);
+    assert.equal(prompts[0].runnerSecondActionAttacks, 1);
+
+    // 1 ferimento para Ann, 1 ferimento para Clovis
+    const chosenMap = buildWoundAllocationMap(prompts, {
+      [sharedZone]: { ann: 1, clovis: 1 },
+    });
+    const res = dispatchSoloCommand(combinedState, {
+      type: "end_turn",
+      woundAllocation: chosenMap,
+    });
+    assert.equal(res.ok, true);
+    const walkerAtk = res.roundResolution?.enemyAttacks.find((a) => a.enemyId === "walker-in");
+    const runnerAtk = res.roundResolution?.enemyAttacks.find((a) => a.enemyId === "runner-adj");
+    assert.ok(walkerAtk && runnerAtk);
+    assert.deepEqual([walkerAtk.targetSurvivorId, runnerAtk.targetSurvivorId].toSorted(), [
+      "ann",
+      "clovis",
+    ]);
+  });
+
+  it("end_turn com pauseForExtraActivationWounds pausa em Ativação Extra contestada e resolve_extra_activation_wounds respeita escolha", () => {
+    const solo = createSoloMatch({
+      scenarioId: 4,
+      characterIds: ["ann", "clovis"],
+      difficulty: "normal",
+      seed: 707,
+      skipDifficultyInitialWave: true,
+    });
+    const [p1, p2] = solo.match.participants;
+    assert.ok(p1 !== undefined && p2 !== undefined);
+    const sharedZone = solo.match.characters[p1.characterId].zoneId;
+    const adjacentZone = getAccessibleZones(solo.match.navigation.graph, sharedZone)[0];
+    assert.ok(adjacentZone !== undefined);
+
+    // Eleva Ann ao nível Amarelo (xp = 7) para Z37 ativar Extra Activation de Walkers.
+    // Walker começa adjacente: na fase principal anda para sharedZone (sem atacar),
+    // e na Ativação Extra (Z37) ataca sharedZone!
+    const yellowState: SoloMatchState = {
+      ...withActiveSurvivorsAndEnemies(solo, {
+        activePlayerId: p2.playerId,
+        activatedPlayerIdsThisRound: [p1.playerId],
+        enemies: [{ id: "walker-extra", typeId: "walker", zoneId: adjacentZone, health: 1 }],
+      }),
+      match: {
+        ...solo.match,
+        activePlayerId: p2.playerId,
+        enemies: [{ id: "walker-extra", typeId: "walker", zoneId: adjacentZone, health: 1 }],
+        characters: {
+          ...solo.match.characters,
+          ann: {
+            ...solo.match.characters.ann,
+            xp: 7,
+            dangerLevel: "yellow",
+          },
+        },
+      },
+    };
+    const stacked = stackZombieDeckTop(yellowState, ["Z37", "Z08", "Z08", "Z08"]);
+    assert.equal(stacked.ok, true);
+
+    // Antes do end_turn, o Walker apenas vai andar para sharedZone (0 ataques na fase principal)
+    assert.deepEqual(collectPendingWoundAllocationZones(stacked.state), []);
+
+    // end_turn com pauseForExtraActivationWounds pausa antes da Ativação Extra!
+    const paused = dispatchSoloCommand(stacked.state, {
+      type: "end_turn",
+      pauseForExtraActivationWounds: true,
+    });
+    assert.equal(paused.ok, true);
+    assert.ok(
+      paused.state.pendingExtraActivationWounds !== null &&
+        paused.state.pendingExtraActivationWounds !== undefined,
+      "deve pausar aguardando alocação de ferimentos da Ativação Extra",
+    );
+    assert.equal(paused.state.match.round, 1, "rodada ainda não avançou antes da resolução");
+
+    // Agora collectPendingWoundAllocationZones detecta a Ativação Extra contestada
+    const extraPrompts = collectPendingWoundAllocationZones(paused.state);
+    assert.equal(extraPrompts.length, 1);
+    assert.equal(extraPrompts[0].zoneId, sharedZone);
+    assert.equal(extraPrompts[0].isExtraActivation, true);
+    assert.equal(extraPrompts[0].totalAttacks, 1);
+
+    // Jogador escolhe Clovis para receber o dano da Ativação Extra
+    const chosenMap = buildWoundAllocationMap(extraPrompts, {
+      [sharedZone]: { ann: 0, clovis: 1 },
+    });
+    const resolved = dispatchSoloCommand(paused.state, {
+      type: "resolve_extra_activation_wounds",
+      woundAllocation: chosenMap,
+    });
+    assert.equal(resolved.ok, true);
+    assert.equal(resolved.state.pendingExtraActivationWounds, null);
+    assert.equal(resolved.state.match.round, 2, "rodada avança após resolver Ativação Extra");
+    const extraAtk = resolved.roundResolution?.enemyAttacks.find(
+      (a) => a.enemyId === "walker-extra" && a.extraActivation === true,
+    );
+    assert.ok(extraAtk, "ataque da Ativação Extra deve ter sido executado");
+    assert.equal(extraAtk.targetSurvivorId, "clovis");
   });
 });

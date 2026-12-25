@@ -15,10 +15,12 @@ export {
   getValidAttackTargetIds,
   hasFreeMoveAvailable,
   hasUsableTypedFreeAction,
+  previewPendingWoundAttacks,
   serializeSoloMatch,
   type ActivatableSkillInfo,
   type ActivatableSkillTargeting,
   type DoorOpenerCapability,
+  type PreviewWoundAttackRecord,
   type SearchEligibility,
   type UsableFreeActionOptions,
 } from "./solo.ts";
@@ -79,6 +81,7 @@ export {
 } from "./debugEquipment.ts";
 
 export type {
+  PendingExtraActivationWounds,
   PendingSearchLoot,
   SerializedSoloMatch,
   SoloCombatSummary,

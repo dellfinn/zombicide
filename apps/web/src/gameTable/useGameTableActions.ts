@@ -275,19 +275,17 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
         return;
       }
       const actorName = match.characterDefinitions[activeCharacterId]?.name ?? activeCharacterId;
-      const autoEndResult = dispatchSoloCommand(soloState, { type: "end_turn" });
+      const autoEndCmd: SoloCommand = { type: "end_turn", pauseForExtraActivationWounds: true };
+      const autoEndResult = dispatchSoloCommand(soloState, autoEndCmd);
       if (!autoEndResult.ok) return;
       const deferAutoEndSpawnAudio =
         (autoEndResult.roundResolution?.drawnSpawnCards?.length ?? 0) > 0 ||
         (autoEndResult.roundResolution?.drawnSpawnCardIds?.length ?? 0) > 0;
-      for (const event of audioRevisionGate.current(
-        soloState.match,
-        { type: "end_turn" },
-        autoEndResult,
-        { deferSpawnHorde: deferAutoEndSpawnAudio },
-      ))
+      for (const event of audioRevisionGate.current(soloState.match, autoEndCmd, autoEndResult, {
+        deferSpawnHorde: deferAutoEndSpawnAudio,
+      }))
         emitAudio(event);
-      showCommandEffects({ type: "end_turn" }, autoEndResult, soloState.match, {
+      showCommandEffects(autoEndCmd, autoEndResult, soloState.match, {
         deferWave: deferAutoEndSpawnAudio,
       });
       const moves = computeEnemyMovements(
@@ -355,6 +353,30 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
     setPendingWoundAllocation,
   ]);
 
+  // Abre o modal de alocação de ferimentos assim que a apresentação de cartas terminar
+  // e houver uma Ativação Extra pausada aguardando escolha do jogador.
+  useEffect(() => {
+    if (
+      soloState.pendingExtraActivationWounds === null ||
+      soloState.pendingExtraActivationWounds === undefined ||
+      presentationQueue.length > 0 ||
+      diceRoll !== null ||
+      pendingWoundAllocation !== null
+    ) {
+      return;
+    }
+    const extraZones = collectPendingWoundAllocationZones(soloState);
+    if (extraZones.length > 0) {
+      setPendingWoundAllocation(extraZones);
+    }
+  }, [
+    soloState,
+    presentationQueue.length,
+    diceRoll,
+    pendingWoundAllocation,
+    setPendingWoundAllocation,
+  ]);
+
   const executeCommand = useCallback(
     (command: SoloCommand) => {
       if (command.type === "end_turn" && command.woundAllocation === undefined) {
@@ -364,13 +386,17 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
           return;
         }
       }
+      const effectiveCommand: SoloCommand =
+        command.type === "end_turn" || command.type === "open_door"
+          ? { ...command, pauseForExtraActivationWounds: true }
+          : command;
       const actorName = match.characterDefinitions[activeCharacterId]?.name ?? activeCharacterId;
       const beforeChar = soloState.match.characters[activeCharacterId];
       const beforeZone =
         soloState.match.navigation.entities[activeCharacterId]?.zoneId ??
         beforeChar?.zoneId ??
         null;
-      const result = dispatchSoloCommand(soloState, command);
+      const result = dispatchSoloCommand(soloState, effectiveCommand);
 
       setDiceRoll(null);
       if (!result.ok) {
@@ -415,7 +441,10 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
         command.type !== "end_turn" &&
         shouldAutoEndTurn(result.state.match, settings, getSoloFreeActionOptions(result.state))
       ) {
-        const candidate = dispatchSoloCommand(result.state, { type: "end_turn" });
+        const candidate = dispatchSoloCommand(result.state, {
+          type: "end_turn",
+          pauseForExtraActivationWounds: true,
+        });
         if (candidate.ok) {
           autoEndResult = candidate;
           finalState = candidate.state;
@@ -724,7 +753,10 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
         !deferSeqAutoEnd &&
         shouldAutoEndTurn(finalState.match, settings, getSoloFreeActionOptions(finalState))
       ) {
-        const candidate = dispatchSoloCommand(finalState, { type: "end_turn" });
+        const candidate = dispatchSoloCommand(finalState, {
+          type: "end_turn",
+          pauseForExtraActivationWounds: true,
+        });
         if (candidate.ok) {
           autoEndResult = candidate;
           const deferSeqAutoEndSpawnAudio =
@@ -925,7 +957,10 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
                 getSoloFreeActionOptions(attackRes.state),
               )
             ) {
-              const candidate = dispatchSoloCommand(attackRes.state, { type: "end_turn" });
+              const candidate = dispatchSoloCommand(attackRes.state, {
+                type: "end_turn",
+                pauseForExtraActivationWounds: true,
+              });
               if (candidate.ok) {
                 chainedAutoEndResult = candidate;
                 chainedFinalState = candidate.state;
@@ -1005,7 +1040,10 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
         collectPendingWoundAllocationZones(skillRes.state).length === 0 &&
         shouldAutoEndTurn(skillRes.state.match, settings, getSoloFreeActionOptions(skillRes.state))
       ) {
-        const autoEnd = dispatchSoloCommand(skillRes.state, { type: "end_turn" });
+        const autoEnd = dispatchSoloCommand(skillRes.state, {
+          type: "end_turn",
+          pauseForExtraActivationWounds: true,
+        });
         const finalState = autoEnd.ok ? autoEnd.state : skillRes.state;
         setSoloState(finalState);
         if (autoEnd.ok) {
@@ -2141,9 +2179,20 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
   const handleConfirmWoundAllocation = useCallback(
     (woundAllocation: Readonly<Record<ZoneId, readonly string[]>>) => {
       setPendingWoundAllocation(null);
-      executeCommand({ type: "end_turn", woundAllocation });
+      if (
+        soloState.pendingExtraActivationWounds !== null &&
+        soloState.pendingExtraActivationWounds !== undefined
+      ) {
+        executeCommand({ type: "resolve_extra_activation_wounds", woundAllocation });
+        return;
+      }
+      executeCommand({
+        type: "end_turn",
+        woundAllocation,
+        pauseForExtraActivationWounds: true,
+      });
     },
-    [executeCommand, setPendingWoundAllocation],
+    [soloState.pendingExtraActivationWounds, executeCommand, setPendingWoundAllocation],
   );
 
   const handleCancelWoundAllocation = useCallback(() => {

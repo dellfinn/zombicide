@@ -168,7 +168,11 @@ export function GameTable3D({
         diceRoll={state.diceRoll}
         isTradeModalOpen={state.isTradeModalOpen}
         pendingWoundAllocation={state.pendingWoundAllocation}
-        canCancelWoundAllocation={viewModels.activeCharacterActions > 0}
+        canCancelWoundAllocation={
+          viewModels.activeCharacterActions > 0 &&
+          (state.soloState.pendingExtraActivationWounds === null ||
+            state.soloState.pendingExtraActivationWounds === undefined)
+        }
         logs={state.logs}
         debugDirectorEnabled={debugDirectorEnabled}
         missionStatusView={viewModels.missionStatusView}

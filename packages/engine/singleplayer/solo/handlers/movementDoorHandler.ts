@@ -21,6 +21,7 @@ import {
   type DoorValidationResult,
 } from "./movementDoorHelpers.ts";
 import { createRoundWorkingState, runExtraActivations } from "./turnRoundPhaseHelpers.ts";
+import { previewExtraActivationContestedAttacks } from "./woundPreviewHelpers.ts";
 
 type ValidDoor = Extract<DoorValidationResult, { ok: true }>;
 
@@ -35,10 +36,12 @@ interface DoorExtraActivationOutcome {
   readonly extraActivations: readonly string[];
   readonly enemyAttacks: readonly SoloEnemyAttackRecord[];
   readonly enemyMoves: readonly SoloEnemyMoveRecord[];
+  readonly pendingExtraActivationWounds?: SoloMatchState["pendingExtraActivationWounds"];
 }
 
 function resolveDoorExtraActivations(params: {
   readonly state: SoloMatchState;
+  readonly command: Extract<SoloCommand, { type: "open_door" }>;
   readonly syncedAfterOpen: NavigationState;
   readonly nextMission: SoloMatchState["match"]["mission"];
   readonly nextCharacters: Record<string, CharacterState>;
@@ -46,8 +49,16 @@ function resolveDoorExtraActivations(params: {
   readonly spawnOut: ReturnType<typeof resolveRevealedBuildingSpawns>;
   readonly rngNext: () => number;
 }): DoorExtraActivationOutcome {
-  const { state, syncedAfterOpen, nextMission, nextCharacters, nextNoise, spawnOut, rngNext } =
-    params;
+  const {
+    state,
+    command,
+    syncedAfterOpen,
+    nextMission,
+    nextCharacters,
+    nextNoise,
+    spawnOut,
+    rngNext,
+  } = params;
   if (spawnOut.extraActivationTypes.length === 0) {
     return {
       characters: nextCharacters,
@@ -61,6 +72,45 @@ function resolveDoorExtraActivations(params: {
       enemyAttacks: [],
       enemyMoves: [],
     };
+  }
+  if (command.pauseForExtraActivationWounds === true) {
+    const contested = previewExtraActivationContestedAttacks({
+      state: {
+        ...state,
+        match: {
+          ...state.match,
+          navigation: syncedAfterOpen,
+          characters: nextCharacters,
+        },
+      },
+      enemies: spawnOut.nextEnemies,
+      characters: nextCharacters,
+      spawning: spawnOut.nextSpawning,
+      spawnTokens: spawnOut.nextSpawnTokens,
+      mission: nextMission,
+      queue: spawnOut.extraActivationTypes,
+      graphOverride: syncedAfterOpen.graph,
+      noiseByZoneOverride: nextNoise,
+    });
+    if (contested.length > 0) {
+      return {
+        characters: nextCharacters,
+        inventories: state.match.inventories,
+        equipmentDeck: state.match.equipmentDeck,
+        spawning: spawnOut.nextSpawning,
+        spawnTokens: spawnOut.nextSpawnTokens,
+        enemies: spawnOut.nextEnemies,
+        mission: nextMission,
+        extraActivations: spawnOut.extraActivationTypes,
+        enemyAttacks: [],
+        enemyMoves: [],
+        pendingExtraActivationWounds: {
+          source: "open_door",
+          queue: spawnOut.extraActivationTypes,
+          noiseByZoneOverride: nextNoise,
+        },
+      };
+    }
   }
   const working = createRoundWorkingState({
     ...state,
@@ -185,6 +235,9 @@ function buildOpenedDoorSuccess(params: {
       zombieDeck: spawnOut.nextZombieDeck,
       spawnTokens: extraOut.spawnTokens,
       freeReorganizeAllowedForCharId: null,
+      ...(extraOut.pendingExtraActivationWounds !== undefined
+        ? { pendingExtraActivationWounds: extraOut.pendingExtraActivationWounds }
+        : {}),
       match: {
         ...state.match,
         revision: state.match.revision + 1,
@@ -252,6 +305,7 @@ function finalizeOpenedDoor(params: FinalizeOpenedDoorParams): SoloCommandResult
   });
   const extraOut = resolveDoorExtraActivations({
     state,
+    command,
     syncedAfterOpen,
     nextMission,
     nextCharacters,

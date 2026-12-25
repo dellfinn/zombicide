@@ -1,5 +1,10 @@
 import type { CharacterDefinition } from "../characters/types.ts";
-import type { AttackKind, DragonBileToken, ResolveArmorSaveResult } from "../combat/types.ts";
+import type {
+  ArmorSaveChoiceMode,
+  AttackKind,
+  DragonBileToken,
+  ResolveArmorSaveResult,
+} from "../combat/types.ts";
 import type { ItemInstance } from "../equipment/types.ts";
 import type { DoorId, ZoneId } from "../navigation/types.ts";
 import type { PlayableMatchState, ScenarioKey } from "../scenarios/types.ts";
@@ -152,6 +157,14 @@ export interface PendingSearchLoot {
   readonly remainingDraws: number;
 }
 
+export interface PendingExtraActivationWounds {
+  readonly source: "end_turn" | "open_door";
+  readonly queue: readonly string[];
+  readonly tieBreakDirection?: Readonly<Record<string, ZoneId>>;
+  readonly armorSaveModeBySurvivor?: Readonly<Record<string, ArmorSaveChoiceMode>>;
+  readonly noiseByZoneOverride?: Readonly<Record<ZoneId, number>>;
+}
+
 export interface SoloMatchState {
   readonly mode: "singleplayer";
   readonly difficulty: SoloDifficulty;
@@ -181,6 +194,8 @@ export interface SoloMatchState {
   readonly pendingNecromancerKillRewards: readonly string[];
   /** Carta comprada em Search com inventário cheio (8/8) aguardando escolha de descarte. */
   readonly pendingSearchLoot?: PendingSearchLoot | null;
+  /** Ativação Extra aguardando escolha do jogador sobre distribuição de ferimentos em zonas contestadas. */
+  readonly pendingExtraActivationWounds?: PendingExtraActivationWounds | null;
   /** Sobrevivente com reorganização gratuita pendente (pós-Search ou pós-Trade). */
   readonly freeReorganizeAllowedForCharId?: string | null;
   /** Jogadores que já concluíram sua ativação na rodada atual. */

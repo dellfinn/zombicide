@@ -31,7 +31,14 @@ import {
   handleChooseSkill,
   handleUseSkillAction,
 } from "./solo/handlers/skillHandlers.ts";
-import { handleEndTurn } from "./solo/handlers/turnAndZombieHandlers.ts";
+import {
+  handleEndTurn,
+  handleResolveExtraActivationWounds,
+} from "./solo/handlers/turnAndZombieHandlers.ts";
+export {
+  previewPendingWoundAttacks,
+  type PreviewWoundAttackRecord,
+} from "./solo/handlers/woundPreviewHelpers.ts";
 import { SOLO_SCHEMA_VERSION } from "./solo/matchFactory.ts";
 import type {
   SerializedSoloMatch,
@@ -101,6 +108,7 @@ const COMMAND_HANDLERS: CommandHandlerMap = {
   ignite_dragon_fire: handleIgniteDragonFire,
   attack: handleAttack,
   end_turn: handleEndTurn,
+  resolve_extra_activation_wounds: (s, c) => handleResolveExtraActivationWounds(s, c),
 };
 
 function invokeHandler<K extends SoloCommand["type"]>(
