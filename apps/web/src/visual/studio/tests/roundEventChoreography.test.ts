@@ -641,3 +641,144 @@ test("open_door executa ativação extra em nível amarelo+ e expõe movimentos/
     "ataque da ativação extra deve tocar após o banner extra_activation",
   );
 });
+
+test("buildRoundPresentationQueue segmenta movimentação por clusters próximos e anima um cluster por vez", () => {
+  const zonePositionsById = {
+    // Cluster Norte-Oeste (próximos entre si, dentro do raio padrão 2.6)
+    "nw-1": { center: [0, 0, 0] as const },
+    "nw-2": { center: [1.8, 0, 0] as const },
+    "nw-3": { center: [1.8, 0, 1.8] as const },
+    // Cluster Sul-Leste (distante do Norte-Oeste)
+    "se-1": { center: [12, 0, 10] as const },
+    "se-2": { center: [13.8, 0, 10] as const },
+    // Cluster Centro-Leste (intermediário para validar ordenação nearest-neighbor)
+    "ce-1": { center: [7, 0, 4] as const },
+    "ce-2": { center: [8.8, 0, 4] as const },
+  };
+
+  const queue = buildRoundPresentationQueue({
+    zonePositionsById,
+    enemyMoves: [
+      {
+        enemyId: "walker-se",
+        typeId: "walker",
+        fromZoneId: "se-1",
+        toZoneId: "se-2",
+        step: "first_action",
+      },
+      {
+        enemyId: "walker-nw-a",
+        typeId: "walker",
+        fromZoneId: "nw-1",
+        toZoneId: "nw-2",
+        step: "first_action",
+      },
+      {
+        enemyId: "runner-nw",
+        typeId: "runner",
+        fromZoneId: "nw-2",
+        toZoneId: "nw-3",
+        step: "first_action",
+      },
+      {
+        enemyId: "walker-ce",
+        typeId: "walker",
+        fromZoneId: "ce-1",
+        toZoneId: "ce-2",
+        step: "first_action",
+      },
+      {
+        enemyId: "runner-nw",
+        typeId: "runner",
+        fromZoneId: "nw-3",
+        toZoneId: "nw-1",
+        step: "runner_second_action",
+      },
+    ],
+  });
+
+  // 3 clusters na 1ª ação (NW agrupando 2 movimentos próximos, CE, SE) + 1 cluster na 2ª ação do corredor
+  assert.equal(queue.length, 4);
+  const items = queue.filter((it) => it.kind === "zombie_movement");
+  assert.equal(items.length, 4);
+
+  // Ordem espacial nearest-neighbor: NW -> CE -> SE (sem vai-e-volta)
+  assert.equal(items[0].wave, "first_action");
+  assert.equal(items[0].clusterIndex, 1);
+  assert.equal(items[0].clusterTotal, 3);
+  assert.deepEqual(items[0].moves.map((m) => m.enemyId).toSorted(), ["runner-nw", "walker-nw-a"]);
+  assert.equal(resolveAutoDelayMs(items[0]), AUTO_ADVANCE_MS.movementClusterFirstWave);
+
+  assert.equal(items[1].wave, "first_action");
+  assert.equal(items[1].clusterIndex, 2);
+  assert.equal(items[1].clusterTotal, 3);
+  assert.deepEqual(
+    items[1].moves.map((m) => m.enemyId),
+    ["walker-ce"],
+  );
+
+  assert.equal(items[2].wave, "first_action");
+  assert.equal(items[2].clusterIndex, 3);
+  assert.equal(items[2].clusterTotal, 3);
+  assert.deepEqual(
+    items[2].moves.map((m) => m.enemyId),
+    ["walker-se"],
+  );
+
+  // 2ª ação do corredor em cluster único mantém tempo padrão de runner wave
+  assert.equal(items[3].wave, "runner_second_action");
+  assert.equal(items[3].clusterIndex, 1);
+  assert.equal(items[3].clusterTotal, 1);
+  assert.equal(resolveAutoDelayMs(items[3]), AUTO_ADVANCE_MS.movementRunnerWave);
+
+  // Cluster 1 ativo: apenas NW anima; CE e SE ficam retidos na origem
+  const stateCluster1 = computePresentationEnemyState(queue);
+  assert.equal(stateCluster1.activeMoveFromZones["walker-nw-a"], "nw-1");
+  assert.equal(stateCluster1.activeMoveFromZones["runner-nw"], "nw-2");
+  assert.equal(stateCluster1.activeMoveFromZones["walker-ce"], undefined);
+  assert.equal(stateCluster1.activeMoveFromZones["walker-se"], undefined);
+  assert.equal(stateCluster1.zoneOverrides["walker-ce"], "ce-1");
+  assert.equal(stateCluster1.zoneOverrides["walker-se"], "se-1");
+
+  // Cluster 2 ativo: CE anima; NW já assentou (runner-nw retido em nw-3 até a 2ª ação); SE ainda na origem
+  const stateCluster2 = computePresentationEnemyState(queue.slice(1));
+  assert.equal(stateCluster2.activeMoveFromZones["walker-ce"], "ce-1");
+  assert.equal(stateCluster2.zoneOverrides["walker-ce"], "ce-2");
+  assert.equal(stateCluster2.zoneOverrides["runner-nw"], "nw-3");
+  assert.equal(stateCluster2.zoneOverrides["walker-se"], "se-1");
+  assert.equal(stateCluster2.activeMoveFromZones["walker-nw-a"], undefined);
+
+  // 2ª ação do corredor: apenas runner-nw anima de nw-3 para nw-1
+  const stateRunner2 = computePresentationEnemyState(queue.slice(3));
+  assert.equal(stateRunner2.activeMoveFromZones["runner-nw"], "nw-3");
+  assert.equal(stateRunner2.zoneOverrides["runner-nw"], "nw-1");
+});
+
+test("buildRoundPresentationQueue limita diâmetro máximo do cluster para evitar encadeamento pelo mapa inteiro", () => {
+  const zonePositionsById = {
+    z0: { center: [0, 0, 0] as const },
+    z1: { center: [2, 0, 0] as const },
+    z2: { center: [4, 0, 0] as const },
+    z3: { center: [6, 0, 0] as const },
+    z4: { center: [8, 0, 0] as const },
+    z5: { center: [10, 0, 0] as const },
+  };
+
+  const queue = buildRoundPresentationQueue({
+    zonePositionsById,
+    movementClusterRadius: 4.2,
+    movementClusterMaxSpan: 6.5,
+    enemyMoves: [
+      { enemyId: "w1", typeId: "walker", fromZoneId: "z0", toZoneId: "z1", step: "first_action" },
+      { enemyId: "w2", typeId: "walker", fromZoneId: "z2", toZoneId: "z3", step: "first_action" },
+      { enemyId: "w3", typeId: "walker", fromZoneId: "z4", toZoneId: "z5", step: "first_action" },
+    ],
+  });
+
+  const moveItems = queue.filter((it) => it.kind === "zombie_movement");
+  assert.ok(
+    moveItems.length >= 2,
+    "cadeia de 10 unidades deve ser dividida em >= 2 clusters para manter o enquadramento próximo",
+  );
+  assert.equal(moveItems[0].clusterTotal, moveItems.length);
+});

@@ -14,6 +14,11 @@ import type {
 } from "./roundPresentationTypes.ts";
 
 export {
+  DEFAULT_MOVEMENT_CLUSTER_MAX_SPAN,
+  DEFAULT_MOVEMENT_CLUSTER_RADIUS,
+  clusterMovementRecords,
+} from "./roundPresentationClusters.ts";
+export {
   AUTO_ADVANCE_MS,
   SPAWN_REVEAL_DELAY_MS,
   computeHiddenSpawnEnemyIds,
@@ -24,6 +29,7 @@ export type {
   BuildPresentationInput,
   PresentationEnemyState,
   PresentationSpawnCardData,
+  PresentationZonePosition,
   RoundPresentationItem,
   SpawnSilhouetteKind,
   ZombieMovementWave,
@@ -262,8 +268,21 @@ export function buildRoundPresentationQueue(
   const mainMoves = allMoves.filter((mv) => mv.extraActivation !== true);
   const extraMoves = allMoves.filter((mv) => mv.extraActivation === true);
 
+  const clusterOptions =
+    input.zonePositionsById !== undefined
+      ? {
+          zonePositionsById: input.zonePositionsById,
+          ...(input.movementClusterRadius !== undefined
+            ? { clusterRadius: input.movementClusterRadius }
+            : {}),
+          ...(input.movementClusterMaxSpan !== undefined
+            ? { maxSpan: input.movementClusterMaxSpan }
+            : {}),
+        }
+      : undefined;
+
   appendAttackItems(items, mainAttacks, input.survivorNamesById, nextId);
-  appendMovementItems(items, mainMoves, nextId);
+  appendMovementItems(items, mainMoves, nextId, clusterOptions);
   appendDrawnCardItems(items, input.drawnCards ?? [], input.activeNecromancersCount, nextId);
 
   const existingExtraCount = items.filter((it) => it.kind === "extra_activation").length;
@@ -279,7 +298,7 @@ export function buildRoundPresentationQueue(
   }
 
   appendAttackItems(items, extraAttacks, input.survivorNamesById, nextId);
-  appendMovementItems(items, extraMoves, nextId);
+  appendMovementItems(items, extraMoves, nextId, clusterOptions);
 
   return numberSpawnSteps(items);
 }

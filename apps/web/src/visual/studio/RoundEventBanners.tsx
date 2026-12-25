@@ -98,9 +98,17 @@ function resolveTopBannerCopy(
     : current.wave === "runner_second_action"
       ? "FASE DOS ZUMBIS · 2ª ação dos Corredores"
       : "FASE DOS ZUMBIS · Horda avançando";
+  const clusterTotal = isAttack ? 1 : (current.clusterTotal ?? 1);
+  const clusterIndex = isAttack ? 1 : (current.clusterIndex ?? 1);
+  const movementProgressSuffix =
+    !isAttack && clusterTotal > 1
+      ? ` · Grupo ${clusterIndex}/${clusterTotal}`
+      : !isAttack && current.waveTotal > 1
+        ? ` · Onda ${current.waveIndex}/${current.waveTotal}`
+        : "";
   const subtitle = isAttack
     ? `Zona ${current.zoneId} · ${current.attackCount} ataque${current.attackCount === 1 ? "" : "s"} · -${current.totalDamage} HP${current.armorIgnored ? " (ignora armadura)" : " (sem armadura)"} · HP restante: ${current.remainingHealth}`
-    : `${current.moves.length} zumbi${current.moves.length === 1 ? "" : "s"} em movimento${current.waveTotal > 1 ? ` · Onda ${current.waveIndex}/${current.waveTotal}` : ""}`;
+    : `${current.moves.length} zumbi${current.moves.length === 1 ? "" : "s"} em movimento${movementProgressSuffix}`;
   const accentColor = isAttack
     ? "#ef4444"
     : current.wave === "runner_second_action"

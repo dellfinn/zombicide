@@ -32,6 +32,8 @@ export const AUTO_ADVANCE_MS = {
   zombieAttack: 2200,
   movementFirstWave: 1700,
   movementRunnerWave: 1450,
+  movementClusterFirstWave: 1450,
+  movementClusterRunnerWave: 1250,
   doubleOrigin: 1900,
   singleSpawn: 2200,
   doubleSpawn: 2800,
@@ -44,8 +46,14 @@ export function resolveAutoDelayMs(current: RoundPresentationItem | undefined): 
   if (!current) return null;
   if (current.kind === "zombie_attack") return AUTO_ADVANCE_MS.zombieAttack;
   if (current.kind === "zombie_movement") {
-    return current.wave === "runner_second_action"
-      ? AUTO_ADVANCE_MS.movementRunnerWave
+    const isMultiCluster = (current.clusterTotal ?? 1) > 1;
+    if (current.wave === "runner_second_action") {
+      return isMultiCluster
+        ? AUTO_ADVANCE_MS.movementClusterRunnerWave
+        : AUTO_ADVANCE_MS.movementRunnerWave;
+    }
+    return isMultiCluster
+      ? AUTO_ADVANCE_MS.movementClusterFirstWave
       : AUTO_ADVANCE_MS.movementFirstWave;
   }
   if (current.kind === "spawn_card") {

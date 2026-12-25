@@ -137,23 +137,28 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
     activeEnchantmentTargetSurvivorIds,
     contextualInteraction,
     showCommandEffects,
+    zoneBoundsById,
   } = viewModels;
 
-  const buildRoundQueue = useCallback((rr: SoloRoundResolution, nextState: SoloMatchState) => {
-    const survivorNamesById = buildSurvivorNamesById(nextState.match);
-    const drawnCards = buildRoundDrawnCardsView(rr, nextState);
-    const activeNecromancersCount = nextState.match.enemies.filter(
-      (e) => e.health > 0 && e.typeId === "necromancer",
-    ).length;
-    return buildRoundPresentationQueue({
-      enemyAttacks: rr.enemyAttacks,
-      enemyMoves: rr.enemyMoves,
-      survivorNamesById,
-      drawnCards,
-      extraActivations: rr.extraActivations,
-      activeNecromancersCount,
-    });
-  }, []);
+  const buildRoundQueue = useCallback(
+    (rr: SoloRoundResolution, nextState: SoloMatchState) => {
+      const survivorNamesById = buildSurvivorNamesById(nextState.match);
+      const drawnCards = buildRoundDrawnCardsView(rr, nextState);
+      const activeNecromancersCount = nextState.match.enemies.filter(
+        (e) => e.health > 0 && e.typeId === "necromancer",
+      ).length;
+      return buildRoundPresentationQueue({
+        enemyAttacks: rr.enemyAttacks,
+        enemyMoves: rr.enemyMoves,
+        survivorNamesById,
+        drawnCards,
+        extraActivations: rr.extraActivations,
+        activeNecromancersCount,
+        zonePositionsById: zoneBoundsById,
+      });
+    },
+    [zoneBoundsById],
+  );
 
   const buildDoorSpawnQueue = useCallback(
     (doorAttempt: SoloDoorAttemptSummary, nextState: SoloMatchState) => {
@@ -171,9 +176,10 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
         drawnCards,
         extraActivations: doorAttempt.extraActivations,
         activeNecromancersCount,
+        zonePositionsById: zoneBoundsById,
       });
     },
-    [],
+    [zoneBoundsById],
   );
 
   const enqueueRoundResolutionPresentation = useCallback(
@@ -203,6 +209,7 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
             drawnCards: summary.drawnCards,
             extraActivations: summary.extraActivations,
             activeNecromancersCount,
+            zonePositionsById: zoneBoundsById,
           })
         : [];
 
@@ -239,6 +246,7 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
     [
       soloState.match.enemies,
       selectedCharacterId,
+      zoneBoundsById,
       appendLog,
       setEnemyMovements,
       setSurvivorMovePaths,

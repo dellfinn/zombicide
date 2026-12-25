@@ -24,6 +24,10 @@ export interface PresentationSpawnCardData {
   };
 }
 
+export interface PresentationZonePosition {
+  readonly center: readonly [number, number, number];
+}
+
 export type ZombieMovementWave = "first_action" | "runner_second_action";
 
 export type RoundPresentationItem =
@@ -53,6 +57,8 @@ export type RoundPresentationItem =
       readonly wave: ZombieMovementWave;
       readonly waveIndex: number;
       readonly waveTotal: number;
+      readonly clusterIndex?: number;
+      readonly clusterTotal?: number;
       readonly zoneId: string;
       readonly involvedZoneIds: readonly string[];
       readonly moves: readonly SoloEnemyMoveRecord[];
@@ -122,6 +128,9 @@ export interface BuildPresentationInput {
   readonly drawnCards?: readonly DebugDrawnCardView[];
   readonly extraActivations?: readonly string[];
   readonly activeNecromancersCount?: number;
+  readonly zonePositionsById?: Readonly<Record<string, PresentationZonePosition>>;
+  readonly movementClusterRadius?: number;
+  readonly movementClusterMaxSpan?: number;
 }
 
 export interface PresentationEnemyState {

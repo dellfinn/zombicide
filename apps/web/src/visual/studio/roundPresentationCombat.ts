@@ -2,6 +2,10 @@ import type {
   SoloEnemyAttackRecord,
   SoloEnemyMoveRecord,
 } from "../../../../../packages/engine/singleplayer/index.ts";
+import {
+  clusterMovementRecords,
+  type MovementClusterOptions,
+} from "./roundPresentationClusters.ts";
 import type { RoundPresentationItem, ZombieMovementWave } from "./roundPresentationTypes.ts";
 
 interface UnarmoredAttackGroup {
@@ -80,6 +84,7 @@ export function appendMovementItems(
   items: RoundPresentationItem[],
   enemyMoves: readonly SoloEnemyMoveRecord[],
   nextId: (prefix: string) => string,
+  clusterOptions?: MovementClusterOptions,
 ): void {
   const allMoves = enemyMoves.filter((mv) => mv.fromZoneId !== mv.toZoneId);
   const firstActionMoves = allMoves.filter((mv) => mv.step !== "runner_second_action");
@@ -89,21 +94,22 @@ export function appendMovementItems(
     waveEntries.push({ wave: "first_action", moves: firstActionMoves });
   if (runnerSecondMoves.length > 0)
     waveEntries.push({ wave: "runner_second_action", moves: runnerSecondMoves });
-  waveEntries.forEach((entry, idx) => {
-    const involvedZones = new Set<string>();
-    for (const mv of entry.moves) {
-      involvedZones.add(mv.fromZoneId);
-      involvedZones.add(mv.toZoneId);
-    }
-    items.push({
-      id: nextId(entry.wave === "runner_second_action" ? "move-runner" : "move-horde"),
-      kind: "zombie_movement",
-      wave: entry.wave,
-      waveIndex: idx + 1,
-      waveTotal: waveEntries.length,
-      zoneId: entry.moves[0].toZoneId,
-      involvedZoneIds: [...involvedZones],
-      moves: entry.moves,
+
+  waveEntries.forEach((entry, waveIdx) => {
+    const clusters = clusterMovementRecords(entry.moves, clusterOptions);
+    clusters.forEach((cluster, clusterIdx) => {
+      items.push({
+        id: nextId(entry.wave === "runner_second_action" ? "move-runner" : "move-horde"),
+        kind: "zombie_movement",
+        wave: entry.wave,
+        waveIndex: waveIdx + 1,
+        waveTotal: waveEntries.length,
+        clusterIndex: clusterIdx + 1,
+        clusterTotal: clusters.length,
+        zoneId: cluster.moves[0].toZoneId,
+        involvedZoneIds: cluster.involvedZoneIds,
+        moves: cluster.moves,
+      });
     });
   });
 }

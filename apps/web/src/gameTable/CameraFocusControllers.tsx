@@ -111,7 +111,7 @@ export function PresentationCameraFocus({
           currentHandle.focusZone(combined, {
             durationMs: reducedMotion ? 0 : 540,
             easing: "easeInOutCubic",
-            padding: 1.55,
+            padding: 1.65,
           });
         }
         return true;
