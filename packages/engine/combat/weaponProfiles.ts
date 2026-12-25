@@ -67,7 +67,7 @@ export const BLACK_PLAGUE_WEAPON_PROFILES: Readonly<Record<string, WeaponProfile
     dice: 1,
     accuracy: 4,
     damage: 2,
-    dual: false,
+    dual: true,
     noisy: false,
   },
   axe: {
@@ -79,8 +79,8 @@ export const BLACK_PLAGUE_WEAPON_PROFILES: Readonly<Record<string, WeaponProfile
     maxRange: 0,
     dice: 1,
     accuracy: 4,
-    damage: 2,
-    dual: false,
+    damage: 1,
+    dual: true,
     noisy: false,
   },
   "great-sword": {
@@ -92,7 +92,7 @@ export const BLACK_PLAGUE_WEAPON_PROFILES: Readonly<Record<string, WeaponProfile
     maxRange: 0,
     dice: 5,
     accuracy: 5,
-    damage: 2,
+    damage: 1,
     dual: false,
     noisy: false,
   },
@@ -240,7 +240,92 @@ export const BLACK_PLAGUE_WEAPON_PROFILES: Readonly<Record<string, WeaponProfile
     noisy: true,
     requiresLineOfSight: true,
   },
+  "lightning-bolt": {
+    id: "lightning-bolt",
+    cardId: "lightning-bolt",
+    name: "Lightning Bolt",
+    kind: "magic",
+    minRange: 0,
+    maxRange: 3,
+    dice: 1,
+    accuracy: 4,
+    damage: 1,
+    dual: true,
+    noisy: true,
+    requiresLineOfSight: true,
+  },
+  "death-strike": {
+    id: "death-strike",
+    cardId: "death-strike",
+    name: "Death Strike",
+    kind: "magic",
+    minRange: 0,
+    maxRange: 1,
+    dice: 1,
+    accuracy: 4,
+    damage: 2,
+    dual: true,
+    noisy: true,
+    requiresLineOfSight: true,
+  },
+  inferno: {
+    id: "inferno",
+    cardId: "inferno",
+    name: "Inferno",
+    kind: "magic",
+    minRange: 0,
+    maxRange: 1,
+    dice: 4,
+    accuracy: 4,
+    damage: 2,
+    dual: true,
+    noisy: true,
+    requiresLineOfSight: true,
+  },
 };
+
+/**
+ * Projeta um perfil canônico de combate (`BLACK_PLAGUE_WEAPON_PROFILES`) nos metadados
+ * de catálogo/HUD (`DEFAULT_ITEM_DEFINITIONS`), garantindo uma única fonte de verdade.
+ */
+export function buildWeaponItemMetadata(
+  profile: WeaponProfile,
+  extra: Readonly<Record<string, string | number | boolean | null>> = {},
+): Readonly<Record<string, string | number | boolean | null>> {
+  const ammoType =
+    profile.ammoCategory === "arrows"
+      ? "bow"
+      : profile.ammoCategory === "bolts"
+        ? "crossbow"
+        : undefined;
+  const meleeProfile = profile.kind !== "melee" ? profile.profiles?.melee : undefined;
+
+  return {
+    rangeMin: profile.minRange,
+    rangeMax: profile.maxRange,
+    dice: profile.dice,
+    accuracy: profile.accuracy,
+    damage: profile.damage,
+    dual: Boolean(profile.dual),
+    ...(ammoType !== undefined ? { ammoType } : {}),
+    ...(profile.reloadRequired === true ? { reloadRequired: true } : {}),
+    ...(typeof profile.meleePartnerDiceBonus === "number" && profile.meleePartnerDiceBonus !== 0
+      ? { meleeBonusDice: profile.meleePartnerDiceBonus }
+      : {}),
+    ...(meleeProfile !== undefined
+      ? {
+          hasMeleeProfile: true,
+          meleeRangeMin: meleeProfile.minRange,
+          meleeRangeMax: meleeProfile.maxRange,
+          meleeDice: meleeProfile.dice,
+          meleeAccuracy: meleeProfile.accuracy,
+          meleeDamage: meleeProfile.damage,
+          meleeNoisy: Boolean(meleeProfile.noisy),
+        }
+      : {}),
+    ...extra,
+  };
+}
 
 export function resolveActiveWeaponMode(
   weapon: WeaponProfile,

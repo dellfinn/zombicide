@@ -47,6 +47,8 @@ export {
   sortEnemiesByTargetingPriority,
 } from "./zone-combat.ts";
 
+export { buildWeaponItemMetadata } from "./weaponProfiles.ts";
+
 export {
   canFireWeapon,
   isDaggerWeapon,

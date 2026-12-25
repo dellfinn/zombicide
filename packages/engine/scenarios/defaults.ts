@@ -1,5 +1,6 @@
 /* oxlint-disable max-lines, max-lines-per-function -- Catálogo estático oficial das 71 cartas de equipamento, sobreviventes, inimigos e distribuição inicial */
 import type { CharacterDefinition } from "../characters/types.ts";
+import { BLACK_PLAGUE_WEAPON_PROFILES, buildWeaponItemMetadata } from "../combat/weaponProfiles.ts";
 import type { CreateDeckEntry, ItemDefinition, ItemInstance } from "../equipment/types.ts";
 import type {
   EquipmentCatalogCard,
@@ -8,6 +9,27 @@ import type {
   StartingEquipmentCard,
   StartingEquipmentDistributionResult,
 } from "./types.ts";
+
+function defineCombatEquipment(
+  id: string,
+  name: string,
+  category: "weapon" | "spell",
+  extraMetadata: Readonly<Record<string, string | number | boolean | null>> = {},
+  profileId: string = id,
+): ItemDefinition {
+  if (!Object.hasOwn(BLACK_PLAGUE_WEAPON_PROFILES, profileId)) {
+    throw new Error(`Perfil de combate canônico não encontrado para "${profileId}".`);
+  }
+  const profile = BLACK_PLAGUE_WEAPON_PROFILES[profileId];
+  return {
+    id,
+    name,
+    category,
+    handsRequired: 1,
+    noisy: Boolean(profile.noisy),
+    metadata: buildWeaponItemMetadata(profile, extraMetadata),
+  };
+}
 
 export const DEFAULT_ITEM_DEFINITIONS: Readonly<Record<string, ItemDefinition>> = {
   // === Armadilha de Procura (E01–E04) ===
@@ -24,326 +46,94 @@ export const DEFAULT_ITEM_DEFINITIONS: Readonly<Record<string, ItemDefinition>> 
     },
   },
 
-  // === Armas Corpo a Corpo (Black Plague) ===
-  "short-sword": {
-    id: "short-sword",
-    name: "Espada Curta",
-    category: "weapon",
-    handsRequired: 1,
-    noisy: false,
-    metadata: {
-      rangeMin: 0,
-      rangeMax: 0,
-      dice: 1,
-      accuracy: 4,
-      damage: 1,
-      dual: true,
-      opensDoor: true,
-      doorOpenMode: "roll",
-      doorAccuracy: 4,
-      doorNoisy: true,
-      starter: true,
-    },
-  },
-  dagger: {
-    id: "dagger",
-    name: "Adaga",
-    category: "weapon",
-    handsRequired: 1,
-    noisy: false,
-    metadata: {
-      rangeMin: 0,
-      rangeMax: 0,
-      dice: 1,
-      accuracy: 4,
-      damage: 1,
-      dual: true,
-      opensDoor: true,
-      doorOpenMode: "roll",
-      doorAccuracy: 4,
-      doorNoisy: false,
-      meleeBonusDice: 1,
-      effectPt: "Adicione +1 dado a outra arma Corpo a Corpo equipada.",
-    },
-  },
-  sword: {
-    id: "sword",
-    name: "Espada",
-    category: "weapon",
-    handsRequired: 1,
-    noisy: false,
-    metadata: {
-      rangeMin: 0,
-      rangeMax: 0,
-      dice: 2,
-      accuracy: 4,
-      damage: 1,
-      dual: true,
-      opensDoor: true,
-      doorOpenMode: "roll",
-      doorAccuracy: 4,
-      doorNoisy: true,
-    },
-  },
-  "great-sword": {
-    id: "great-sword",
-    name: "Espada Longa",
-    category: "weapon",
-    handsRequired: 1,
-    noisy: false,
-    metadata: {
-      rangeMin: 0,
-      rangeMax: 0,
-      dice: 5,
-      accuracy: 5,
-      damage: 1,
-      dual: false,
-      opensDoor: true,
-      doorOpenMode: "roll",
-      doorAccuracy: 4,
-      doorNoisy: true,
-    },
-  },
-  axe: {
-    id: "axe",
-    name: "Machado",
-    category: "weapon",
-    handsRequired: 1,
-    noisy: false,
-    metadata: {
-      rangeMin: 0,
-      rangeMax: 0,
-      dice: 1,
-      accuracy: 4,
-      damage: 1,
-      dual: true,
-      opensDoor: true,
-      doorOpenMode: "auto",
-      doorNoisy: true,
-      effectPt: "Abre portas automaticamente (produz barulho).",
-    },
-  },
-  hammer: {
-    id: "hammer",
-    name: "Martelo",
-    category: "weapon",
-    handsRequired: 1,
-    noisy: false,
-    metadata: {
-      rangeMin: 0,
-      rangeMax: 0,
-      dice: 1,
-      accuracy: 4,
-      damage: 2,
-      dual: true,
-      opensDoor: true,
-      doorOpenMode: "auto",
-      doorNoisy: true,
-      starter: true,
-      effectPt: "Abre portas automaticamente (produz barulho).",
-    },
-  },
+  // === Armas Corpo a Corpo (Black Plague — derivadas de BLACK_PLAGUE_WEAPON_PROFILES) ===
+  "short-sword": defineCombatEquipment("short-sword", "Espada Curta", "weapon", {
+    opensDoor: true,
+    doorOpenMode: "roll",
+    doorAccuracy: 4,
+    doorNoisy: true,
+    starter: true,
+  }),
+  dagger: defineCombatEquipment("dagger", "Adaga", "weapon", {
+    opensDoor: true,
+    doorOpenMode: "roll",
+    doorAccuracy: 4,
+    doorNoisy: false,
+    effectPt: "Adicione +1 dado a outra arma Corpo a Corpo equipada.",
+  }),
+  sword: defineCombatEquipment("sword", "Espada", "weapon", {
+    opensDoor: true,
+    doorOpenMode: "roll",
+    doorAccuracy: 4,
+    doorNoisy: true,
+  }),
+  "great-sword": defineCombatEquipment("great-sword", "Espada Longa", "weapon", {
+    opensDoor: true,
+    doorOpenMode: "roll",
+    doorAccuracy: 4,
+    doorNoisy: true,
+  }),
+  axe: defineCombatEquipment("axe", "Machado", "weapon", {
+    opensDoor: true,
+    doorOpenMode: "auto",
+    doorNoisy: true,
+    effectPt: "Abre portas automaticamente (produz barulho).",
+  }),
+  hammer: defineCombatEquipment("hammer", "Martelo", "weapon", {
+    opensDoor: true,
+    doorOpenMode: "auto",
+    doorNoisy: true,
+    starter: true,
+    effectPt: "Abre portas automaticamente (produz barulho).",
+  }),
 
-  // === Armas à Distância (Black Plague) ===
-  "short-bow": {
-    id: "short-bow",
-    name: "Arco Curto",
-    category: "weapon",
-    handsRequired: 1,
-    noisy: false,
-    metadata: {
-      rangeMin: 0,
-      rangeMax: 1,
-      dice: 1,
-      accuracy: 3,
-      damage: 1,
-      dual: false,
+  // === Armas à Distância (Black Plague — derivadas de BLACK_PLAGUE_WEAPON_PROFILES) ===
+  "short-bow": defineCombatEquipment("short-bow", "Arco Curto", "weapon", {
+    opensDoor: false,
+    starter: true,
+  }),
+  longbow: defineCombatEquipment("longbow", "Arco Longo", "weapon", {
+    opensDoor: false,
+  }),
+  crossbow: defineCombatEquipment("crossbow", "Besta", "weapon", {
+    opensDoor: false,
+  }),
+  "hand-crossbow": defineCombatEquipment("hand-crossbow", "Besta de Mão", "weapon", {
+    opensDoor: false,
+  }),
+  "repeating-crossbow": defineCombatEquipment(
+    "repeating-crossbow",
+    "Besta de Repetição",
+    "weapon",
+    {
       opensDoor: false,
-      ammoType: "bow",
-      starter: true,
     },
-  },
-  longbow: {
-    id: "longbow",
-    name: "Arco Longo",
-    category: "weapon",
-    handsRequired: 1,
-    noisy: false,
-    metadata: {
-      rangeMin: 1,
-      rangeMax: 3,
-      dice: 1,
-      accuracy: 3,
-      damage: 1,
-      dual: false,
-      opensDoor: false,
-      ammoType: "bow",
-    },
-  },
-  crossbow: {
-    id: "crossbow",
-    name: "Besta",
-    category: "weapon",
-    handsRequired: 1,
-    noisy: false,
-    metadata: {
-      rangeMin: 1,
-      rangeMax: 3,
-      dice: 2,
-      accuracy: 4,
-      damage: 2,
-      dual: false,
-      opensDoor: false,
-      ammoType: "crossbow",
-    },
-  },
-  "hand-crossbow": {
-    id: "hand-crossbow",
-    name: "Besta de Mão",
-    category: "weapon",
-    handsRequired: 1,
-    noisy: false,
-    metadata: {
-      rangeMin: 0,
-      rangeMax: 1,
-      dice: 2,
-      accuracy: 3,
-      damage: 1,
-      dual: true,
-      opensDoor: false,
-      ammoType: "crossbow",
-      reloadRequired: true,
-    },
-  },
-  "repeating-crossbow": {
-    id: "repeating-crossbow",
-    name: "Besta de Repetição",
-    category: "weapon",
-    handsRequired: 1,
-    noisy: false,
-    metadata: {
-      rangeMin: 0,
-      rangeMax: 1,
-      dice: 3,
-      accuracy: 5,
-      damage: 1,
-      dual: true,
-      opensDoor: false,
-      ammoType: "crossbow",
-    },
-  },
-  "orcish-crossbow": {
-    id: "orcish-crossbow",
-    name: "Besta Orc",
-    category: "weapon",
-    handsRequired: 1,
-    noisy: false,
-    metadata: {
-      rangeMin: 1,
-      rangeMax: 2,
-      dice: 2,
-      accuracy: 3,
-      damage: 2,
-      dual: false,
-      opensDoor: false,
-      ammoType: "crossbow",
-      reloadRequired: true,
-      vault: true,
-      hasMeleeProfile: true,
-      meleeRangeMin: 0,
-      meleeRangeMax: 0,
-      meleeDice: 2,
-      meleeAccuracy: 3,
-      meleeDamage: 2,
-      meleeNoisy: false,
-      effectPt:
-        "Arma de Cofre (Vault): ataque à distância recarregável (1–2, 2 dados, 3+, dano 2) e perfil secundário Corpo a Corpo (0, 2 dados, 3+, dano 2).",
-    },
-  },
+  ),
+  "orcish-crossbow": defineCombatEquipment("orcish-crossbow", "Besta Orc", "weapon", {
+    opensDoor: false,
+    vault: true,
+    effectPt:
+      "Arma de Cofre (Vault): ataque à distância recarregável (1–2, 2 dados, 3+, dano 2) e perfil secundário Corpo a Corpo (0, 2 dados, 3+, dano 2).",
+  }),
 
-  // === Feitiços de Combate (Black Plague) ===
-  "mana-blast": {
-    id: "mana-blast",
-    name: "Explosão de Mana",
-    category: "spell",
-    handsRequired: 1,
-    noisy: true,
-    metadata: {
-      rangeMin: 0,
-      rangeMax: 1,
-      dice: 1,
-      accuracy: 4,
-      damage: 1,
-      dual: true,
-      opensDoor: false,
-      starter: true,
-    },
-  },
-  fireball: {
-    id: "fireball",
-    name: "Bola de Fogo",
-    category: "spell",
-    handsRequired: 1,
-    noisy: true,
-    metadata: {
-      rangeMin: 0,
-      rangeMax: 1,
-      dice: 3,
-      accuracy: 4,
-      damage: 1,
-      dual: true,
-      opensDoor: false,
-    },
-  },
-  "lightning-bolt": {
-    id: "lightning-bolt",
-    name: "Relâmpago",
-    category: "spell",
-    handsRequired: 1,
-    noisy: true,
-    metadata: {
-      rangeMin: 0,
-      rangeMax: 3,
-      dice: 1,
-      accuracy: 4,
-      damage: 1,
-      dual: true,
-      opensDoor: false,
-    },
-  },
-  "death-strike": {
-    id: "death-strike",
-    name: "Rajada Fatal",
-    category: "spell",
-    handsRequired: 1,
-    noisy: true,
-    metadata: {
-      rangeMin: 0,
-      rangeMax: 1,
-      dice: 1,
-      accuracy: 4,
-      damage: 2,
-      dual: true,
-      opensDoor: false,
-    },
-  },
-  inferno: {
-    id: "inferno",
-    name: "Inferno",
-    category: "spell",
-    handsRequired: 1,
-    noisy: true,
-    metadata: {
-      rangeMin: 0,
-      rangeMax: 1,
-      dice: 4,
-      accuracy: 4,
-      damage: 2,
-      dual: true,
-      opensDoor: false,
-      vault: true,
-    },
-  },
+  // === Feitiços de Combate (Black Plague — derivados de BLACK_PLAGUE_WEAPON_PROFILES) ===
+  "mana-blast": defineCombatEquipment("mana-blast", "Explosão de Mana", "spell", {
+    opensDoor: false,
+    starter: true,
+  }),
+  fireball: defineCombatEquipment("fireball", "Bola de Fogo", "spell", {
+    opensDoor: false,
+  }),
+  "lightning-bolt": defineCombatEquipment("lightning-bolt", "Relâmpago", "spell", {
+    opensDoor: false,
+  }),
+  "death-strike": defineCombatEquipment("death-strike", "Rajada Fatal", "spell", {
+    opensDoor: false,
+  }),
+  inferno: defineCombatEquipment("inferno", "Inferno", "spell", {
+    opensDoor: false,
+    vault: true,
+  }),
 
   // === Encantamentos (Black Plague) ===
   healing: {
@@ -495,24 +285,17 @@ export const DEFAULT_ITEM_DEFINITIONS: Readonly<Record<string, ItemDefinition>> 
   },
 
   // === Aliases legados mantidos para retrocompatibilidade com testes/fixtures ===
-  "battle-axe": {
-    id: "battle-axe",
-    name: "Machado",
-    category: "weapon",
-    handsRequired: 1,
-    noisy: false,
-    metadata: {
-      rangeMin: 0,
-      rangeMax: 0,
-      dice: 1,
-      accuracy: 4,
-      damage: 1,
-      dual: true,
+  "battle-axe": defineCombatEquipment(
+    "battle-axe",
+    "Machado",
+    "weapon",
+    {
       opensDoor: true,
       doorOpenMode: "auto",
       doorNoisy: true,
     },
-  },
+    "axe",
+  ),
   buckler: {
     id: "buckler",
     name: "Escudo",

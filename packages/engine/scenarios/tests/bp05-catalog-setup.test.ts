@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { BLACK_PLAGUE_WEAPON_PROFILES } from "../../combat/index.ts";
 import {
   computeSpawnScalingRule,
   createPlayableMatch,
@@ -263,5 +264,94 @@ void test("Integração: Quests 8 e 10 separam corretamente cartas especiais do 
       0,
       `Cenário ${spec.id} não pode incluir cartas de Vault no drawPile inicial`,
     );
+  }
+});
+
+void test("Regressão: Paridade estrutural 100% entre BLACK_PLAGUE_WEAPON_PROFILES e DEFAULT_ITEM_DEFINITIONS", () => {
+  const officialCombatIds = new Set<string>();
+  for (const card of OFFICIAL_EQUIPMENT_CARDS) {
+    assert.equal(
+      Object.hasOwn(DEFAULT_ITEM_DEFINITIONS, card.definitionId),
+      true,
+      `Definição "${card.definitionId}" ausente em DEFAULT_ITEM_DEFINITIONS`,
+    );
+    const def = DEFAULT_ITEM_DEFINITIONS[card.definitionId];
+    const isCombatWeapon = def.category === "weapon";
+    const isCombatSpell = def.category === "spell" && def.metadata?.enchantment !== true;
+    if (isCombatWeapon || isCombatSpell) {
+      officialCombatIds.add(card.definitionId);
+    }
+  }
+
+  const profileIds = new Set(Object.keys(BLACK_PLAGUE_WEAPON_PROFILES));
+  assert.deepEqual(
+    officialCombatIds,
+    profileIds,
+    "Conjunto de armas e feitiços de combate oficiais deve corresponder exatamente a BLACK_PLAGUE_WEAPON_PROFILES",
+  );
+
+  for (const weaponId of officialCombatIds) {
+    const profile = BLACK_PLAGUE_WEAPON_PROFILES[weaponId];
+    const def = DEFAULT_ITEM_DEFINITIONS[weaponId];
+    const meta = def.metadata ?? {};
+
+    assert.equal(Boolean(def.noisy), Boolean(profile.noisy), `noisy divergente em "${weaponId}"`);
+    assert.equal(meta.rangeMin, profile.minRange, `rangeMin divergente em "${weaponId}"`);
+    assert.equal(meta.rangeMax, profile.maxRange, `rangeMax divergente em "${weaponId}"`);
+    assert.equal(meta.dice, profile.dice, `dice divergente em "${weaponId}"`);
+    assert.equal(meta.accuracy, profile.accuracy, `accuracy divergente em "${weaponId}"`);
+    assert.equal(meta.damage, profile.damage, `damage divergente em "${weaponId}"`);
+    assert.equal(Boolean(meta.dual), Boolean(profile.dual), `dual divergente em "${weaponId}"`);
+    assert.equal(
+      Boolean(meta.reloadRequired),
+      Boolean(profile.reloadRequired),
+      `reloadRequired divergente em "${weaponId}"`,
+    );
+
+    const expectedAmmoType =
+      profile.ammoCategory === "arrows"
+        ? "bow"
+        : profile.ammoCategory === "bolts"
+          ? "crossbow"
+          : undefined;
+    assert.equal(meta.ammoType, expectedAmmoType, `ammoType divergente em "${weaponId}"`);
+    assert.equal(
+      meta.meleeBonusDice,
+      profile.meleePartnerDiceBonus,
+      `meleeBonusDice divergente em "${weaponId}"`,
+    );
+
+    const meleeProfile = profile.kind !== "melee" ? profile.profiles?.melee : undefined;
+    if (meleeProfile) {
+      assert.equal(meta.hasMeleeProfile, true, `hasMeleeProfile divergente em "${weaponId}"`);
+      assert.equal(
+        meta.meleeRangeMin,
+        meleeProfile.minRange,
+        `meleeRangeMin divergente em "${weaponId}"`,
+      );
+      assert.equal(
+        meta.meleeRangeMax,
+        meleeProfile.maxRange,
+        `meleeRangeMax divergente em "${weaponId}"`,
+      );
+      assert.equal(meta.meleeDice, meleeProfile.dice, `meleeDice divergente em "${weaponId}"`);
+      assert.equal(
+        meta.meleeAccuracy,
+        meleeProfile.accuracy,
+        `meleeAccuracy divergente em "${weaponId}"`,
+      );
+      assert.equal(
+        meta.meleeDamage,
+        meleeProfile.damage,
+        `meleeDamage divergente em "${weaponId}"`,
+      );
+      assert.equal(
+        Boolean(meta.meleeNoisy),
+        Boolean(meleeProfile.noisy),
+        `meleeNoisy divergente em "${weaponId}"`,
+      );
+    } else {
+      assert.notEqual(meta.hasMeleeProfile, true, `hasMeleeProfile indevido em "${weaponId}"`);
+    }
   }
 });
