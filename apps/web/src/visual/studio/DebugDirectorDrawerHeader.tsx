@@ -8,6 +8,10 @@ interface DrawerHeaderAndTabsProps {
   readonly invariants: ReturnType<typeof useDebugDirectorController>["invariants"];
   readonly activeTab: DrawerTab;
   readonly drawPileLength: number;
+  readonly undoCount?: number;
+  readonly redoCount?: number;
+  readonly onUndo?: () => void;
+  readonly onRedo?: () => void;
   readonly onClose: () => void;
   readonly onSelectTab: (tab: DrawerTab) => void;
 }
@@ -40,6 +44,8 @@ function DrawerTopHeader({
 }
 
 export function DrawerHeaderAndTabs(props: DrawerHeaderAndTabsProps) {
+  const undoCount = props.undoCount ?? 0;
+  const redoCount = props.redoCount ?? 0;
   const tabs: readonly { readonly id: DrawerTab; readonly label: string }[] = [
     { id: "loop", label: "Fim de Turno" },
     { id: "deck", label: `Cartas (${props.drawPileLength})` },
@@ -48,6 +54,32 @@ export function DrawerHeaderAndTabs(props: DrawerHeaderAndTabsProps) {
   return (
     <>
       <DrawerTopHeader round={props.round} invariants={props.invariants} onClose={props.onClose} />
+      {props.onUndo && props.onRedo ? (
+        <fieldset
+          className={styles.historyBar}
+          style={{ border: 0, margin: 0, minInlineSize: 0 }}
+          aria-label="Histórico de estado"
+        >
+          <button
+            type="button"
+            className={styles.historyBtn}
+            disabled={undoCount === 0}
+            onClick={props.onUndo}
+            title="Voltar para o estado anterior (Ctrl+Z / Cmd+Z)"
+          >
+            ↶ Desfazer{undoCount > 0 ? ` (${undoCount})` : ""} · Ctrl+Z
+          </button>
+          <button
+            type="button"
+            className={styles.historyBtn}
+            disabled={redoCount === 0}
+            onClick={props.onRedo}
+            title="Avançar para o estado desfeito (Ctrl+Y / Cmd+Shift+Z)"
+          >
+            ↷ Refazer{redoCount > 0 ? ` (${redoCount})` : ""} · Ctrl+Y
+          </button>
+        </fieldset>
+      ) : null}
       <div className={styles.tabBar} role="tablist" aria-label="Seções do Debug Loop">
         {tabs.map((tab) => (
           <button

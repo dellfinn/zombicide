@@ -95,6 +95,42 @@
   border-color: rgba(212, 168, 83, 0.45);
 }
 
+.historyBar {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+  padding: 6px 8px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(16, 13, 10, 0.72);
+}
+
+.historyBtn {
+  border: 1px solid rgba(212, 168, 83, 0.28);
+  background: rgba(212, 168, 83, 0.08);
+  color: #f3dfb0;
+  border-radius: 6px;
+  padding: 5px 6px;
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.historyBtn:hover:not(:disabled) {
+  background: rgba(212, 168, 83, 0.2);
+  border-color: rgba(212, 168, 83, 0.55);
+}
+
+.historyBtn:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+  border-color: rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.03);
+  color: #8f8474;
+}
+
 .tabBar {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

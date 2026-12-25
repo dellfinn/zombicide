@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type SetStateAction } from "react";
 import type { SkillId } from "../../../../packages/engine/characters";
 import type { ZoneId } from "../../../../packages/engine/navigation";
 import {
@@ -25,6 +25,15 @@ import type { ActiveDiceRoll, InteractionMode } from "./helpers";
 import type { RepulsePendingState } from "./repulseHelpers";
 import type { WeaponPreferencesByCharacter } from "./weaponSelection";
 import type { WoundAllocationZonePrompt } from "./woundAllocationHelpers";
+import {
+  classifyUndoRedoKeyEvent,
+  createSoloStateHistory,
+  isEditableKeyboardTarget,
+  pushSoloStateHistory,
+  redoSoloStateHistory,
+  undoSoloStateHistory,
+  type SoloStateHistory,
+} from "./soloStateHistory";
 import {
   computeAudioContextInputs,
   createInitialLogEntry,
@@ -56,15 +65,28 @@ export function useGameTableState({
 }: UseGameTableStateParams) {
   const isSinglePlayer = isSinglePlayerRoomCode(roomCode);
 
-  const [soloState, setSoloState] = useState<SoloMatchState>(() =>
-    resolveInitialSoloState({
-      scenarioNumber,
-      playerNames,
-      soloConfig,
-      initialSoloState,
-      initialMatch,
-    }),
+  const [soloHistory, setSoloHistory] = useState<SoloStateHistory>(() =>
+    createSoloStateHistory(
+      resolveInitialSoloState({
+        scenarioNumber,
+        playerNames,
+        soloConfig,
+        initialSoloState,
+        initialMatch,
+      }),
+    ),
   );
+  const [isRestoredFromHistory, setIsRestoredFromHistory] = useState(false);
+  const soloState = soloHistory.present;
+
+  const setSoloState = useCallback((nextOrUpdater: SetStateAction<SoloMatchState>) => {
+    setIsRestoredFromHistory(false);
+    setSoloHistory((prev) => {
+      const next =
+        typeof nextOrUpdater === "function" ? nextOrUpdater(prev.present) : nextOrUpdater;
+      return pushSoloStateHistory(prev, next);
+    });
+  }, []);
 
   const match = soloState.match;
   const audioInputs = useMemo(() => computeAudioContextInputs(match), [match]);
@@ -203,6 +225,53 @@ export function useGameTableState({
     setRejectionNotice(null);
   }
 
+  const applyHistoryTransition = useCallback(
+    (direction: "undo" | "redo") => {
+      const transition =
+        direction === "undo"
+          ? undoSoloStateHistory(soloHistory)
+          : redoSoloStateHistory(soloHistory);
+      if (!transition.changed) return;
+      const restored = transition.history.present;
+      setSoloHistory(transition.history);
+      setIsRestoredFromHistory(true);
+      setInteractionMode("inspect");
+      setActiveSkillId(null);
+      setRepulsePending(null);
+      setEnchantmentTargetPending(null);
+      setTargetedEnemyId(null);
+      setHoveredEnemyId(null);
+      setDiceRoll(null);
+      setIsTradeModalOpen(false);
+      setPendingWoundAllocation(null);
+      setPresentationQueue([]);
+      setEnemyMovements({});
+      setSurvivorMovePaths({});
+      setRejectionNotice(null);
+      const nextActive = restored.match.participants.find(
+        (p) => p.playerId === restored.match.activePlayerId,
+      );
+      if (nextActive) {
+        setSelectedCharacterId(nextActive.characterId);
+      }
+      const label =
+        direction === "undo"
+          ? `Desfeito (Ctrl+Z) · Rodada ${restored.match.round}`
+          : `Refeito (Ctrl+Y) · Rodada ${restored.match.round}`;
+      setZombiePhaseNotice(label);
+      appendLog("system", label, "Histórico", undefined, restored.match.round);
+    },
+    [soloHistory, appendLog],
+  );
+
+  const handleUndo = useCallback(() => {
+    applyHistoryTransition("undo");
+  }, [applyHistoryTransition]);
+
+  const handleRedo = useCallback(() => {
+    applyHistoryTransition("redo");
+  }, [applyHistoryTransition]);
+
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
@@ -211,13 +280,23 @@ export function useGameTableState({
         setRepulsePending(null);
         setEnchantmentTargetPending(null);
         setTargetedEnemyId(null);
+        return;
+      }
+      if (!isSinglePlayer || isEditableKeyboardTarget(event.target)) return;
+      const intent = classifyUndoRedoKeyEvent(event);
+      if (intent === "undo") {
+        event.preventDefault();
+        handleUndo();
+      } else if (intent === "redo") {
+        event.preventDefault();
+        handleRedo();
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => {
       window.removeEventListener("keydown", onKeyDown);
     };
-  }, []);
+  }, [isSinglePlayer, handleUndo, handleRedo]);
 
   // Limpa o aviso breve da Fase dos Zumbis automaticamente após 4.5s
   useEffect(() => {
@@ -273,6 +352,11 @@ export function useGameTableState({
     isSinglePlayer,
     soloState,
     setSoloState,
+    isRestoredFromHistory,
+    undoCount: soloHistory.past.length,
+    redoCount: soloHistory.future.length,
+    handleUndo,
+    handleRedo,
     match,
     effectiveScenarioNumber,
     scenarioSpec,

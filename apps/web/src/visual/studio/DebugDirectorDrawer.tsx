@@ -32,6 +32,10 @@ export interface DebugDirectorDrawerProps {
   readonly selectedZoneId: ZoneId | null;
   readonly onApplyStep: (summary: DebugStepSummary, isPresetReload?: boolean) => void;
   readonly onScenarioChange?: (scenario: ScenarioNumber, presetState: SoloMatchState) => void;
+  readonly undoCount?: number;
+  readonly redoCount?: number;
+  readonly onUndo?: () => void;
+  readonly onRedo?: () => void;
 }
 
 function ArsenalHandSelect({
@@ -249,6 +253,10 @@ export function DebugDirectorDrawer(props: DebugDirectorDrawerProps) {
           invariants={c.invariants}
           activeTab={c.activeTab}
           drawPileLength={props.soloState.zombieDeck.drawPile.length}
+          undoCount={props.undoCount ?? 0}
+          redoCount={props.redoCount ?? 0}
+          onUndo={props.onUndo}
+          onRedo={props.onRedo}
           onClose={() => {
             c.setIsOpen(false);
           }}

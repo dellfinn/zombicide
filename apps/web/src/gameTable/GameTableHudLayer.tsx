@@ -116,6 +116,10 @@ export interface GameTableHudLayerProps {
   readonly onAdvancePresentation: () => void;
   readonly onDismissAllPresentation: () => void;
   readonly onDebugApplyStep: (summary: DebugStepSummary, isPresetReload?: boolean) => void;
+  readonly undoCount?: number;
+  readonly redoCount?: number;
+  readonly onUndo?: () => void;
+  readonly onRedo?: () => void;
   readonly onActivateSkill: (skillId: string) => void;
   readonly onHudAction: (intent: HudActionIntent) => void;
   readonly onSelectItem: (characterId: string, item: EquippedItemView) => void;
@@ -198,6 +202,10 @@ export const GameTableHudLayer = memo(function GameTableHudLayer({
   onAdvancePresentation,
   onDismissAllPresentation,
   onDebugApplyStep,
+  undoCount = 0,
+  redoCount = 0,
+  onUndo,
+  onRedo,
   onActivateSkill,
   onHudAction,
   onSelectItem,
@@ -689,6 +697,10 @@ export const GameTableHudLayer = memo(function GameTableHudLayer({
           selectedZoneId={selectedZoneId}
           onApplyStep={onDebugApplyStep}
           onScenarioChange={onDebugScenarioChange}
+          undoCount={undoCount}
+          redoCount={redoCount}
+          onUndo={onUndo}
+          onRedo={onRedo}
         />
       ) : null}
 

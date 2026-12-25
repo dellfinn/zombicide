@@ -210,6 +210,10 @@ export function GameTable3D({
         onAdvancePresentation={state.handleAdvancePresentation}
         onDismissAllPresentation={state.handleDismissAllPresentation}
         onDebugApplyStep={actions.handleDebugApplyStep}
+        undoCount={state.undoCount}
+        redoCount={state.redoCount}
+        onUndo={state.handleUndo}
+        onRedo={state.handleRedo}
         onActivateSkill={actions.handleActivateSkill}
         onHudAction={actions.handleHudAction}
         onSelectItem={actions.handleSelectItem}

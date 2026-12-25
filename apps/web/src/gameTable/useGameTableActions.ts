@@ -66,6 +66,7 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
   const {
     soloState,
     setSoloState,
+    isRestoredFromHistory,
     match,
     emitAudio,
     audioRevisionGate,
@@ -251,6 +252,7 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
 
   useEffect(() => {
     if (
+      isRestoredFromHistory ||
       hasBlockingDialog ||
       !shouldAutoEndTurn(soloState.match, settings, getSoloFreeActionOptions(soloState))
     ) {
@@ -325,6 +327,7 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
       window.clearTimeout(timer);
     };
   }, [
+    isRestoredFromHistory,
     hasBlockingDialog,
     soloState,
     settings,
