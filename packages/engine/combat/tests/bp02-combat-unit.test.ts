@@ -354,21 +354,21 @@ void test("BP-02 Unit: Dual Daggers soma 4 dados e Dual Hand Crossbow dispara 4 
   );
 });
 
-void test("BP-02 Unit: Orcish Crossbow suporta modo Ranged (reloadRequired) e modo Melee (sem reload)", () => {
+void test("BP-02 Unit: Orcish Crossbow suporta modo Ranged (1-2, 2D, 3+, dano 2, reloadRequired) e modo Melee (0, 2D, 3+, dano 2, sem reload)", () => {
   const orcish = {
     ...BLACK_PLAGUE_WEAPON_PROFILES["orcish-crossbow"],
     instanceId: "orcish-1",
   };
 
-  // Modo Ranged: range 0–1, 2 dice, 5+, Dmg 2, reloadRequired: true
-  const { rng: rngRanged } = createDieSequenceRng([5, 2]);
+  // Modo Ranged: range 1–2, 2 dice, 3+, Dmg 2, reloadRequired: true (inclusive à distância 2)
+  const { rng: rngRanged } = createDieSequenceRng([3, 2]);
   const ranged = resolveCombatAttack({
     attackerId: "silas",
-    targetZoneId: "Z2",
+    targetZoneId: "Z3",
     enemiesInZone: [{ id: "fatty-1", category: "fatty" }],
     weapon: orcish,
     attackMode: "ranged",
-    distance: 1,
+    distance: 2,
     hasLineOfSight: true,
     rng: rngRanged,
   });
@@ -379,12 +379,27 @@ void test("BP-02 Unit: Orcish Crossbow suporta modo Ranged (reloadRequired) e mo
   assert.deepEqual(ranged.killedEnemyIds, ["fatty-1"]);
   assert.equal(ranged.unloaded, true);
 
-  // Mesmo descarregada no modo Ranged, pode atacar em modo Melee (range 0, 1 die, 4+, Dmg 1, sem recarga)
-  const { rng: rngMelee } = createDieSequenceRng([4]);
-  const melee = resolveCombatAttack({
+  // Modo Ranged rejeita distância 0 sem Point-Blank
+  const { rng: rngRangedZero } = createDieSequenceRng([6, 6]);
+  const rangedZero = resolveCombatAttack({
     attackerId: "silas",
     targetZoneId: "Z1",
     enemiesInZone: [{ id: "walker-1", category: "walker" }],
+    weapon: orcish,
+    attackMode: "ranged",
+    distance: 0,
+    hasLineOfSight: true,
+    rng: rngRangedZero,
+  });
+  assert.equal(rangedZero.ok, false);
+  assert.equal(rangedZero.errorCode, COMBAT_ERROR_CODES.OUT_OF_RANGE);
+
+  // Mesmo descarregada no modo Ranged, pode atacar em modo Melee (range 0, 2 dice, 3+, Dmg 2, sem recarga)
+  const { rng: rngMelee } = createDieSequenceRng([3, 1]);
+  const melee = resolveCombatAttack({
+    attackerId: "silas",
+    targetZoneId: "Z1",
+    enemiesInZone: [{ id: "fatty-2", category: "fatty" }],
     weapon: orcish,
     attackMode: "melee",
     weaponUnloaded: true,
@@ -394,9 +409,23 @@ void test("BP-02 Unit: Orcish Crossbow suporta modo Ranged (reloadRequired) e mo
 
   assert.equal(melee.ok, true);
   assert.equal(melee.attackKind, "melee");
-  assert.equal(melee.diceRolled, 1);
-  assert.deepEqual(melee.killedEnemyIds, ["walker-1"]);
+  assert.equal(melee.diceRolled, 2);
+  assert.deepEqual(melee.killedEnemyIds, ["fatty-2"]);
   assert.equal(melee.unloaded, false);
+
+  // Regressão: Crossbow (Besta) alcança distância 3 conforme carta oficial (1–3)
+  const { rng: rngCrossbow } = createDieSequenceRng([4, 2]);
+  const crossbowRange3 = resolveCombatAttack({
+    attackerId: "silas",
+    targetZoneId: "Z4",
+    enemiesInZone: [{ id: "fatty-3", category: "fatty" }],
+    weapon: BLACK_PLAGUE_WEAPON_PROFILES["crossbow"],
+    distance: 3,
+    hasLineOfSight: true,
+    rng: rngCrossbow,
+  });
+  assert.equal(crossbowRange3.ok, true);
+  assert.deepEqual(crossbowRange3.killedEnemyIds, ["fatty-3"]);
 });
 
 /* ============================================================================

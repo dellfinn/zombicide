@@ -120,6 +120,7 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
     isDualModeWeapon,
     validAttackTargetIds,
     validAttackTargetSet,
+    preferredModeAttackTargetSet,
     adjacentClosedDoorIds,
     tradeEligibleAllyIds,
     activeDoorOpener,
@@ -1346,13 +1347,17 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
           (e) => e.health > 0 && e.zoneId === zoneId && validAttackTargetSet.has(e.id),
         );
         if (validEnemyInZone) {
+          const resolvedAttackMode =
+            isDualModeWeapon &&
+            activeAttackMode !== null &&
+            preferredModeAttackTargetSet.has(validEnemyInZone.id)
+              ? activeAttackMode
+              : undefined;
           executeCommand({
             type: "attack",
             targetEnemyId: validEnemyInZone.id,
             ...(activeWeaponInstanceId !== null ? { weaponId: activeWeaponInstanceId } : {}),
-            ...(isDualModeWeapon && activeAttackMode !== null
-              ? { attackMode: activeAttackMode }
-              : {}),
+            ...(resolvedAttackMode !== undefined ? { attackMode: resolvedAttackMode } : {}),
           });
         } else {
           appendLog(
@@ -1396,6 +1401,7 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
       activeSkillZoneSet,
       executeActiveSkillOnZone,
       validAttackTargetSet,
+      preferredModeAttackTargetSet,
       activeWeaponInstanceId,
       isDualModeWeapon,
       activeAttackMode,
@@ -1424,13 +1430,17 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
         return;
       }
       if (validAttackTargetSet.has(intent.enemyId)) {
+        const resolvedAttackMode =
+          isDualModeWeapon &&
+          activeAttackMode !== null &&
+          preferredModeAttackTargetSet.has(intent.enemyId)
+            ? activeAttackMode
+            : undefined;
         executeCommand({
           type: "attack",
           targetEnemyId: intent.enemyId,
           ...(activeWeaponInstanceId !== null ? { weaponId: activeWeaponInstanceId } : {}),
-          ...(isDualModeWeapon && activeAttackMode !== null
-            ? { attackMode: activeAttackMode }
-            : {}),
+          ...(resolvedAttackMode !== undefined ? { attackMode: resolvedAttackMode } : {}),
         });
         return;
       }
@@ -1449,6 +1459,7 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
       activeSkillZoneSet,
       executeActiveSkillOnZone,
       validAttackTargetSet,
+      preferredModeAttackTargetSet,
       activeWeaponInstanceId,
       isDualModeWeapon,
       activeAttackMode,
@@ -2001,24 +2012,33 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
           targetedEnemyId !== "" &&
           validAttackTargetSet.has(targetedEnemyId)
         ) {
+          const resolvedAttackMode =
+            isDualModeWeapon &&
+            activeAttackMode !== null &&
+            preferredModeAttackTargetSet.has(targetedEnemyId)
+              ? activeAttackMode
+              : undefined;
           executeCommand({
             type: "attack",
             targetEnemyId: targetedEnemyId,
             ...(activeWeaponInstanceId !== null ? { weaponId: activeWeaponInstanceId } : {}),
-            ...(isDualModeWeapon && activeAttackMode !== null
-              ? { attackMode: activeAttackMode }
-              : {}),
+            ...(resolvedAttackMode !== undefined ? { attackMode: resolvedAttackMode } : {}),
           });
           return;
         }
         if (validAttackTargetIds.length === 1) {
+          const onlyTargetId = validAttackTargetIds[0];
+          const resolvedAttackMode =
+            isDualModeWeapon &&
+            activeAttackMode !== null &&
+            preferredModeAttackTargetSet.has(onlyTargetId)
+              ? activeAttackMode
+              : undefined;
           executeCommand({
             type: "attack",
-            targetEnemyId: validAttackTargetIds[0],
+            targetEnemyId: onlyTargetId,
             ...(activeWeaponInstanceId !== null ? { weaponId: activeWeaponInstanceId } : {}),
-            ...(isDualModeWeapon && activeAttackMode !== null
-              ? { attackMode: activeAttackMode }
-              : {}),
+            ...(resolvedAttackMode !== undefined ? { attackMode: resolvedAttackMode } : {}),
           });
           return;
         }
@@ -2057,6 +2077,7 @@ export function useGameTableActions({ state, viewModels, settings }: UseGameTabl
       tradeEligibleAllyIds.length,
       validAttackTargetIds,
       validAttackTargetSet,
+      preferredModeAttackTargetSet,
       activeWeaponInstanceId,
       isDualModeWeapon,
       activeAttackMode,

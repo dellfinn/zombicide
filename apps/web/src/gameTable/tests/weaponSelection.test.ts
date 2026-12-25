@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { WeaponProfile } from "../../../../../packages/engine/combat/index.ts";
+import { getDistance, hasLineOfSight } from "../../../../../packages/engine/navigation/index.ts";
 import {
   createSoloMatch,
+  dispatchSoloCommand,
   getValidAttackTargetIds,
 } from "../../../../../packages/engine/singleplayer/index.ts";
 import { computeModeHint } from "../viewModelHelpers.ts";
@@ -208,7 +210,7 @@ describe("gameTable/weaponSelection", () => {
     const bowTargets = getValidAttackTargetIds(stateTwoWeapons, "clovis", "inst-bow");
     assert.deepEqual(bowTargets, ["z-far"]);
 
-    // Arma dupla: Besta Orc (melee 0 vs ranged 1-1)
+    // Arma dupla: Besta Orc (melee 0 vs ranged 1–2)
     const stateDualWeapon = {
       ...solo,
       match: {
@@ -241,8 +243,20 @@ describe("gameTable/weaponSelection", () => {
       "inst-xbow",
       "ranged",
     );
-    // Besta Orc no modo ranged tem alcance 0–1 (atinge tanto a mesma zona quanto adjacente)
-    assert.deepEqual(xbowRangedTargets, ["z-far", "z-near"]);
+    // Besta Orc no modo ranged tem alcance 1–2 (não atinge distância 0 sem Point-Blank)
+    assert.deepEqual(xbowRangedTargets, ["z-far"]);
+
+    // Sem attackMode fixo (como a HUD consulta), alvos em 0 (melee) e 1–2 (ranged) são alcançáveis
+    const xbowAnyModeTargets = getValidAttackTargetIds(stateDualWeapon, "clovis", "inst-xbow");
+    assert.deepEqual(xbowAnyModeTargets, ["z-far", "z-near"]);
+
+    // Mesmo descarregada (ranged bloqueado), a Besta Orc ainda alcança distância 0 em modo melee
+    const stateDualUnloaded = {
+      ...stateDualWeapon,
+      unloadedWeaponIds: ["inst-xbow"],
+    };
+    const xbowUnloadedTargets = getValidAttackTargetIds(stateDualUnloaded, "clovis", "inst-xbow");
+    assert.deepEqual(xbowUnloadedTargets, ["z-near"]);
   });
 
   it("persiste arma e modo selecionados de forma independente por personagem entre turnos", () => {
@@ -281,5 +295,92 @@ describe("gameTable/weaponSelection", () => {
     // Personagem sem escolha prévia usa o primeiro equipamento por padrão
     const annPref = getCharacterWeaponPreference(prefs, "ann");
     assert.deepEqual(annPref, { weaponInstanceId: null, attackMode: null });
+  });
+
+  it("regressão: Besta Orc ataca zumbis a distância 2 (ranged) e distância 0 (melee, mesmo descarregada)", () => {
+    const solo = createSoloMatch({
+      scenarioId: 1,
+      characterIds: ["silas"],
+      difficulty: "normal",
+      seed: 101,
+      skipDifficultyInitialWave: true,
+    });
+
+    const graph = solo.match.navigation.graph;
+    const zoneIds = Object.keys(graph.zones);
+    let attackerZone: string | undefined;
+    let dist2Zone: string | undefined;
+    for (const fromZone of zoneIds) {
+      const candidate = zoneIds.find(
+        (toZone) =>
+          getDistance(graph, fromZone, toZone) === 2 &&
+          hasLineOfSight(graph, fromZone, toZone, { maxRange: 2 }),
+      );
+      if (candidate !== undefined) {
+        attackerZone = fromZone;
+        dist2Zone = candidate;
+        break;
+      }
+    }
+    assert.ok(
+      attackerZone !== undefined && dist2Zone !== undefined,
+      "esperava um par de zonas em linha de visão à distância 2 na Quest 1",
+    );
+
+    const stateWithOrcish = {
+      ...solo,
+      match: {
+        ...solo.match,
+        characters: {
+          ...solo.match.characters,
+          silas: {
+            ...solo.match.characters.silas,
+            zoneId: attackerZone,
+          },
+        },
+        navigation: {
+          ...solo.match.navigation,
+          entities: {
+            ...solo.match.navigation.entities,
+            silas: {
+              ...solo.match.navigation.entities.silas,
+              zoneId: attackerZone,
+            },
+          },
+        },
+        inventories: {
+          ...solo.match.inventories,
+          silas: {
+            ...solo.match.inventories.silas,
+            hands: [{ instanceId: "inst-orcish", definitionId: "orcish-crossbow" }],
+          },
+        },
+        enemies: [
+          { id: "z-dist0", typeId: "walker" as const, zoneId: attackerZone, health: 1 },
+          { id: "z-dist2", typeId: "fatty" as const, zoneId: dist2Zone, health: 2 },
+        ],
+      },
+    };
+
+    const validTargets = getValidAttackTargetIds(stateWithOrcish, "silas", "inst-orcish");
+    assert.equal(validTargets.includes("z-dist0"), true);
+    assert.equal(validTargets.includes("z-dist2"), true);
+
+    // 1. Disparo à distância 2 (ranged) funciona e descarrega a Besta Orc
+    const rangedRes = dispatchSoloCommand(stateWithOrcish, {
+      type: "attack",
+      targetEnemyId: "z-dist2",
+      weaponId: "inst-orcish",
+    });
+    assert.equal(rangedRes.ok, true, rangedRes.message);
+    assert.equal(rangedRes.state.unloadedWeaponIds.includes("inst-orcish"), true);
+
+    // 2. Mesmo descarregada, ataque à distância 0 (melee) ainda funciona sem exigir recarga
+    const meleeRes = dispatchSoloCommand(rangedRes.state, {
+      type: "attack",
+      targetEnemyId: "z-dist0",
+      weaponId: "inst-orcish",
+    });
+    assert.equal(meleeRes.ok, true, meleeRes.message);
   });
 });

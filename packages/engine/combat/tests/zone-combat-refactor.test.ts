@@ -40,12 +40,20 @@ void test("combat/weaponProfiles: constantes, perfis duplos (orcish-crossbow) e 
 
   assert.ok(ranged);
   assert.equal(ranged.kind, "ranged");
+  assert.equal(ranged.minRange, 1);
+  assert.equal(ranged.maxRange, 2);
+  assert.equal(ranged.dice, 2);
+  assert.equal(ranged.accuracy, 3);
   assert.equal(ranged.damage, 2);
   assert.equal(ranged.reloadRequired, true);
 
   assert.ok(melee);
   assert.equal(melee.kind, "melee");
-  assert.equal(melee.damage, 1);
+  assert.equal(melee.minRange, 0);
+  assert.equal(melee.maxRange, 0);
+  assert.equal(melee.dice, 2);
+  assert.equal(melee.accuracy, 3);
+  assert.equal(melee.damage, 2);
   assert.equal(melee.reloadRequired, false);
 
   assert.equal(magic, null);

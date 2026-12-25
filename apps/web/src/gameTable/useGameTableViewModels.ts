@@ -266,16 +266,32 @@ export function useGameTableViewModels(params: {
 
   const validAttackTargetIds = useMemo(
     () =>
+      getValidAttackTargetIds(soloState, activeCharacterId, activeWeaponInstanceId ?? undefined),
+    [soloState, activeCharacterId, activeWeaponInstanceId],
+  );
+
+  const validAttackTargetSet = useMemo(() => new Set(validAttackTargetIds), [validAttackTargetIds]);
+
+  const preferredModeAttackTargetSet = useMemo(() => {
+    if (!isDualModeWeapon || activeAttackMode === null) {
+      return validAttackTargetSet;
+    }
+    return new Set(
       getValidAttackTargetIds(
         soloState,
         activeCharacterId,
         activeWeaponInstanceId ?? undefined,
-        isDualModeWeapon ? (activeAttackMode ?? undefined) : undefined,
+        activeAttackMode,
       ),
-    [soloState, activeCharacterId, activeWeaponInstanceId, isDualModeWeapon, activeAttackMode],
-  );
-
-  const validAttackTargetSet = useMemo(() => new Set(validAttackTargetIds), [validAttackTargetIds]);
+    );
+  }, [
+    isDualModeWeapon,
+    activeAttackMode,
+    validAttackTargetSet,
+    soloState,
+    activeCharacterId,
+    activeWeaponInstanceId,
+  ]);
 
   const adjacentClosedDoorIds = useMemo(
     () => getAdjacentClosedDoors(soloState, activeCharacterId),
@@ -526,9 +542,6 @@ export function useGameTableViewModels(params: {
             soloState,
             charId,
             charId === activeCharacterId ? (activeWeaponInstanceId ?? undefined) : undefined,
-            charId === activeCharacterId && isDualModeWeapon
-              ? (activeAttackMode ?? undefined)
-              : undefined,
           )
         : [];
       const charSearch = isTurn ? canSurvivorSearch(soloState, charId) : { allowed: false };
@@ -554,8 +567,6 @@ export function useGameTableViewModels(params: {
     boardView.accessibleDestinationIds.length,
     activeCharacterId,
     activeWeaponInstanceId,
-    isDualModeWeapon,
-    activeAttackMode,
   ]);
 
   const selectedSheet = useMemo(
@@ -975,6 +986,7 @@ export function useGameTableViewModels(params: {
     isDualModeWeapon,
     validAttackTargetIds,
     validAttackTargetSet,
+    preferredModeAttackTargetSet,
     adjacentClosedDoorIds,
     tradeEligibleAllyIds,
     activeDoorOpener,

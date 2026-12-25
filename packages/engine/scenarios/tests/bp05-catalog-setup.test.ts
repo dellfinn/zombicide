@@ -54,20 +54,26 @@ void test("Unitário: Catálogo oficial contém exatamente as 71 cartas E01–E7
     );
   }
 
-  // Orcish Crossbow: vault: true, reloadRequired: true, perfil Melee secundário
+  // Orcish Crossbow: vault: true, reloadRequired: true, perfil Ranged (1-2) e Melee (0) 2D / 3+ / dano 2
   assert.equal(Object.hasOwn(DEFAULT_ITEM_DEFINITIONS, "orcish-crossbow"), true);
   const orcish = DEFAULT_ITEM_DEFINITIONS["orcish-crossbow"];
   assert.equal(orcish.metadata?.vault, true);
   assert.equal(orcish.metadata?.reloadRequired, true);
+  assert.equal(orcish.metadata?.rangeMin, 1);
+  assert.equal(orcish.metadata?.rangeMax, 2);
+  assert.equal(orcish.metadata?.dice, 2);
+  assert.equal(orcish.metadata?.accuracy, 3);
+  assert.equal(orcish.metadata?.damage, 2);
   assert.equal(
     orcish.metadata?.hasMeleeProfile,
     true,
     "orcish-crossbow deve possuir perfil Melee secundário",
   );
+  assert.equal(orcish.metadata?.meleeRangeMin, 0);
   assert.equal(orcish.metadata?.meleeRangeMax, 0);
-  assert.equal(orcish.metadata?.meleeDice, 1);
-  assert.equal(orcish.metadata?.meleeAccuracy, 4);
-  assert.equal(orcish.metadata?.meleeDamage, 1);
+  assert.equal(orcish.metadata?.meleeDice, 2);
+  assert.equal(orcish.metadata?.meleeAccuracy, 3);
+  assert.equal(orcish.metadata?.meleeDamage, 2);
 
   // Inferno: vault: true
   assert.equal(Object.hasOwn(DEFAULT_ITEM_DEFINITIONS, "inferno"), true);

@@ -186,17 +186,31 @@ function buildCombatAttackInput(
     (clickedCategory === "abomination" || clickedCategory === "fatty"
       ? clickedCategory
       : undefined);
+  const activeProfileOverride = chosenWeapon.profiles?.[effectiveMode];
+  const weaponWithModifiers = {
+    ...chosenWeapon,
+    maxRange: mods.effectiveMaxRange,
+    ...(mods.combatMods.allowRangeZeroOverride ? { minRange: 0 } : {}),
+    ...(activeProfileOverride !== undefined
+      ? {
+          profiles: {
+            ...chosenWeapon.profiles,
+            [effectiveMode]: {
+              ...activeProfileOverride,
+              maxRange: mods.effectiveMaxRange,
+              ...(mods.combatMods.allowRangeZeroOverride ? { minRange: 0 } : {}),
+            },
+          },
+        }
+      : {}),
+  };
   return {
     attackerId: activeCharId,
     attackerZoneId: attackerZone,
     targetZoneId,
     enemiesInZone: participants.zoneEnemiesInput,
     survivorsInZone: mods.combatMods.ignoreFriendlyFire ? [] : participants.survivorsInTargetZone,
-    weapon: {
-      ...chosenWeapon,
-      maxRange: mods.effectiveMaxRange,
-      ...(mods.combatMods.allowRangeZeroOverride ? { minRange: 0 } : {}),
-    },
+    weapon: weaponWithModifiers,
     ...(secondaryEntry !== undefined ? { secondaryWeapon: secondaryEntry.profile } : {}),
     attackMode: effectiveMode,
     distance: mods.distance ?? 999,

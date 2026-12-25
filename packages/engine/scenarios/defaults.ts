@@ -239,7 +239,7 @@ export const DEFAULT_ITEM_DEFINITIONS: Readonly<Record<string, ItemDefinition>> 
     handsRequired: 1,
     noisy: false,
     metadata: {
-      rangeMin: 0,
+      rangeMin: 1,
       rangeMax: 2,
       dice: 2,
       accuracy: 3,
@@ -252,12 +252,12 @@ export const DEFAULT_ITEM_DEFINITIONS: Readonly<Record<string, ItemDefinition>> 
       hasMeleeProfile: true,
       meleeRangeMin: 0,
       meleeRangeMax: 0,
-      meleeDice: 1,
-      meleeAccuracy: 4,
-      meleeDamage: 1,
+      meleeDice: 2,
+      meleeAccuracy: 3,
+      meleeDamage: 2,
       meleeNoisy: false,
       effectPt:
-        "Arma de Cofre (Vault): ataque à distância recarregável e perfil secundário Corpo a Corpo (0, 1 dado, 4+, dano 1).",
+        "Arma de Cofre (Vault): ataque à distância recarregável (1–2, 2 dados, 3+, dano 2) e perfil secundário Corpo a Corpo (0, 2 dados, 3+, dano 2).",
     },
   },
 
