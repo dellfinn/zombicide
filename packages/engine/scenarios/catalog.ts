@@ -1,4 +1,5 @@
 /* oxlint-disable max-lines -- Catálogo estático oficial dos cenários 0 a 10 de Zombicide: Black Plague */
+import { BLACK_PLAGUE_CORE_MINIATURES } from "../spawning/deck.ts";
 import type { ScenarioKey, ScenarioSpec, ScenarioSummary } from "./types.ts";
 
 const SCENARIO_0_TUTORIAL: ScenarioSpec = {
@@ -25,7 +26,7 @@ const SCENARIO_0_TUTORIAL: ScenarioSpec = {
   exitZoneId: "t1:nw",
   spawnZones: ["t0:s"],
   coloredSpawnZones: [{ zoneId: "t1:w", color: "green", initiallyActive: false }],
-  initialResources: { walker: 35, runner: 14, fatty: 14, abomination: 1, necromancer: 0 },
+  initialResources: { ...BLACK_PLAGUE_CORE_MINIATURES, necromancer: 0 },
   initialEnemies: [
     { typeId: "walker", zoneId: "t0:c" },
     { typeId: "fatty", zoneId: "t0:nw" },
@@ -148,7 +149,7 @@ const SCENARIO_1_BIG_GAME_HUNTING: ScenarioSpec = {
   beaconZones: [],
   exitZoneId: null,
   spawnZones: ["t0:se", "t3:n", "t2:e"],
-  initialResources: { walker: 35, runner: 14, fatty: 14, abomination: 1, necromancer: 1 },
+  initialResources: { ...BLACK_PLAGUE_CORE_MINIATURES },
   vaults: [
     {
       id: "vault-yellow",
@@ -269,7 +270,7 @@ const SCENARIO_2_THE_BLACK_BOOK: ScenarioSpec = {
   exitZoneId: null,
   spawnZones: ["t1:w", "t2:w", "t3:w"],
   coloredSpawnZones: [{ zoneId: "t0:e", color: "green", initiallyActive: false }],
-  initialResources: { walker: 35, runner: 14, fatty: 14, abomination: 1, necromancer: 1 },
+  initialResources: { ...BLACK_PLAGUE_CORE_MINIATURES },
   vaults: [
     {
       id: "vault-yellow",
@@ -419,7 +420,7 @@ const SCENARIO_3_THE_SHEPHERDS: ScenarioSpec = {
   beaconZones: [],
   exitZoneId: null,
   spawnZones: ["t0:n", "t3:s", "t4:w"],
-  initialResources: { walker: 35, runner: 14, fatty: 14, abomination: 1, necromancer: 1 },
+  initialResources: { ...BLACK_PLAGUE_CORE_MINIATURES },
   vaults: [
     {
       id: "vault-yellow",
@@ -544,7 +545,7 @@ const SCENARIO_4_FAMINE: ScenarioSpec = {
   beaconZones: [],
   exitZoneId: null,
   spawnZones: ["t0:e", "t1:n", "t4:e", "t5:n"],
-  initialResources: { walker: 35, runner: 14, fatty: 14, abomination: 1, necromancer: 1 },
+  initialResources: { ...BLACK_PLAGUE_CORE_MINIATURES },
   vaults: [
     {
       id: "vault-yellow",
@@ -649,7 +650,7 @@ const SCENARIO_5_THE_COMMANDRY: ScenarioSpec = {
   beaconZones: [],
   exitZoneId: "t3:c",
   spawnZones: ["t1:n", "t2:s", "t5:e"],
-  initialResources: { walker: 35, runner: 14, fatty: 14, abomination: 1, necromancer: 1 },
+  initialResources: { ...BLACK_PLAGUE_CORE_MINIATURES },
   vaults: [
     {
       id: "vault-yellow",
@@ -785,7 +786,7 @@ const SCENARIO_6_IN_CALIGINE_ABDITUS: ScenarioSpec = {
   beaconZones: [],
   exitZoneId: "t5:nw",
   spawnZones: ["t0:sw", "t1:se", "t4:e", "t5:w"],
-  initialResources: { walker: 35, runner: 14, fatty: 14, abomination: 1, necromancer: 1 },
+  initialResources: { ...BLACK_PLAGUE_CORE_MINIATURES },
   vaults: [
     {
       id: "vault-yellow",
@@ -919,7 +920,7 @@ const SCENARIO_7_DEAD_TRAIL: ScenarioSpec = {
   beaconZones: [],
   exitZoneId: "t0:sw",
   spawnZones: ["t0:s", "t2:se", "t4:s", "t5:se"],
-  initialResources: { walker: 35, runner: 14, fatty: 14, abomination: 1, necromancer: 1 },
+  initialResources: { ...BLACK_PLAGUE_CORE_MINIATURES },
   vaults: [
     {
       id: "vault-violet",
@@ -1036,7 +1037,7 @@ const SCENARIO_8_THE_EVIL_TEMPLE: ScenarioSpec = {
   beaconZones: [],
   exitZoneId: null,
   spawnZones: ["t0:w", "t1:sw", "t5:se"],
-  initialResources: { walker: 35, runner: 14, fatty: 14, abomination: 1, necromancer: 1 },
+  initialResources: { ...BLACK_PLAGUE_CORE_MINIATURES },
   excludeDeckCardIds: ["dragon-bile", "torch"],
   initialEnemies: [{ typeId: "abomination", zoneId: "vault:violet" }],
   vaults: [
@@ -1148,7 +1149,7 @@ const SCENARIO_9_THE_HELLHOLE: ScenarioSpec = {
   beaconZones: [],
   exitZoneId: null,
   spawnZones: ["t3:w", "t4:c", "t5:s"],
-  initialResources: { walker: 35, runner: 14, fatty: 14, abomination: 1, necromancer: 1 },
+  initialResources: { ...BLACK_PLAGUE_CORE_MINIATURES },
   objectiveTokens: [
     {
       id: "q9-obj-red-1",
@@ -1235,7 +1236,7 @@ const SCENARIO_10_TRIAL_BY_FIRE: ScenarioSpec = {
   beaconZones: [],
   exitZoneId: null,
   spawnZones: ["t2:w", "t6:nw", "t8:sw"],
-  initialResources: { walker: 35, runner: 14, fatty: 14, abomination: 1, necromancer: 1 },
+  initialResources: { ...BLACK_PLAGUE_CORE_MINIATURES },
   excludeDeckCardIds: ["dragon-bile"],
   initialEnemies: [{ typeId: "abomination", zoneId: "t7:c" }],
   vaults: [

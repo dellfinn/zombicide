@@ -1,5 +1,5 @@
 import type { CharacterState } from "../../characters/index.ts";
-import { BLACK_PLAGUE_ENEMY_DEFINITIONS, type EnemyState } from "../../enemies/index.ts";
+import type { EnemyState } from "../../enemies/index.ts";
 import { checkInventoryConservation } from "../../inventory/index.ts";
 import {
   DEFAULT_CHARACTER_CATALOG,
@@ -139,7 +139,6 @@ function assembleInitialSoloState(params: {
         baseMatch.activePlayerId,
       ),
       characters: upgradedCharacters,
-      enemyDefinitions: { ...baseMatch.enemyDefinitions, ...BLACK_PLAGUE_ENEMY_DEFINITIONS },
       spawning,
       enemies: initialEnemies,
     },

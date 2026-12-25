@@ -7,16 +7,8 @@ import type {
   PlaceDragonBileResult,
   ResolveDragonFireInput,
   ResolveDragonFireResult,
-  ZombieCategory,
 } from "./types.ts";
-
-const DEFAULT_XP_BY_CATEGORY: Readonly<Record<ZombieCategory, number>> = {
-  walker: 1,
-  fatty: 1,
-  runner: 1,
-  necromancer: 1,
-  abomination: 5,
-};
+import { DEFAULT_XP_BY_CATEGORY } from "./weaponProfiles.ts";
 
 /**
  * Coloca um token de Dragon Bile em `targetZoneId` (alcance 0–1 + LoS).

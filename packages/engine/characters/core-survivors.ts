@@ -97,7 +97,7 @@ function buildSkillDefinition(skillId: SkillId, unlockAt: DangerLevel): SkillDef
     unlockAt,
     effect: meta.effect,
     category: meta.category,
-    typedFreeAction: meta.typedFreeAction,
+    ...(meta.typedFreeAction !== undefined ? { typedFreeAction: meta.typedFreeAction } : {}),
   };
 }
 

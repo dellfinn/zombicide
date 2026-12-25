@@ -1,38 +1,23 @@
 import type { ItemInstance } from "../../../packages/engine/equipment/index.ts";
 import type { InventoryState } from "../../../packages/engine/inventory/index.ts";
+import {
+  DEFAULT_CHARACTER_CATALOG,
+  SCENARIO_CATALOG,
+} from "../../../packages/engine/scenarios/index.ts";
+import { BLACK_PLAGUE_CORE_MINIATURES } from "../../../packages/engine/spawning/index.ts";
 import type { MatchPhase } from "../../../packages/engine/turns/index.ts";
 
 export const ROOM_CODE_PATTERN = /^[a-z0-9-]{3,32}$/i;
 
-export const ALLOWED_SCENARIO_IDS = [
-  "0",
-  "1",
-  "2",
-  "3",
-  "4",
-  "5",
-  "6",
-  "7",
-  "8",
-  "9",
-  "10",
-] as const;
+export const ALLOWED_SCENARIO_IDS: readonly string[] = SCENARIO_CATALOG.map((spec) =>
+  String(spec.number),
+);
 export type ScenarioId = (typeof ALLOWED_SCENARIO_IDS)[number];
 
-export const DEFAULT_CHARACTER_IDS = [
-  "clovis",
-  "nelly",
-  "baldric",
-  "ann",
-  "samson",
-  "silas",
-] as const;
+export const DEFAULT_CHARACTER_IDS: readonly string[] = DEFAULT_CHARACTER_CATALOG.map((c) => c.id);
 
 export const DEFAULT_RESERVES_BY_TYPE: Readonly<Record<string, number>> = {
-  walker: 24,
-  runner: 12,
-  fatty: 8,
-  abomination: 1,
+  ...BLACK_PLAGUE_CORE_MINIATURES,
 };
 
 // --- Client -> Server Contract ---

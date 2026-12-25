@@ -1,19 +1,20 @@
+import { BLACK_PLAGUE_ENEMY_DEFINITIONS } from "../enemies/blackPlagueDefinitions.ts";
 import type { AttackKind, WeaponModeProfile, WeaponProfile, ZombieCategory } from "./types.ts";
 
 export const DEFAULT_MIN_DAMAGE_BY_CATEGORY: Readonly<Record<ZombieCategory, number>> = {
-  walker: 1,
-  runner: 1,
-  necromancer: 1,
-  fatty: 2,
-  abomination: 3,
+  walker: BLACK_PLAGUE_ENEMY_DEFINITIONS.walker.armor,
+  runner: BLACK_PLAGUE_ENEMY_DEFINITIONS.runner.armor,
+  necromancer: BLACK_PLAGUE_ENEMY_DEFINITIONS.necromancer.armor,
+  fatty: BLACK_PLAGUE_ENEMY_DEFINITIONS.fatty.armor,
+  abomination: BLACK_PLAGUE_ENEMY_DEFINITIONS.abomination.armor,
 };
 
 export const DEFAULT_XP_BY_CATEGORY: Readonly<Record<ZombieCategory, number>> = {
-  walker: 1,
-  runner: 1,
-  necromancer: 1,
-  fatty: 1,
-  abomination: 5,
+  walker: BLACK_PLAGUE_ENEMY_DEFINITIONS.walker.rewardXp ?? 1,
+  runner: BLACK_PLAGUE_ENEMY_DEFINITIONS.runner.rewardXp ?? 1,
+  necromancer: BLACK_PLAGUE_ENEMY_DEFINITIONS.necromancer.rewardXp ?? 1,
+  fatty: BLACK_PLAGUE_ENEMY_DEFINITIONS.fatty.rewardXp ?? 1,
+  abomination: BLACK_PLAGUE_ENEMY_DEFINITIONS.abomination.rewardXp ?? 5,
 };
 
 export const BLACK_PLAGUE_WEAPON_PROFILES: Readonly<Record<string, WeaponProfile>> = {

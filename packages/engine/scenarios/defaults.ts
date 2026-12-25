@@ -1,6 +1,11 @@
 /* oxlint-disable max-lines, max-lines-per-function -- Catálogo estático oficial das 71 cartas de equipamento, sobreviventes, inimigos e distribuição inicial */
-import type { CharacterDefinition } from "../characters/types.ts";
+import {
+  CORE_SURVIVOR_DEFINITIONS,
+  CORE_SURVIVOR_SKILL_TREES,
+} from "../characters/core-survivors.ts";
+import type { CharacterDefinition, CoreSurvivorId } from "../characters/types.ts";
 import { BLACK_PLAGUE_WEAPON_PROFILES, buildWeaponItemMetadata } from "../combat/weaponProfiles.ts";
+import { BLACK_PLAGUE_ENEMY_DEFINITIONS } from "../enemies/blackPlagueDefinitions.ts";
 import type { CreateDeckEntry, ItemDefinition, ItemInstance } from "../equipment/types.ts";
 import type {
   EquipmentCatalogCard,
@@ -799,14 +804,12 @@ export function computeSpawnScalingRule(survivorCount: number): SpawnScalingRule
   };
 }
 
-const DEFAULT_PREFERRED_STARTER_BY_CHAR: Readonly<Record<string, string>> = {
-  clovis: "short-sword",
-  nelly: "short-sword",
-  ann: "short-sword",
-  baldric: "mana-blast",
-  samson: "hammer",
-  silas: "short-bow",
-};
+const DEFAULT_PREFERRED_STARTER_BY_CHAR: Readonly<Record<string, string>> = Object.fromEntries(
+  Object.values(CORE_SURVIVOR_SKILL_TREES).map((tree) => [
+    tree.survivorId,
+    tree.defaultStartingItemId,
+  ]),
+);
 
 /**
  * Distribuição cooperativa das 6 cartas iniciais oficiais (manual p. 6) com suporte a 7+ sobreviventes (p. 37).
@@ -934,309 +937,25 @@ export function distributeStartingEquipment(
   };
 }
 
-export const DEFAULT_CHARACTER_CATALOG: readonly CharacterDefinition[] = [
-  {
-    id: "clovis",
-    name: "Clovis",
-    maxHealth: 3,
-    baseActionsPerTurn: 3,
-    startingItemIds: ["short-sword"],
-    skills: [
-      {
-        id: "clovis-blue-melee-die",
-        name: "+1 dado: Corpo a Corpo",
-        description: "Adiciona +1 dado em ataques corpo a corpo.",
-        trigger: "before_attack",
-        unlockAt: "blue",
-        effect: { kind: "bonus_dice", value: 1 },
-      },
-      {
-        id: "clovis-yellow-action",
-        name: "+1 Ação",
-        description: "+1 ação no início do turno.",
-        trigger: "on_turn_start",
-        unlockAt: "yellow",
-        effect: { kind: "bonus_actions", value: 1 },
-      },
-      {
-        id: "clovis-orange-melee",
-        name: "+1 Ação Grátis: Corpo a Corpo",
-        description: "Concede uma ação gratuita de combate corpo a corpo por turno.",
-        trigger: "on_turn_start",
-        unlockAt: "orange",
-        effect: { kind: "bonus_actions", value: 1 },
-      },
-      {
-        id: "clovis-red-combat",
-        name: "+1 na Rolagem: Combate",
-        description: "+1 em todas as rolagens de combate.",
-        trigger: "before_attack",
-        unlockAt: "red",
-        effect: { kind: "accuracy_modifier", value: 1 },
-      },
-    ],
-  },
-  {
-    id: "nelly",
-    name: "Nelly",
-    maxHealth: 3,
-    baseActionsPerTurn: 3,
-    startingItemIds: ["short-sword"],
-    skills: [
-      {
-        id: "nelly-blue-move",
-        name: "+1 Ação Grátis: Movimento",
-        description: "1 movimento gratuito por turno.",
-        trigger: "before_move",
-        unlockAt: "blue",
-        effect: { kind: "free_move", value: 1 },
-      },
-      {
-        id: "nelly-yellow-action",
-        name: "+1 Ação",
-        description: "+1 ação no início do turno.",
-        trigger: "on_turn_start",
-        unlockAt: "yellow",
-        effect: { kind: "bonus_actions", value: 1 },
-      },
-      {
-        id: "nelly-orange-bloodlust",
-        name: "Sede de Sangue: Corpo a Corpo",
-        description: "Avança e golpeia em combate corpo a corpo com bônus.",
-        trigger: "before_attack",
-        unlockAt: "orange",
-        effect: { kind: "bonus_dice", value: 1 },
-      },
-      {
-        id: "nelly-red-hitrun",
-        name: "Bater e Correr",
-        description: "1 movimento gratuito após atacar.",
-        trigger: "after_attack",
-        unlockAt: "red",
-        effect: { kind: "free_move", value: 1 },
-      },
-    ],
-  },
-  {
-    id: "baldric",
-    name: "Baldric",
-    maxHealth: 3,
-    baseActionsPerTurn: 3,
-    startingItemIds: ["mana-blast"],
-    skills: [
-      {
-        id: "baldric-blue-spellcaster",
-        name: "Conjurador",
-        description: "+1 ação gratuita de magia por turno.",
-        trigger: "before_attack",
-        unlockAt: "blue",
-        effect: { kind: "bonus_dice", value: 1 },
-      },
-      {
-        id: "baldric-yellow-action",
-        name: "+1 Ação",
-        description: "+1 ação no início do turno.",
-        trigger: "on_turn_start",
-        unlockAt: "yellow",
-        effect: { kind: "bonus_actions", value: 1 },
-      },
-      {
-        id: "baldric-orange-magic",
-        name: "+1 Ação Grátis: Magia",
-        description: "Concede uma ação gratuita de magia por turno.",
-        trigger: "on_turn_start",
-        unlockAt: "orange",
-        effect: { kind: "bonus_actions", value: 1 },
-      },
-      {
-        id: "baldric-red-magic-die",
-        name: "+1 dado: Magia",
-        description: "+1 dado em ataques mágicos.",
-        trigger: "before_attack",
-        unlockAt: "red",
-        effect: { kind: "bonus_dice", value: 1 },
-      },
-    ],
-  },
-  {
-    id: "ann",
-    name: "Ann",
-    maxHealth: 3,
-    baseActionsPerTurn: 3,
-    startingItemIds: ["short-sword"],
-    skills: [
-      {
-        id: "ann-blue-bloodlust",
-        name: "Sede de Sangue: Corpo a Corpo",
-        description: "Avança até 2 zonas para executar um ataque corpo a corpo.",
-        trigger: "before_attack",
-        unlockAt: "blue",
-        effect: { kind: "bonus_dice", value: 1 },
-      },
-      {
-        id: "ann-yellow-action",
-        name: "+1 Ação",
-        description: "+1 ação no início do turno.",
-        trigger: "on_turn_start",
-        unlockAt: "yellow",
-        effect: { kind: "bonus_actions", value: 1 },
-      },
-      {
-        id: "ann-orange-melee",
-        name: "+1 Ação Grátis: Corpo a Corpo",
-        description: "Concede uma ação gratuita de combate corpo a corpo.",
-        trigger: "on_turn_start",
-        unlockAt: "orange",
-        effect: { kind: "bonus_actions", value: 1 },
-      },
-      {
-        id: "ann-red-roll",
-        name: "+1 na Rolagem: Combate",
-        description: "+1 em todas as rolagens de combate.",
-        trigger: "before_attack",
-        unlockAt: "red",
-        effect: { kind: "accuracy_modifier", value: 1 },
-      },
-    ],
-  },
-  {
-    id: "samson",
-    name: "Samson",
-    maxHealth: 3,
-    baseActionsPerTurn: 3,
-    startingItemIds: ["hammer"],
-    skills: [
-      {
-        id: "samson-blue-ironhide",
-        name: "Pele de Ferro",
-        description: "Reduz em 1 o dano recebido em combate corpo a corpo.",
-        trigger: "before_damage",
-        unlockAt: "blue",
-        effect: { kind: "damage_reduction", value: 1 },
-      },
-      {
-        id: "samson-yellow-action",
-        name: "+1 Ação",
-        description: "+1 ação no início do turno.",
-        trigger: "on_turn_start",
-        unlockAt: "yellow",
-        effect: { kind: "bonus_actions", value: 1 },
-      },
-      {
-        id: "samson-orange-die",
-        name: "+1 dado: Combate",
-        description: "+1 dado em ataques de combate.",
-        trigger: "before_attack",
-        unlockAt: "orange",
-        effect: { kind: "bonus_dice", value: 1 },
-      },
-      {
-        id: "samson-red-damage",
-        name: "+1 Dano: Corpo a Corpo",
-        description: "Aumenta o dano dos ataques corpo a corpo.",
-        trigger: "before_attack",
-        unlockAt: "red",
-        effect: { kind: "accuracy_modifier", value: 1 },
-      },
-    ],
-  },
-  {
-    id: "silas",
-    name: "Silas",
-    maxHealth: 3,
-    baseActionsPerTurn: 3,
-    startingItemIds: ["short-bow"],
-    skills: [
-      {
-        id: "silas-blue-ranged",
-        name: "+1 na Rolagem: À Distância",
-        description: "+1 de precisão em ataques à distância.",
-        trigger: "before_attack",
-        unlockAt: "blue",
-        effect: { kind: "accuracy_modifier", value: 1 },
-      },
-      {
-        id: "silas-yellow-action",
-        name: "+1 Ação",
-        description: "+1 ação no início do turno.",
-        trigger: "on_turn_start",
-        unlockAt: "yellow",
-        effect: { kind: "bonus_actions", value: 1 },
-      },
-      {
-        id: "silas-orange-ranged",
-        name: "+1 Ação Grátis: À Distância",
-        description: "Concede uma ação gratuita de ataque à distância.",
-        trigger: "on_turn_start",
-        unlockAt: "orange",
-        effect: { kind: "bonus_actions", value: 1 },
-      },
-      {
-        id: "silas-red-ironrain",
-        name: "+1 dado: À Distância",
-        description: "+1 dado em ataques à distância.",
-        trigger: "before_attack",
-        unlockAt: "red",
-        effect: { kind: "bonus_dice", value: 1 },
-      },
-    ],
-  },
+const DEFAULT_CHARACTER_ORDER: readonly CoreSurvivorId[] = [
+  "clovis",
+  "nelly",
+  "baldric",
+  "ann",
+  "samson",
+  "silas",
 ];
 
-export const DEFAULT_ENEMY_DEFINITIONS: Readonly<Record<string, ExtendedEnemyDefinition>> = {
-  walker: {
-    typeId: "walker",
-    name: "Lerdo",
-    actionsPerActivation: 1,
-    damage: 1,
-    armor: 1,
-    maxHealth: 1,
-    minDamageToKill: 1,
-    ignoresArmor: false,
-    rewardXp: 1,
-  },
-  runner: {
-    typeId: "runner",
-    name: "Corredor",
-    actionsPerActivation: 2,
-    damage: 1,
-    armor: 1,
-    maxHealth: 1,
-    minDamageToKill: 1,
-    ignoresArmor: false,
-    rewardXp: 1,
-  },
-  fatty: {
-    typeId: "fatty",
-    name: "Balofo",
-    actionsPerActivation: 1,
-    damage: 1,
-    armor: 2,
-    maxHealth: 2,
-    minDamageToKill: 2,
-    ignoresArmor: false,
-    rewardXp: 1,
-  },
-  abomination: {
-    typeId: "abomination",
-    name: "Abominação",
-    actionsPerActivation: 1,
-    damage: 1,
-    armor: 3,
-    maxHealth: 3,
-    minDamageToKill: 3,
-    ignoresArmor: true,
-    rewardXp: 5,
-  },
-  necromancer: {
-    typeId: "necromancer",
-    name: "Necromante",
-    actionsPerActivation: 1,
-    damage: 1,
-    armor: 1,
-    maxHealth: 1,
-    minDamageToKill: 1,
-    ignoresArmor: false,
-    rewardXp: 1,
-  },
-};
+export const DEFAULT_CHARACTER_CATALOG: readonly CharacterDefinition[] =
+  DEFAULT_CHARACTER_ORDER.map((id) => CORE_SURVIVOR_DEFINITIONS[id]);
+
+export const DEFAULT_ENEMY_DEFINITIONS: Readonly<Record<string, ExtendedEnemyDefinition>> =
+  Object.fromEntries(
+    Object.entries(BLACK_PLAGUE_ENEMY_DEFINITIONS).map(([typeId, def]) => [
+      typeId,
+      {
+        ...def,
+        minDamageToKill: def.armor,
+      },
+    ]),
+  );

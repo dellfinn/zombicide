@@ -1,9 +1,17 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { CORE_SURVIVOR_DEFINITIONS, isCoreSurvivorId } from "../../characters/index.ts";
 import { BLACK_PLAGUE_WEAPON_PROFILES } from "../../combat/index.ts";
+import {
+  DEFAULT_MIN_DAMAGE_BY_CATEGORY,
+  DEFAULT_XP_BY_CATEGORY,
+} from "../../combat/weaponProfiles.ts";
+import { BLACK_PLAGUE_ENEMY_DEFINITIONS } from "../../enemies/index.ts";
+import { BLACK_PLAGUE_CORE_MINIATURES } from "../../spawning/index.ts";
 import {
   computeSpawnScalingRule,
   createPlayableMatch,
+  DEFAULT_CHARACTER_CATALOG,
   DEFAULT_ENEMY_DEFINITIONS,
   DEFAULT_EQUIPMENT_ENTRIES,
   DEFAULT_ITEM_DEFINITIONS,
@@ -353,5 +361,52 @@ void test("Regressão: Paridade estrutural 100% entre BLACK_PLAGUE_WEAPON_PROFIL
     } else {
       assert.notEqual(meta.hasMeleeProfile, true, `hasMeleeProfile indevido em "${weaponId}"`);
     }
+  }
+});
+
+void test("Regressão: Paridade estrutural 100% entre inimigos, sobreviventes core e estoque de miniaturas", () => {
+  // 1. Inimigos: DEFAULT_ENEMY_DEFINITIONS === BLACK_PLAGUE_ENEMY_DEFINITIONS + constantes de combate
+  assert.deepEqual(
+    new Set(Object.keys(DEFAULT_ENEMY_DEFINITIONS)),
+    new Set(Object.keys(BLACK_PLAGUE_ENEMY_DEFINITIONS)),
+  );
+  for (const [typeId, canonical] of Object.entries(BLACK_PLAGUE_ENEMY_DEFINITIONS)) {
+    const scenarioDef = DEFAULT_ENEMY_DEFINITIONS[typeId];
+    assert.equal(scenarioDef.name, canonical.name);
+    assert.equal(scenarioDef.actionsPerActivation, canonical.actionsPerActivation);
+    assert.equal(scenarioDef.damage, canonical.damage);
+    assert.equal(scenarioDef.armor, canonical.armor);
+    assert.equal(scenarioDef.maxHealth, canonical.maxHealth);
+    assert.equal(scenarioDef.minDamageToKill, canonical.armor);
+    assert.equal(scenarioDef.ignoresArmor, canonical.ignoresArmor);
+    assert.equal(scenarioDef.canSplit, canonical.canSplit);
+    assert.equal(scenarioDef.rewardXp, canonical.rewardXp);
+  }
+  for (const cat of ["walker", "runner", "necromancer", "fatty", "abomination"] as const) {
+    const canonical = BLACK_PLAGUE_ENEMY_DEFINITIONS[cat];
+    assert.equal(DEFAULT_MIN_DAMAGE_BY_CATEGORY[cat], canonical.armor);
+    assert.equal(DEFAULT_XP_BY_CATEGORY[cat], canonical.rewardXp);
+  }
+
+  // 2. Sobreviventes core: DEFAULT_CHARACTER_CATALOG deriva integralmente de CORE_SURVIVOR_DEFINITIONS
+  assert.equal(DEFAULT_CHARACTER_CATALOG.length, Object.keys(CORE_SURVIVOR_DEFINITIONS).length);
+  for (const charDef of DEFAULT_CHARACTER_CATALOG) {
+    assert.equal(isCoreSurvivorId(charDef.id), true);
+    if (isCoreSurvivorId(charDef.id)) {
+      assert.deepEqual(charDef, CORE_SURVIVOR_DEFINITIONS[charDef.id]);
+    }
+  }
+
+  // 3. Estoque de miniaturas nos 11 cenários deriva de BLACK_PLAGUE_CORE_MINIATURES
+  for (const spec of SCENARIO_CATALOG) {
+    const expectedResources =
+      spec.number === 0
+        ? { ...BLACK_PLAGUE_CORE_MINIATURES, necromancer: 0 }
+        : { ...BLACK_PLAGUE_CORE_MINIATURES };
+    assert.deepEqual(
+      spec.initialResources,
+      expectedResources,
+      `initialResources divergente em ${spec.id}`,
+    );
   }
 });
