@@ -27,4 +27,8 @@ export {
   type DebugSimulationEvent,
   type DebugStepSummary,
 } from "./debug/types.ts";
-export { debugRunZombieActivationStep } from "./debug/zombieActivation.ts";
+export {
+  debugRunZombieActivationStep,
+  debugRunZombieAttackStep,
+  debugRunZombieMoveStep,
+} from "./debug/zombieActivation.ts";

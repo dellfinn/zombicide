@@ -12,6 +12,8 @@ import {
   debugRunFullRoundEnd,
   debugRunSpawnStep,
   debugRunZombieActivationStep,
+  debugRunZombieAttackStep,
+  debugRunZombieMoveStep,
   debugSetSurvivorHealth,
   debugSetSurvivorXp,
   debugSetZoneNoise,
@@ -292,5 +294,69 @@ void describe("Debug Gameplay Loop Simulator (packages/engine/singleplayer/debug
         full.state.lastRoundResolution.enemyMoves.length > 0,
       "lastRoundResolution deve expor enemyMoves para a coreografia 3D",
     );
+  });
+
+  void it("permite ativar ataque de zumbis e movimento de zumbis separadamente sem interferir um no outro", () => {
+    const base = createDebugScenarioPreset("zombie_movement_and_split", {
+      scenarioId: 4,
+      seed: 808,
+    }).state;
+    const heroId = base.match.participants[0].characterId;
+    const heroZone = base.match.characters[heroId].zoneId;
+
+    const remoteBefore = base.match.enemies
+      .filter((e) => e.health > 0 && e.zoneId !== heroZone)
+      .map((e) => ({ id: e.id, zoneId: e.zoneId }));
+    assert.ok(remoteBefore.length > 0, "Preset deve conter zumbis fora da zona do herói");
+
+    // Spawna 1 walker na zona do herói para existir tanto ataque quanto movimento possível
+    const withAttacker = debugSpawnEnemy(base, {
+      typeId: "walker",
+      zoneId: heroZone,
+      count: 1,
+    }).state;
+    const healthBefore = Object.values(withAttacker.match.characters).reduce(
+      (acc, c) => acc + c.health,
+      0,
+    );
+
+    // 1) Só Dar Dano: ataca, mas não move zumbis distantes
+    const attackOnly = debugRunZombieAttackStep(withAttacker);
+    assert.equal(attackOnly.ok, true);
+    assert.ok(attackOnly.enemyAttacks.length > 0, "Modo attacks_only deve registrar ataques");
+    assert.equal(attackOnly.enemyMoves.length, 0, "Modo attacks_only não deve mover zumbis");
+    const healthAfterAttack = Object.values(attackOnly.state.match.characters).reduce(
+      (acc, c) => acc + c.health,
+      0,
+    );
+    assert.ok(
+      healthAfterAttack < healthBefore,
+      "Ataque isolado deve causar dano aos sobreviventes",
+    );
+    for (const remote of remoteBefore) {
+      const after = attackOnly.state.match.enemies.find((e) => e.id === remote.id);
+      assert.equal(
+        after?.zoneId,
+        remote.zoneId,
+        "Zumbi distante deve permanecer na mesma zona no modo attacks_only",
+      );
+    }
+    assert.equal(getDebugInvariants(attackOnly.state).poolValid, true);
+
+    // 2) Só Andar: move zumbis distantes, mas não causa dano
+    const moveOnly = debugRunZombieMoveStep(withAttacker);
+    assert.equal(moveOnly.ok, true);
+    assert.ok(moveOnly.enemyMoves.length > 0, "Modo moves_only deve registrar movimentos");
+    assert.equal(moveOnly.enemyAttacks.length, 0, "Modo moves_only não deve registrar ataques");
+    const healthAfterMove = Object.values(moveOnly.state.match.characters).reduce(
+      (acc, c) => acc + c.health,
+      0,
+    );
+    assert.equal(
+      healthAfterMove,
+      healthBefore,
+      "Movimento isolado não deve causar dano aos sobreviventes",
+    );
+    assert.equal(getDebugInvariants(moveOnly.state).poolValid, true);
   });
 });

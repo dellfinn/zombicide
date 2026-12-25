@@ -137,6 +137,8 @@ export interface ZombiesPhaseInput {
   readonly filterTypeId?: string;
   /** Quando `true`, pula o Step 4 (Necromancer Cabals Dark Ritual) — útil em Extra Activations intermediárias. */
   readonly skipCabals?: boolean;
+  /** Permite executar isoladamente apenas ataques (`attacks_only`) ou apenas movimentos (`moves_only`) no modo debug. */
+  readonly mode?: "full" | "attacks_only" | "moves_only";
 }
 
 export interface ZombieAttackRecord {

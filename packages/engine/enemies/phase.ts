@@ -55,12 +55,20 @@ export function resolveZombiesPhase(input: ZombiesPhaseInput): ZombiesPhaseResul
     compareIds,
   );
 
+  const mode = input.mode ?? "full";
+  const runAttacks = mode === "full" || mode === "attacks_only";
+  const runMoves = mode === "full" || mode === "moves_only";
+
   // STEP 1 — ATAQUES GLOBAIS
-  const attackedInStep1 = resolveGlobalAttackPass(ctx, activatedEnemyIds, "attack", 1);
+  const attackedInStep1 = runAttacks
+    ? resolveGlobalAttackPass(ctx, activatedEnemyIds, "attack", 1)
+    : new Set<string>();
 
   // STEP 2 — MOVIMENTOS GLOBAIS (apenas zumbis que NÃO atacaram no Step 1)
-  const moversInStep2 = activatedEnemyIds.filter((id) => !attackedInStep1.has(id));
-  resolveGlobalMovePass(ctx, moversInStep2, "move", 1);
+  if (runMoves) {
+    const moversInStep2 = activatedEnemyIds.filter((id) => !attackedInStep1.has(id));
+    resolveGlobalMovePass(ctx, moversInStep2, "move", 1);
+  }
 
   // STEP 3 — 2ª AÇÃO GLOBAL DOS RUNNERS (apenas Runners presentes no início)
   const eligibleRunners = activatedEnemyIds.filter((id) => {
@@ -73,18 +81,19 @@ export function resolveZombiesPhase(input: ZombiesPhaseInput): ZombiesPhaseResul
   });
 
   if (eligibleRunners.length > 0) {
-    const runnersAttackedStep3 = resolveGlobalAttackPass(
-      ctx,
-      eligibleRunners,
-      "runner_second_action",
-      2,
-    );
-    const runnersMoveStep3 = eligibleRunners.filter((id) => !runnersAttackedStep3.has(id));
-    resolveGlobalMovePass(ctx, runnersMoveStep3, "runner_second_action", 2);
+    const runnersAttackedStep3 = runAttacks
+      ? resolveGlobalAttackPass(ctx, eligibleRunners, "runner_second_action", 2)
+      : new Set<string>();
+    if (runMoves) {
+      const runnersMoveStep3 = eligibleRunners.filter((id) => !runnersAttackedStep3.has(id));
+      resolveGlobalMovePass(ctx, runnersMoveStep3, "runner_second_action", 2);
+    }
   }
 
   // STEP 4 — NECROMANCER CABALS DARK RITUAL (Range 0–1 no fim da Fase dos Zumbis)
-  resolveNecromancerCabalRitual(ctx);
+  if (runMoves) {
+    resolveNecromancerCabalRitual(ctx);
+  }
 
   const nextState: HordeState = {
     graph: input.graph,

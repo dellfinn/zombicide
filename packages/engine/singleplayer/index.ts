@@ -50,6 +50,8 @@ export {
   debugRunFullRoundEnd,
   debugRunSpawnStep,
   debugRunZombieActivationStep,
+  debugRunZombieAttackStep,
+  debugRunZombieMoveStep,
   debugSetSurvivorHealth,
   debugSetSurvivorXp,
   debugSetZoneNoise,

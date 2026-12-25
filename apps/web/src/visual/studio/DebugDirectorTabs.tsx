@@ -8,7 +8,8 @@ import {
   debugRunEndPhase,
   debugRunFullRoundEnd,
   debugRunSpawnStep,
-  debugRunZombieActivationStep,
+  debugRunZombieAttackStep,
+  debugRunZombieMoveStep,
   type DebugScenarioPresetId,
   type DebugStepSummary,
   type SoloMatchState,
@@ -113,9 +114,10 @@ function LoopPhaseButtons({
   readonly onApply: (summary: DebugStepSummary) => void;
 }) {
   const steps = [
-    { label: "1. Ativar Zumbis (Atacar & Andar)", run: debugRunZombieActivationStep },
-    { label: "2. Comprar Cartas & Spawnar", run: debugRunSpawnStep },
-    { label: "3. End Phase (Recarregar & Nova Rodada)", run: debugRunEndPhase },
+    { label: "1. Atacar Zumbis (Só Dar Dano)", run: debugRunZombieAttackStep },
+    { label: "2. Mover Zumbis (Só Andar)", run: debugRunZombieMoveStep },
+    { label: "3. Comprar Cartas & Spawnar", run: debugRunSpawnStep },
+    { label: "4. End Phase (Recarregar & Nova Rodada)", run: debugRunEndPhase },
   ];
   return (
     <div className={styles.section}>
