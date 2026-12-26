@@ -12,7 +12,7 @@ Tela inicial de *Vigília de Cinzas* (*Zombicide: Black Plague 3D*) com palco ci
 
 ## Áudio do Menu (`apps/web/src/audio/homeAudio.ts` + `useHomeAudio.ts`)
 
-- **Trilha sonora orquestral**: playlist rotativa com crossfade suave utilizando faixas licenciadas já versionadas em `public/audio/` (`dark-bishop.mp3`, `necromancy.mp3`, `exploration.mp3`, `tension-alt.ogg`, `exploration-alt.ogg`).
+- **Trilha sonora orquestral exclusiva do menu**: playlist rotativa com crossfade suave utilizando 4 faixas dedicadas em `public/audio/` (`home-theme-amulet.mp3`, `home-theme-tragic.ogg`, `home-theme-choir.mp3`, `home-theme-soliloquy.mp3`), distintas das trilhas da partida.
 - **Ambiência procedural (Web Audio API)**: braseiro crepitante, vento noturno nas muralhas e sino medieval de bronze na ativação inicial.
 - **SFX táteis de interface**: `hover` metálico suave (com *throttle* e leve variação de pitch), `primary`, `select`, `parchment`, `discard` e `track`.
 - **Integração com Configurações**: reage em tempo real a `masterVolume`, `musicVolume`, `sfxVolume`, `graphicsQuality`, `enableFilmGrain` e `reducedMotion`, e permanece silencioso em ambientes automatizados (`isAutomatedBrowserEnvironment()`).

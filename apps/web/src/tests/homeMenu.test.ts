@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
+import { tracks as gameplayTracks } from "../audio/catalog.ts";
 import {
   HOME_SOUNDTRACK_PLAYLIST,
   HOME_UI_SFX_FILES,
@@ -18,14 +19,20 @@ import {
 } from "../visual/home/homeContent.ts";
 
 describe("Menu Principal cinematográfico — áudio e apresentação", () => {
-  it("referencia apenas arquivos de áudio existentes em public/audio", () => {
+  it("referencia apenas arquivos de áudio existentes em public/audio e usa trilhas exclusivas do menu", () => {
     const audioDir = fileURLToPath(new URL("../../public/audio/", import.meta.url));
+    const gameplayMusicFiles = new Set<string>(Object.values(gameplayTracks).flat());
     assert.ok(HOME_SOUNDTRACK_PLAYLIST.length >= 4);
     for (const track of HOME_SOUNDTRACK_PLAYLIST) {
       assert.equal(
         existsSync(`${audioDir}${track.file}`),
         true,
         `Faixa ausente em public/audio: ${track.file}`,
+      );
+      assert.equal(
+        gameplayMusicFiles.has(track.file),
+        false,
+        `Faixa do menu não deve reutilizar música da partida: ${track.file}`,
       );
     }
     for (const [kind, files] of Object.entries(HOME_UI_SFX_FILES)) {

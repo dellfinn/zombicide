@@ -9,34 +9,28 @@ export interface HomeSoundtrackEntry {
 
 export const HOME_SOUNDTRACK_PLAYLIST: readonly [HomeSoundtrackEntry, ...HomeSoundtrackEntry[]] = [
   {
-    id: "dark-bishop",
-    title: "Vigília Sombria",
-    subtitle: "Catedral em Chamas",
-    file: "dark-bishop.mp3",
+    id: "dark-amulet",
+    title: "Amuleto das Cinzas",
+    subtitle: "Tema Principal · Orquestra",
+    file: "home-theme-amulet.mp3",
   },
   {
-    id: "necromancy",
-    title: "Ecos da Necromancia",
-    subtitle: "Requiem das Cinzas",
-    file: "necromancy.mp3",
+    id: "tragic-watch",
+    title: "Vigília Trágica",
+    subtitle: "Sinos da Cidadela",
+    file: "home-theme-tragic.ogg",
   },
   {
-    id: "exploration",
-    title: "Brumas da Cidadela",
-    subtitle: "Patrulha Noturna",
-    file: "exploration.mp3",
+    id: "catacomb-choir",
+    title: "Coro das Catacumbas",
+    subtitle: "Requiem Medieval",
+    file: "home-theme-choir.mp3",
   },
   {
-    id: "wraiths",
-    title: "Espectros do Inverno",
-    subtitle: "Cerco nos Muros",
-    file: "tension-alt.ogg",
-  },
-  {
-    id: "whispers",
-    title: "Sussurros na Névoa",
-    subtitle: "Antes da Horda",
-    file: "exploration-alt.ogg",
+    id: "soliloquy-watch",
+    title: "Solilóquio da Guarda",
+    subtitle: "Antes do Cerco",
+    file: "home-theme-soliloquy.mp3",
   },
 ];
 
