@@ -22,11 +22,16 @@ export function resolveDracoDecoderPath(baseUrl?: string): string {
   return `${normalizedBase}draco/`;
 }
 
-function getSharedLoader(): GLTFLoader {
+export function getSharedGltfLoader(): GLTFLoader {
   if (!sharedLoader) {
     sharedLoader = new GLTFLoader();
     sharedDracoLoader = new DRACOLoader();
     sharedDracoLoader.setDecoderPath(resolveDracoDecoderPath());
+    const cores =
+      typeof navigator !== "undefined" && typeof navigator.hardwareConcurrency === "number"
+        ? navigator.hardwareConcurrency
+        : 4;
+    sharedDracoLoader.setWorkerLimit(Math.min(8, Math.max(4, cores - 2)));
     sharedLoader.setDRACOLoader(sharedDracoLoader);
   }
   return sharedLoader;
@@ -42,7 +47,7 @@ export function loadGltfAsset(url: string): Promise<GLTF> {
     return existing;
   }
 
-  const loader = getSharedLoader();
+  const loader = getSharedGltfLoader();
   const promise = new Promise<GLTF>((resolve, reject) => {
     loader.load(url, resolve, undefined, reject);
   });

@@ -55,11 +55,46 @@ export function createThreePbrTextureLoader(options?: {
     });
 }
 
+let sharedAlbedoPlaceholder: THREE.DataTexture | null = null;
+let sharedNormalPlaceholder: THREE.DataTexture | null = null;
+let sharedRoughnessPlaceholder: THREE.DataTexture | null = null;
+
+function createSolid1x1Texture(
+  r: number,
+  g: number,
+  b: number,
+  a: number,
+  isColor: boolean,
+): THREE.DataTexture {
+  const tex = new THREE.DataTexture(new Uint8Array([r, g, b, a]), 1, 1, THREE.RGBAFormat);
+  tex.colorSpace = isColor ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function getSharedPlaceholderTextures() {
+  sharedAlbedoPlaceholder ??= createSolid1x1Texture(255, 255, 255, 255, true);
+  sharedNormalPlaceholder ??= createSolid1x1Texture(128, 128, 255, 255, false);
+  sharedRoughnessPlaceholder ??= createSolid1x1Texture(255, 255, 255, 255, false);
+  return {
+    albedo: sharedAlbedoPlaceholder,
+    normal: sharedNormalPlaceholder,
+    roughness: sharedRoughnessPlaceholder,
+  };
+}
+
 export const THREE_MATERIAL_FACTORY: PbrMaterialFactory<THREE.Texture, THREE.MeshStandardMaterial> =
   {
     createVariantMaterial(style: FallbackMaterialStyle): THREE.MeshStandardMaterial {
+      const placeholders = getSharedPlaceholderTextures();
       return new THREE.MeshStandardMaterial({
         color: style.color,
+        map: placeholders.albedo,
+        normalMap: placeholders.normal,
+        normalScale: new THREE.Vector2(0.85, 0.85),
+        roughnessMap: placeholders.roughness,
         roughness: style.roughness,
         metalness: style.metalness,
       });

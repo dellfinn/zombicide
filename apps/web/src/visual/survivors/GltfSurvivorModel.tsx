@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import type * as THREE from "three";
-import type { VisualAnimationState } from "../animations";
-import { loadModelWithAnimations } from "../assets";
+import { CharacterAnimationController, type VisualAnimationState } from "../animations";
+import { loadGltfAsset, loadModelWithAnimations } from "../assets";
 import { resolveEquipmentLoadoutWithFallback } from "../equipment/handModels";
 export {
   resolveEquipmentLoadoutWithFallback,
@@ -99,7 +99,7 @@ function finalizeLoadedSurvivor(
 function useGltfSurvivorLoader(
   model: GltfSurvivorModelProps["model"],
   validUrl: string | null,
-  validAnimUrl: string | undefined,
+  deferModelLoad: boolean,
   stateRef: React.RefObject<SurvivorMutableRefs>,
   invalidate: () => void,
   onStatusChange?: GltfSurvivorModelProps["onStatusChange"],
@@ -107,6 +107,7 @@ function useGltfSurvivorLoader(
   const [loadedEntry, setLoadedEntry] = useState<{ url: string; root: THREE.Group } | null>(null);
 
   useEffect(() => {
+    if (deferModelLoad) return () => {};
     let cancelled = false;
     const state = stateRef.current;
     if (validUrl === null) {
@@ -116,7 +117,7 @@ function useGltfSurvivorLoader(
       onStatusChange?.(hasUrl ? "fallback" : "procedural");
     } else {
       onStatusChange?.("loading");
-      loadModelWithAnimations(validUrl, validAnimUrl)
+      loadModelWithAnimations(validUrl)
         .then(({ scene, animations }) => {
           if (cancelled) return null;
           const root = finalizeLoadedSurvivor(scene, animations, model, state);
@@ -137,9 +138,45 @@ function useGltfSurvivorLoader(
       cancelled = true;
       disposeSurvivorState(state);
     };
-  }, [validUrl, validAnimUrl, model, invalidate, onStatusChange, stateRef]);
+  }, [validUrl, deferModelLoad, model, invalidate, onStatusChange, stateRef]);
 
   return validUrl !== null && loadedEntry?.url === validUrl ? loadedEntry.root : null;
+}
+
+function useSurvivorDeferredAnimations(
+  stateRef: React.RefObject<SurvivorMutableRefs>,
+  loadedRoot: THREE.Group | null,
+  validAnimUrl: string | undefined,
+  deferSecondaryAssets: boolean,
+  invalidate: () => void,
+): void {
+  useEffect(() => {
+    if (deferSecondaryAssets || !loadedRoot || validAnimUrl === undefined) return () => {};
+    let cancelled = false;
+    void loadGltfAsset(validAnimUrl)
+      .then((animGltf) => {
+        if (cancelled || animGltf.animations.length === 0) return false;
+        const state = stateRef.current;
+        const scene = state.characterScene;
+        if (!scene) return false;
+        state.controller?.dispose();
+        const controller: AnimationControllerWithStance = new CharacterAnimationController(
+          scene,
+          animGltf.animations,
+          { defaultFadeSec: 0.14 },
+        );
+        initSurvivorController(controller, state);
+        state.controller = controller;
+        invalidate();
+        return true;
+      })
+      .catch(() => {
+        /* ignora falha de animação externa mantendo a malha base */
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [loadedRoot, validAnimUrl, deferSecondaryAssets, invalidate, stateRef]);
 }
 
 function useSurvivorSyncEffects(
@@ -176,9 +213,11 @@ function useSurvivorEquipmentAttachment(
   equippedIds: readonly string[],
   activeStance: EquipmentStance,
   heroId: string,
+  deferSecondaryAssets: boolean,
   invalidate: () => void,
 ): void {
   useEffect(() => {
+    if (deferSecondaryAssets) return () => {};
     let cancelled = false;
     const scene = stateRef.current.characterScene;
     if (scene && loadedRoot) {
@@ -196,11 +235,18 @@ function useSurvivorEquipmentAttachment(
     return () => {
       cancelled = true;
     };
-  }, [loadedRoot, equippedIds, activeStance, heroId, invalidate, stateRef]);
+  }, [loadedRoot, equippedIds, activeStance, heroId, deferSecondaryAssets, invalidate, stateRef]);
 }
 
 function useGltfSurvivorRuntime(props: GltfSurvivorModelProps) {
-  const { model, animationState = "IDLE", equippedHandItemIds, reducedMotion = false } = props;
+  const {
+    model,
+    animationState = "IDLE",
+    equippedHandItemIds,
+    reducedMotion = false,
+    deferSecondaryAssets = false,
+    deferModelLoad = false,
+  } = props;
   const invalidate = useThree((s) => s.invalidate);
   const stateRef = useRef<SurvivorMutableRefs>({
     characterScene: null,
@@ -225,10 +271,17 @@ function useGltfSurvivorRuntime(props: GltfSurvivorModelProps) {
   const loadedRoot = useGltfSurvivorLoader(
     model,
     validUrl,
-    validAnimUrl,
+    deferModelLoad,
     stateRef,
     invalidate,
     props.onStatusChange,
+  );
+  useSurvivorDeferredAnimations(
+    stateRef,
+    loadedRoot,
+    validAnimUrl,
+    deferSecondaryAssets,
+    invalidate,
   );
   useSurvivorSyncEffects(stateRef, activeStance, animationState, reducedMotion, invalidate);
   useSurvivorEquipmentAttachment(
@@ -237,6 +290,7 @@ function useGltfSurvivorRuntime(props: GltfSurvivorModelProps) {
     equippedIds,
     activeStance,
     heroId,
+    deferSecondaryAssets,
     invalidate,
   );
   useFrame((_, delta) => {

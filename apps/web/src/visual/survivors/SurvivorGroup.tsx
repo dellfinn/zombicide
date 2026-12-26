@@ -1,6 +1,6 @@
 import { Html } from "../HtmlOverlay";
 import styles from "./survivors.module.css";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { DEFAULT_MINIATURE_BASE_RADIUS } from "./constants";
 import { createProceduralResourcePool } from "./proceduralAssets";
 import { ZoneCrowdBadge } from "./SurvivorIndicators";
@@ -162,6 +162,7 @@ export function SurvivorsLayer({
   layoutOptions,
   labelMode = "always",
   reducedMotion = false,
+  deferSecondaryAssets = false,
   moveLerpSpeed = 4.2,
   showCrowdBadge = true,
   onSelect,
@@ -235,24 +236,48 @@ export function SurvivorsLayer({
     return { miniaturePlacements: placements, zoneOverlays: overlays };
   }, [groupedByZone, zoneBoundsById, contestedZoneIds, layoutOptions, baseRadius, labelMode]);
 
+  const [hydratedSecondaryCount, setHydratedSecondaryCount] = useState(() =>
+    deferSecondaryAssets ? 0 : miniaturePlacements.length,
+  );
+  const effectiveHydratedCount = deferSecondaryAssets ? 0 : hydratedSecondaryCount;
+
+  useEffect(() => {
+    if (deferSecondaryAssets || hydratedSecondaryCount >= miniaturePlacements.length) {
+      return () => {};
+    }
+    const timerId = window.setTimeout(() => {
+      setHydratedSecondaryCount((prev) => Math.min(miniaturePlacements.length, prev + 1));
+    }, 70);
+    return () => {
+      window.clearTimeout(timerId);
+    };
+  }, [deferSecondaryAssets, hydratedSecondaryCount, miniaturePlacements.length]);
+
   return (
     <group name="survivors-board-layer">
-      {miniaturePlacements.map(({ entry, worldPosition, scaleFactor, groupedNames }) => (
-        <SurvivorMiniature
-          key={entry.state.entityId}
-          state={entry.state}
-          model={entry.model}
-          position={worldPosition}
-          scale={scaleFactor}
-          labelMode={groupedNames ? "none" : labelMode}
-          reducedMotion={reducedMotion}
-          moveLerpSpeed={moveLerpSpeed}
-          resourcePool={pool}
-          onSelect={onSelect}
-          onHoverChange={onHoverChange}
-          onModelStatusChange={onModelStatusChange}
-        />
-      ))}
+      {miniaturePlacements.map(({ entry, worldPosition, scaleFactor, groupedNames }, idx) => {
+        const isHydrated = idx < effectiveHydratedCount;
+        const deferThisHeroSecondary = !isHydrated;
+        const deferThisHeroModel = !entry.state.isActiveTurn && deferThisHeroSecondary;
+        return (
+          <SurvivorMiniature
+            key={entry.state.entityId}
+            state={entry.state}
+            model={entry.model}
+            position={worldPosition}
+            scale={scaleFactor}
+            labelMode={groupedNames ? "none" : labelMode}
+            reducedMotion={reducedMotion}
+            deferSecondaryAssets={deferThisHeroSecondary}
+            deferModelLoad={deferThisHeroModel}
+            moveLerpSpeed={moveLerpSpeed}
+            resourcePool={pool}
+            onSelect={onSelect}
+            onHoverChange={onHoverChange}
+            onModelStatusChange={onModelStatusChange}
+          />
+        );
+      })}
       {zoneOverlays.map(({ zoneId, zoneBounds, entries, groupedNames, summary }) => (
         <group key={zoneId} name={`survivor-zone-overlays-${zoneId}`}>
           {groupedNames && <SurvivorPartyNames center={zoneBounds.center} survivors={entries} />}

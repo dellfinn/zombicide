@@ -30,6 +30,7 @@ export interface ModularFloorRendererProps {
   readonly gridSize?: number;
   readonly receiveShadow?: boolean;
   readonly castShadow?: boolean;
+  readonly deferDecals?: boolean;
   readonly onTextureStateChange?: (event: ModularTextureStateEvent) => void;
 }
 
@@ -91,10 +92,12 @@ function useModularSharedResources() {
 
 function useModularMaterialPool(
   manifest: FloorTextureManifest | undefined,
+  deferDecals: boolean,
   invalidate: () => void,
   onTextureStateChange: ((event: ModularTextureStateEvent) => void) | undefined,
 ): ThreePbrMaterialPool {
   const [listenerHub] = useState(() => new TextureStateListenerHub());
+  const [initialDeferDetails] = useState(() => deferDecals);
 
   useEffect(() => {
     listenerHub.setListener(onTextureStateChange);
@@ -104,11 +107,18 @@ function useModularMaterialPool(
     () =>
       createThreePbrMaterialPool({
         manifest,
+        deferDetailChannels: initialDeferDetails,
         onInvalidate: invalidate,
         onStateChange: listenerHub.emit,
       }),
-    [manifest, invalidate, listenerHub],
+    [manifest, initialDeferDetails, invalidate, listenerHub],
   );
+
+  useEffect(() => {
+    if (!deferDecals) {
+      materialPool.flushDetailChannels?.();
+    }
+  }, [deferDecals, materialPool]);
 
   useEffect(() => {
     return () => {
@@ -204,6 +214,7 @@ export function ModularFloorRenderer(props: ModularFloorRendererProps) {
   const sharedResources = useModularSharedResources();
   const materialPool = useModularMaterialPool(
     props.manifest,
+    props.deferDecals === true,
     invalidate,
     props.onTextureStateChange,
   );
@@ -233,6 +244,7 @@ export function ModularFloorRenderer(props: ModularFloorRendererProps) {
         sharedUnitBox={sharedResources.unitBox}
         receiveShadow={receiveShadow}
         castShadow={castShadow}
+        deferDecals={props.deferDecals}
       />
     </group>
   );

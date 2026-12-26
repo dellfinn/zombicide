@@ -32,6 +32,7 @@ export interface PbrResourcePool<TMaterial extends DisposableMaterial> {
   getDecalMaterial(decalId: string, opacity?: number): TMaterial;
   getAssetState(assetKey: string): ModularTextureLoadState;
   isDecalLoaded(decalId: string): boolean;
+  flushDetailChannels?(): void;
   getStats(): PbrResourcePoolStats;
   disposeAll(): void;
 }
@@ -45,6 +46,7 @@ export interface CreatePbrResourcePoolOptions<
   readonly manifest?: FloorTextureManifest;
   readonly loadTexture: PbrTextureLoaderFn<TTexture>;
   readonly materialFactory: PbrMaterialFactory<TTexture, TMaterial>;
+  readonly deferDetailChannels?: boolean;
   readonly onInvalidate?: () => void;
   readonly onStateChange?: (event: ModularTextureStateEvent) => void;
 }
@@ -53,6 +55,7 @@ export interface CreateThreePbrMaterialPoolOptions {
   readonly manifest?: FloorTextureManifest;
   readonly anisotropy?: number;
   readonly crossOrigin?: string;
+  readonly deferDetailChannels?: boolean;
   readonly onInvalidate?: () => void;
   readonly onStateChange?: (event: ModularTextureStateEvent) => void;
 }

@@ -229,11 +229,11 @@ async function compileGroupInScene(
   try {
     // No WebGPURenderer, chamar compile()/compileAsync() em paralelo ao render loop do R3F
     // pode deixar pipelineData.pipeline undefined no frame seguinte. Em vez disso, mantemos
-    // o grupo micro-escalado fora de tela por 2 frames reais do render loop (ainda sob o
+    // o grupo micro-escalado fora de tela por 1 frame real do render loop (ainda sob o
     // overlay de carregamento) para que o WebGPU compile todos os shaders WGSL e pipelines
     // com segurança antes da primeira ação do jogador.
     if (isWebGpuRenderer(gl)) {
-      await waitFrames(2);
+      await waitFrames(1);
       return !isCancelled();
     }
     gl.compile(scene, camera);
@@ -256,6 +256,21 @@ export async function warmupBoardShaders(
   const loader = options.loadAsset ?? loadGltfAsset;
   const waitFrames = options.waitFrames ?? defaultWaitAnimationFrames;
 
+  // Inicia o carregamento dos GLBs de inimigos em paralelo com o warmup procedural
+  const assets = preloadGltf ? collectWarmupEnemyAssetUrls() : [];
+  const animationUrls = new Set<string>();
+  for (const item of assets) {
+    if (item.animationUrl !== undefined && item.animationUrl.length > 0) {
+      animationUrls.add(item.animationUrl);
+    }
+  }
+  const gltfLoadPromise = preloadGltf
+    ? Promise.all([
+        Promise.allSettled(assets.map((item) => loader(item.modelUrl))),
+        Promise.allSettled([...animationUrls].map((url) => loader(url))),
+      ])
+    : null;
+
   const { group: proceduralGroup, dispose } = buildWarmupProceduralGroup(isWebGpuRenderer(gl));
   let proceduralCompiled = false;
   try {
@@ -271,22 +286,11 @@ export async function warmupBoardShaders(
     dispose();
   }
 
-  if (!preloadGltf || isCancelled()) {
+  if (!preloadGltf || gltfLoadPromise === null || isCancelled()) {
     return { proceduralCompiled, gltfModelsPreloaded: 0, gltfModelsCompiled: 0 };
   }
 
-  const assets = collectWarmupEnemyAssetUrls();
-  const animationUrls = new Set<string>();
-  for (const item of assets) {
-    if (item.animationUrl !== undefined && item.animationUrl.length > 0) {
-      animationUrls.add(item.animationUrl);
-    }
-  }
-
-  const [modelResults] = await Promise.all([
-    Promise.allSettled(assets.map((item) => loader(item.modelUrl))),
-    Promise.allSettled([...animationUrls].map((url) => loader(url))),
-  ]);
+  const [modelResults] = await gltfLoadPromise;
 
   if (isCancelled()) {
     return { proceduralCompiled, gltfModelsPreloaded: 0, gltfModelsCompiled: 0 };
@@ -317,4 +321,78 @@ export async function warmupBoardShaders(
     gltfModelsPreloaded,
     gltfModelsCompiled: compiled ? gltfModelsPreloaded : 0,
   };
+}
+
+/**
+ * Aquece em segundo plano (pós-`isSceneReady`) os shaders WebGPU dos 5 arquétipos
+ * base de inimigos, 1 modelo por vez com folga entre frames para não gerar stutter
+ * no gameplay nem travar o loading inicial.
+ */
+export async function warmupEnemyGltfModelsStaggered(
+  gl: WarmupRendererLike,
+  scene: THREE.Scene,
+  camera: THREE.Camera,
+  options: ShaderWarmupOptions & { readonly delayBetweenModelsMs?: number } = {},
+): Promise<{ readonly gltfModelsPreloaded: number; readonly gltfModelsCompiled: number }> {
+  const isCancelled = options.isCancelled ?? (() => false);
+  const loader = options.loadAsset ?? loadGltfAsset;
+  const waitFrames = options.waitFrames ?? defaultWaitAnimationFrames;
+  const delayMs = options.delayBetweenModelsMs ?? 140;
+
+  const assets = collectWarmupEnemyAssetUrls();
+  const loadedAnimUrls = new Set<string>();
+
+  let gltfModelsPreloaded = 0;
+  let gltfModelsCompiled = 0;
+
+  const warmOne = async (item: WarmupAssetUrls): Promise<void> => {
+    if (isCancelled()) return;
+    let loaded: WarmupGltfLike | null = null;
+    try {
+      loaded = await loader(item.modelUrl);
+    } catch {
+      loaded = null;
+    }
+    if (loaded === null || isCancelled()) return;
+    gltfModelsPreloaded += 1;
+
+    const singleGroup = new THREE.Group();
+    singleGroup.name = `shader-warmup-enemy-${item.id}`;
+    singleGroup.position.set(0, WARMUP_OFFSCREEN_Y, 0);
+    singleGroup.scale.setScalar(WARMUP_MICRO_SCALE);
+    const cloned = cloneSkinned(loaded.scene);
+    cloned.traverse(configureWarmupNode);
+    singleGroup.add(cloned);
+
+    const ok = await compileGroupInScene(gl, scene, camera, singleGroup, isCancelled, waitFrames);
+    singleGroup.clear();
+    if (ok) {
+      gltfModelsCompiled += 1;
+    }
+
+    if (
+      item.animationUrl !== undefined &&
+      item.animationUrl.length > 0 &&
+      !loadedAnimUrls.has(item.animationUrl) &&
+      !isCancelled()
+    ) {
+      loadedAnimUrls.add(item.animationUrl);
+      void loader(item.animationUrl).catch(() => {
+        /* ignora falha silenciosamente em segundo plano */
+      });
+    }
+
+    if (delayMs > 0 && !isCancelled()) {
+      await new Promise<void>((resolve) => {
+        setTimeout(resolve, delayMs);
+      });
+    }
+  };
+
+  await assets.reduce<Promise<void>>(
+    (chain, item) => chain.then(() => warmOne(item)),
+    Promise.resolve(),
+  );
+
+  return { gltfModelsPreloaded, gltfModelsCompiled };
 }

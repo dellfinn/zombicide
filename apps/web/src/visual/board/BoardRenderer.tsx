@@ -39,6 +39,7 @@ export interface BoardRendererProps {
   readonly showTableFrame?: boolean;
   readonly receiveShadow?: boolean;
   readonly castShadow?: boolean;
+  readonly deferDecals?: boolean;
   readonly onBoundsChange?: (bounds: BoardBounds) => void;
   readonly onTileClick?: (event: BoardTileInteractionEvent) => void;
   readonly onTileHover?: (event: BoardTileInteractionEvent | null) => void;
@@ -188,6 +189,7 @@ export function BoardRenderer(props: BoardRendererProps) {
           tileThickness={s.tileThickness}
           receiveShadow={receiveShadow}
           castShadow={castShadow}
+          deferDecals={props.deferDecals}
           onTextureStateChange={props.onModularTextureStateChange}
         />
       ) : (

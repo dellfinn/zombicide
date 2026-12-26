@@ -26,8 +26,8 @@ import {
 import styles from "../GameApp.module.css";
 import { RenderCounterProbe } from "../perf/renderProfiler";
 import { recordShaderWarmupStats, registerWebGlRendererForPerf } from "../perf/runtimeMetrics";
-import { preloadBoardSceneAssets } from "../perf/scenePreload";
-import { warmupBoardShaders } from "../perf/shaderWarmup";
+import { preloadBoardSceneAssets, schedulePostReadyPrewarm } from "../perf/scenePreload";
+import { warmupBoardShaders, warmupEnemyGltfModelsStaggered } from "../perf/shaderWarmup";
 import { BoardRenderer, DEFAULT_TILE_SIZE, type FloorRenderMode } from "../visual/board";
 import { CameraController, CameraProvider } from "../visual/camera";
 import {
@@ -86,37 +86,63 @@ function useDocumentHidden(): boolean {
   return isHidden;
 }
 
-function BoardShaderWarmup({ onWarmupComplete }: { readonly onWarmupComplete: () => void }) {
+function BoardShaderWarmup({
+  isPreloadDone,
+  isSceneReady,
+  onWarmupComplete,
+}: {
+  readonly isPreloadDone: boolean;
+  readonly isSceneReady: boolean;
+  readonly onWarmupComplete: () => void;
+}) {
   const gl = useThree((state) => state.gl);
   const scene = useThree((state) => state.scene);
   const camera = useThree((state) => state.camera);
+  const invalidate = useThree((state) => state.invalidate);
 
   useEffect(() => {
+    if (!isPreloadDone) return () => {};
     let cancelled = false;
-    const rafId = requestAnimationFrame(() => {
-      if (cancelled) return;
-      const runWarmup = async () => {
-        const t0 = performance.now();
-        try {
-          const res = await warmupBoardShaders(gl, scene, camera, { isCancelled: () => cancelled });
-          if (cancelled) return;
-          recordShaderWarmupStats({
-            ...res,
-            durationMs: Math.round((performance.now() - t0) * 100) / 100,
-          });
-        } finally {
-          if (!cancelled) {
-            onWarmupComplete();
-          }
+    invalidate();
+    const runWarmup = async () => {
+      const t0 = performance.now();
+      try {
+        const res = await warmupBoardShaders(gl, scene, camera, {
+          preloadGltf: false,
+          isCancelled: () => cancelled,
+        });
+        if (cancelled) return;
+        recordShaderWarmupStats({
+          ...res,
+          durationMs: Math.round((performance.now() - t0) * 100) / 100,
+        });
+      } finally {
+        if (!cancelled) {
+          onWarmupComplete();
         }
-      };
-      void runWarmup();
-    });
+      }
+    };
+    void runWarmup();
     return () => {
       cancelled = true;
-      cancelAnimationFrame(rafId);
     };
-  }, [gl, scene, camera, onWarmupComplete]);
+  }, [gl, scene, camera, invalidate, isPreloadDone, onWarmupComplete]);
+
+  useEffect(() => {
+    if (!isSceneReady) return () => {};
+    let cancelled = false;
+    const timerId = setTimeout(() => {
+      if (cancelled) return;
+      void warmupEnemyGltfModelsStaggered(gl, scene, camera, {
+        isCancelled: () => cancelled,
+        delayBetweenModelsMs: 140,
+      });
+    }, 200);
+    return () => {
+      cancelled = true;
+      clearTimeout(timerId);
+    };
+  }, [gl, scene, camera, isSceneReady]);
 
   return null;
 }
@@ -300,24 +326,26 @@ export const GameBoardCanvas = memo(function GameBoardCanvas({
   const [isCanvasCreated, setIsCanvasCreated] = useState(false);
   const [isPreloadDone, setIsPreloadDone] = useState(false);
   const [isWarmupDone, setIsWarmupDone] = useState(false);
+  const [postReadyStage, setPostReadyStage] = useState<0 | 1 | 2 | 3 | 4 | 5>(0);
   const [preloadProgress, setPreloadProgress] = useState(5);
   const handleWarmupComplete = useCallback(() => {
     setIsWarmupDone(true);
   }, []);
 
-  const survivorAssetInputs = useMemo(
-    () =>
-      survivorEntries.map((entry) => ({
-        modelUrl: entry.model.modelUrl,
-        animationUrl: entry.model.animationUrl,
-      })),
-    [survivorEntries],
-  );
+  const survivorAssetInputs = useMemo(() => {
+    const activeEntry = survivorEntries.find((entry) => entry.state.isActiveTurn);
+    const priorityEntries = activeEntry ? [activeEntry] : survivorEntries.slice(0, 1);
+    return priorityEntries.map((entry) => ({
+      modelUrl: entry.model.modelUrl,
+    }));
+  }, [survivorEntries]);
 
   useEffect(() => {
     let cancelled = false;
     void preloadBoardSceneAssets({
       survivors: survivorAssetInputs,
+      includeEnemies: false,
+      includeVaults: false,
       isCancelled: () => cancelled,
       onProgress: ({ percent }) => {
         if (!cancelled) {
@@ -338,36 +366,73 @@ export const GameBoardCanvas = memo(function GameBoardCanvas({
   useEffect(() => {
     if (!isCanvasCreated || !isPreloadDone || !isWarmupDone) return () => {};
     let cancelled = false;
-    let rafId = 0;
-    let lastTs = performance.now();
-    let smoothStreak = 0;
-    const startedAt = lastTs;
-    const REQUIRED_SMOOTH_FRAMES = 3;
-    const SMOOTH_FRAME_THRESHOLD_MS = 80;
-    const MAX_SETTLE_WAIT_MS = 3000;
-
-    const step = (now: number) => {
+    let raf1 = 0;
+    let raf2 = 0;
+    // Aguarda 2 frames reais após o warmup para garantir que o 1º frame com
+    // suspendRendering=false já compilou e pintou antes de liberar a 1ª ação.
+    raf1 = window.requestAnimationFrame(() => {
       if (cancelled) return;
-      const dt = now - lastTs;
-      lastTs = now;
-      if (dt <= SMOOTH_FRAME_THRESHOLD_MS) {
-        smoothStreak += 1;
-      } else {
-        smoothStreak = 0;
-      }
-      if (smoothStreak >= REQUIRED_SMOOTH_FRAMES || now - startedAt >= MAX_SETTLE_WAIT_MS) {
-        setIsSceneReady(true);
-        return;
-      }
-      rafId = requestAnimationFrame(step);
-    };
-
-    rafId = requestAnimationFrame(step);
+      raf2 = window.requestAnimationFrame(() => {
+        if (!cancelled) {
+          setIsSceneReady(true);
+        }
+      });
+    });
     return () => {
       cancelled = true;
-      cancelAnimationFrame(rafId);
+      window.cancelAnimationFrame(raf1);
+      window.cancelAnimationFrame(raf2);
     };
   }, [isCanvasCreated, isPreloadDone, isWarmupDone, setIsSceneReady]);
+
+  useEffect(() => {
+    if (!isSceneReady || postReadyStage >= 5) return () => {};
+    let cancelled = false;
+    let raf1 = 0;
+    let raf2 = 0;
+    let timerId: number | null = null;
+    const delay =
+      postReadyStage === 0
+        ? 220
+        : postReadyStage === 1
+          ? 220
+          : postReadyStage === 2
+            ? 240
+            : postReadyStage === 3
+              ? 300
+              : 900;
+    const nextStage = (prev: 0 | 1 | 2 | 3 | 4 | 5): 0 | 1 | 2 | 3 | 4 | 5 => {
+      if (prev === 0) return 1;
+      if (prev === 1) return 2;
+      if (prev === 2) return 3;
+      if (prev === 3) return 4;
+      return 5;
+    };
+    raf1 = window.requestAnimationFrame(() => {
+      if (cancelled) return;
+      raf2 = window.requestAnimationFrame(() => {
+        if (cancelled) return;
+        timerId = window.setTimeout(() => {
+          if (!cancelled) {
+            setPostReadyStage(nextStage);
+          }
+        }, delay);
+      });
+    });
+    return () => {
+      cancelled = true;
+      window.cancelAnimationFrame(raf1);
+      window.cancelAnimationFrame(raf2);
+      if (timerId !== null) {
+        window.clearTimeout(timerId);
+      }
+    };
+  }, [isSceneReady, postReadyStage]);
+
+  useEffect(() => {
+    if (postReadyStage < 5) return () => {};
+    return schedulePostReadyPrewarm();
+  }, [postReadyStage]);
 
   const dpr = useMemo<[number, number]>(
     () => resolveEffectiveDprRange(graphicsQuality, maxDpr),
@@ -527,6 +592,7 @@ export const GameBoardCanvas = memo(function GameBoardCanvas({
             enableFilmGrain={enableFilmGrain}
             adaptiveDpr={adaptiveDpr}
             maxDprCap={dpr[1]}
+            suspendRendering={!isPreloadDone}
           />
           <CameraController
             boardBounds={cameraBoardBounds}
@@ -552,7 +618,11 @@ export const GameBoardCanvas = memo(function GameBoardCanvas({
             returnPosition={activeHeroPosition}
             reducedMotion={reducedMotion}
           />
-          <Atmosphere bounds={boardBounds} exclusionZones={outskirtsExclusionZones} />
+          <Atmosphere
+            bounds={boardBounds}
+            exclusionZones={outskirtsExclusionZones}
+            isSceneReady={postReadyStage >= 4}
+          />
           <BoardRenderer
             tiles={boardTiles}
             renderMode={floorRenderMode}
@@ -560,15 +630,20 @@ export const GameBoardCanvas = memo(function GameBoardCanvas({
             floorManifest={floorManifest}
             lighting={BOARD_LIGHTING}
             showTableFrame={false}
+            deferDecals={postReadyStage < 2}
           >
-            <Scenery tiles={boardTiles} tileSize={DEFAULT_TILE_SIZE} />
-            <BoardDecalsLayer
-              bounds={boardBounds}
-              zoneBoundsById={zoneBoundsById}
-              spawnZones={match.spawnZones}
-              beaconZones={match.beaconZones}
-              seed={matchSeed}
-            />
+            {postReadyStage >= 4 ? (
+              <Scenery tiles={boardTiles} tileSize={DEFAULT_TILE_SIZE} />
+            ) : null}
+            {postReadyStage >= 2 ? (
+              <BoardDecalsLayer
+                bounds={boardBounds}
+                zoneBoundsById={zoneBoundsById}
+                spawnZones={match.spawnZones}
+                beaconZones={match.beaconZones}
+                seed={matchSeed}
+              />
+            ) : null}
             <ActiveHeroLight position={activeHeroPosition} reducedMotion={reducedMotion} />
             <RoomShadows
               tiles={boardTiles}
@@ -576,13 +651,19 @@ export const GameBoardCanvas = memo(function GameBoardCanvas({
               darkZones={darkZones}
               tileSize={DEFAULT_TILE_SIZE}
             />
-            <BoardShaderWarmup onWarmupComplete={handleWarmupComplete} />
-            <EventEffectsLayer cues={cues} finish={finish} quality={graphicsQuality} />
-            <DoorGlowDecals
-              doors={doorPlacements}
-              tileSize={DEFAULT_TILE_SIZE}
-              reducedMotion={reducedMotion}
+            <BoardShaderWarmup
+              isPreloadDone={isPreloadDone}
+              isSceneReady={postReadyStage >= 5}
+              onWarmupComplete={handleWarmupComplete}
             />
+            <EventEffectsLayer cues={cues} finish={finish} quality={graphicsQuality} />
+            {postReadyStage >= 1 ? (
+              <DoorGlowDecals
+                doors={doorPlacements}
+                tileSize={DEFAULT_TILE_SIZE}
+                reducedMotion={reducedMotion}
+              />
+            ) : null}
             <NavigationLayer
               boardView={boardView}
               zoneBounds={zoneBoundsById}
@@ -609,6 +690,7 @@ export const GameBoardCanvas = memo(function GameBoardCanvas({
               zoneBoundsById={zoneBoundsById}
               contestedZoneIds={contestedZoneIds}
               reducedMotion={reducedMotion}
+              deferSecondaryAssets={postReadyStage < 3}
               onSelect={onSelectSurvivor}
             />
 
@@ -700,7 +782,7 @@ export const GameBoardCanvas = memo(function GameBoardCanvas({
                 );
               })}
 
-            {(match.missionDefinition.vaults ?? []).map((vault) => {
+            {(postReadyStage >= 1 ? (match.missionDefinition.vaults ?? []) : []).map((vault) => {
               if (!Object.hasOwn(zoneBoundsById, vault.zoneId)) return null;
               const vaultBounds = zoneBoundsById[vault.zoneId];
               const vaultState = match.mission.vaults?.[vault.id];

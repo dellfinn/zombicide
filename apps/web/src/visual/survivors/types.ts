@@ -252,6 +252,10 @@ export interface SurvivorMiniatureProps {
   readonly labelMode?: SurvivorLabelMode;
   /** Reduz animações contínuas (ex.: pulso de turno ativo). */
   readonly reducedMotion?: boolean;
+  /** Adia o download de animações e armas secundárias até a cena inicial ficar pronta. */
+  readonly deferSecondaryAssets?: boolean;
+  /** Adia o download do GLB corporal de heróis não-ativos até a cena inicial ficar pronta. */
+  readonly deferModelLoad?: boolean;
   /** Velocidade de interpolação de deslocamento entre zonas (padrão 10). */
   readonly moveLerpSpeed?: number;
   readonly onSelect?: (entityId: string, zoneId: string) => void;
@@ -278,6 +282,7 @@ export interface SurvivorsLayerProps extends SurvivorInteractionHandlers {
   readonly layoutOptions?: ZoneSlotLayoutOptions;
   readonly labelMode?: SurvivorLabelMode;
   readonly reducedMotion?: boolean;
+  readonly deferSecondaryAssets?: boolean;
   readonly moveLerpSpeed?: number;
   readonly showCrowdBadge?: boolean;
 }

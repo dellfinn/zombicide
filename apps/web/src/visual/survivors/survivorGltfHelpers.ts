@@ -51,6 +51,8 @@ export interface GltfSurvivorModelProps {
   readonly animationState?: VisualAnimationState;
   readonly equippedHandItemIds?: readonly string[];
   readonly reducedMotion?: boolean;
+  readonly deferSecondaryAssets?: boolean;
+  readonly deferModelLoad?: boolean;
   readonly onStatusChange?: (status: ModelLoadStatus) => void;
 }
 

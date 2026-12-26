@@ -142,8 +142,31 @@ export interface ProceduralPbrTextureSet {
 
 const pbrTextureCache = new Map<string, ProceduralPbrTextureSet>();
 const roughnessTextureCache = new Map<string, THREE.DataTexture>();
+const themedNodeMaterialCache = new Map<string, MeshStandardNodeMaterial>();
+const heightFogNodesCache = new Map<
+  string,
+  {
+    readonly colorNode: MeshStandardNodeMaterial["colorNode"];
+    readonly emissiveNode: MeshStandardNodeMaterial["emissiveNode"];
+  }
+>();
 
-const PBR_TEX_SIZE = 256;
+function createSharedHeightFogNodes() {
+  const heightNorm = clamp(positionWorld.y.sub(OUTSKIRTS_GROUND_Y).div(2.2), 0.0, 1.0);
+  const groundMist = pow(float(1.0).sub(heightNorm), 1.8).mul(0.28);
+  const mistTint = vec3(0.018, 0.028, 0.04);
+  const emissiveNode = mistTint.mul(groundMist);
+  return { groundMist, mistTint, emissiveNode };
+}
+
+let sharedHeightFogNodes: ReturnType<typeof createSharedHeightFogNodes> | null = null;
+
+function getSharedHeightFogNodes() {
+  sharedHeightFogNodes ??= createSharedHeightFogNodes();
+  return sharedHeightFogNodes;
+}
+
+const PBR_TEX_SIZE = 128;
 
 function hash2D(x: number, y: number, seed: number): number {
   let h = Math.trunc(
@@ -586,16 +609,25 @@ export function getProceduralRoughnessMap(kind: "stone" | "roof"): THREE.DataTex
 
 function applyHeightFogNodes(
   nodeMat: MeshStandardNodeMaterial,
+  cacheKey: string,
   baseColorHex: string,
   albedoMap: THREE.DataTexture | null,
 ): void {
-  const heightNorm = clamp(positionWorld.y.sub(OUTSKIRTS_GROUND_Y).div(2.2), 0.0, 1.0);
-  const groundMist = pow(float(1.0).sub(heightNorm), 1.8).mul(0.28);
-  const mistTint = vec3(0.018, 0.028, 0.04);
-
+  const existing = heightFogNodesCache.get(cacheKey);
+  if (existing) {
+    nodeMat.colorNode = existing.colorNode;
+    nodeMat.emissiveNode = existing.emissiveNode;
+    return;
+  }
+  const { groundMist, mistTint, emissiveNode } = getSharedHeightFogNodes();
   const surfaceColor = albedoMap ? texture(albedoMap).rgb : color(baseColorHex);
-  nodeMat.colorNode = mix(surfaceColor, mistTint, groundMist);
-  nodeMat.emissiveNode = mistTint.mul(groundMist);
+  const created = {
+    colorNode: mix(surfaceColor, mistTint, groundMist),
+    emissiveNode,
+  };
+  heightFogNodesCache.set(cacheKey, created);
+  nodeMat.colorNode = created.colorNode;
+  nodeMat.emissiveNode = created.emissiveNode;
 }
 
 function convertToThemedNodeMaterial(std: THREE.MeshStandardMaterial): MeshStandardNodeMaterial {
@@ -629,8 +661,14 @@ function convertToThemedNodeMaterial(std: THREE.MeshStandardMaterial): MeshStand
     std.emissiveIntensity = 0;
   }
 
+  const matCacheKey = `${baseName}|ao:${std.aoMap ? std.aoMap.uuid : "none"}|em:${hasEmissive ? "1" : "0"}`;
+  const cachedMat = themedNodeMaterialCache.get(matCacheKey);
+  if (cachedMat) {
+    return cachedMat;
+  }
+
   const nodeMat = new MeshStandardNodeMaterial({
-    name: std.name,
+    name: baseName,
     color: pbr ? "#ffffff" : theme.color,
     map: pbr ? pbr.map : std.map,
     roughness: theme.roughness,
@@ -646,9 +684,10 @@ function convertToThemedNodeMaterial(std: THREE.MeshStandardMaterial): MeshStand
   });
 
   if (!hasEmissive) {
-    applyHeightFogNodes(nodeMat, theme.color, pbr ? pbr.map : null);
+    applyHeightFogNodes(nodeMat, baseName, theme.color, pbr ? pbr.map : null);
   }
   nodeMat.needsUpdate = true;
+  themedNodeMaterialCache.set(matCacheKey, nodeMat);
   return nodeMat;
 }
 

@@ -16,6 +16,7 @@ export interface ModularFloorLayersProps {
   readonly sharedUnitBox: THREE.BoxGeometry;
   readonly receiveShadow: boolean;
   readonly castShadow: boolean;
+  readonly deferDecals?: boolean;
 }
 
 export function ModularFloorLayers(p: ModularFloorLayersProps) {
@@ -37,15 +38,17 @@ export function ModularFloorLayers(p: ModularFloorLayersProps) {
         sharedUnitPlane={p.sharedUnitPlane}
         receiveShadow={p.receiveShadow}
       />
-      <FloorDecalLayer
-        decals={p.plan.decals}
-        zones={p.plan.zones}
-        boardMetrics={p.boardMetrics}
-        gridSize={p.gridSize}
-        materialPool={p.materialPool}
-        sharedUnitPlane={p.sharedUnitPlane}
-        receiveShadow={p.receiveShadow}
-      />
+      {p.deferDecals === true ? null : (
+        <FloorDecalLayer
+          decals={p.plan.decals}
+          zones={p.plan.zones}
+          boardMetrics={p.boardMetrics}
+          gridSize={p.gridSize}
+          materialPool={p.materialPool}
+          sharedUnitPlane={p.sharedUnitPlane}
+          receiveShadow={p.receiveShadow}
+        />
+      )}
       <EdgeTransitionLayer
         transitions={p.plan.transitions}
         boardMetrics={p.boardMetrics}

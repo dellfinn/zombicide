@@ -60,6 +60,9 @@ class PbrResourcePoolImpl<TTexture extends DisposableTexture, TMaterial extends 
   readonly pendingLoads = new Set<string>();
   private readonly assetStates = new Map<string, ModularTextureLoadState>();
   readonly loadedDecals = new Set<string>();
+  private deferDetailChannels: boolean;
+  private readonly deferredDetailTasks: (() => void)[] = [];
+  private detailFlushTimerId: ReturnType<typeof setTimeout> | null = null;
   private disposed = false;
   private loadedTextureCount = 0;
   private failedTextureCount = 0;
@@ -69,6 +72,7 @@ class PbrResourcePoolImpl<TTexture extends DisposableTexture, TMaterial extends 
   constructor(options: CreatePbrResourcePoolOptions<TTexture, TMaterial>) {
     this.loadTexture = options.loadTexture;
     this.materialFactory = options.materialFactory;
+    this.deferDetailChannels = options.deferDetailChannels === true;
     this.onInvalidate = options.onInvalidate;
     this.onStateChange = options.onStateChange;
     if (options.manifest) {
@@ -77,6 +81,45 @@ class PbrResourcePoolImpl<TTexture extends DisposableTexture, TMaterial extends 
     }
   }
 
+  shouldDeferDetailChannels(): boolean {
+    return this.deferDetailChannels;
+  }
+  enqueueDeferredDetailTask(task: () => void): void {
+    if (this.disposed) return;
+    if (!this.deferDetailChannels) {
+      task();
+      return;
+    }
+    this.deferredDetailTasks.push(task);
+  }
+  flushDetailChannels(): void {
+    if (!this.deferDetailChannels) return;
+    this.deferDetailChannels = false;
+    if (this.disposed) {
+      this.deferredDetailTasks.length = 0;
+      return;
+    }
+    const tasks = this.deferredDetailTasks.splice(0);
+    if (tasks.length === 0) return;
+    if (typeof window === "undefined") {
+      for (const task of tasks) {
+        task();
+      }
+      return;
+    }
+    let idx = 0;
+    const drainNext = () => {
+      this.detailFlushTimerId = null;
+      if (this.disposed || idx >= tasks.length) return;
+      const task = tasks[idx];
+      idx += 1;
+      task();
+      if (idx < tasks.length && !this.disposed) {
+        this.detailFlushTimerId = setTimeout(drainNext, 60);
+      }
+    };
+    drainNext();
+  }
   isDisposed(): boolean {
     return this.disposed;
   }
@@ -186,6 +229,11 @@ class PbrResourcePoolImpl<TTexture extends DisposableTexture, TMaterial extends 
     }
     this.decalMaterials.clear();
     this.loadedDecals.clear();
+    this.deferredDetailTasks.length = 0;
+    if (this.detailFlushTimerId !== null) {
+      clearTimeout(this.detailFlushTimerId);
+      this.detailFlushTimerId = null;
+    }
     this.pendingLoads.clear();
     this.assetStates.clear();
   }
@@ -208,6 +256,7 @@ export function createThreePbrMaterialPool(
       crossOrigin: options?.crossOrigin,
     }),
     materialFactory: THREE_MATERIAL_FACTORY,
+    deferDetailChannels: options?.deferDetailChannels,
     onInvalidate: options?.onInvalidate,
     onStateChange: options?.onStateChange,
   });

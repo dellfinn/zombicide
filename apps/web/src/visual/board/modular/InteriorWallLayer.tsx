@@ -2,6 +2,7 @@ import { Component, Suspense, useEffect, useMemo, type ReactNode } from "react";
 import { useGLTF } from "@react-three/drei";
 import { useThree } from "@react-three/fiber";
 import * as THREE from "three";
+import { resolveDracoDecoderPath } from "../../assets/assetLoader";
 import { applyOutskirtsThemeMaterials } from "../../effects/outskirtsMaterials";
 import type { BoardGridMetrics, EdgeTransitionSpec } from "./contractTypes.ts";
 import { computeInteriorWallPlacements, type InteriorWallPlacement } from "./interiorWallLayout.ts";
@@ -150,7 +151,7 @@ function InteriorWallModelGroup({
   receiveShadow,
 }: InteriorWallModelGroupProps) {
   const invalidate = useThree((state) => state.invalidate);
-  const gltf = useGLTF(modelUrl);
+  const gltf = useGLTF(modelUrl, resolveDracoDecoderPath());
 
   const built = useMemo(() => {
     if (placements.length === 0) {

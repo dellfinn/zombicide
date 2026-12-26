@@ -3,7 +3,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { MeshBasicNodeMaterial } from "three/webgpu";
 import { attribute, clamp, float, length, pow, sin, step, uniform, uv } from "three/tsl";
-import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { getSharedGltfLoader } from "../assets/assetLoader";
 import type { BoardBounds } from "../board";
 import {
   computeOutskirtsPlacements,
@@ -28,12 +28,13 @@ export interface OutskirtsRingProps {
   readonly placements?: readonly OutskirtsPlacement[];
   readonly exclusionZones?: readonly OutskirtsExclusionZone[];
   readonly reducedMotion?: boolean;
+  readonly isSceneReady?: boolean;
 }
 
-const loader = new GLTFLoader();
 const glbCache = new Map<string, Promise<THREE.Group | null>>();
 
-function parseGlbBuffer(buffer: ArrayBuffer): Promise<THREE.Group | null> {
+function parseGlbBuffer(buffer: ArrayBuffer, url: string): Promise<THREE.Group | null> {
+  const loader = getSharedGltfLoader();
   return new Promise<THREE.Group | null>((resolve) => {
     loader.parse(
       buffer,
@@ -49,7 +50,10 @@ function parseGlbBuffer(buffer: ArrayBuffer): Promise<THREE.Group | null> {
         applyOutskirtsThemeMaterials(wrapper);
         resolve(wrapper);
       },
-      () => {
+      (error) => {
+        if (import.meta.env.DEV) {
+          console.warn(`[outskirts] Falha ao decodificar GLB ${url}:`, error);
+        }
         resolve(null);
       },
     );
@@ -69,7 +73,7 @@ async function fetchOutskirtsGlb(url: string): Promise<THREE.Group | null> {
     const isGlb =
       header[0] === 0x67 && header[1] === 0x6c && header[2] === 0x54 && header[3] === 0x46;
     if (!isGlb) return null;
-    return await parseGlbBuffer(buffer);
+    return await parseGlbBuffer(buffer, url);
   } catch {
     return null;
   }
@@ -177,6 +181,7 @@ export function OutskirtsRing({
   placements: providedPlacements,
   exclusionZones,
   reducedMotion = false,
+  isSceneReady = true,
 }: OutskirtsRingProps) {
   const invalidate = useThree((state) => state.invalidate);
   const placements = useMemo(
@@ -188,7 +193,8 @@ export function OutskirtsRing({
   const lightDecals = useMemo(() => computeOutskirtsLightDecals(lights), [lights]);
   const lightDecalBatch = useMemo(() => createLightDecalBatch(lightDecals), [lightDecals]);
   const decalTimeRef = useRef<{ value: number } | null>(null);
-  const [instancedMeshes, setInstancedMeshes] = useState<readonly THREE.InstancedMesh[]>([]);
+  const [loadedMeshes, setLoadedMeshes] = useState<readonly THREE.InstancedMesh[]>([]);
+  const [mountedCount, setMountedCount] = useState(0);
 
   useEffect(() => {
     if (!import.meta.env.DEV) return;
@@ -199,31 +205,87 @@ export function OutskirtsRing({
   }, [placements, bounds, exclusionZones]);
 
   useEffect(() => {
+    if (!isSceneReady) return () => {};
     let cancelled = false;
-    let builtMeshes: readonly THREE.InstancedMesh[] = [];
+    const allBuiltMeshes: THREE.InstancedMesh[] = [];
+    let yieldTimerId: number | null = null;
 
-    async function loadAndBuild(): Promise<void> {
+    const waitMs = (ms: number): Promise<void> =>
+      new Promise<void>((resolve) => {
+        yieldTimerId = window.setTimeout(() => {
+          yieldTimerId = null;
+          resolve();
+        }, ms);
+      });
+
+    const loadChunk = async (chunkIndex: number): Promise<void> => {
+      if (cancelled) return;
+      const chunk = placementGroups.slice(chunkIndex, chunkIndex + CHUNK_SIZE);
       const entries = await Promise.all(
-        placementGroups.map(async (group): Promise<readonly [string, THREE.Group | null]> => [
+        chunk.map(async (group): Promise<readonly [string, THREE.Group | null]> => [
           group.modelUrl,
           await loadOutskirtsGlb(group.modelUrl),
         ]),
       );
       if (cancelled) return;
       const templatesByUrl = new Map<string, THREE.Group | null>(entries);
-      builtMeshes = buildOutskirtsInstancedMeshes(placementGroups, templatesByUrl);
-      setInstancedMeshes(builtMeshes);
-      invalidate();
+      const chunkMeshes = buildOutskirtsInstancedMeshes(chunk, templatesByUrl);
+      if (chunkMeshes.length > 0) {
+        allBuiltMeshes.push(...chunkMeshes);
+        setLoadedMeshes([...allBuiltMeshes]);
+      }
+      if (chunkIndex + CHUNK_SIZE < placementGroups.length) {
+        await waitMs(32);
+      }
+    };
+
+    const CHUNK_SIZE = 2;
+    const chunkStarts: number[] = [];
+    for (let i = 0; i < placementGroups.length; i += CHUNK_SIZE) {
+      chunkStarts.push(i);
     }
 
-    void loadAndBuild();
+    void chunkStarts.reduce<Promise<void>>(
+      (chain, startIdx) => chain.then(() => loadChunk(startIdx)),
+      Promise.resolve(),
+    );
 
     return () => {
       cancelled = true;
-      disposeInstancedMeshes(builtMeshes);
-      setInstancedMeshes([]);
+      if (yieldTimerId !== null) {
+        window.clearTimeout(yieldTimerId);
+      }
+      disposeInstancedMeshes(allBuiltMeshes);
+      setLoadedMeshes([]);
+      setMountedCount(0);
     };
-  }, [placementGroups, invalidate]);
+  }, [placementGroups, isSceneReady]);
+
+  useEffect(() => {
+    if (!isSceneReady || loadedMeshes.length === 0) return () => {};
+    if (mountedCount >= loadedMeshes.length) return () => {};
+    let cancelled = false;
+    let timerId = 0;
+    const BATCH_SIZE = 2;
+
+    const advance = () => {
+      if (cancelled) return;
+      setMountedCount((prev) => {
+        const next = Math.min(loadedMeshes.length, prev + BATCH_SIZE);
+        if (next < loadedMeshes.length) {
+          timerId = window.setTimeout(advance, 48);
+        }
+        return next;
+      });
+      invalidate();
+    };
+
+    timerId = window.setTimeout(advance, 32);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timerId);
+    };
+  }, [isSceneReady, loadedMeshes.length, mountedCount, invalidate]);
 
   useEffect(() => {
     decalTimeRef.current = lightDecalBatch ? lightDecalBatch.uTime : null;
@@ -241,13 +303,18 @@ export function OutskirtsRing({
     decalTimeRef.current.value = state.clock.elapsedTime;
   });
 
+  const visibleMeshes = isSceneReady && mountedCount > 0 ? loadedMeshes.slice(0, mountedCount) : [];
+  const showOverlays = isSceneReady && mountedCount > 0;
+
   return (
     <group name="outskirts-ring">
-      {instancedMeshes.map((mesh) => (
+      {visibleMeshes.map((mesh) => (
         <primitive key={mesh.name} object={mesh} />
       ))}
-      <OutskirtsWindowGlows placements={placements} reducedMotion={reducedMotion} />
-      {lightDecalBatch ? <primitive object={lightDecalBatch.mesh} /> : null}
+      {showOverlays ? (
+        <OutskirtsWindowGlows placements={placements} reducedMotion={reducedMotion} />
+      ) : null}
+      {showOverlays && lightDecalBatch ? <primitive object={lightDecalBatch.mesh} /> : null}
     </group>
   );
 }

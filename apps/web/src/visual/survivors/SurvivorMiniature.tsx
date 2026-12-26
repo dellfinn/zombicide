@@ -147,6 +147,8 @@ export function SurvivorMiniature(props: SurvivorMiniatureInternalProps) {
     scale = DEFAULT_SURVIVOR_SCALE,
     labelMode = "always",
     reducedMotion = false,
+    deferSecondaryAssets = false,
+    deferModelLoad = false,
     labelHeight,
   } = props;
   const rootGroupRef = useRef<THREE.Group>(null);
@@ -172,6 +174,8 @@ export function SurvivorMiniature(props: SurvivorMiniatureInternalProps) {
           animationState={skeletalState}
           equippedHandItemIds={state.equippedHandItemIds}
           reducedMotion={reducedMotion}
+          deferSecondaryAssets={deferSecondaryAssets}
+          deferModelLoad={deferModelLoad}
           onStatusChange={handlers.handleModelStatus}
         />
       </group>

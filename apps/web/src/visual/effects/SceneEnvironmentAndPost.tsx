@@ -27,6 +27,10 @@ export interface SceneEnvironmentAndPostProps {
   readonly adaptiveDpr?: boolean;
   /** Optional upper DPR cap configured by user settings. */
   readonly maxDprCap?: number;
+  /** Suspends heavy post-processing renders while the loading overlay covers the screen. */
+  readonly suspendRendering?: boolean;
+  /** Defers mounting the TSL post-processing graph until after the initial scene is visible. */
+  readonly deferPostProcessing?: boolean;
 }
 
 const ADAPTIVE_DPR_ACTIVATION_THRESHOLD = 1.25;
@@ -194,9 +198,11 @@ function LegacyWebGlEnvironmentRig({
 function WebGpuPostProcessing({
   renderer,
   config,
+  suspendRendering = false,
 }: {
   readonly renderer: WebGPURenderer;
   readonly config: TslPostConfig;
+  readonly suspendRendering?: boolean;
 }) {
   const scene = useThree((state) => state.scene);
   const camera = useThree((state) => state.camera);
@@ -215,10 +221,18 @@ function WebGpuPostProcessing({
   }, [renderer, scene, camera, config]);
 
   useFrame(() => {
+    if (suspendRendering) return;
     pipelineRef.current?.postProcessing.render();
   }, 1);
 
   return null;
+}
+
+function isWebGlFallbackBackend(renderer: unknown): boolean {
+  if (typeof renderer !== "object" || renderer === null) return false;
+  const backend: unknown = Reflect.get(renderer, "backend");
+  if (typeof backend !== "object" || backend === null) return false;
+  return Reflect.get(backend, "isWebGLBackend") === true;
 }
 
 export function SceneEnvironmentAndPost({
@@ -229,29 +243,36 @@ export function SceneEnvironmentAndPost({
   enableFilmGrain = true,
   adaptiveDpr = true,
   maxDprCap,
+  suspendRendering = false,
+  deferPostProcessing = false,
 }: SceneEnvironmentAndPostProps) {
   const gl = useThree((state) => state.gl);
   const invalidate = useThree((state) => state.invalidate);
+  // No fallback WebGL2 (ex.: Firefox), o passe MRT + GTAO + Denoise força compilação síncrona
+  // de shaders GLSL na main thread (stalls de 5–9s no boot e na 1ª ação). Mantemos Bloom,
+  // Vignette, FilmGrain e IBL ativos no WebGL2 e preservamos GTAO completo no WebGPU nativo.
+  const effectiveEnableAO = enableAO && !isWebGlFallbackBackend(gl);
 
   const postConfig = useMemo(
     () =>
       resolveTslPostConfig({
         quality,
-        enableAO,
+        enableAO: effectiveEnableAO,
         enableBloom,
         enableFilmGrain,
       }),
-    [quality, enableAO, enableBloom, enableFilmGrain],
+    [quality, effectiveEnableAO, enableBloom, enableFilmGrain],
   );
 
   useEffect(() => {
+    if (suspendRendering || deferPostProcessing) return () => {};
     const raf = window.requestAnimationFrame(() => {
       invalidate();
     });
     return () => {
       window.cancelAnimationFrame(raf);
     };
-  }, [invalidate]);
+  }, [invalidate, suspendRendering, deferPostProcessing]);
 
   if (isWebGpuRenderer(gl)) {
     return (
@@ -260,7 +281,13 @@ export function SceneEnvironmentAndPost({
           <AdaptiveDprGuard quality={quality} enabled={adaptiveDpr} maxDprCap={maxDprCap} />
         ) : null}
         <WebGpuEnvironmentRig renderer={gl} environmentIntensity={environmentIntensity} />
-        {postConfig.enabled ? <WebGpuPostProcessing renderer={gl} config={postConfig} /> : null}
+        {postConfig.enabled && !deferPostProcessing ? (
+          <WebGpuPostProcessing
+            renderer={gl}
+            config={postConfig}
+            suspendRendering={suspendRendering}
+          />
+        ) : null}
       </>
     );
   }

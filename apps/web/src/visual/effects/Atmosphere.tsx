@@ -148,9 +148,11 @@ function AtmosphereFogAndDust(props: {
 export const Atmosphere = memo(function Atmosphere({
   bounds,
   exclusionZones,
+  isSceneReady = true,
 }: {
   readonly bounds: BoardBounds;
   readonly exclusionZones?: readonly OutskirtsExclusionZone[];
+  readonly isSceneReady?: boolean;
 }) {
   const reduced = useReducedMotion();
   const { field, groundMaterial } = useAtmosphereResources(bounds);
@@ -158,6 +160,19 @@ export const Atmosphere = memo(function Atmosphere({
     () => computeOutskirtsPlacements(bounds, 1337, exclusionZones),
     [bounds, exclusionZones],
   );
+  const [ambientEffectsReady, setAmbientEffectsReady] = useState(isSceneReady);
+
+  useEffect(() => {
+    if (!isSceneReady || ambientEffectsReady) return () => {};
+    const timerId = window.setTimeout(() => {
+      setAmbientEffectsReady(true);
+    }, 60);
+    return () => {
+      window.clearTimeout(timerId);
+    };
+  }, [isSceneReady, ambientEffectsReady]);
+
+  const showAmbientEffects = isSceneReady && ambientEffectsReady;
 
   return (
     <group name="twilight">
@@ -169,13 +184,18 @@ export const Atmosphere = memo(function Atmosphere({
       >
         <planeGeometry args={[GROUND_SIZE, GROUND_SIZE]} />
       </mesh>
-      <AtmosphereFogAndDust bounds={bounds} field={field} reduced={reduced} />
-      <OutskirtsQuarksVfx placements={placements} reducedMotion={reduced} />
+      {showAmbientEffects ? (
+        <>
+          <AtmosphereFogAndDust bounds={bounds} field={field} reduced={reduced} />
+          <OutskirtsQuarksVfx placements={placements} reducedMotion={reduced} />
+        </>
+      ) : null}
       <OutskirtsRing
         bounds={bounds}
         placements={placements}
         exclusionZones={exclusionZones}
         reducedMotion={reduced}
+        isSceneReady={showAmbientEffects}
       />
     </group>
   );

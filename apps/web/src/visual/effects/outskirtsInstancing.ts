@@ -48,21 +48,22 @@ export const OUTSKIRTS_LIGHT_DECAL_Y_OFFSET = 0.025;
 export const OUTSKIRTS_LIGHT_DECAL_RADIUS_SCALE = 0.58;
 
 /**
- * Local-space window positions aligned to the recessed openings in
- * tools/blender-outskirts/build_houses.py (Blender Z-up -> glTF Y-up: x=bx, y=bz, z=-by),
- * nudged slightly outward from the recessed shutter plane to prevent z-fighting.
+ * Local-space window positions aligned to the actual post-`finalize_and_ground`
+ * recessed `_Void` faces in `apps/web/public/models/outskirts/outskirts_house_ruin_{a,b,c}.glb`
+ * (glTF Y-up). Each plane sits +0.008 m in front of the `_Void` face — enough to avoid
+ * z-fighting while staying recessed behind the 3D mullions (+0.020 m) and timber frame.
  */
 const HOUSE_WINDOW_SPECS: Readonly<Record<string, readonly LocalWindowSpec[]>> = {
   "outskirts_house_ruin_a.glb": [
-    { localPos: [-0.98, 1.34, 1.24], rotY: 0, width: 0.34, height: 0.4 },
-    { localPos: [1.62, 1.34, 0.0], rotY: Math.PI / 2, width: 0.35, height: 0.4 },
+    { localPos: [-1.008, 1.357, 1.017], rotY: 0, width: 0.34, height: 0.4 },
+    { localPos: [1.565, 1.357, -0.186], rotY: Math.PI / 2, width: 0.36, height: 0.4 },
   ],
   "outskirts_house_ruin_b.glb": [
-    { localPos: [0.6, 1.48, 1.36], rotY: 0, width: 0.38, height: 0.46 },
-    { localPos: [1.29, 1.48, 0.44], rotY: Math.PI / 2, width: 0.32, height: 0.38 },
+    { localPos: [0.576, 1.497, 1.274], rotY: 0, width: 0.38, height: 0.46 },
+    { localPos: [1.239, 1.497, 0.391], rotY: Math.PI / 2, width: 0.32, height: 0.38 },
   ],
   "outskirts_house_ruin_c.glb": [
-    { localPos: [-0.18, 0.68, 1.07], rotY: 0, width: 0.32, height: 0.34 },
+    { localPos: [-0.172, 0.701, 1.002], rotY: 0, width: 0.32, height: 0.34 },
   ],
 };
 

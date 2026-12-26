@@ -192,8 +192,7 @@ export function releasePooledEnemyInstance(entry: PooledEnemyInstance): void {
 }
 
 /**
- * Pré-aquece o pool de clones GLTF de zumbis logo após o preload dos assets,
- * eliminando `SkeletonUtils.clone` e travessia de `Box3` no meio de spawns da partida.
+ * Pré-aquece o pool de clones GLTF de zumbis de forma síncrona (útil em testes ou warmups manuais).
  */
 export function prewarmEnemyModelPool(baseUrl?: string): number {
   let warmedCount = 0;
@@ -237,6 +236,138 @@ export function prewarmEnemyModelPool(baseUrl?: string): number {
     }
   }
   return warmedCount;
+}
+
+interface PendingEnemyWarmupTask {
+  readonly archetype: EnemyArchetype;
+  readonly modelUrl: string;
+  readonly animationUrl?: string;
+  readonly targetHeight: number;
+  readonly baseHeight: number;
+  readonly targetDiameter: number;
+  readonly poolKey: string;
+  readonly desired: number;
+}
+
+function collectPendingEnemyWarmupTasks(baseUrl?: string): PendingEnemyWarmupTask[] {
+  const tasks: PendingEnemyWarmupTask[] = [];
+  for (const [id, entry] of Object.entries(ENEMY_MANIFEST)) {
+    if (entry.category !== "enemy") continue;
+    const spec = getEnemyVisualSpec(id);
+    const urls = resolveEntryUrls(entry, baseUrl);
+    const targetHeight = spec.bodyHeight;
+    const baseHeight = spec.baseHeight;
+    const targetDiameter = spec.baseRadius * 1.95;
+    const poolKey = buildEnemyPoolKey({
+      archetype: spec.archetype,
+      modelUrl: urls.modelUrl,
+      animationUrl: urls.animationUrl,
+      targetHeight,
+      baseHeight,
+      targetDiameter,
+    });
+    const desired = PREWARM_COUNTS_BY_ARCHETYPE[spec.archetype] ?? 2;
+    const existingCount = enemyInstancePool.get(poolKey)?.length ?? 0;
+    for (let i = existingCount; i < desired; i += 1) {
+      tasks.push({
+        archetype: spec.archetype,
+        modelUrl: urls.modelUrl,
+        animationUrl: urls.animationUrl,
+        targetHeight,
+        baseHeight,
+        targetDiameter,
+        poolKey,
+        desired,
+      });
+    }
+  }
+  return tasks;
+}
+
+/**
+ * Pré-aquece o pool de clones GLTF de zumbis progressivamente em fatias ociosas
+ * após a cena 3D já estar visível e interativa, evitando long tasks no loading inicial
+ * e mantendo os clones prontos antes dos primeiros spawns de zumbis.
+ */
+export function scheduleProgressiveEnemyPoolPrewarm(baseUrl?: string): () => void {
+  const queue = collectPendingEnemyWarmupTasks(baseUrl);
+  if (queue.length === 0) {
+    return () => {
+      /* no-op */
+    };
+  }
+
+  let cancelled = false;
+  let cursor = 0;
+  let timerId: ReturnType<typeof setTimeout> | null = null;
+  let idleId: number | null = null;
+
+  const scheduleNext = () => {
+    if (cancelled || cursor >= queue.length) return;
+    if (typeof window !== "undefined" && typeof window.requestIdleCallback === "function") {
+      idleId = window.requestIdleCallback(runSlice, { timeout: 1500 });
+    } else {
+      timerId = setTimeout(runSlice, 48);
+    }
+  };
+
+  const runSlice = (deadline?: IdleDeadline) => {
+    idleId = null;
+    timerId = null;
+    if (cancelled || cursor >= queue.length) return;
+
+    // Evita disputar a main thread durante rajadas ativas de gameplay (animações/cliques).
+    if (
+      deadline !== undefined &&
+      !deadline.didTimeout &&
+      typeof deadline.timeRemaining === "function" &&
+      deadline.timeRemaining() < 6
+    ) {
+      scheduleNext();
+      return;
+    }
+
+    const task = queue[cursor];
+    cursor += 1;
+    const bucket = enemyInstancePool.get(task.poolKey) ?? [];
+    if (bucket.length < task.desired) {
+      const cached = getLoadedModelWithAnimationsSync(task.modelUrl, task.animationUrl);
+      if (cached) {
+        const built = buildEnemyGltfInstance({
+          scene: cached.scene,
+          animations: cached.animations,
+          archetype: task.archetype,
+          modelUrl: task.modelUrl,
+          animationUrl: task.animationUrl,
+          targetHeight: task.targetHeight,
+          baseHeight: task.baseHeight,
+          targetDiameter: task.targetDiameter,
+          phaseOffsetSec: (bucket.length / Math.max(1, task.desired)) * 2.4,
+          initialState: "IDLE",
+        });
+        bucket.push(built);
+        enemyInstancePool.set(task.poolKey, bucket);
+      }
+    }
+
+    scheduleNext();
+  };
+
+  scheduleNext();
+
+  return () => {
+    cancelled = true;
+    if (
+      idleId !== null &&
+      typeof window !== "undefined" &&
+      typeof window.cancelIdleCallback === "function"
+    ) {
+      window.cancelIdleCallback(idleId);
+    }
+    if (timerId !== null) {
+      clearTimeout(timerId);
+    }
+  };
 }
 
 export function clearEnemyModelPoolForTests(): void {
