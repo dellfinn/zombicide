@@ -537,8 +537,16 @@ def total_triangle_count(objects: Sequence[bpy.types.Object]) -> int:
     return sum(triangle_count(o) for o in objects if o.type == "MESH")
 
 
-def export_glb_objects(objects: Sequence[bpy.types.Object], output_path: str) -> None:
-    """Export one or more Blender objects (e.g., hinged trapdoor parts) to a single GLB."""
+def export_glb_objects(
+    objects: Sequence[bpy.types.Object],
+    output_path: str,
+    *,
+    draco: bool = True,
+    draco_level: int = 6,
+    image_format: str = "WEBP",
+    image_quality: int = 85,
+) -> None:
+    """Export one or more Blender objects (e.g., hinged trapdoor parts) to a compressed GLB (Draco + WebP)."""
     os.makedirs(os.path.dirname(output_path), exist_ok=True)
     bpy.ops.object.select_all(action="DESELECT")
     for obj in objects:
@@ -570,14 +578,33 @@ def export_glb_objects(objects: Sequence[bpy.types.Object], output_path: str) ->
             export_yup=True,
             export_apply=True,
             export_materials="EXPORT",
+            export_draco_mesh_compression_enable=draco,
+            export_draco_mesh_compression_level=int(draco_level),
+            export_image_format=image_format,
+            export_image_quality=int(image_quality),
         )
     finally:
         for nt, from_sock, to_sock in removed_links:
             nt.links.new(from_sock, to_sock)
 
 
-def export_glb(asset: bpy.types.Object, output_path: str) -> None:
-    export_glb_objects([asset], output_path)
+def export_glb(
+    asset: bpy.types.Object,
+    output_path: str,
+    *,
+    draco: bool = True,
+    draco_level: int = 6,
+    image_format: str = "WEBP",
+    image_quality: int = 85,
+) -> None:
+    export_glb_objects(
+        [asset],
+        output_path,
+        draco=draco,
+        draco_level=draco_level,
+        image_format=image_format,
+        image_quality=image_quality,
+    )
 
 
 def save_blend(blend_path: str) -> None:
