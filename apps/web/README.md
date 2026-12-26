@@ -43,6 +43,7 @@ Para testar o mapeamento: `npm test -w @vigilia/web` (também incluído em `npm 
 - Perigo crítico: [Dark Descent, Matthew Pablo](https://opengameart.org/content/dark-descent), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), sem alterações.
 - Combate e vitória: [Duel with the Angel Slayer e Victory and Respite, SketchyLogic](https://opengameart.org/content/war-of-the-arcane-18-rpg-tracks), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), sem alterações.
 - Derrota: [The Fallen, composto por Jonathan Shaw (www.jshaw.co.uk)](https://opengameart.org/content/the-fallen-rpg-orchestral-essentials-defeated-music), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), sem alterações.
+- Menu Principal: [The Dark Amulet - Dark Mage Theme](https://opengameart.org/content/the-dark-amulet-dark-mage-theme) e [Soliloquy](https://opengameart.org/content/soliloquy), Matthew Pablo, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), sem alterações; [Tragic ambient main menu, brandon75689 (HaelDB)](https://opengameart.org/content/tragic-ambient-main-menu) e [Fantasy Choir 3, César da Rocha (cesisco)](https://opengameart.org/content/fantasy-choir-3-orchestral-pieces), [CC0](https://creativecommons.org/publicdomain/zero/1.0/), sem alterações.
 
 ## Montagem do mapa
 

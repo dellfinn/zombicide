@@ -298,6 +298,7 @@ function App() {
         <HomeScreen
           savedSolo={savedSolo}
           activeRoomCode={lobbyRoom.snapshot.roomCode}
+          settings={settings}
           onContinueSolo={handleResumeSavedSolo}
           onDiscardSolo={handleDiscardSavedSolo}
           onOpenSoloSetup={() => {
