@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type Page } from "@playwright/test";
+import { chromium, expect, test, type Browser, type Page } from "@playwright/test";
 import { ALL_MISSION_NUMBERS, DEFAULT_MISSION_SEEDS } from "../packages/engine/benchmark/index.ts";
 import type { ScenarioNumber } from "../packages/engine/scenarios/types.ts";
 import { sortImmutable } from "../packages/engine/singleplayer/sortHelper.ts";
@@ -145,9 +145,10 @@ function summarizeFrameSamples(samples: readonly number[]): ActionFrameBucket {
 }
 
 const isUncapped = getEnvVar("PERF_UNCAPPED") === "1";
+const cdpPort = getEnvVar("PERF_CDP_PORT");
 const isMacLocal = getProcessPlatform() === "darwin" && (getEnvVar("CI") ?? "") === "";
 
-if (isMacLocal) {
+if (isMacLocal && (cdpPort === undefined || cdpPort === "")) {
   const customChromePath = getEnvVar("CHROMIUM_PATH");
   const hasCustomChromePath = customChromePath !== undefined && customChromePath !== "";
   const uncappedArgs = isUncapped ? ["--disable-frame-rate-limit", "--disable-gpu-vsync"] : [];
@@ -191,8 +192,10 @@ async function runSingleMissionInBrowser(
   page.on("pageerror", (err) => pageErrors.push(err.message));
 
   try {
+    const rawPort = getEnvVar("PERF_PORT")?.trim();
+    const perfPort = rawPort !== undefined && rawPort !== "" ? rawPort : "5173";
     await page.goto(
-      `http://localhost:5173/?autostart=1&scenario=${scenarioId}&seed=${seed}&renderer=webgpu`,
+      `http://localhost:${perfPort}/?autostart=1&scenario=${scenarioId}&seed=${seed}&renderer=webgpu`,
       { waitUntil: "domcontentloaded" },
     );
 
@@ -445,9 +448,31 @@ async function runSingleMissionInBrowser(
  *   `PERF_UNCAPPED=1 npx playwright test tests/perf-e2e-missions-benchmark.spec.ts`
  */
 test("Benchmark E2E Determinístico 3D (Missões 0 a 10 sequenciais · frame-time por ação)", async ({
-  browser,
+  baseURL: _baseURL,
 }, testInfo) => {
   test.setTimeout(300_000);
+
+  const cdpEndpoint =
+    cdpPort !== undefined && cdpPort !== "" ? `http://localhost:${cdpPort}` : undefined;
+  let activeBrowser: Browser;
+  let closeBrowserAfter = false;
+  if (cdpEndpoint !== undefined) {
+    activeBrowser = await chromium.connectOverCDP(cdpEndpoint);
+  } else {
+    const customChromePath = getEnvVar("CHROMIUM_PATH");
+    const hasCustomChromePath = customChromePath !== undefined && customChromePath !== "";
+    const uncappedArgs = isUncapped ? ["--disable-frame-rate-limit", "--disable-gpu-vsync"] : [];
+    activeBrowser = await chromium.launch({
+      headless: !isMacLocal,
+      ...(isMacLocal && !hasCustomChromePath ? { channel: "chrome" } : {}),
+      ...(hasCustomChromePath ? { executablePath: customChromePath } : {}),
+      args: isMacLocal
+        ? ["--use-gl=angle", "--use-angle=metal", "--ignore-gpu-blocklist", ...uncappedArgs]
+        : uncappedArgs,
+      ...(isMacLocal ? { ignoreDefaultArgs: ["--disable-gpu"] } : {}),
+    });
+    closeBrowserAfter = true;
+  }
 
   const missionsToRun = parseMissionList();
   const maxStepsRaw = Number(getEnvVar("PERF_E2E_MAX_STEPS") ?? "45");
@@ -460,7 +485,7 @@ test("Benchmark E2E Determinístico 3D (Missões 0 a 10 sequenciais · frame-tim
 
   const executeMission = async (scenarioId: ScenarioNumber): Promise<void> => {
     const { result, pageErrors } = await runSingleMissionInBrowser(
-      browser,
+      activeBrowser,
       scenarioId,
       maxSteps,
       settleMsPerStep,
@@ -471,11 +496,17 @@ test("Benchmark E2E Determinístico 3D (Missões 0 a 10 sequenciais · frame-tim
     }
   };
 
-  // Execução estritamente sequencial (1 missão por vez) para não disputar GPU
-  await missionsToRun.reduce<Promise<void>>(
-    (chain, scenarioId) => chain.then(() => executeMission(scenarioId)),
-    Promise.resolve(),
-  );
+  try {
+    // Execução estritamente sequencial (1 missão por vez) para não disputar GPU
+    await missionsToRun.reduce<Promise<void>>(
+      (chain, scenarioId) => chain.then(() => executeMission(scenarioId)),
+      Promise.resolve(),
+    );
+  } finally {
+    if (closeBrowserAfter) {
+      await activeBrowser.close();
+    }
+  }
 
   // Agregação global por ação de gameplay em todas as missões
   const actionAgg = new Map<
