@@ -1,18 +1,27 @@
-/* Tela 1 — Home / Menu Principal (Vigília de Cinzas) */
+/* ==========================================================================
+   Tela 1 — Menu Principal Cinematográfico (Vigília de Cinzas)
+   Direção de Arte: Dark-Fantasy Medieval (BG3 × Zombicide: Black Plague)
+   Zero backdrop-filter para 60+ FPS limpo em WebGPU/Canvas.
+   ========================================================================== */
 
 .homeShell {
+  --parallax-x: 0px;
+  --parallax-y: 0px;
   position: relative;
   min-height: 100vh;
   width: 100%;
   display: flex;
   align-items: center;
   justify-content: flex-start;
-  padding: 28px 6vw 64px;
+  padding: 28px 5.5vw 72px;
   box-sizing: border-box;
   overflow: hidden;
   color: #f3e6cb;
-  background: #08090c;
+  background: radial-gradient(circle at 68% 45%, #1d120a 0%, #090808 58%, #050506 100%);
+  isolation: isolate;
 }
+
+/* ---------- Palco Cinematográfico + Ken Burns + Parallax ---------- */
 
 .heroBackdrop {
   position: absolute;
@@ -22,15 +31,47 @@
   overflow: hidden;
 }
 
+.heroParallaxLayer {
+  position: absolute;
+  inset: -24px;
+  transform: translate3d(var(--parallax-x), var(--parallax-y), 0);
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
 .heroArtwork {
   position: absolute;
-  top: -16%;
+  top: 0;
   right: 0;
-  width: 78%;
-  height: 132%;
+  width: 75%;
+  height: 100%;
   object-fit: cover;
-  object-position: 56% 52%;
-  filter: saturate(0.94) contrast(1.06) brightness(0.78);
+  object-position: 54% 4%;
+  filter: saturate(1.08) contrast(1.08) brightness(0.88);
+  transform-origin: 54% 12%;
+  animation:
+    heroReveal 1.2s cubic-bezier(0.22, 1, 0.36, 1) both,
+    heroKenBurns 26s ease-in-out infinite alternate;
+  will-change: transform, opacity;
+}
+
+.torchBloom {
+  position: absolute;
+  top: 8%;
+  right: 6%;
+  width: 58vw;
+  height: 76vh;
+  border-radius: 999px;
+  background: radial-gradient(
+    ellipse at 54% 46%,
+    rgba(255, 162, 62, 0.22) 0%,
+    rgba(220, 92, 24, 0.1) 36%,
+    rgba(120, 28, 14, 0.04) 62%,
+    transparent 78%
+  );
+  mix-blend-mode: screen;
+  animation: torchPulse 5.4s ease-in-out infinite;
+  pointer-events: none;
 }
 
 .atmosphereGlow {
@@ -41,157 +82,326 @@
   background:
     linear-gradient(
       90deg,
-      rgba(8, 9, 12, 0.98) 0%,
-      rgba(8, 9, 12, 0.94) 24%,
-      rgba(10, 11, 14, 0.62) 44%,
-      rgba(12, 11, 10, 0.2) 70%,
-      rgba(8, 9, 12, 0.42) 100%
+      rgba(6, 6, 8, 0.99) 0%,
+      rgba(7, 7, 9, 0.94) 22%,
+      rgba(10, 9, 9, 0.68) 38%,
+      rgba(14, 11, 9, 0.18) 62%,
+      rgba(8, 7, 8, 0.14) 84%,
+      rgba(5, 5, 7, 0.62) 100%
     ),
     linear-gradient(
       180deg,
-      rgba(8, 9, 12, 0.86) 0%,
-      rgba(8, 9, 12, 0.14) 22%,
-      rgba(8, 9, 12, 0.12) 76%,
-      rgba(8, 9, 12, 0.92) 100%
+      rgba(5, 5, 7, 0.82) 0%,
+      rgba(6, 6, 8, 0.12) 18%,
+      rgba(6, 6, 8, 0.06) 72%,
+      rgba(5, 5, 7, 0.94) 100%
     ),
-    radial-gradient(circle at 68% 48%, rgba(235, 134, 42, 0.12), transparent 44%);
+    radial-gradient(circle at 22% 50%, rgba(214, 152, 62, 0.09), transparent 45%);
 }
 
-.villageDeco {
+.cinemaLetterboxTop,
+.cinemaLetterboxBottom {
   position: absolute;
-  right: 4vw;
-  bottom: 62px;
-  width: min(42vw, 480px);
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 10px;
+  left: 0;
+  right: 0;
   pointer-events: none;
   z-index: 2;
 }
 
-.showcaseCaption {
-  margin: 0;
-  padding: 10px 16px;
-  border-radius: 10px;
-  background: linear-gradient(180deg, rgba(14, 12, 11, 0.72), rgba(9, 8, 8, 0.86));
-  border: 1px solid rgba(208, 166, 94, 0.28);
-  text-align: right;
-  font-family: Georgia, "Times New Roman", serif;
-  font-size: 13px;
-  color: #e6d6b8;
-  letter-spacing: 0.03em;
-  max-width: 420px;
-  line-height: 1.5;
-  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.92);
+.cinemaLetterboxTop {
+  top: 0;
+  height: 18px;
+  background: linear-gradient(180deg, rgba(3, 3, 4, 0.92), transparent);
+  border-top: 1px solid rgba(214, 168, 83, 0.16);
 }
+
+.cinemaLetterboxBottom {
+  bottom: 0;
+  height: 76px;
+  background: linear-gradient(0deg, rgba(4, 4, 6, 0.94), transparent);
+}
+
+.filmGrain {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  opacity: 0.06;
+  background-image: url("../ui/assets/texture-obsidian.svg");
+  background-size: 220px 220px;
+  mix-blend-mode: overlay;
+}
+
+.atmosphereCanvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 2;
+  pointer-events: none;
+}
+
+/* ---------- Monólito de Comando Medieval (Esquerda) ---------- */
 
 .menuColumn {
   position: relative;
-  z-index: 2;
-  width: min(430px, 100%);
-  padding: 26px 24px 24px;
-  border-radius: 12px;
-  background: linear-gradient(180deg, rgba(22, 19, 16, 0.96), rgba(12, 11, 10, 0.98));
-  border: 2px solid rgba(214, 170, 94, 0.52);
+  z-index: 4;
+  width: min(444px, 100%);
+  padding: 24px 24px 22px;
+  overflow: visible;
+  border-radius: 6px;
+  border: 2px solid #966c31;
+  outline: 1px solid rgba(10, 8, 6, 0.96);
+  background-color: #13100d;
+  background-image:
+    radial-gradient(120% 80% at 50% 0%, rgba(242, 186, 86, 0.17), transparent 58%),
+    radial-gradient(95% 70% at 50% 100%, rgba(164, 72, 24, 0.11), transparent 68%),
+    linear-gradient(180deg, rgba(31, 24, 18, 0.94) 0%, rgba(12, 10, 9, 0.98) 100%),
+    url("../ui/assets/texture-obsidian.svg");
+  background-size:
+    cover,
+    cover,
+    cover,
+    220px 220px;
   box-shadow:
-    inset 0 0 0 1px rgba(255, 232, 176, 0.12),
-    inset 0 18px 36px rgba(240, 185, 85, 0.06),
-    0 24px 60px rgba(0, 0, 0, 0.75);
+    0 28px 72px rgba(0, 0, 0, 0.86),
+    0 0 0 1px rgba(245, 217, 150, 0.24),
+    0 0 42px rgba(226, 146, 48, 0.14),
+    inset 0 0 0 3px rgba(11, 9, 7, 0.92),
+    inset 0 0 0 4px rgba(196, 150, 74, 0.34),
+    inset 0 2px 18px rgba(255, 224, 150, 0.09);
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 13px;
+  animation: monolithEnter 0.85s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+.monolithCorner,
+.plaqueCorner {
+  position: absolute;
+  width: 26px;
+  height: 26px;
+  background-image: url("../ui/assets/overlays/corner-filigree-gold.svg");
+  background-repeat: no-repeat;
+  background-size: contain;
+  pointer-events: none;
+  z-index: 5;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.9));
+}
+
+.plaqueCorner {
+  width: 20px;
+  height: 20px;
+  opacity: 0.88;
+}
+
+.cornerTL {
+  top: -3px;
+  left: -3px;
+}
+
+.cornerTR {
+  top: -3px;
+  right: -3px;
+  transform: scaleX(-1);
+}
+
+.cornerBL {
+  bottom: -3px;
+  left: -3px;
+  transform: scaleY(-1);
+}
+
+.cornerBR {
+  bottom: -3px;
+  right: -3px;
+  transform: scale(-1, -1);
+}
+
+/* ---------- Brasão e Título Cinematográfico ---------- */
+
 .crestBlock {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
-  gap: 6px;
+  gap: 4px;
   padding-bottom: 10px;
-  border-bottom: 1px solid rgba(214, 170, 94, 0.24);
 }
 
-.crestBadge {
-  width: 54px;
-  height: 54px;
-  border-radius: 999px;
+.crestEmblemWrap {
+  position: relative;
+  width: 76px;
+  height: 84px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: radial-gradient(circle, rgba(164, 112, 36, 0.35), rgba(26, 20, 14, 0.95));
-  border: 1px solid rgba(242, 200, 114, 0.6);
-  box-shadow: 0 0 24px rgba(242, 180, 74, 0.28);
+  margin-bottom: 2px;
+}
+
+.crestHalo {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: radial-gradient(
+    circle,
+    rgba(255, 190, 82, 0.48) 0%,
+    rgba(210, 104, 28, 0.14) 56%,
+    transparent 74%
+  );
+  animation: crestBreathe 4.2s ease-in-out infinite;
+}
+
+.crestShieldImg {
+  position: relative;
+  width: 72px;
+  height: 82px;
+  object-fit: contain;
+  filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.88));
+}
+
+.crestCastleIcon {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -52%);
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.92));
+}
+
+.brandKicker {
+  font-family: "Cinzel", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: #d9a75a;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9);
 }
 
 .brandTitle {
   margin: 0;
-  font-family: Georgia, "Times New Roman", serif;
-  font-size: 32px;
+  font-family: "Cinzel", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+  font-size: clamp(27px, 2.35vw, 34px);
   line-height: 1.06;
   font-weight: 700;
-  letter-spacing: 0.09em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
-  background: linear-gradient(180deg, #fff1c9 0%, #e8bc68 55%, #b47b2a 100%);
+  background: linear-gradient(
+    110deg,
+    #f6d68c 0%,
+    #fff6da 28%,
+    #e8b85c 48%,
+    #b77d2b 68%,
+    #ffefc5 86%,
+    #d6a149 100%
+  );
+  background-size: 220% 100%;
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.85));
+  filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.92));
+  animation: titleShimmer 9s ease-in-out infinite;
+}
+
+.ornamentDivider {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 82%;
+  margin: 5px 0 3px;
+}
+
+.dividerWing {
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(235, 190, 108, 0.7), transparent);
+}
+
+.dividerDiamond {
+  width: 7px;
+  height: 7px;
+  transform: rotate(45deg);
+  background: linear-gradient(135deg, #fff1c2, #b47a28);
+  box-shadow: 0 0 10px rgba(245, 200, 108, 0.65);
 }
 
 .brandSubtitle {
   margin: 0;
-  font-size: 11px;
-  letter-spacing: 0.2em;
+  font-size: 10.5px;
+  letter-spacing: 0.22em;
   text-transform: uppercase;
-  color: #b7a484;
+  color: #b5a387;
 }
 
-/* Resume Card */
+/* ---------- Card Continuar Partida ---------- */
+
+.resumeBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
 .resumeCard {
+  position: relative;
+  overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 13px 14px;
-  border-radius: 9px;
-  border: 1px solid #f2c972;
-  background: linear-gradient(135deg, rgba(118, 80, 26, 0.65), rgba(38, 28, 16, 0.96));
+  padding: 13px 15px;
+  border-radius: 7px;
+  border: 1px solid #f4cc76;
+  background:
+    radial-gradient(110% 120% at 0% 50%, rgba(238, 168, 62, 0.26), transparent 60%),
+    linear-gradient(135deg, rgba(114, 72, 22, 0.78), rgba(34, 24, 14, 0.98));
   box-shadow:
-    inset 0 1px 0 rgba(255, 236, 186, 0.34),
-    0 0 22px rgba(242, 201, 114, 0.26);
+    inset 0 1px 0 rgba(255, 240, 196, 0.4),
+    0 10px 26px rgba(0, 0, 0, 0.56),
+    0 0 26px rgba(242, 196, 98, 0.24);
   color: #fff6df;
   cursor: pointer;
   text-align: left;
   transition:
-    transform 140ms ease,
-    filter 140ms ease,
-    box-shadow 140ms ease;
+    transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 160ms ease,
+    box-shadow 160ms ease;
 }
 
-.resumeCard:hover {
-  transform: translateY(-1px);
+.resumeCard:hover,
+.resumeCard:focus-visible {
+  transform: translateY(-2px);
   filter: brightness(1.08);
+  outline: none;
   box-shadow:
-    inset 0 1px 0 rgba(255, 240, 200, 0.45),
-    0 0 28px rgba(242, 201, 114, 0.38);
+    inset 0 1px 0 rgba(255, 245, 212, 0.54),
+    0 14px 32px rgba(0, 0, 0, 0.65),
+    0 0 34px rgba(248, 204, 108, 0.38);
 }
 
 .resumeText {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 2px;
   min-width: 0;
 }
 
+.resumeKicker {
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #f6cf7f;
+}
+
 .resumeTitle {
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: "Cinzel", "Palatino Linotype", Georgia, serif;
   font-size: 15px;
   font-weight: 700;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.07em;
   text-transform: uppercase;
-  color: #fff4d4;
+  color: #fff6dd;
 }
 
 .resumeMeta {
@@ -220,9 +430,10 @@
   border-radius: 999px;
   object-fit: cover;
   object-position: top center;
-  border: 1px solid #f3cd7a;
-  margin-left: -6px;
+  border: 1.5px solid #f4ce7c;
+  margin-left: -7px;
   background: #141210;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.7);
 }
 
 .miniPortrait:first-child {
@@ -230,21 +441,22 @@
 }
 
 .resumePlayIcon {
-  width: 30px;
-  height: 30px;
+  width: 32px;
+  height: 32px;
   border-radius: 999px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(180deg, #f3cd7a, #aa7424);
+  background: linear-gradient(180deg, #fae09b, #b17420);
   color: #1c1206;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+  box-shadow:
+    0 2px 10px rgba(0, 0, 0, 0.55),
+    0 0 14px rgba(250, 212, 120, 0.45);
 }
 
 .resumeDiscardRow {
   display: flex;
   justify-content: flex-end;
-  margin-top: -8px;
 }
 
 .discardLink {
@@ -255,69 +467,195 @@
   cursor: pointer;
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 2px 4px;
+  gap: 5px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  transition: color 140ms ease;
 }
 
-.discardLink:hover {
-  color: #f28c7d;
+.discardLink:hover,
+.discardLink:focus-visible {
+  color: #f49587;
+  outline: none;
 }
 
-/* Primary Nav Stack */
+/* ---------- Navegação Principal Esculpida ---------- */
+
 .navStack {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  align-items: stretch;
+  margin-left: 0;
+  gap: 9px;
+}
+
+.navStack > .navItem + .navItem {
+  margin-left: 0;
 }
 
 .navItem {
+  position: relative;
+  overflow: hidden;
   display: flex;
   align-items: center;
   gap: 13px;
   width: 100%;
-  padding: 13px 15px;
-  border-radius: 8px;
-  border: 1px solid rgba(208, 166, 94, 0.38);
-  background: linear-gradient(180deg, rgba(31, 27, 23, 0.94), rgba(17, 15, 13, 0.98));
-  color: #f3e3c2;
-  font-family: Georgia, "Times New Roman", serif;
-  font-size: 14px;
+  padding: 12px 14px;
+  border-radius: 7px;
+  border: 1px solid rgba(196, 152, 82, 0.36);
+  background: linear-gradient(180deg, rgba(31, 25, 20, 0.94), rgba(15, 13, 11, 0.98));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 232, 184, 0.08),
+    0 6px 18px rgba(0, 0, 0, 0.42);
+  color: #f4e4c4;
+  font-family: "Cinzel", "Palatino Linotype", Georgia, serif;
+  font-size: 13.5px;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   cursor: pointer;
   text-align: left;
   transition:
-    transform 130ms ease,
-    border-color 140ms ease,
-    box-shadow 140ms ease,
-    background 140ms ease;
+    transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 160ms ease,
+    box-shadow 160ms ease,
+    background 160ms ease;
+  animation: navItemReveal 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(110ms + var(--item-index, 0) * 65ms);
 }
 
-.navItem:hover {
-  transform: translateX(3px);
-  border-color: #f1c76e;
-  background: linear-gradient(180deg, rgba(54, 41, 24, 0.94), rgba(24, 19, 14, 0.98));
-  box-shadow: 0 0 18px rgba(241, 199, 110, 0.22);
+.navItemPrimary {
+  border-color: rgba(244, 200, 108, 0.78);
+  background:
+    radial-gradient(120% 130% at 8% 50%, rgba(235, 158, 52, 0.25), transparent 64%),
+    linear-gradient(180deg, rgba(78, 52, 22, 0.94), rgba(32, 22, 12, 0.98));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 238, 190, 0.32),
+    0 10px 26px rgba(0, 0, 0, 0.56),
+    0 0 24px rgba(238, 174, 68, 0.2);
+}
+
+.navItemPrimary .navIconBox {
+  border-color: rgba(246, 206, 118, 0.72);
+  background: radial-gradient(circle, rgba(224, 152, 46, 0.34), rgba(24, 17, 10, 0.95));
+  color: #ffefc4;
+  box-shadow: 0 0 14px rgba(244, 184, 72, 0.28);
+}
+
+.ctaSweep {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    112deg,
+    transparent 24%,
+    rgba(255, 236, 182, 0.16) 48%,
+    rgba(255, 220, 134, 0.06) 56%,
+    transparent 74%
+  );
+  transform: translateX(-110%);
+  animation: ctaSweepAnim 6.5s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.navAccentBar {
+  position: absolute;
+  left: 0;
+  top: 16%;
+  bottom: 16%;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: linear-gradient(180deg, #ffecb5, #dc9636);
+  opacity: 0;
+  transform: scaleY(0.35);
+  transition:
+    opacity 160ms ease,
+    transform 160ms ease;
+}
+
+.navItemPrimary .navAccentBar {
+  opacity: 0.85;
+  transform: scaleY(0.85);
+}
+
+.navItem:hover,
+.navItem:focus-visible {
+  transform: translateX(4px);
+  border-color: #f4cc76;
+  outline: none;
+  background:
+    radial-gradient(110% 130% at 10% 50%, rgba(235, 162, 56, 0.2), transparent 65%),
+    linear-gradient(180deg, rgba(60, 44, 24, 0.96), rgba(24, 18, 13, 0.99));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 238, 194, 0.28),
+    0 10px 24px rgba(0, 0, 0, 0.56),
+    0 0 22px rgba(244, 198, 102, 0.24);
+}
+
+.navItem:hover .navAccentBar,
+.navItem:focus-visible .navAccentBar {
+  opacity: 1;
+  transform: scaleY(1);
 }
 
 .navIconBox {
-  width: 34px;
-  height: 34px;
+  width: 36px;
+  height: 36px;
   border-radius: 7px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: rgba(15, 13, 11, 0.85);
-  border: 1px solid rgba(208, 166, 94, 0.32);
+  background: rgba(14, 11, 9, 0.92);
+  border: 1px solid rgba(208, 166, 94, 0.34);
   color: #f1cc83;
   flex-shrink: 0;
+  transition:
+    border-color 160ms ease,
+    color 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.navItem:hover .navIconBox,
+.navItem:focus-visible .navIconBox {
+  border-color: rgba(246, 206, 118, 0.72);
+  color: #fff2cc;
+  box-shadow: 0 0 14px rgba(244, 188, 82, 0.26);
 }
 
 .navMeta {
   display: flex;
   flex-direction: column;
   gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+
+.navTitleRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.primaryTag,
+.liveRoomTag {
+  font-family: "Inter", system-ui, sans-serif;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+
+.primaryTag {
+  color: #211505;
+  background: linear-gradient(180deg, #fce29d, #d19436);
+  box-shadow: 0 0 10px rgba(248, 202, 106, 0.4);
+}
+
+.liveRoomTag {
+  color: #b4f5c7;
+  background: rgba(24, 78, 44, 0.78);
+  border: 1px solid rgba(102, 224, 143, 0.45);
 }
 
 .navHint {
@@ -326,43 +664,414 @@
   font-weight: 400;
   letter-spacing: 0;
   text-transform: none;
-  color: #a99b84;
+  color: #aa9b84;
 }
 
-/* Status Footer Bar */
+.navChevron {
+  color: #d9b066;
+  opacity: 0.48;
+  flex-shrink: 0;
+  font-family: "Cinzel", Georgia, serif;
+  font-size: 20px;
+  line-height: 1;
+  transform: translateX(-2px);
+  transition:
+    opacity 160ms ease,
+    transform 160ms ease,
+    color 160ms ease;
+}
+
+.navItem:hover .navChevron,
+.navItem:focus-visible .navChevron {
+  opacity: 1;
+  color: #fff0c4;
+  transform: translateX(3px);
+}
+
+/* ---------- Showcase Direita: Crônicas & Companhia dos Sobreviventes ---------- */
+
+.rightShowcase {
+  position: absolute;
+  right: 4vw;
+  bottom: 66px;
+  width: min(41vw, 458px);
+  padding: 0;
+  border: none;
+  background: transparent;
+  overflow: visible;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+  z-index: 4;
+  animation: showcaseEnter 1.05s cubic-bezier(0.22, 1, 0.36, 1) 240ms both;
+}
+
+.chroniclePlaque {
+  position: relative;
+  width: 100%;
+  overflow: visible;
+  padding: 13px 16px 12px;
+  border-radius: 6px;
+  border: 1px solid rgba(206, 162, 88, 0.46);
+  background:
+    radial-gradient(110% 100% at 100% 0%, rgba(235, 166, 68, 0.14), transparent 62%),
+    linear-gradient(180deg, rgba(19, 15, 12, 0.88), rgba(10, 9, 8, 0.94));
+  box-shadow:
+    0 18px 42px rgba(0, 0, 0, 0.78),
+    inset 0 0 0 1px rgba(255, 232, 180, 0.08);
+}
+
+.chronicleBody,
+.heroDossier {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  animation: textFadeIn 320ms ease both;
+}
+
+.chronicleKicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: "Cinzel", "Palatino Linotype", Georgia, serif;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #efc473;
+}
+
+.chronicleQuote {
+  margin: 0;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #efe1c6;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.88);
+}
+
+.chronicleFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 2px;
+}
+
+.chronicleMeta {
+  font-size: 11px;
+  color: #a9987f;
+  letter-spacing: 0.03em;
+}
+
+.chronicleDots {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.chronicleDot {
+  width: 7px;
+  height: 7px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid rgba(220, 178, 102, 0.52);
+  background: rgba(20, 16, 12, 0.85);
+  cursor: pointer;
+  transition:
+    background 160ms ease,
+    transform 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.chronicleDotActive {
+  background: #f4c870;
+  transform: scale(1.25);
+  box-shadow: 0 0 10px rgba(244, 200, 112, 0.7);
+}
+
+.companyStrip {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(208, 166, 94, 0.34);
+  background: linear-gradient(180deg, rgba(18, 15, 12, 0.88), rgba(9, 8, 8, 0.95));
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.65);
+}
+
+.companyLabel {
+  font-family: "Cinzel", Georgia, serif;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #cbb58d;
+  white-space: nowrap;
+}
+
+.companyMedallions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.heroMedallion {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: 999px;
+  overflow: hidden;
+  border: 1.5px solid rgba(214, 170, 94, 0.62);
+  background: #14110e;
+  cursor: pointer;
+  transition:
+    transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.heroMedallion:hover,
+.heroMedallion:focus-visible,
+.heroMedallionActive,
+.heroMedallion[aria-pressed="true"] {
+  transform: translateY(-3px) scale(1.1);
+  background: #14110e;
+  border-color: var(--hero-accent, #f4c870);
+  box-shadow: 0 0 16px var(--hero-glow, rgba(244, 200, 112, 0.62));
+  outline: none;
+}
+
+.heroMedallionImg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 18%;
+  transform: scale(1.38);
+  display: block;
+}
+
+/* ---------- Rodapé Cinematográfico + Deck de Áudio ---------- */
+
 .statusBar {
   position: fixed;
   left: 0;
   right: 0;
   bottom: 0;
-  z-index: 3;
+  z-index: 6;
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 14px;
   padding: 8px 22px;
-  background: linear-gradient(180deg, rgba(14, 13, 12, 0.82), rgba(9, 8, 8, 0.96));
-  border-top: 1px solid rgba(208, 166, 94, 0.26);
+  background: linear-gradient(180deg, rgba(13, 11, 10, 0.88), rgba(7, 6, 6, 0.98));
+  border-top: 1px solid rgba(208, 166, 94, 0.3);
+  box-shadow: 0 -8px 26px rgba(0, 0, 0, 0.65);
   font-size: 12px;
   color: #aa9b82;
+}
+
+.statusLeft {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.editionLabel {
+  white-space: nowrap;
+  color: #cab99b;
+}
+
+.hotkeyDivider {
+  color: rgba(208, 166, 94, 0.45);
+}
+
+.hotkeyHint {
+  font-size: 11px;
+  color: #8f826d;
+  white-space: nowrap;
 }
 
 .statusRight {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
+}
+
+.audioDeck {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 999px;
+  border: 1px solid rgba(212, 168, 92, 0.34);
+  background: rgba(16, 13, 10, 0.92);
+}
+
+.audioToggleBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #f0d08a;
+  font-family: "Inter", system-ui, sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease;
+}
+
+.audioToggleBtn[aria-pressed="true"] {
+  background: rgba(186, 128, 36, 0.14);
+  border-color: rgba(214, 168, 83, 0.28);
+  color: #f4d692;
+}
+
+.audioToggleBtn:hover,
+.audioToggleBtn:focus-visible {
+  background: rgba(214, 168, 83, 0.2);
+  border-color: rgba(242, 200, 114, 0.48);
+  outline: none;
+}
+
+.audioToggleMuted {
+  color: #8f8370;
+}
+
+.audioTogglePrompt {
+  background: rgba(186, 124, 34, 0.28);
+  border-color: rgba(246, 206, 118, 0.72);
+  color: #fff1c9;
+  animation: promptPulse 2.2s ease-in-out infinite;
+}
+
+.audioIconWrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.audioMuteSlash {
+  position: absolute;
+  width: 16px;
+  height: 1.5px;
+  background: #e2786c;
+  transform: rotate(-42deg);
+  border-radius: 2px;
+}
+
+.equalizer {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 11px;
+}
+
+.eqBar {
+  width: 2px;
+  height: 3px;
+  border-radius: 2px;
+  background: currentColor;
+  opacity: 0.55;
+}
+
+.equalizerActive .eqBar {
+  opacity: 1;
+  animation: eqBounce 0.95s ease-in-out infinite;
+}
+
+.equalizerActive .eqBar:nth-child(1) {
+  animation-delay: 0ms;
+}
+
+.equalizerActive .eqBar:nth-child(2) {
+  animation-delay: 180ms;
+}
+
+.equalizerActive .eqBar:nth-child(3) {
+  animation-delay: 340ms;
+}
+
+.equalizerActive .eqBar:nth-child(4) {
+  animation-delay: 110ms;
+}
+
+.audioStateLabel {
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  font-size: 10px;
+}
+
+.trackButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px 3px 8px;
+  border-radius: 999px;
+  border: none;
+  border-left: 1px solid rgba(208, 166, 94, 0.22);
+  background: transparent;
+  color: #d9c7a4;
+  font-family: "Inter", system-ui, sans-serif;
+  cursor: pointer;
+  transition:
+    background 140ms ease,
+    color 140ms ease;
+}
+
+.trackButton:hover,
+.trackButton:focus-visible {
+  background: rgba(214, 168, 83, 0.14);
+  color: #fff2cf;
+  outline: none;
+}
+
+.trackMeta {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+}
+
+.trackTitle {
+  font-size: 11px;
+  font-weight: 600;
+  color: #ead7b0;
+}
+
+.trackSub {
+  font-size: 10px;
+  color: #9c8d75;
+}
+
+.trackSkipIcon {
+  color: #d7ab5d;
+  font-family: "Cinzel", Georgia, serif;
+  font-size: 16px;
+  line-height: 1;
 }
 
 .serverPill {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 4px 10px;
+  padding: 5px 11px;
   border-radius: 999px;
   border: 1px solid rgba(102, 199, 135, 0.45);
-  background: rgba(25, 69, 40, 0.45);
+  background: rgba(21, 58, 34, 0.56);
   color: #9be8b4;
   font-size: 11px;
   font-weight: 600;
+  white-space: nowrap;
 }
 
 .serverDot {
@@ -373,13 +1082,194 @@
   box-shadow: 0 0 8px #66e08f;
 }
 
+/* ---------- Keyframes Cinematográficos ---------- */
+
+@keyframes heroReveal {
+  from {
+    opacity: 0;
+    transform: scale(1.045);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes heroKenBurns {
+  0% {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+  100% {
+    transform: scale(1.048) translate3d(-1.2%, -0.5%, 0);
+  }
+}
+
+@keyframes torchPulse {
+  0%,
+  100% {
+    opacity: 0.72;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+}
+
+@keyframes monolithEnter {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes navItemReveal {
+  from {
+    opacity: 0;
+    transform: translateX(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes showcaseEnter {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes titleShimmer {
+  0%,
+  100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+@keyframes crestBreathe {
+  0%,
+  100% {
+    opacity: 0.65;
+    transform: scale(0.95);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+}
+
+@keyframes ctaSweepAnim {
+  0%,
+  55% {
+    transform: translateX(-115%);
+  }
+  85%,
+  100% {
+    transform: translateX(125%);
+  }
+}
+
+@keyframes eqBounce {
+  0%,
+  100% {
+    height: 3px;
+  }
+  50% {
+    height: 11px;
+  }
+}
+
+@keyframes promptPulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(246, 206, 118, 0.32);
+  }
+  50% {
+    box-shadow: 0 0 14px 2px rgba(246, 206, 118, 0.42);
+  }
+}
+
+@keyframes textFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ---------- Acessibilidade: Movimento Reduzido ---------- */
+
+.reducedMotion .heroArtwork,
+.reducedMotion .torchBloom,
+.reducedMotion .menuColumn,
+.reducedMotion .navItem,
+.reducedMotion .rightShowcase,
+.reducedMotion .brandTitle,
+.reducedMotion .crestHalo,
+.reducedMotion .ctaSweep,
+.reducedMotion .audioTogglePrompt,
+.reducedMotion .equalizerActive .eqBar {
+  animation: none;
+}
+
+.reducedMotion .heroParallaxLayer {
+  transform: none;
+  transition: none;
+}
+
+/* ---------- Responsividade ---------- */
+
+@media (max-width: 1160px) {
+  .hotkeyDivider,
+  .hotkeyHint,
+  .trackSub {
+    display: none;
+  }
+}
+
 @media (max-width: 960px) {
   .homeShell {
     justify-content: center;
-    padding: 24px 16px 68px;
+    padding: 20px 16px 76px;
   }
 
-  .villageDeco {
+  .heroArtwork {
+    width: 100%;
+    object-position: center 16%;
+  }
+
+  .rightShowcase {
+    display: none;
+  }
+
+  .editionLabel {
+    display: none;
+  }
+
+  .statusBar {
+    justify-content: center;
+    padding: 8px 12px;
+  }
+}
+
+@media (max-width: 560px) {
+  .trackButton {
     display: none;
   }
 }
